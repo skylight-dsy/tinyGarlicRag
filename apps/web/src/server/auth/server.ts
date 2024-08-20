@@ -14,7 +14,6 @@ export const MOCK_USER_INFO: ClientUserInfo = {
   name: "demo_admin",
   identityId: "demo_admin",
   token: "demo_admin",
-  roles: [TenantRole.TENANT_ADMIN],
   // createTime: "2023-08-03T03:47:23.485Z",
 };
 

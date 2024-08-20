@@ -9,6 +9,8 @@
     "build": "npm run build:next",
     "build:next": "cross-env BUILDING=1 next build",
     "test": "jest --passWithNoTests",
+    "orm": "dotenv -e env/.env.dev -- npx mikro-orm",
+    "ormCreate": "npx mikro-orm migration:create",
     "lint": "eslint ."
   },
   "dependencies": {

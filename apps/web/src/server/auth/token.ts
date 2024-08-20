@@ -1,7 +1,5 @@
 import { UserInfo } from "src/models/user";
-import { validateToken as authValidateToken } from "src/utils/auth";
 import { USE_MOCK } from "src/utils/processEnv";
-import { getScowClient } from "src/utils/scow-client";
 
 import { ClientUserInfo } from "../trpc/route/auth";
 import { MOCK_USER_INFO } from "./server";

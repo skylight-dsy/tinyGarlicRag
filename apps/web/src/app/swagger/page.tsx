@@ -2,8 +2,8 @@
 
 import "swagger-ui-react/swagger-ui.css";
 
-import { Head } from "src/components/head";
 import dynamic from "next/dynamic";
+import { Head } from "src/components/head";
 
 
 const SwaggerUI = dynamic(() => import("swagger-ui-react"), { ssr: false });

@@ -1,13 +1,11 @@
 import { auth } from "src/server/trpc/route/auth";
 
 import { trpc } from "./def";
-import { bill } from "./route/bill";
-import { config } from "./route/config";
+import { user } from "./route/user";
 
 export const appRouter = trpc.router({
   auth,
-  config,
-  bill,
+  user,
 });
 
 export type AppRouter = typeof appRouter;

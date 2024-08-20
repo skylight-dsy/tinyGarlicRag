@@ -11,9 +11,6 @@ export const ClientUserInfoSchema = z.object({
   identityId: z.string(),
   name: z.optional(z.string()),
   token: z.string(),
-  platformRoles: z.array(z.nativeEnum(PlatformRole)),
-  tenant: z.string(),
-  tenantRoles: z.array(z.nativeEnum(TenantRole)),
 });
 export type ClientUserInfo = z.infer<typeof ClientUserInfoSchema>;
 

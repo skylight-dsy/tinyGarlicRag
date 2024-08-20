@@ -1,11 +1,11 @@
 "use client";
 
-import { joinWithUrl } from "src/utils/url";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { httpBatchLink, loggerLink } from "@trpc/react-query";
 import { join } from "path";
 import { useState } from "react";
 import { trpc } from "src/server/trpc/api";
+import { joinWithUrl } from "src/utils/url";
 import superjson from "superjson";
 
 export function TrpcClientProvider(props: { baseUrl: string; basePath: string; children: React.ReactNode }) {
