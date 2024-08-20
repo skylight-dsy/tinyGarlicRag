@@ -1,0 +1,27 @@
+version: "3"
+
+services:
+
+  tiny-garlic-rag-dev:
+    image: tiny-garlic-rag-dev
+    build:
+      context: .
+      dockerfile: Dockerfile
+    command: /bin/sh -c "while sleep 1000; do :; done"
+    volumes:
+      - ..:/workspace/tinyGarlicRag:cached
+
+  db:
+    image: mysql:8
+    environment:
+      MYSQL_ROOT_PASSWORD: mysqlrootpassword
+    volumes:
+      - "db:/var/lib/mysql"
+    ports:
+      - 3301:3306
+
+  redis:
+    image: redis:alpine
+
+volumes:
+  db:

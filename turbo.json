@@ -1,0 +1,28 @@
+{
+    "$schema": "https://turborepo.org/schema.json",
+    "tasks": {
+      "build": {
+        "dependsOn": [
+          "^build",
+          "generate"
+        ],
+        "outputs": [
+          ".next/**",
+          "build/**"
+        ]
+      },
+      "lint": {
+        "inputs": [
+          "**/*.proto",
+          "**/*.tsx",
+          "**/*.ts"
+        ],
+        "outputs": [
+          ".eslintcache"
+        ]
+      },
+      "test": {
+        "outputs": []
+      }
+    }
+  }
