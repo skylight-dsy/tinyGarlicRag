@@ -1,0 +1,90 @@
+import { EntityManager } from "@mikro-orm/core";
+import { TRPCError } from "@trpc/server";
+import bcrypt from "bcrypt";
+import { OperationLog } from "src/server/db/entities/operationLog"; // 引入操作日志相关的实体
+import { Role, User } from "src/server/db/entities/user";
+import { procedure, router } from "src/server/trpc/def";
+import { forkEntityManager } from "src/utils/get-orm";
+import { z } from "zod";
+
+// 定义注册输入模式
+export const RegisterInput = z.object({
+  username: z.string().min(3, "用户名至少包含 3 个字符"),
+  password: z.string().min(6, "密码至少包含 6 个字符"),
+  email: z.string().email("无效的电子邮件地址"),
+  phone: z.string().optional(),
+  role: z.string().optional(),
+});
+
+// 定义注册响应模式
+export const RegisterResponseSchema = z.object({
+  status: z.string(),
+  message: z.string(),
+});
+
+// 创建 auth 路由器
+export const authRouter = router({
+  register: procedure
+    .meta({
+      openapi: {
+        method: "POST",
+        path: "/auth/register",
+        tags: ["auth"],
+        summary: "用户注册",
+      },
+    })
+    .input(RegisterInput)
+    .output(RegisterResponseSchema)
+    .mutation(async ({ input, ctx }) => {
+      const em: EntityManager = await forkEntityManager();
+      const start = Date.now();
+
+      // 检查用户名是否已存在
+      const existingUser = await em.findOne(User, { name: input.username });
+      if (existingUser) {
+        throw new TRPCError({ code: "CONFLICT", message: "用户名已存在" });
+      }
+
+      // 对密码进行哈希处理
+      const hashedPassword = await bcrypt.hash(input.password, 10);
+
+      // 创建新用户并保存到数据库
+      const newUser = new User({
+        name: input.username,
+        identity: input.username, // 用户名作为身份标识
+        role: input.role == "admin" ? Role.ADMIN : Role.USER,
+        email: input.email,
+        phone: input.phone,
+        password: hashedPassword, // 保存哈希后的密码
+        delete: false, // 新用户默认未删除
+        createTime: new Date(),
+        updateTime: new Date(),
+      });
+
+      // 保存用户
+      await em.persistAndFlush(newUser);
+
+      const durationMs = Date.now() - start;
+      const ip = ctx.req.headers["x-forwarded-for"] || ctx.req.connection.remoteAddress;
+      const operationLog = new OperationLog({
+        path: "用户注册",
+        type: "mutation",
+        input: `新用户${newUser.name}注册`, // 序列化输入
+        output: `新用户${newUser.name}注册成功`, // 序列化输出
+        durationMs,
+        status: "OK", // 注册成功，状态为OK
+        ip: ip ? ip.toString() : "unknown", // 如果 IP 不存在，记录为 'unknown'
+        timestamp: new Date(),
+        operator:newUser,
+      });
+
+      try {
+        // 记录操作日志
+        await em.persistAndFlush(operationLog);
+      } catch (error) {
+        console.error("Failed to persist operation log:", error);
+      }
+
+      return { status: "success", message: "用户注册成功" };
+    }),
+});

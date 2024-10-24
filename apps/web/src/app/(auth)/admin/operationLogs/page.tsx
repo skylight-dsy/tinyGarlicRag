@@ -1,0 +1,177 @@
+"use client";
+
+import { Button, DatePicker, Input, Space, Table, Tag, Typography } from "antd";
+import dayjs from "dayjs"; // 替换为 dayjs
+import React, { useEffect, useState } from "react";
+import { trpc } from "src/server/trpc/api"; // 调用 trpc API
+import styled from "styled-components";
+
+const { Title } = Typography;
+const { RangePicker } = DatePicker;
+
+const LogPageContainer = styled.div`
+  padding: 24px;
+  background: #fff;
+  min-height: 100vh;
+`;
+
+// 定义日志条目的类型
+interface LogItem {
+  id: number;
+  path: string;
+  type: string;
+  input: string;
+  output: string;
+  durationMs: number;
+  ip: string;
+  status: string;
+  timestamp: string;
+  userName: string; // 新增字段用于显示操作员的名字
+}
+
+const columns = [
+  {
+    title: "操作员",
+    dataIndex: "userName",
+    key: "userName",
+  },
+  {
+    title: "请求路径",
+    dataIndex: "path",
+    key: "path",
+  },
+  {
+    title: "请求类型",
+    dataIndex: "type",
+    key: "type",
+    render: (type: string) => (
+      <Tag color={type === "query" ? "blue" : "green"}>{type.toUpperCase()}</Tag>
+    ),
+  },
+  {
+    title: "输入",
+    dataIndex: "input",
+    key: "input",
+    ellipsis: true,
+  },
+  {
+    title: "输出",
+    dataIndex: "output",
+    key: "output",
+    ellipsis: true,
+  },
+  {
+    title: "耗时 (ms)",
+    dataIndex: "durationMs",
+    key: "durationMs",
+  },
+  {
+    title: "IP 地址",
+    dataIndex: "ip",
+    key: "ip",
+  },
+  {
+    title: "状态",
+    dataIndex: "status",
+    key: "status",
+    render: (status: string) => (
+      <Tag color={status === "OK" ? "green" : "red"}>{status}</Tag>
+    ),
+  },
+  {
+    title: "时间戳",
+    dataIndex: "timestamp",
+    key: "timestamp",
+    render: (timestamp: string) => new Date(timestamp).toLocaleString(),
+  },
+];
+
+const OperationLogPage: React.FC = () => {
+  const [logs, setLogs] = useState<LogItem[]>([]); // 指定 logs 的类型为 LogItem[]
+  const [page, setPage] = useState(1); // 当前页码
+  const [pageSize, setPageSize] = useState(10); // 每页显示的条数
+  const [total, setTotal] = useState(0); // 总记录数
+  const [startTime, setStartTime] = useState<string | undefined>(undefined); // 筛选的开始时间
+  const [endTime, setEndTime] = useState<string | undefined>(undefined); // 筛选的结束时间
+  const [userName, setUserName] = useState<string | undefined>(undefined); // 筛选的操作者名字
+
+  // 使用 TRPC 获取日志数据，并根据 page, pageSize, startTime, endTime 和 userName 获取分页数据
+  const { data, isLoading } = trpc.manage.getOperationLogs.useQuery({
+    page,
+    pageSize,
+    startTime,
+    endTime,
+    userName, // 新增：传递 userName 参数
+  });
+
+  useEffect(() => {
+    if (data) {
+      setLogs(data.items); // 正确设置 logs 的类型
+      setTotal(data.count); // 设置总记录数
+    }
+  }, [data]);
+
+  const handleTableChange = (pagination: any) => {
+    setPage(pagination.current); // 更新当前页
+    setPageSize(pagination.pageSize); // 更新每页显示的条数
+  };
+
+  // 处理时间范围变化
+  const handleDateChange = (dates: any, dateStrings: [string, string]) => {
+    setStartTime(dateStrings[0] || undefined); // 确保为 undefined 而不是 null
+    setEndTime(dateStrings[1] || undefined); // 确保为 undefined 而不是 null
+  };
+
+  // 快捷筛选按钮功能
+  const handleQuickSelect = (days: number) => {
+    const start = dayjs().subtract(days, "day").startOf("day").toISOString();
+    const end = dayjs().endOf("day").toISOString();
+    setStartTime(start);
+    setEndTime(end);
+  };
+
+  // 处理搜索框输入变化
+  const handleSearchChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    setUserName(e.target.value || undefined); // 更新 userName 状态
+  };
+
+  return (
+    <LogPageContainer>
+      <Title level={2}>操作日志</Title>
+
+      {/* 快捷时间筛选和时间范围选择 */}
+      <Space style={{ marginBottom: 16 }} direction='horizontal' size="middle">
+        {/* 用户名搜索框 */}
+        <Input.Search
+          placeholder="搜索操作员名字"
+          onChange={handleSearchChange}
+          allowClear
+          style={{ width: 200 }}
+        />
+
+        <Space>
+          <Button onClick={() => handleQuickSelect(1)}>最近一天</Button>
+          <Button onClick={() => handleQuickSelect(7)}>最近7天</Button>
+          <Button onClick={() => handleQuickSelect(30)}>最近1个月</Button>
+          <RangePicker showTime onChange={handleDateChange} />
+        </Space>
+      </Space>
+
+      <Table
+        columns={columns}
+        dataSource={logs}
+        rowKey={(record) => record.id}
+        loading={isLoading}
+        pagination={{
+          current: page,
+          pageSize,
+          total,
+          showSizeChanger: true, // 允许用户修改每页显示的条数
+        }}
+        onChange={handleTableChange} // 处理分页变化
+      />
+    </LogPageContainer>
+  );
+};
+
+export default OperationLogPage;

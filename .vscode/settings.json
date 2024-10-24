@@ -12,4 +12,9 @@
   ],
   "eslint.options": {},
   "eslint.codeActionsOnSave.rules": null,
+  "cSpell.words": [
+    "antd",
+    "mikro",
+    "openapi"
+  ],
 }

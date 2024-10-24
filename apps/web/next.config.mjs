@@ -1,7 +1,6 @@
 import os from "os";
-
+import TerserPlugin from "terser-webpack-plugin";
 const BASE_PATH = process.env.NEXT_PUBLIC_BASE_PATH || "/";
-// const building = process.env.BUILDING === "1";
 
 /** @type {import('next').NextConfig} */
 
@@ -18,8 +17,8 @@ export default () => {
       styledComponents: true,
     },
 
-    swcMinify: false,
-    webpack: (config, { isServer }) => {
+    swcMinify: false, // 这里可以继续使用 swcMinify 为 false
+    webpack: (config, { isServer, dev }) => {
       config.resolve.extensionAlias = {
         ".js": [".ts", ".tsx", ".js"],
         ".jsx": [".ts", ".tsx", ".js"],
@@ -43,6 +42,19 @@ export default () => {
           },
         ],
       });
+
+      // 添加 TerserPlugin 配置来保留类名和函数名
+      if (!dev && !isServer) {
+        config.optimization.minimizer = [
+          new TerserPlugin({
+            terserOptions: {
+              keep_classnames: true,  // 保留类名，防止类名被混淆
+              keep_fnames: true,      // 保留函数名
+            },
+          }),
+        ];
+      }
+      config.optimization.minimize = false
 
       return config;
     },

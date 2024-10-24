@@ -1,0 +1,372 @@
+"use client";
+
+import { Bar, Line } from "@ant-design/charts";
+import {
+  BookOutlined,
+  CarryOutOutlined,
+  TeamOutlined,
+  UserOutlined,
+} from "@ant-design/icons";
+import {
+  Button,
+  Card,
+  Col,
+  DatePicker,
+  message,
+  Row,
+  Statistic,
+} from "antd";
+import { eachDayOfInterval, format } from "date-fns";
+import dayjs, { Dayjs } from "dayjs";
+import React, { useEffect, useState } from "react";
+import { trpc } from "src/server/trpc/api";
+
+const { RangePicker } = DatePicker;
+
+interface SummaryData {
+  title: string;
+  value: number | string;
+  total: number | string;
+  icon: React.ReactNode;
+}
+
+const DashboardPage = () => {
+// 初始化时，设置默认时间为最近一周
+  const [selectedDateRange, setSelectedDateRange] = useState<[Dayjs | null, Dayjs | null] | null>([
+    dayjs().subtract(7, "day"),
+    dayjs(),
+  ]);
+  const [summaryData, setSummaryData] = useState<SummaryData[]>([
+    { title: "新增用户", value: 0, total: 0, icon: <UserOutlined /> },
+    { title: "新增问答", value: 0, total: 0, icon: <CarryOutOutlined /> },
+    { title: "活跃用户", value: 0, total: 0, icon: <TeamOutlined /> },
+    { title: "新增知识库数量", value: 0, total: 0, icon: <BookOutlined /> },
+  ]);
+
+  // 活跃用户数
+  const [activeUserData, setActiveUserData] = useState<{ date: string; value: number }[]>([]);
+
+  // 获取在线用户数
+  const { data: onlineUsersData, refetch: refetchOnlineUsers } = trpc.statistics.getOnlineUsersCount.useQuery();
+
+  // 所有用户每日提问总数
+  const [dailyQuestionData, setDailyQuestionData] = useState<{ date: string; questions: number }[]>([]);
+
+
+  // 获取新增问答数和总问答数
+  const { data: conversationData,
+    refetch: refetchConversationStats } = trpc.statistics.getNewConversationsCount.useQuery({
+    startDate: selectedDateRange?.[0]?.toISOString() || new Date().toISOString(), // 默认当前日期
+    endDate: selectedDateRange?.[1]?.toISOString() || new Date().toISOString(), // 默认当前日期
+  });
+
+  // 获取新增知识库数和总知识库数
+  const { data: knowledgeBaseData, refetch: refetchKnowledgeBaseStats }
+  = trpc.statistics.getNewKnowledgeBaseCount.useQuery({
+    startDate: selectedDateRange?.[0]?.toISOString() || new Date().toISOString(),
+    endDate: selectedDateRange?.[1]?.toISOString() || new Date().toISOString(),
+  });
+
+  // 获取活跃用户数
+  const { data: activeUsersData, refetch: refetchActiveUsers } = trpc.statistics.getActiveUsersCount.useQuery({
+    startDate: selectedDateRange?.[0]?.toISOString() || new Date().toISOString(),
+    endDate: selectedDateRange?.[1]?.toISOString() || new Date().toISOString(),
+  });
+
+  // 获取活跃用户数
+  const { data: activeDailyUsersData, refetch: refetchActiveDailyUsers } =
+   trpc.statistics.getActiveUsersCountByDay.useQuery({
+     startTime: selectedDateRange?.[0]?.toISOString() || new Date().toISOString(),
+     endTime: selectedDateRange?.[1]?.toISOString() || new Date().toISOString(),
+   });
+
+  // 提问最多的前10个用户
+  const [topUserQuestionsData, setTopUserQuestionsData] = useState<{ user: string; questions: number }[]>([]);
+
+  // 获取提问最多的前10个用户
+  const { data: topUsersData, refetch: refetchTopUsers } = trpc.statistics.getTopUsersByQuestionsCount.useQuery({
+    startTime: selectedDateRange?.[0]?.toISOString() || new Date().toISOString(),
+    endTime: selectedDateRange?.[1]?.toISOString() || new Date().toISOString(),
+  });
+
+  useEffect(() => {
+    if (topUsersData) {
+      const formattedData = topUsersData.map((userData) => ({
+        user: userData.userName,
+        questions: userData.questionCount,
+      }));
+
+      // 如果数据不足 10 个，填充占位符
+      if (formattedData.length < 10) {
+        for (let i = formattedData.length; i < 10; i++) {
+          formattedData.push({
+            user: "无用户", // 占位符用户
+            questions: 0, // 没有提问
+          });
+        }
+      }
+
+      setTopUserQuestionsData(formattedData);
+    }
+
+
+  }, [topUsersData]);
+
+  useEffect(() => {
+    refetchTopUsers(); // 刷新提问最多的前10个用户
+  }, [selectedDateRange]);
+
+  useEffect(() => {
+    // 填充活跃用户数据用于绘制折线图
+    if (activeDailyUsersData) {
+      const startDate = selectedDateRange?.[0] ? new Date(selectedDateRange[0].toISOString()) : new Date();
+      const endDate = selectedDateRange?.[1] ? new Date(selectedDateRange[1].toISOString()) : new Date();
+
+      const daysInRange = eachDayOfInterval({
+        start: startDate,
+        end: endDate,
+      });
+
+      // 填充占位数据，确保即使没有活跃用户，日期也被绘制出来
+      const filledData = daysInRange.map((day) => {
+        const dateString = format(day, "yyyy-MM-dd");
+        const existingEntry = activeDailyUsersData.find((entry) => entry.date === dateString);
+        return {
+          date: dateString,
+          value: existingEntry ? existingEntry.value : 0, // 如果没有活跃用户，则值设为 0
+        };
+      });
+
+      setActiveUserData(filledData);
+    }
+  }, [activeUsersData, selectedDateRange]);
+
+  // 获取每日提问总数
+  const { data: questionsCountData, refetch: refetchQuestionsCount } =
+  trpc.statistics.getDailyUserQuestionsCount.useQuery({
+    startTime: selectedDateRange?.[0]?.toISOString() || new Date().toISOString(),
+    endTime: selectedDateRange?.[1]?.toISOString() || new Date().toISOString(),
+  });
+
+  useEffect(() => {
+    // 当 questionsCountData 更新时，格式化每日提问数据并更新状态
+    if (questionsCountData) {
+      const formattedData = questionsCountData.map((entry) => ({
+        date: entry.date,
+        questions: entry.questionCount,
+      }));
+      setDailyQuestionData(formattedData);
+    }
+  }, [questionsCountData]);
+
+  useEffect(() => {
+    refetchQuestionsCount(); // 刷新每日提问总数
+  }, [selectedDateRange]);
+
+
+  // 新增用户数
+  const [userCountData, setUserCountData] = useState<{ date: string; value: number }[]>([]);
+
+  const getUserStatistics = trpc.manage.getTotalUsersSum.useQuery({
+    startTime: selectedDateRange?.[0]?.toISOString(),
+    endTime: selectedDateRange?.[1]?.toISOString(),
+  });
+
+  // 新增用户数
+  trpc.statistics.getNewUsersCountByDay.useQuery(
+    {
+      startTime: selectedDateRange?.[0]?.toISOString() || "",
+      endTime: selectedDateRange?.[1]?.toISOString() || "",
+    },
+    {
+      enabled: !!selectedDateRange, // 只有选定日期范围后才进行请求
+      onSuccess: (data) => {
+        // 确保无论如何都提供一组时间范围内的占位数据
+        if (selectedDateRange?.[0] && selectedDateRange?.[1]) {
+          const start = new Date(selectedDateRange[0].toISOString());
+          const end = new Date(selectedDateRange[1].toISOString());
+
+          // 生成时间范围内的每一天
+          const daysInRange = eachDayOfInterval({
+            start,
+            end,
+          });
+
+          // 填充占位数据，确保即使没有用户新增，日期也被绘制出来
+          const filledData = daysInRange.map((day) => {
+            const dateString = format(day, "yyyy-MM-dd");
+            const existingEntry = data.find((entry) => entry.date === dateString);
+            return {
+              date: dateString,
+              value: existingEntry ? existingEntry.value : 0, // 如果没有新增用户，则值设为 0
+            };
+          });
+
+          setUserCountData(filledData);
+        }
+      },
+      onError: () => {
+        message.error("无法加载新增用户数");
+      },
+    },
+  );
+
+  useEffect(() => {
+    const fetchSummaryData = async () => {
+      try {
+        const response = await getUserStatistics.refetch();
+        setSummaryData([
+          {
+            title: "新增用户",
+            value: response.data?.newTotalUsers ?? "出现错误",
+            total: response.data?.totalUsers ?? "出现错误",
+            icon: <UserOutlined />,
+          },
+          {
+            title: "新增问答",
+            value: conversationData?.conversationCount ?? 0,
+            total: conversationData?.totalConversationsCount ?? 0,
+            icon: <CarryOutOutlined />,
+          },
+          {
+            title: "活跃用户",
+            value: activeUsersData?.activeUserCount ?? 0,
+            total: activeUsersData?.totalActiveUserCount ?? 0,
+            icon: <TeamOutlined />,
+          },
+          {
+            title: "新增知识库数量",
+            value: knowledgeBaseData?.newKnowledgeBaseCount ?? 0,
+            total: knowledgeBaseData?.totalKnowledgeBaseCount ?? 0,
+            icon: <BookOutlined />,
+          },
+        ]);
+      } catch (error) {
+        console.error(error);
+        message.error("Failed to load summary data");
+      }
+    };
+
+    fetchSummaryData();
+    refetchOnlineUsers(); // 刷新在线用户数据
+    refetchKnowledgeBaseStats(); // 刷新知识库统计数据
+    refetchConversationStats(); // 刷新回答数
+    refetchActiveUsers();// 刷新活跃用户数
+    refetchActiveDailyUsers(); // 刷新活跃用户折线图
+  }, [selectedDateRange, conversationData, knowledgeBaseData]);
+
+  const handleDateChange = (dates: [Dayjs | null, Dayjs | null] | null) => {
+    setSelectedDateRange(dates);
+  };
+
+
+  const lineConfig = (data: any[]) => ({
+    data,
+    xField: "date",
+    yField: "value",
+    point: {
+      size: 5,
+      shape: "diamond",
+    },
+    state: {
+      active: {
+        style: {
+          shadowBlur: 4,
+          stroke: "#000",
+          fill: "red",
+        },
+      },
+    },
+    interactions: [{ type: "marker-active" }],
+  });
+
+  const barConfig = (data: any[]) => ({
+    data,
+    yField: "questions",
+    xField: "user",
+    seriesField: "user",
+    colorField: "user",
+    legend: false,
+  });
+
+  const questionBarConfig = (data: any[]) => ({
+    data,
+    xField: "date", // 横轴是日期
+    yField: "questions", // 纵轴是提问次数
+    seriesField: "date", // 每个日期作为系列
+    colorField: "date", // 使用日期区分颜色
+    legend: false,
+    autoFit: true, // 自适应宽度
+    barWidthRatio: 0.8, // 调整柱子的宽度比例
+  });
+
+  return (
+    <div style={{ padding: "24px" }}>
+      <h2>数据总览
+        <span style={{ color:"#AAA",fontSize:"16px" ,marginLeft:"3em" }}>
+          当前在线人数: {onlineUsersData?.onlineCount || 0}
+        </span>
+      </h2>
+      <Col span={8} style={{ marginBottom:"20px" }}>
+        <span style={{ fontSize:"18px",fontWeight:"500",marginRight:"12px" }}>按时间段查询</span>
+        <RangePicker onChange={handleDateChange} />
+        <Button type="primary" style={{ marginLeft: "10px" }}>
+          查看
+        </Button>
+      </Col>
+      <Row gutter={16}>
+        {summaryData.map((item, index) => (
+          <Col span={4} key={index}>
+            <Card style={{ padding: "16px",
+              borderRadius: "8px", boxShadow: "0 1px 3px rgba(0, 0, 0, 0.1)" }}
+            >
+              <div style={{ display: "flex", alignItems: "center",width:"100%",justifyContent:"space-between" }}>
+                <span style={{ fontSize: "36px" }}>{item.icon}</span>
+                <Statistic
+                  title={<span style={{ fontSize: "14px" }}>{item.title}</span>}
+                  value={item.value}
+                  valueStyle={{ color: "#1890ff", fontSize: "24px" }}
+                  formatter={(value) => (
+                    <span>
+                      {value}
+                      <span style={{ fontSize: "12px", marginLeft: "5px", color: "#8c8c8c" }}>
+                        {`总${item.title.toLowerCase()}: ${item.total}`}
+                      </span>
+                    </span>
+                  )}
+                />
+              </div>
+            </Card>
+
+
+          </Col>
+        ))}
+      </Row>
+
+      <Row gutter={16} style={{ marginTop: "20px" }}>
+        <Col span={12}>
+          <h3>新增用户数</h3>
+          <Line {...lineConfig(userCountData)} />
+        </Col>
+        <Col span={12}>
+          <h3>活跃用户数量</h3>
+          <Line {...lineConfig(activeUserData)} />
+        </Col>
+      </Row>
+
+      <Row gutter={16} style={{ marginTop: "20px" }}>
+        <Col span={12}>
+          <h3>提问最多的用户TOP10</h3>
+          <Bar {...barConfig(topUserQuestionsData)} />
+        </Col>
+        <Col span={12}>
+          <h3>所有用户每日提问总数</h3>
+          <Bar {...questionBarConfig(dailyQuestionData)} />
+        </Col>
+      </Row>
+
+    </div>
+  );
+};
+
+export default DashboardPage;

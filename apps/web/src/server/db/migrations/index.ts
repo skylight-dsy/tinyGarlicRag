@@ -1,7 +1,39 @@
 import { Migration20240820080647 } from "./Migration20240820080647";
+import { Migration20240826031419 } from "./Migration20240826031419";
+import { Migration20240826073148 } from "./Migration20240826073148";
+import { Migration20240902073401 } from "./Migration20240902073401";
+import { Migration20240902081207 } from "./Migration20240902081207";
+import { Migration20240909110754 } from "./Migration20240909110754";
+import { Migration20240911033902 } from "./Migration20240911033902";
+import { Migration20240911034102 } from "./Migration20240911034102";
+import { Migration20240911072153 } from "./Migration20240911072153";
+import { Migration20240911075724 } from "./Migration20240911075724";
+import { Migration20240925072236 } from "./Migration20240925072236";
+import { Migration20240926055416 } from "./Migration20240926055416";
+import { Migration20240926060650 } from "./Migration20240926060650";
+import { Migration20240926065712 } from "./Migration20240926065712";
+import { Migration20240926073113 } from "./Migration20240926073113";
+import { Migration20240926073705 } from "./Migration20240926073705";
+import { Migration20240929060118 } from "./Migration20240929060118";
 
 export const migrations =
   [
     Migration20240820080647,
+    Migration20240826031419,
+    Migration20240826073148,
+    Migration20240902073401,
+    Migration20240902081207,
+    Migration20240909110754,
+    Migration20240911033902,
+    Migration20240911034102,
+    Migration20240911072153,
+    Migration20240911075724,
+    Migration20240925072236,
+    Migration20240926055416,
+    Migration20240926060650,
+    Migration20240926065712,
+    Migration20240926073113,
+    Migration20240926073705,
+    Migration20240929060118,
   ].map((x) => ({ name: x.name, class: x }));
 

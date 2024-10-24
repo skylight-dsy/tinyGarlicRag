@@ -18,8 +18,8 @@ export const list = authProcedure
   .meta({
     openapi: {
       method: "GET",
-      path: "/bills",
-      tags: ["bill"],
+      path: "/list",
+      tags: ["user"],
       summary: "Read all bill",
     },
   })

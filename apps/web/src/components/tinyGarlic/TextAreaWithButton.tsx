@@ -1,0 +1,116 @@
+import { PauseCircleOutlined } from "@ant-design/icons";
+import React, { useEffect, useRef, useState } from "react";
+import SendIcon from "src/icons/send";
+import styled from "styled-components";
+
+interface TextAreaWithButtonProps {
+  value: string;
+  onChange: (e: React.ChangeEvent<HTMLTextAreaElement>) => void;
+  onPressEnter: () => void;
+  onButtonClick: () => void;
+  onPause: () => void;
+  isLoading: boolean;
+  isProcessing: boolean;
+  isSending: boolean;
+  isPaused: boolean; // 新增：判断是否暂停
+  buttonColor: string;
+}
+
+const TextAreaWithButton: React.FC<TextAreaWithButtonProps> = ({
+  value,
+  onChange,
+  onPressEnter,
+  onButtonClick,
+  onPause,
+  isSending,
+  isPaused,
+  buttonColor,
+}) => {
+  const [internalValue, setInternalValue] = useState(value);
+  const textAreaRef = useRef<HTMLTextAreaElement>(null);
+
+  useEffect(() => {
+    if (textAreaRef.current) {
+      textAreaRef.current.style.height = "auto";
+      textAreaRef.current.style.height = `${textAreaRef.current.scrollHeight}px`;
+    }
+  }, [internalValue]);
+
+  useEffect(() => {
+    setInternalValue(value);
+  }, [value]);
+
+  return (
+    <Container>
+      <StyledTextArea
+        rows={1}
+        ref={textAreaRef}
+        value={internalValue}
+        onChange={(e) => {
+          setInternalValue(e.target.value);
+          onChange(e);
+        }}
+        onKeyDown={(e) => {
+          if (e.key === "Enter" && e.ctrlKey) {
+            e.preventDefault();
+            const start = textAreaRef.current?.selectionStart || 0;
+            const end = textAreaRef.current?.selectionEnd || 0;
+            const newValue = internalValue.substring(0, start) + "\n" + internalValue.substring(end);
+            setInternalValue(newValue); // 更新内部状态
+          } else if (e.key === "Enter" && !e.shiftKey && !e.ctrlKey) {
+            e.preventDefault();
+            onPressEnter();
+          }
+        }}
+      />
+      <SendButton
+        onClick={isSending ? onPause : onButtonClick}
+        style={{ background: buttonColor }}
+      >
+        {isSending && !isPaused ? <PauseCircleOutlined /> : <SendIcon />}
+      </SendButton>
+    </Container>
+  );
+};
+
+const Container = styled.div`
+  position: relative;
+  display: flex;
+  align-items: flex-end;
+  border-radius: 10px;
+  width: 100%;
+`;
+
+const StyledTextArea = styled.textarea`
+  flex: 1;
+  resize: none;
+  border: none;
+  outline: none;
+  padding-right: 60px; /* 给输入框右侧留出空间 */
+  padding-left: 10px;
+  border-radius: 10px;
+  padding-top: 14px;
+  padding-bottom: 12px;
+  max-height: 180px; /* 设置最大高度为10行 */
+  overflow-y: auto;
+  display: flex;
+  box-sizing: border-box; /* 确保padding不会影响textarea的整体高度 */
+  color: black;
+`;
+
+const SendButton = styled.button`
+  position: absolute;
+  right: 15px;
+  bottom: 3px;
+  color: #fff;
+  border: none;
+  border-radius: 10px;
+  padding: 8px 16px;
+  cursor: pointer;
+  &:disabled {
+    background: #ccc;
+    cursor: not-allowed;
+  }
+`;
+
+export default TextAreaWithButton;

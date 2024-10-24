@@ -3,8 +3,7 @@
     "tasks": {
       "build": {
         "dependsOn": [
-          "^build",
-          "generate"
+          "^build"
         ],
         "outputs": [
           ".next/**",

@@ -1,5 +1,23 @@
-import { User } from "./user";
+import { knowledgeBaseEntitySchema } from "src/server/db/entities//knowledgeBase";
+import { operationLogEntitySchema } from "src/server/db/entities//operationLog";
+import { roleEntitySchema } from "src/server/db/entities//user";
+import { conversationEntitySchema } from "src/server/db/entities//userConversations";
+import { userQuestionEntitySchema } from "src/server/db/entities//userQuestion";
+import { unsatisfactoryAnswerEntitySchema } from "src/server/db/entities/dislikeQuestion";
+import { knowledgeBaseUserRelationEntitySchema } from "src/server/db/entities/knowledgeBaseUserRelation";
+import { agreementEntitySchema } from "src/server/db/entities/protocol";
+import { userAgreementEntitySchema } from "src/server/db/entities/userAgreement";
 
 export const entities = [
-  User,
+  roleEntitySchema,
+  knowledgeBaseEntitySchema,
+  userQuestionEntitySchema,
+  unsatisfactoryAnswerEntitySchema,
+  operationLogEntitySchema,
+  conversationEntitySchema,
+  agreementEntitySchema,
+  userAgreementEntitySchema,
+  knowledgeBaseUserRelationEntitySchema,
 ];
+
+

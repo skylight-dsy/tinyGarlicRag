@@ -3,12 +3,10 @@
 import { legacyLogicalPropertiesTransformer, StyleProvider } from "@ant-design/cssinjs";
 // import { Loading } from "/layouts/Loading";
 import { usePathname } from "next/navigation";
-import { useEffect } from "react";
 import { AntdConfigProvider } from "src/components/layout/AntdConfigProvider";
 import { DarkModeProvider } from "src/components/layout/DarkModeProvider";
 import { ErrorBoundary } from "src/components/layout/ErrorBoundary";
 import { GlobalStyle } from "src/components/layout/globalStyle";
-import { Loading } from "src/components/layout/Loading";
 import { AntdStyleRegistry } from "src/components/layout/styleRegistry/AntdRegistry";
 import StyledComponentsRegistry from "src/components/layout/styleRegistry/StyledComponentsRegistry";
 import { ServerErrorPage } from "src/components/SeverErrorPage";

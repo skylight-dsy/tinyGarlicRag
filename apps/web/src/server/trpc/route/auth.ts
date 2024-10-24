@@ -1,5 +1,4 @@
 import { TRPCError } from "@trpc/server";
-import { PlatformRole, TenantRole } from "src/models/user";
 import { getUserInfo } from "src/server/auth/server";
 import { USE_MOCK } from "src/utils/processEnv";
 import { z } from "zod";

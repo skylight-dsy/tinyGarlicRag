@@ -1,5 +1,6 @@
 import { Static, Type } from "@sinclair/typebox";
 import { ValueOf } from "next/dist/shared/lib/constants";
+import { Role } from "src/server/db/entities/user";
 
 export const TenantRole = {
   TENANT_ADMIN: 0,
@@ -46,9 +47,11 @@ export type AccountAffiliation = Static<typeof AccountAffiliationSchema>;
 
 export const UserInfoSchema = Type.Object({
   name: Type.Optional(Type.String()),
-  identityId: Type.String(),
+  identityId: Type.Optional(Type.String()),
   email: Type.Optional(Type.String()),
   createTime:Type.Optional(Type.String()),
+  role:Type.Enum(Role),
+  id:Type.Integer(),
 });
 
 export type UserInfo = Static<typeof UserInfoSchema>;

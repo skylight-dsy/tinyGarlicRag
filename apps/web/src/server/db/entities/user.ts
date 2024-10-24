@@ -7,7 +7,6 @@ export enum Role {
   ADMIN = "ADMIN",
 }
 
-
 export class User {
   id!: number;
   name: string;
@@ -15,6 +14,7 @@ export class User {
   role: Role;
   phone?: string;
   email?: string;
+  password!: string; // 添加密码字段
   delete: boolean;
   createTime?: Date;
   updateTime?: Date;
@@ -25,6 +25,7 @@ export class User {
     role: Role;
     phone?: string;
     email?: string;
+    password: string; // 在构造函数中添加密码字段
     delete?: boolean;
     createTime?: Date;
     updateTime?: Date;
@@ -34,6 +35,7 @@ export class User {
     this.role = init.role;
     this.phone = init.phone;
     this.email = init.email;
+    this.password = init.password; // 初始化密码
     this.delete = init.delete || false;
 
     if (init.createTime) {
@@ -43,12 +45,13 @@ export class User {
     if (init.updateTime) {
       this.updateTime = init.updateTime;
     }
-
   }
 }
 
 export const roleEntitySchema = new EntitySchema({
   class: User,
+  tableName:"user",
+  name:"user",
 });
 
 roleEntitySchema.addPrimaryKey("id", Number);
@@ -57,6 +60,7 @@ roleEntitySchema.addProperty("identity", String);
 roleEntitySchema.addEnum("role", String, { items: () => Role });
 roleEntitySchema.addProperty("phone", String);
 roleEntitySchema.addProperty("email", String);
+roleEntitySchema.addProperty("password", String); // 添加密码字段到 schema 中
 roleEntitySchema.addProperty("delete", Boolean, { default: false });
 roleEntitySchema.addProperty("createTime", Date, { columnType: DATETIME_TYPE, defaultRaw: CURRENT_TIMESTAMP });
 roleEntitySchema.addProperty("updateTime", Date, {
