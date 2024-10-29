@@ -4,9 +4,9 @@ import { Bar, Line } from "@ant-design/charts";
 import {
   BookOutlined,
   CarryOutOutlined,
+  RetweetOutlined,
   TeamOutlined,
-  UserOutlined,
-} from "@ant-design/icons";
+  UserOutlined } from "@ant-design/icons";
 import {
   Button,
   Card,
@@ -58,7 +58,7 @@ const IconWrapper = styled.span`
 interface SummaryData {
   title: string;
   value: number | string;
-  total: number | string;
+  total?: number | string | undefined;
   icon: React.ReactNode;
 }
 
@@ -73,6 +73,7 @@ const DashboardPage = () => {
     { title: "新增问答", value: 0, total: 0, icon: <CarryOutOutlined /> },
     { title: "活跃用户", value: 0, total: 0, icon: <TeamOutlined /> },
     { title: "新增知识库数量", value: 0, total: 0, icon: <BookOutlined /> },
+    { title: "用户留存率", value: "0%", icon: <RetweetOutlined /> },
   ]);
 
   // 活跃用户数
@@ -83,6 +84,9 @@ const DashboardPage = () => {
 
   // 所有用户每日提问总数
   const [dailyQuestionData, setDailyQuestionData] = useState<{ date: string; questions: number }[]>([]);
+
+  // 操作次数最多的前十个操作
+  const [topOperationsData, setTopOperationsData] = useState<{ operationName: string; count: number }[]>([]);
 
 
   // 获取新增问答数和总问答数
@@ -121,6 +125,34 @@ const DashboardPage = () => {
     endTime: selectedDateRange?.[1]?.toISOString() || new Date().toISOString(),
   });
 
+  // 获取用户留存率数据
+  const { data: retentionRateData, refetch: refetchRetentionRate } = trpc.statistics.getUserRetentionRate.useQuery(
+    {
+      startTime: selectedDateRange?.[0]?.toISOString() || new Date().toISOString(),
+      endTime: selectedDateRange?.[1]?.toISOString() || new Date().toISOString(),
+    },
+    {
+      enabled: !!selectedDateRange,
+    },
+  );
+
+  // 定义快捷选择项的预设
+  const predefinedPresets = [
+    {
+      label: "最近7天",
+      value: [dayjs().subtract(7, "day"), dayjs()] as [Dayjs, Dayjs],
+    },
+    {
+      label: "最近1个月",
+      value: [dayjs().subtract(1, "month"), dayjs()] as [Dayjs, Dayjs],
+    },
+    {
+      label: "最近1年",
+      value: [dayjs().subtract(1, "year"), dayjs()] as [Dayjs, Dayjs],
+    },
+  ];
+
+
   useEffect(() => {
     if (topUsersData) {
       const formattedData = topUsersData.map((userData) => ({
@@ -132,7 +164,7 @@ const DashboardPage = () => {
       if (formattedData.length < 10) {
         for (let i = formattedData.length; i < 10; i++) {
           formattedData.push({
-            user: "无用户", // 占位符用户
+            user: "", // 占位符用户
             questions: 0, // 没有提问
           });
         }
@@ -271,6 +303,12 @@ const DashboardPage = () => {
             total: knowledgeBaseData?.totalKnowledgeBaseCount ?? 0,
             icon: <BookOutlined />,
           },
+          {
+            title: "用户留存率",
+            value: retentionRateData ? `${(retentionRateData.retentionRate * 100).toFixed(2)}%`
+              : "加载中...",
+            icon: <RetweetOutlined />,
+          },
         ]);
       } catch (error) {
         console.error(error);
@@ -284,17 +322,46 @@ const DashboardPage = () => {
     refetchConversationStats(); // 刷新回答数
     refetchActiveUsers();// 刷新活跃用户数
     refetchActiveDailyUsers(); // 刷新活跃用户折线图
+    refetchRetentionRate();
   }, [selectedDateRange, conversationData, knowledgeBaseData]);
+
+  // 获取操作次数最多的前十个操作
+  const { data: topOperations, refetch: refetchTopOperations } = trpc.statistics.getTopOperationsByCount.useQuery({
+    startTime: selectedDateRange?.[0]?.toISOString() || new Date().toISOString(),
+    endTime: selectedDateRange?.[1]?.toISOString() || new Date().toISOString(),
+  });
+
+  useEffect(() => {
+    if (topOperations) {
+      const formattedData = topOperations.map((operation) => ({
+        operationName: operation.operationName,
+        count: operation.count,
+      }));
+      setTopOperationsData(formattedData);
+    }
+  }, [topOperations]);
 
   const handleDateChange = (dates: [Dayjs | null, Dayjs | null] | null) => {
     setSelectedDateRange(dates);
+    refetchTopOperations(); // 刷新操作数据
   };
 
+  const topOperationsConfig = {
+    data: topOperationsData,
+    xField: "operationName",
+    yField: "count",
+    seriesField: "operationName",
+    legend: false,
+    height: 300,
+    colorField: "operationName",
+    barWidthRatio: 0.8,
+  };
 
   const lineConfig = (data: any[]) => ({
     data,
     xField: "date",
     yField: "value",
+    height: 300,
     point: {
       visible: true,
       size: 5,
@@ -324,6 +391,7 @@ const DashboardPage = () => {
   });
 
   const barConfig = (data: any[]) => ({
+    height: 300,
     data,
     yField: "questions",
     xField: "user",
@@ -333,6 +401,7 @@ const DashboardPage = () => {
   });
 
   const questionBarConfig = (data: any[]) => ({
+    height: 300,
     data,
     xField: "date",
     yField: "questions",
@@ -355,7 +424,7 @@ const DashboardPage = () => {
       </h2>
       <Col md={12} style={{ marginBottom:"20px" }}>
         <span style={{ fontSize:"18px",fontWeight:"500",marginRight:"12px" }}>按时间段查询</span>
-        <RangePicker onChange={handleDateChange} />
+        <RangePicker onChange={handleDateChange} presets={predefinedPresets} />
         <Button type="primary" style={{ marginLeft: "10px",background:"rgb(222, 111, 0)" }}>
           查看
         </Button>
@@ -375,9 +444,11 @@ const DashboardPage = () => {
                   formatter={(value) => (
                     <span>
                       {value}
-                      <span style={{ fontSize: "12px", marginLeft: "5px", color: "#8c8c8c" }}>
-                        {`总${item.title.replace("新增", "")}: ${item.total}`}
-                      </span>
+                      {item.total !== undefined && (
+                        <span style={{ fontSize: "12px", marginLeft: "5px", color: "#8c8c8c" }}>
+                          {`总${item.title.replace("新增", "")}: ${item.total}`}
+                        </span>
+                      )}
                     </span>
                   )}
                 />
@@ -427,6 +498,19 @@ const DashboardPage = () => {
           </h3>
           <div style={{ border: "1px solid #d9d9d9", borderRadius: "8px", padding: "16px" }}>
             <Bar {...questionBarConfig(dailyQuestionData)} />
+          </div>
+        </Col>
+      </Row>
+
+      {/* 操作次数最多的前十个操作 */}
+      <Row gutter={16} style={{ marginTop: "20px" }}>
+        <Col span={24}>
+          <h3>
+            <Dot />
+            操作次数最多的前十个操作
+          </h3>
+          <div style={{ border: "1px solid #d9d9d9", borderRadius: "8px", padding: "16px" }}>
+            <Bar {...topOperationsConfig} />
           </div>
         </Col>
       </Row>

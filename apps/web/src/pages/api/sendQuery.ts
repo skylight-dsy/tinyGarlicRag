@@ -33,7 +33,7 @@ export default async function handler(req, res) {
 
       const decoder = new TextDecoder("utf-8");
 
-      // 读取并逐块传输数据
+      // 读取并直接传输数据
       while (true) {
         const { done, value } = await reader.read();
         if (done) break;
@@ -41,16 +41,9 @@ export default async function handler(req, res) {
         // 解码当前的chunk
         const chunk = decoder.decode(value, { stream: true });
 
-        // 拆分多行并逐行处理
-        const lines = chunk.split("\n").map((line) => line.trim()).filter((line) => line);
-
-        for (let line of lines) {
-          line = line.slice(5).trim();
-
-          // 将数据写入响应并立即刷新
-          res.write(`${line}\n\n`);
-          res.flush();
-        }
+        // 将数据按 Event Stream 格式写入响应，并立即刷新
+        res.write(`${chunk}\n\n`);
+        res.flush();
       }
 
       res.end();

@@ -15,6 +15,10 @@ export const pathMap = new Map<string, string>([
   ["statistics.getDislikeAnswers","获取用户不喜欢的问答"],
   ["statistics.getActiveUsersCount","获取活跃用户总数"],
   ["statistics.getDailyUserQuestionsCount","根据用户获取每日用户提问次数"],
+  ["statistics.getNewUsersCountByDay","按天获取每日新增用户数"],
+  ["statistics.getTopOperationsByCount","获取前十操作"],
+  ["statistics.getUserRetentionRate","获取用户粘性"],
+  ["statistics.getTopUsersByQuestionsCount","获取前十位提问最多的用户"],
 ]);
 
 // 定义每个路径的 input 字段映射，用于生成中文描述
@@ -79,6 +83,27 @@ export const inputDescriptionMap = new Map<string, Record<string, string>>([
   ],
   [
     "statistics.getDailyUserQuestionsCount",
+    {
+      startTime:"起始时间",
+      endTime:"结束时间",
+    },
+  ],
+  [
+    "statistics.getTopOperationsByCount",
+    {
+      startTime:"起始时间",
+      endTime:"结束时间",
+    },
+  ],
+  [
+    "statistics.getUserRetentionRate",
+    {
+      startTime:"起始时间",
+      endTime:"结束时间",
+    },
+  ],
+  [
+    "statistics.getTopUsersByQuestionsCount",
     {
       startTime:"起始时间",
       endTime:"结束时间",

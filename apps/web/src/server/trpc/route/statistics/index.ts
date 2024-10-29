@@ -5,8 +5,10 @@ import { getTopDislikeUsers } from "./getDislikeQuestion";
 import { getNewKnowledgeBaseCount } from "./getnewKnowLedge";
 import { getNewUsersCountByDay } from "./getNewUsers";
 import { getOnlineUsersCount } from "./getOnlineUsersCount";
+import { getTopOperationsByCount } from "./getTop10Operate";
 import { getTopUsersByQuestionsCount } from "./getTop10UserQuestion";
 import { getDailyUserQuestionsCount } from "./getUserDailyQuestion";
+import { getUserRetentionRate } from "./getUserRetentionRate";
 import { getNewConversationsCount } from "./getUsersConsations";
 import { getDislikeAnswers } from "./queryDislikeQuestion";
 
@@ -21,4 +23,6 @@ export const statistics = router({
   getActiveUsersCountByDay,
   getTopUsersByQuestionsCount,
   getDailyUserQuestionsCount,
+  getUserRetentionRate,
+  getTopOperationsByCount,
 });

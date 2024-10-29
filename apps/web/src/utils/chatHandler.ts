@@ -26,7 +26,10 @@ export const handleSend = async (
   setInputValue("");
 
   const newMessages: Message[] = [...messages, { sender: "user", text }];
-  setMessages((prevMessages) => [...newMessages, { sender: "loading", text: "小蒜思考中..." }]);
+  setMessages((prevMessages) => [
+    ...newMessages,
+    { sender: "loading", text: "小蒜思考中..." },
+  ]);
 
   setIsFaqVisible(false);
 
@@ -54,7 +57,7 @@ export const handleSend = async (
     let allAnswer = "";
     let docs = "";
     let buffer = "";
-    let lastAnswer = ""; // 上一个 chunk 的 answer，用于对比和拼接
+    let lastAnswer = ""; // 记录上一个 answer 用于对比和去重
 
     setIsLoading(false);
 
@@ -63,47 +66,43 @@ export const handleSend = async (
       if (done) break;
 
       buffer += decoder.decode(value, { stream: true });
-      let boundary = buffer.indexOf("\n");
 
-      // 逐行解析流数据
-      while (boundary !== -1) {
-        const line = buffer.slice(0, boundary).trim();
-        buffer = buffer.slice(boundary + 1);
-        boundary = buffer.indexOf("\n");
+      const lines = buffer.split("\n");
+      buffer = lines.pop() || ""; // 保留未完成的行
 
-        try {
-          // 去掉 'data: ' 前缀再解析 JSON
-          const jsonData = JSON.parse(line);
+      for (const line of lines) {
+        if (line.startsWith("data:")) {
+          const jsonDataString = line.slice(5).trim();
 
-          // 提取 answer
-          const currentAnswer = jsonData.data?.answer || "";
+          try {
+            const jsonData = JSON.parse(jsonDataString);
 
-          // 根据 lastAnswer 确定实际追加的内容，避免重复
-          let actualAnswer = currentAnswer;
-          if (currentAnswer.startsWith(lastAnswer)) {
-            actualAnswer = currentAnswer.slice(lastAnswer.length); // 去掉重复部分
-          }
+            const currentAnswer = jsonData.data?.answer || "";
 
-          allAnswer += actualAnswer;
-          lastAnswer = currentAnswer; // 更新 lastAnswer 以便下一次对比
+            // 去重逻辑：只追加非重复部分
+            let actualAnswer = currentAnswer;
+            if (currentAnswer.startsWith(lastAnswer)) {
+              actualAnswer = currentAnswer.slice(lastAnswer.length);
+            }
 
-          // 如果有 docs 信息，保存它
-          docs = jsonData.data?.prompt || docs;
+            allAnswer += actualAnswer;
+            lastAnswer = currentAnswer; // 更新 lastAnswer
 
-          // 更新消息内容
-          if (!isPausedRef.current) {
-            const formattedAnswer = allAnswer.replace(/(\*\*[^：]+：\*\*)(?!\s)/g, "$1 ");
+            docs = jsonData.data?.prompt || docs;
+
+            // 更新消息内容
             setMessages((prevMessages) => {
               const lastMessageIndex = prevMessages.length - 1;
               return [
                 ...prevMessages.slice(0, lastMessageIndex),
-                { sender: "assistant", text: formattedAnswer, docs },
+                { sender: "assistant", text: allAnswer, docs },
               ];
             });
+
             scrollToBottom();
+          } catch (error) {
+            console.log("JSON parsing error:", error);
           }
-        } catch (error) {
-          console.log(error);
         }
       }
     }
@@ -111,7 +110,7 @@ export const handleSend = async (
     setIsProcessing(false);
     setIsPaused(false);
 
-    putQuestion.mutateAsync({
+    await putQuestion.mutateAsync({
       answer: allAnswer,
       question: text,
       knowledgeBaseName,
