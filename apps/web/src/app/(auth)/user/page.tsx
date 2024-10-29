@@ -184,7 +184,6 @@ function Page() {
   const handleSendMessage = (text: string,tem: number) => {
     handleSend(
       text,
-      tem,
       isProcessing,
       setIsLoading,
       setIsProcessing,

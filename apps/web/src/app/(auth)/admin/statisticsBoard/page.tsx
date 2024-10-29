@@ -20,8 +20,40 @@ import { eachDayOfInterval, format } from "date-fns";
 import dayjs, { Dayjs } from "dayjs";
 import React, { useEffect, useState } from "react";
 import { trpc } from "src/server/trpc/api";
+import { styled } from "styled-components";
 
 const { RangePicker } = DatePicker;
+
+const Dot = styled.span`
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  background-color: rgb(222, 111, 0);
+  border-radius: 50%;
+  margin-right:1em;
+`;
+
+const OnlineBadge = styled.span`
+  background-color: #fff7e6; /* 类似图片中的背景色 */
+  color: rgb(222, 111, 0); /* 橙色文本 */
+  padding: 5px 10px;
+  border-radius: 8px;
+  font-size: 16px;
+  font-weight: 500;
+  margin-left: 3em;
+`;
+
+const IconWrapper = styled.span`
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 46px;
+  height: 46px;
+  background-color: rgb(251, 241, 230);
+  border-radius: 50%;
+  color: rgb(222, 111, 0);
+  font-size: 24px;
+`;
 
 interface SummaryData {
   title: string;
@@ -108,7 +140,6 @@ const DashboardPage = () => {
 
       setTopUserQuestionsData(formattedData);
     }
-
 
   }, [topUsersData]);
 
@@ -265,19 +296,31 @@ const DashboardPage = () => {
     xField: "date",
     yField: "value",
     point: {
+      visible: true,
       size: 5,
       shape: "diamond",
-    },
-    state: {
-      active: {
-        style: {
-          shadowBlur: 4,
-          stroke: "#000",
-          fill: "red",
-        },
+      style: {
+        fill: "white",
+        stroke: "#2593fc",
+        lineWidth: 2,
       },
     },
-    interactions: [{ type: "marker-active" }],
+    axis: {
+      x: {
+        line:true,
+        lineLineWidth:1,
+        tick:true,
+        lineStroke:"#d9d9d9",
+        tickStroke:"#d9d9d9",
+      },
+      y: {
+        tickCount: 4,
+        line:true,
+        lineLineWidth:1,
+        lineStroke:"#d9d9d9",
+      },
+    },
+
   });
 
   const barConfig = (data: any[]) => ({
@@ -291,46 +334,49 @@ const DashboardPage = () => {
 
   const questionBarConfig = (data: any[]) => ({
     data,
-    xField: "date", // 横轴是日期
-    yField: "questions", // 纵轴是提问次数
-    seriesField: "date", // 每个日期作为系列
-    colorField: "date", // 使用日期区分颜色
+    xField: "date",
+    yField: "questions",
+    seriesField: "date",
+    colorField: "date",
     legend: false,
-    autoFit: true, // 自适应宽度
-    barWidthRatio: 0.8, // 调整柱子的宽度比例
+    autoFit: true,
+    barWidthRatio: 0.8,
   });
+
 
   return (
     <div style={{ padding: "24px" }}>
-      <h2>数据总览
-        <span style={{ color:"#AAA",fontSize:"16px" ,marginLeft:"3em" }}>
+      <h2>
+        <Dot style={{ position:"relative",bottom:"3px" }} />
+        数据总览
+        <OnlineBadge>
           当前在线人数: {onlineUsersData?.onlineCount || 0}
-        </span>
+        </OnlineBadge>
       </h2>
-      <Col span={8} style={{ marginBottom:"20px" }}>
+      <Col md={12} style={{ marginBottom:"20px" }}>
         <span style={{ fontSize:"18px",fontWeight:"500",marginRight:"12px" }}>按时间段查询</span>
         <RangePicker onChange={handleDateChange} />
-        <Button type="primary" style={{ marginLeft: "10px" }}>
+        <Button type="primary" style={{ marginLeft: "10px",background:"rgb(222, 111, 0)" }}>
           查看
         </Button>
       </Col>
       <Row gutter={16}>
         {summaryData.map((item, index) => (
-          <Col span={4} key={index}>
-            <Card style={{ padding: "16px",
+          <Col md={4} xs={10} key={index}>
+            <Card style={{
               borderRadius: "8px", boxShadow: "0 1px 3px rgba(0, 0, 0, 0.1)" }}
             >
               <div style={{ display: "flex", alignItems: "center",width:"100%",justifyContent:"space-between" }}>
-                <span style={{ fontSize: "36px" }}>{item.icon}</span>
+                <IconWrapper>{item.icon}</IconWrapper>
                 <Statistic
                   title={<span style={{ fontSize: "14px" }}>{item.title}</span>}
                   value={item.value}
-                  valueStyle={{ color: "#1890ff", fontSize: "24px" }}
+                  valueStyle={{ color: "rgb(222,111,0)", fontSize: "24px",fontWeight:500 }}
                   formatter={(value) => (
                     <span>
                       {value}
                       <span style={{ fontSize: "12px", marginLeft: "5px", color: "#8c8c8c" }}>
-                        {`总${item.title.toLowerCase()}: ${item.total}`}
+                        {`总${item.title.replace("新增", "")}: ${item.total}`}
                       </span>
                     </span>
                   )}
@@ -345,26 +391,45 @@ const DashboardPage = () => {
 
       <Row gutter={16} style={{ marginTop: "20px" }}>
         <Col span={12}>
-          <h3>新增用户数</h3>
-          <Line {...lineConfig(userCountData)} />
+          <h3>
+            <Dot />
+            新增用户数
+          </h3>
+          <div style={{ border: "1px solid #d9d9d9", borderRadius: "8px", padding: "16px" }}>
+            <Line {...lineConfig(userCountData)} />
+          </div>
         </Col>
         <Col span={12}>
-          <h3>活跃用户数量</h3>
-          <Line {...lineConfig(activeUserData)} />
+          <h3>
+            <Dot />
+            活跃用户数量
+          </h3>
+          <div style={{ border: "1px solid #d9d9d9", borderRadius: "8px", padding: "16px" }}>
+            <Line {...lineConfig(activeUserData)} />
+          </div>
         </Col>
       </Row>
 
       <Row gutter={16} style={{ marginTop: "20px" }}>
         <Col span={12}>
-          <h3>提问最多的用户TOP10</h3>
-          <Bar {...barConfig(topUserQuestionsData)} />
+          <h3>
+            <Dot />
+            提问最多的用户TOP10
+          </h3>
+          <div style={{ border: "1px solid #d9d9d9", borderRadius: "8px", padding: "16px" }}>
+            <Bar {...barConfig(topUserQuestionsData)} />
+          </div>
         </Col>
         <Col span={12}>
-          <h3>所有用户每日提问总数</h3>
-          <Bar {...questionBarConfig(dailyQuestionData)} />
+          <h3>
+            <Dot />
+            所有用户每日提问总数
+          </h3>
+          <div style={{ border: "1px solid #d9d9d9", borderRadius: "8px", padding: "16px" }}>
+            <Bar {...questionBarConfig(dailyQuestionData)} />
+          </div>
         </Col>
       </Row>
-
     </div>
   );
 };

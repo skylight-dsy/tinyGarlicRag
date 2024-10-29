@@ -44,8 +44,6 @@ export const getKnowledgeBases = authProcedure
     // 提取完整的 KnowledgeBase 实体
     const managedKnowledgeBases = managedKnowledgeBasesRelations.map((relation) => relation.knowledgeBase);
 
-    console.log(managedKnowledgeBases);
-
     return {
       status: "success",
       data: managedKnowledgeBases,
