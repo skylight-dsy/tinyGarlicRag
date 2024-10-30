@@ -15,6 +15,7 @@ import {
   message,
   Row,
   Statistic,
+  Tooltip,
 } from "antd";
 import { eachDayOfInterval, format } from "date-fns";
 import dayjs, { Dayjs } from "dayjs";
@@ -432,30 +433,37 @@ const DashboardPage = () => {
       <Row gutter={16}>
         {summaryData.map((item, index) => (
           <Col md={4} xs={10} key={index}>
-            <Card style={{
-              borderRadius: "8px", boxShadow: "0 1px 3px rgba(0, 0, 0, 0.1)" }}
+            <Tooltip
+              title={
+                item.title === "用户留存率"
+                  ? "用户在某段时间内开始使用应用，经过一段时间后，仍然继续使用该应用的用户，被认作是留存用户。"
+                  : ""
+              }
             >
-              <div style={{ display: "flex", alignItems: "center",width:"100%",justifyContent:"space-between" }}>
-                <IconWrapper>{item.icon}</IconWrapper>
-                <Statistic
-                  title={<span style={{ fontSize: "14px" }}>{item.title}</span>}
-                  value={item.value}
-                  valueStyle={{ color: "rgb(222,111,0)", fontSize: "24px",fontWeight:500 }}
-                  formatter={(value) => (
-                    <span>
-                      {value}
-                      {item.total !== undefined && (
-                        <span style={{ fontSize: "12px", marginLeft: "5px", color: "#8c8c8c" }}>
-                          {`总${item.title.replace("新增", "")}: ${item.total}`}
-                        </span>
-                      )}
-                    </span>
-                  )}
-                />
-              </div>
-            </Card>
-
-
+              <Card style={{
+                cursor: item.title === "用户留存率" ? "pointer" : "default", // 增加悬浮效果
+                borderRadius: "8px", boxShadow: "0 1px 3px rgba(0, 0, 0, 0.1)" }}
+              >
+                <div style={{ display: "flex", alignItems: "center",width:"100%",justifyContent:"space-between" }}>
+                  <IconWrapper>{item.icon}</IconWrapper>
+                  <Statistic
+                    title={<span style={{ fontSize: "14px" }}>{item.title}</span>}
+                    value={item.value}
+                    valueStyle={{ color: "rgb(222,111,0)", fontSize: "24px",fontWeight:500 }}
+                    formatter={(value) => (
+                      <span>
+                        {value}
+                        {item.total !== undefined && (
+                          <span style={{ fontSize: "12px", marginLeft: "5px", color: "#8c8c8c" }}>
+                            {`总${item.title.replace("新增", "")}: ${item.total}`}
+                          </span>
+                        )}
+                      </span>
+                    )}
+                  />
+                </div>
+              </Card>
+            </Tooltip>
           </Col>
         ))}
       </Row>

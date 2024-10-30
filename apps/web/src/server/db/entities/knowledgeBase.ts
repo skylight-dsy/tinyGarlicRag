@@ -11,6 +11,7 @@ export class KnowledgeBase {
   coverImage?: string; // 知识库封面图片，Base64格式
   updateTime?: Date; // 知识库的更新时间
   isPublished: boolean = true; // 新增字段，标记是否已发布，默认值为 true
+  knowledgeBaseId?: string; // 远程后端返回的知识库唯一ID
 
   // 构造函数，用于初始化知识库实例
   constructor(init: {
@@ -21,6 +22,7 @@ export class KnowledgeBase {
     createTime?: Date;
     updateTime?: Date;
     isPublished?: boolean;
+    knowledgeBaseId?: string;
   }) {
     this.name = init.name;
     this.userId = init.userId;
@@ -29,6 +31,7 @@ export class KnowledgeBase {
     this.createTime = init.createTime || new Date();
     this.updateTime = init.updateTime || new Date();
     this.isPublished = init.isPublished ?? true; // 默认为 true
+    this.knowledgeBaseId = init.knowledgeBaseId;
   }
 }
 
@@ -47,6 +50,9 @@ knowledgeBaseEntitySchema.addProperty("name", String);
 
 // 添加 description 字段，类型为 String，允许为空，用于存储知识库描述
 knowledgeBaseEntitySchema.addProperty("description", String, { nullable: true });
+
+// 后端返回的知识库ID
+knowledgeBaseEntitySchema.addProperty("knowledgeBaseId", String, { nullable: true });
 
 // 添加 userId 字段，类型为 Number，用于存储关联的用户ID
 knowledgeBaseEntitySchema.addProperty("userId", Number);

@@ -1,7 +1,7 @@
 "use client";
 
 import { ContainerOutlined,EllipsisOutlined, PlusOutlined } from "@ant-design/icons";
-import { Avatar, Button, Card, Col, Dropdown, Menu, message, Row, Switch, Tabs } from "antd";
+import { Avatar, Button, Card, Col, Dropdown, Menu, message, Modal,Row, Switch, Tabs } from "antd";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { KnowledgeBase } from "src/server/db/entities/knowledgeBase";
@@ -61,19 +61,30 @@ function KnowledgeBasePage() {
   };
 
   const handleTogglePublish = async (id: number, published: boolean) => {
-    try {
-      // 调用后端 API 更新发布状态
-      await togglePublishMutation.mutateAsync({ knowledgeBaseId: id, isPublished: published });
-      // 更新前端的知识库列表状态
-      setKnowledgeBases((prev) =>
-        prev.map((kb) => (kb.id === id ? { ...kb, isPublished: published } : kb)),
-      );
-      message.success(`知识库已${published ? "发布" : "取消发布"}`);
-    } catch (error) {
-      message.error("发布状态更新失败");
-      console.error("Error updating publish status:", error);
-    }
+    Modal.confirm({
+      title: `确认要${published ? "发布" : "取消发布"}该知识库吗？`,
+      content: `您即将${published ? "发布" : "取消发布"}该知识库。`,
+      onOk: async () => {
+        try {
+          // 调用后端 API 更新发布状态
+          await togglePublishMutation.mutateAsync({ knowledgeBaseId: id, isPublished: published });
+          // 更新前端的知识库列表状态
+          setKnowledgeBases((prev) =>
+            prev.map((kb) => (kb.id === id ? { ...kb, isPublished: published } : kb)),
+          );
+          message.success(`知识库已${published ? "发布" : "取消发布"}`);
+        } catch (error) {
+          message.error("发布状态更新失败");
+          console.error("Error updating publish status:", error);
+        }
+      },
+      onCancel() {
+        // 如果用户取消操作，可以执行其他逻辑或直接退出
+        message.info(`${published ? "发布" : "取消发布"}操作已取消`);
+      },
+    });
   };
+
 
   const menu = (id: number) => (
     <Menu>

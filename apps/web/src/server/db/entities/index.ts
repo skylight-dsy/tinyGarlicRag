@@ -6,6 +6,7 @@ import { userQuestionEntitySchema } from "src/server/db/entities//userQuestion";
 import { unsatisfactoryAnswerEntitySchema } from "src/server/db/entities/dislikeQuestion";
 import { knowledgeBaseUserRelationEntitySchema } from "src/server/db/entities/knowledgeBaseUserRelation";
 import { agreementEntitySchema } from "src/server/db/entities/protocol";
+import { satisfactoryQuestionEntitySchema } from "src/server/db/entities/satisfactoryQuestion";
 import { userAgreementEntitySchema } from "src/server/db/entities/userAgreement";
 
 export const entities = [
@@ -18,6 +19,7 @@ export const entities = [
   agreementEntitySchema,
   userAgreementEntitySchema,
   knowledgeBaseUserRelationEntitySchema,
+  satisfactoryQuestionEntitySchema,
 ];
 
 
