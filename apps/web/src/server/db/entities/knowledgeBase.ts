@@ -64,7 +64,7 @@ knowledgeBaseEntitySchema.addProperty("createTime", Date, {
 });
 
 // 添加 coverImage 字段，类型为 String，允许为空，用于存储知识库封面图片
-knowledgeBaseEntitySchema.addProperty("coverImage", String, { nullable: true });
+knowledgeBaseEntitySchema.addProperty("coverImage", "text", { nullable: true });
 
 // 添加 updateTime 字段，类型为 Date，默认值为当前时间，使用 DATETIME_TYPE 格式
 knowledgeBaseEntitySchema.addProperty("updateTime", Date, {

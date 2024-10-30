@@ -47,8 +47,8 @@ function KnowledgeBasePage() {
     router.push("/knowledge/newKnowledge");
   };
 
-  const handleEdit = (id: number) => {
-    router.push(`/knowledge/edit/${id}`);
+  const handleEdit = (id: number, name: string) => {
+    router.push(`/knowledge/configureKnowledge?id=${id}&name=${encodeURIComponent(name)}`);
   };
 
   const handleDelete = async (id: number) => {
@@ -86,9 +86,9 @@ function KnowledgeBasePage() {
   };
 
 
-  const menu = (id: number) => (
+  const menu = (id: number,name: string) => (
     <Menu>
-      <Menu.Item key="edit" onClick={() => handleEdit(id)}>
+      <Menu.Item key="edit" onClick={() => handleEdit(id, name)}>
         编辑
       </Menu.Item>
       <Menu.Item key="delete" onClick={() => handleDelete(id)} danger>
@@ -135,7 +135,7 @@ function KnowledgeBasePage() {
                   </div>
                 )}
                 actions={[
-                  <Dropdown key="ellipsis" overlay={menu(kb.id)} trigger={["click"]}>
+                  <Dropdown key="ellipsis" overlay={menu(kb.id, kb.name)} trigger={["click"]}>
                     <EllipsisOutlined style={{ fontSize: "24px" }} />
                   </Dropdown>,
                 ]}

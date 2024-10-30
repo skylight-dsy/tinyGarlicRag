@@ -5,7 +5,7 @@ export default async function handler(req, res) {
     const { conversation_id, messages, api_key } = req.body;
 
     try {
-      const response = await fetch("http://10.129.227.177:9222/v1/api/completion", {
+      const response = await fetch("http://10.129.227.177:7861/v1/api/completion", {
         method: "POST",
         headers: {
           "Content-Type": "application/json",

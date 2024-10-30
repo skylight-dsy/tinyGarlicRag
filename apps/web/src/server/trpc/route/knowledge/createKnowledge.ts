@@ -25,6 +25,13 @@ export const CreateKnowledgeBaseResponseSchema = z.object({
   knowledgeBaseId: z.number(), // 返回创建的知识库ID
 });
 
+// 定义接口来描述远程数据结构
+interface RemoteKnowledgeBaseResponse {
+  data?: { kb_id?: string };
+  retcode: number;
+  retmsg: string;
+}
+
 // 使用 authProcedure 创建路由
 export const createKnowledgeBase = authProcedure
   .meta({
@@ -51,16 +58,14 @@ export const createKnowledgeBase = authProcedure
       throw new TRPCError({ code: "FORBIDDEN", message: "权限不足，无法创建知识库" });
     }
 
-    // 调用远程后端的 POST 请求，传递 vector_store_type 和 embed_model
-    const remoteResponse = await fetch("http://10.129.227.177:7861/knowledge_base/create_knowledge_base", {
+    // 调用远程后端的 POST 请求，传递 name 字段
+    const remoteResponse = await fetch("http://10.129.227.177:7861/v1/kb/create", {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
       },
       body: JSON.stringify({
-        knowledge_base_name: input.name,
-        vector_store_type: input.vectorStoreType, // 传递 vector_store_type
-        embed_model: input.embedModel, // 传递 embed_model
+        name: input.name,
       }),
     });
 
@@ -69,24 +74,32 @@ export const createKnowledgeBase = authProcedure
       throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "远程知识库创建失败" });
     }
 
-    // 创建 KnowledgeBase 实例（不包含 vector_store_type 和 embed_model）
+    const remoteData = (await remoteResponse.json()) as RemoteKnowledgeBaseResponse;
+
+    const kb_id = remoteData.data?.kb_id;
+
+    if (!kb_id) {
+      throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "远程知识库返回数据异常" });
+    }
+
+    // 创建 KnowledgeBase 实例，使用返回的 kb_id 作为 knowledgeBaseId
     const newKnowledgeBase = new KnowledgeBase({
       name: input.name,
-      userId: foundUser.id, // 关联当前用户
+      knowledgeBaseId: kb_id, // 使用返回的 kb_id
+      userId: foundUser.id,
       description: input.description,
       coverImage: input.coverImage,
     });
 
     // 创建知识库和知识库管理员之间的关系
-    const newKnowledgeBaseUserRelation = new KnowledgeBaseUserRelation
-    ({
-      user:foundUser,
-      knowledgeBase:newKnowledgeBase,
-      isAdmin:true,
+    const newKnowledgeBaseUserRelation = new KnowledgeBaseUserRelation({
+      user: foundUser,
+      knowledgeBase: newKnowledgeBase,
+      isAdmin: true,
     });
+
     // 保存知识库到数据库
     await em.persistAndFlush(newKnowledgeBase);
-    // 保存用户关系到数据库
     await em.persistAndFlush(newKnowledgeBaseUserRelation);
 
     // 更新管理员角色
@@ -95,6 +108,6 @@ export const createKnowledgeBase = authProcedure
     return {
       status: "success",
       message: "知识库创建成功",
-      knowledgeBaseId: newKnowledgeBase.id, // 返回新创建的知识库ID
+      knowledgeBaseId: newKnowledgeBase.id,
     };
   });
