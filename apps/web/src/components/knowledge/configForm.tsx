@@ -6,6 +6,8 @@ import {
   Button,
   Form,
   Input,
+  InputNumber,
+  message,
   Radio,
   Select,
   Slider,
@@ -13,74 +15,127 @@ import {
   Tooltip,
   Upload,
 } from "antd";
+import { useSearchParams } from "next/navigation";
+import { useState } from "react";
+import { trpc } from "src/server/trpc/api";
 
 const { Option } = Select;
 
 const ConfigForm = () => {
+  const searchParams = useSearchParams();
+  const knowledgeBaseName = searchParams?.get("name") || "默认知识库名称";
+  const knowledgeBaseId = searchParams?.get("id");
+
+  const [useRaptor, setUseRaptor] = useState(false);
+  const [maxToken, setMaxToken] = useState(0);
+  const [threshold, setThreshold] = useState(0.5);
+  const [maxCluster, setMaxCluster] = useState(1);
+  const [randomSeed, setRandomSeed] = useState(0);
+
+  const [form] = Form.useForm();
+
+  const handleRaptorSwitch = (checked) => {
+    setUseRaptor(checked);
+  };
+
+  const generateRandomSeed = () => {
+    const randomValue = Math.floor(Math.random() * 10000);
+    setRandomSeed(randomValue);
+  };
+
+  const updateKnowledgeBase = trpc.knowledge.updateKnowledgeBase.useMutation();
+
+  const handleUpdateKnowledgeBase = async () => {
+    try {
+      const values = await form.validateFields();
+      await updateKnowledgeBase.mutateAsync({
+        kb_id: isNaN(Number(knowledgeBaseId)) ? 0 : Number(knowledgeBaseId),
+        name: values.name,
+        description: values.description,
+        avatar: values.avatar,
+        language: values.language,
+        permission: values.permission,
+        embedModel: values.embedModel,
+        parser_id: values.parser_id,
+        parser_config: {
+          chunk_token_num: values.chunk_token_num,
+          delimiter: values.delimiter,
+          layout_recognize: values.layout_recognize,
+          raptor: {
+            use_raptor: useRaptor,
+            prompt: values.raptorPrompt,
+            max_token: maxToken,
+            threshold: threshold,
+            max_cluster: maxCluster,
+            random_seed: randomSeed,
+          },
+        },
+      });
+      message.success("知识库更新成功");
+    } catch (error) {
+      message.error("知识库更新失败");
+    }
+  };
+
   return (
     <div style={{ maxWidth: "800px", margin: "0 auto" }}>
       <h2>配置</h2>
       <p>在这里配置您的知识库或者调整其属性。尤其是解析方法。</p>
 
-      <Form layout="vertical">
-        {/* 知识库名称 */}
+      <Form layout="vertical" form={form}>
         <Form.Item
           label="知识库名称"
-          required
+          name="name"
+          initialValue={knowledgeBaseName}
           rules={[{ required: true, message: "请填写知识库名称" }]}
         >
-          <Input defaultValue="1111" />
+          <Input />
         </Form.Item>
 
-        {/* 上传图片 */}
-        <Form.Item label="知识库图片">
+        <Form.Item label="知识库图片" name="avatar">
           <Upload>
             <Button icon={<UploadOutlined />}>上传</Button>
           </Upload>
         </Form.Item>
 
-        {/* 语言 */}
         <Form.Item
           label="语言"
-          required
+          name="language"
           rules={[{ required: true, message: "请选择语言" }]}
         >
-          <Select defaultValue="英文" style={{ width: "100%" }}>
+          <Select style={{ width: "100%" }}>
             <Option value="英文">英文</Option>
             <Option value="中文">中文</Option>
           </Select>
         </Form.Item>
 
-        {/* 权限 */}
         <Form.Item
           label="权限"
-          required
+          name="permission"
           rules={[{ required: true, message: "请选择权限" }]}
         >
-          <Radio.Group defaultValue="私有">
+          <Radio.Group>
             <Radio value="私有">私有</Radio>
             <Radio value="团队">团队</Radio>
           </Radio.Group>
         </Form.Item>
 
-        {/* 嵌入模型 */}
         <Form.Item
           label="嵌入模型"
-          required
+          name="embedModel"
           rules={[{ required: true, message: "请选择嵌入模型" }]}
         >
-          <Select defaultValue="BAAI/bge-large-zh-v1.5" style={{ width: "100%" }}>
+          <Select style={{ width: "100%" }}>
             <Option value="BAAI/bge-large-zh-v1.5">BAAI/bge-large-zh-v1.5</Option>
           </Select>
         </Form.Item>
 
-        {/* 解析方法 */}
         <Form.Item
           label="解析方法"
-          required
-          rules={[{ required: true, message: "请选择解析方法" }]}
+          name="parser_id"
+          rules={[{ message: "请选择解析方法" }]}
         >
-          <Select defaultValue="naive" style={{ width: "100%" }}>
+          <Select style={{ width: "100%" }}>
             <Option value="naive">Naive</Option>
             <Option value="qa">QA</Option>
             <Option value="resume">Resume</Option>
@@ -90,37 +145,79 @@ const ConfigForm = () => {
           </Tooltip>
         </Form.Item>
 
-        {/* 每Token数 */}
-        <Form.Item label="每Token数">
-          <Slider defaultValue={128} max={512} />
-        </Form.Item>
-
-        {/* 分段标识符 */}
-        <Form.Item
-          label="分段标识符"
-          required
-          rules={[{ required: true, message: "请填写分段标识符" }]}
-        >
-          <Input placeholder="\n，；。？！" />
-        </Form.Item>
-
-        {/* 布隆过滤器 */}
         <Form.Item label="布隆过滤器">
           <Switch defaultChecked />
         </Form.Item>
 
-        {/* 使用 Raptor */}
         <Form.Item label="使用召回增强RAPTOR策略">
-          <Switch />
+          <Switch onChange={handleRaptorSwitch} />
         </Form.Item>
+
+        {useRaptor && (
+          <div style={{ paddingLeft: "20px", marginTop: "16px" }}>
+            <Form.Item
+              label="提示词"
+              name="raptorPrompt"
+              rules={[{ required: true, message: "请填写提示词" }]}
+            >
+              <Input.TextArea
+                rows={4}
+                defaultValue="请总结以下段落。小心数字，不要编造。段落如下：{cluster_content}以上就是你需要总结的内容。"
+              />
+            </Form.Item>
+
+            <Form.Item label="最大token数">
+              <Form.Item name="chunk_token_num" noStyle>
+                <Slider min={0} max={2048} value={maxToken} onChange={setMaxToken} />
+              </Form.Item>
+              <InputNumber
+                min={0}
+                max={2048}
+                value={maxToken}
+                onChange={(value) => setMaxToken(value ?? 0)}
+                style={{ marginLeft: "16px" }}
+              />
+            </Form.Item>
+
+            <Form.Item label="阈值">
+              <Form.Item name="threshold" noStyle>
+                <Slider min={0} max={1} step={0.01} value={threshold} onChange={setThreshold} />
+              </Form.Item>
+              <InputNumber
+                min={0}
+                max={1}
+                step={0.01}
+                value={threshold}
+                onChange={(value) => setThreshold(value ?? 0)}
+                style={{ marginLeft: "16px" }}
+              />
+            </Form.Item>
+
+            <Form.Item label="最大聚类数">
+              <Form.Item name="max_cluster" noStyle>
+                <Slider min={1} max={1024} value={maxCluster} onChange={setMaxCluster} />
+              </Form.Item>
+              <InputNumber
+                min={1}
+                max={1024}
+                value={maxCluster}
+                onChange={(value) => setMaxCluster(value ?? 0)}
+                style={{ marginLeft: "16px" }}
+              />
+            </Form.Item>
+
+            <Form.Item label="随机种子">
+              <InputNumber min={0} max={9999} value={randomSeed} readOnly />
+              <Button type="primary" onClick={generateRandomSeed} style={{ marginLeft: "16px" }}>生成</Button>
+            </Form.Item>
+          </div>
+        )}
 
         {/* 保存按钮 */}
         <Form.Item>
           <div style={{ display: "flex", justifyContent: "space-between", marginTop: "16px" }}>
             <Button type="default">取消</Button>
-            <Button type="primary" htmlType="submit">
-              保存
-            </Button>
+            <Button type="primary" onClick={handleUpdateKnowledgeBase}>保存</Button>
           </div>
         </Form.Item>
       </Form>

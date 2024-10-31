@@ -9,7 +9,7 @@ import { z } from "zod";
 
 // 定义更新知识库的输入模式
 export const UpdateKnowledgeBaseSchema = z.object({
-  kb_id: z.string().min(1, "知识库 ID 不能为空"),
+  kb_id: z.number().min(1, "知识库 ID 不能为空"),
   name: z.string().min(1, "知识库名称不能为空"),
   description: z.string().optional(),
   avatar: z.string().optional(),
@@ -17,11 +17,23 @@ export const UpdateKnowledgeBaseSchema = z.object({
   permission: z.enum(["me", "team"]).optional(),
   embedModel: z.string().min(1, "embed_model 不能为空"),
   parser_id: z.enum(["naive", "qa", "resume"]),
-  parser_config: z.object({
-    chunk_token_num: z.number().min(1),
-    delimiter: z.string().optional(),
-    layout_recognize: z.boolean().optional(),
-  }),
+  parser_config: z
+    .object({
+      chunk_token_num: z.number().min(1),
+      delimiter: z.string().optional(),
+      layout_recognize: z.boolean().optional(),
+      raptor: z
+        .object({
+          use_raptor: z.boolean(),
+          prompt: z.string(),
+          max_token: z.number().optional(),
+          threshold: z.number().optional(),
+          max_cluster: z.number().optional(),
+          random_seed: z.number().optional(),
+        })
+        .optional(),
+    })
+    .optional(),
 });
 
 // 定义更新知识库的响应模式
@@ -56,8 +68,12 @@ export const updateKnowledgeBase = authProcedure
       throw new TRPCError({ code: "FORBIDDEN", message: "权限不足，无法更新知识库" });
     }
 
+    if (input.kb_id === 0) {
+      throw new TRPCError({ code: "NOT_FOUND", message: "未获取到知识库ID，建议重新登录系统" });
+    }
+
     // 查找并更新本地数据库中的知识库信息
-    const knowledgeBase = await em.findOne(KnowledgeBase, { knowledgeBaseId: input.kb_id });
+    const knowledgeBase = await em.findOne(KnowledgeBase, { id: input.kb_id });
     if (!knowledgeBase) {
       throw new TRPCError({ code: "NOT_FOUND", message: "知识库未找到" });
     }
@@ -67,16 +83,6 @@ export const updateKnowledgeBase = authProcedure
     knowledgeBase.coverImage = input.avatar;
 
     await em.persistAndFlush(knowledgeBase);
-
-    // 固定的 raptor 配置
-    const fixedRaptorConfig = {
-      use_raptor: true,
-      prompt: "请总结以下段落。 小心数字，不要编造。 段落如下：\n      {cluster_content}\n以上就是你需要总结的内容。",
-      max_token: 512,
-      threshold: 0.1,
-      max_cluster: 64,
-      random_seed: 0,
-    };
 
     // 准备远程更新请求的 payload
     const remotePayload = {
@@ -89,10 +95,17 @@ export const updateKnowledgeBase = authProcedure
       embd_id: input.embedModel,
       parser_id: input.parser_id,
       parser_config: {
-        raptor: fixedRaptorConfig,
-        chunk_token_num: input.parser_config.chunk_token_num,
-        delimiter: input.parser_config.delimiter || "\\n!?;。；！？",
-        layout_recognize: input.parser_config.layout_recognize || true,
+        raptor: input.parser_config?.raptor || {
+          use_raptor: true,
+          prompt: "请总结以下段落。 小心数字，不要编造。 段落如下：\n      {cluster_content}\n以上就是你需要总结的内容。",
+          max_token: 512,
+          threshold: 0.1,
+          max_cluster: 64,
+          random_seed: 0,
+        },
+        chunk_token_num: input.parser_config?.chunk_token_num || 128,
+        delimiter: input.parser_config?.delimiter || "\\n!?;。；！？",
+        layout_recognize: input.parser_config?.layout_recognize || true,
       },
     };
 
