@@ -1,9 +1,11 @@
 "use client";
 
-import { DeleteOutlined, DownloadOutlined, PlusOutlined, SearchOutlined } from "@ant-design/icons";
+import { DeleteOutlined, DownloadOutlined, PlusOutlined, SearchOutlined, UploadOutlined } from "@ant-design/icons";
 import { Button, Input, Layout, Menu, message, Popconfirm, Progress, Switch, Table, Upload } from "antd";
-import { useRouter,useSearchParams } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { useState } from "react";
+import ConfigForm from "src/components/knowledge/configForm";
+import SearchTestForm from "src/components/knowledge/searchTestForm";
 
 const { Header, Sider, Content } = Layout;
 const { SubMenu } = Menu;
@@ -12,12 +14,17 @@ const KnowledgeBaseEditPage = () => {
   const router = useRouter();
   const searchParams = useSearchParams();
   const [collapsed, setCollapsed] = useState(false);
+  const [activeTab, setActiveTab] = useState("dataset"); // 新的单一状态管理当前激活的界面
   const [fileList, setFileList] = useState([
     { name: "AIGC开发者大会.pdf", enabled: true, status: "已解析", progress: 100 },
     { name: "AIGC开发者大会纪要.pdf", enabled: false, status: "解析中", progress: 50.48 },
   ]);
   const [searchTerm, setSearchTerm] = useState("");
   const name = searchParams?.get("name") || "Unknown"; // 获取传递的 name 参数，默认值为 "Unknown"
+
+  const handleTabChange = (tab) => {
+    setActiveTab(tab); // 切换到选择的界面
+  };
 
   const handleEnableChange = (index) => {
     const newList = [...fileList];
@@ -77,44 +84,137 @@ const KnowledgeBaseEditPage = () => {
     },
   ];
 
+  const handleUpload = async (file) => {
+    try {
+      const formData = new FormData();
+      formData.append("file", file);
+      formData.append("knowledgeBaseName", name); // 传递知识库名称
+
+      // 使用 fetch 调用 API
+      const response = await fetch("/api/uploadFile", {
+        method: "POST",
+        body: formData,
+      });
+
+      if (!response.ok) {
+        throw new Error("上传失败");
+      }
+
+      message.success(`${file.name} 上传成功`);
+    } catch (error) {
+      if (error instanceof Error) {
+        message.error(`上传失败: ${error.message}`);
+      } else {
+        message.error("上传失败: 未知错误");
+      }
+    }
+  };
+
   return (
     <Layout style={{ minHeight: "100vh" }}>
       <Sider collapsible collapsed={collapsed} onCollapse={(value) => setCollapsed(value)}>
         <div style={{ color: "white", padding: "16px", textAlign: "center" }}>{name}</div>
         <Menu
           theme="dark"
-          defaultSelectedKeys={["3"]}
-          defaultOpenKeys={["2"]}
+          defaultSelectedKeys={["dataset"]}
           mode="inline"
         >
           <Menu.Item key="1">数据统计</Menu.Item>
           <SubMenu key="2" title="知识库配置">
-            <Menu.Item key="3">数据集</Menu.Item>
-            <Menu.Item key="4">搜索测试</Menu.Item>
-            <Menu.Item key="5">配置</Menu.Item>
+            <Menu.Item key="dataset" onClick={() => handleTabChange("dataset")}>数据集</Menu.Item>
+            <Menu.Item key="searchTest" onClick={() => handleTabChange("searchTest")}>检索测试</Menu.Item>
+            <Menu.Item key="config" onClick={() => handleTabChange("config")}>配置</Menu.Item>
           </SubMenu>
         </Menu>
       </Sider>
       <Layout>
         <Header style={{ background: "#fff", padding: 0 }}>
-          <Button type="link" style={{ marginLeft: "16px" }} onClick={() => router.push("/admin")}>
-            返回知识库列表
+          <Button
+            type="link"
+            style={{ marginLeft: "16px" }}
+            onClick={() => {
+              if (activeTab === "upload") {
+                setActiveTab("dataset"); // 切换回数据集界面
+              } else {
+                router.push("/admin"); // 返回知识库列表
+              }
+            }}
+          >
+            {activeTab === "upload" ? "返回数据集界面" : "返回知识库列表"}
           </Button>
         </Header>
         <Content style={{ margin: "16px" }}>
-          <h2>数据集</h2>
-          <div style={{ marginBottom: "16px", display: "flex", justifyContent: "space-between" }}>
-            <Input
-              placeholder="搜索文件"
-              prefix={<SearchOutlined />}
-              onChange={(e) => setSearchTerm(e.target.value)}
-              style={{ width: "200px" }}
-            />
-            <Upload>
-              <Button icon={<PlusOutlined />} type="primary">新建文件</Button>
-            </Upload>
-          </div>
-          <Table columns={columns} dataSource={filteredList} rowKey="name" />
+          {activeTab === "upload" ? (
+            // 文件上传界面
+            <div>
+              <h2>选择文件 ➔ 解析文件</h2>
+              <Upload.Dragger
+                multiple
+                customRequest={({ file }) => handleUpload(file)} // 自定义上传逻辑
+              >
+                <p className="ant-upload-drag-icon">
+                  <UploadOutlined />
+                </p>
+                <p className="ant-upload-text">点击或拖拽文件至此区域即可上传</p>
+                <p className="ant-upload-hint">支持批量上传，支持 DOCX, PDF, TXT, EXCEL，支持文件大小 10MB</p>
+              </Upload.Dragger>
+              <div style={{ marginTop: "20px" }}>
+                <Table
+                  dataSource={[
+                    { name: "测试文件1.pdf", status: "已上传", key: 1 },
+                    { name: "测试文件2.pdf", status: "已上传", key: 2 },
+                  ]}
+                  columns={[
+                    {
+                      title: "文件名称",
+                      dataIndex: "name",
+                      key: "name",
+                    },
+                    {
+                      title: "状态",
+                      dataIndex: "status",
+                      key: "status",
+                      render: (text) => <span>{text}</span>,
+                    },
+                  ]}
+                  rowKey="key"
+                  pagination={false}
+                />
+                <Button
+                  type="primary"
+                  style={{ marginTop: "20px", backgroundColor: "#b40000", borderColor: "#b40000" }}
+                >
+                  上传
+                </Button>
+              </div>
+            </div>
+          ) : (
+            activeTab === "config" ? (
+              <ConfigForm />
+            ) : activeTab === "searchTest" ? (
+              <SearchTestForm />
+            ) : (
+              <div>
+                <h2>数据集</h2>
+                <div style={{ marginBottom: "16px", display: "flex", justifyContent: "space-between" }}>
+                  <Input
+                    placeholder="搜索文件"
+                    prefix={<SearchOutlined />}
+                    onChange={(e) => setSearchTerm(e.target.value)}
+                    style={{ width: "200px" }}
+                  />
+                  <Button icon={<PlusOutlined />} type="primary" onClick={() => setActiveTab("upload")}>
+                    本地文件
+                  </Button>
+                </div>
+                <Table
+                  columns={columns}
+                  dataSource={filteredList}
+                  rowKey="name"
+                />
+              </div>
+            )
+          )}
         </Content>
       </Layout>
     </Layout>

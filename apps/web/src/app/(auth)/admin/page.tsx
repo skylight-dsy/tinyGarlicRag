@@ -1,7 +1,7 @@
 "use client";
 
-import { ContainerOutlined,EllipsisOutlined, PlusOutlined } from "@ant-design/icons";
-import { Avatar, Button, Card, Col, Dropdown, Menu, message, Modal,Row, Switch, Tabs } from "antd";
+import { ContainerOutlined, EllipsisOutlined, PlusOutlined } from "@ant-design/icons";
+import { Avatar, Button, Card, Col, Dropdown, Menu, message, Modal, Row, Switch, Tabs } from "antd";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { KnowledgeBase } from "src/server/db/entities/knowledgeBase";
@@ -37,6 +37,9 @@ function KnowledgeBasePage() {
   // 调用后端发布/取消发布 API 的 mutation
   const togglePublishMutation = trpc.knowledge.togglePublishKnowledgeBase.useMutation();
 
+  // 调用后端删除知识库的 API 的 mutation
+  const deleteKnowledgeBaseMutation = trpc.knowledge.deleteKnowledgeBase.useMutation();
+
   useEffect(() => {
     if (data) {
       setKnowledgeBases(data.data);
@@ -52,12 +55,20 @@ function KnowledgeBasePage() {
   };
 
   const handleDelete = async (id: number) => {
-    try {
-      message.success("知识库删除成功");
-      setKnowledgeBases(knowledgeBases.filter((kb) => kb.id !== id));
-    } catch (error) {
-      message.error("删除知识库失败");
-    }
+    Modal.confirm({
+      title: "确认删除知识库？",
+      content: "删除后不可恢复，确认删除该知识库吗？",
+      onOk: async () => {
+        try {
+          // 调用删除接口
+          await deleteKnowledgeBaseMutation.mutateAsync({ knowledgeBaseId: id });
+          setKnowledgeBases(knowledgeBases.filter((kb) => kb.id !== id));
+          message.success("知识库删除成功");
+        } catch (error) {
+          message.error("删除知识库失败");
+        }
+      },
+    });
   };
 
   const handleTogglePublish = async (id: number, published: boolean) => {
@@ -66,9 +77,7 @@ function KnowledgeBasePage() {
       content: `您即将${published ? "发布" : "取消发布"}该知识库。`,
       onOk: async () => {
         try {
-          // 调用后端 API 更新发布状态
           await togglePublishMutation.mutateAsync({ knowledgeBaseId: id, isPublished: published });
-          // 更新前端的知识库列表状态
           setKnowledgeBases((prev) =>
             prev.map((kb) => (kb.id === id ? { ...kb, isPublished: published } : kb)),
           );
@@ -79,14 +88,12 @@ function KnowledgeBasePage() {
         }
       },
       onCancel() {
-        // 如果用户取消操作，可以执行其他逻辑或直接退出
         message.info(`${published ? "发布" : "取消发布"}操作已取消`);
       },
     });
   };
 
-
-  const menu = (id: number,name: string) => (
+  const menu = (id: number, name: string) => (
     <Menu>
       <Menu.Item key="edit" onClick={() => handleEdit(id, name)}>
         编辑
@@ -97,9 +104,10 @@ function KnowledgeBasePage() {
     </Menu>
   );
 
-  const filteredKnowledgeBases = activeTab === "published"
-    ? knowledgeBases.filter((kb) => kb.isPublished)
-    : knowledgeBases;
+  const filteredKnowledgeBases =
+    activeTab === "published"
+      ? knowledgeBases.filter((kb) => kb.isPublished)
+      : knowledgeBases;
 
   return (
     <div>
@@ -140,10 +148,7 @@ function KnowledgeBasePage() {
                   </Dropdown>,
                 ]}
               >
-                <Meta
-                  title={kb.name}
-                  description={<p>{kb.description || "无描述"}</p>}
-                />
+                <Meta title={kb.name} description={<p>{kb.description || "无描述"}</p>} />
                 <div style={{ marginTop: "10px" }}>
                   <p>{kb.createTime ? new Date(kb.createTime).toLocaleDateString() : "未知日期"}</p>
                   <p>

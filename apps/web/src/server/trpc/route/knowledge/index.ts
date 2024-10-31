@@ -6,6 +6,8 @@ import { getKnowledgeBaseQuestions } from "./getUserQuestion";
 import { togglePublishKnowledgeBase } from "./publishKnowledge";
 import { putDislikeQuestion } from "./putDislikeQuestion";
 import { saveUserConversation } from "./putQuestion";
+import { updateKnowledgeBase } from "./updateKnowledge";
+import { uploadFileToKnowledgeBase } from "./uploadFile";
 
 export const knowledge = router({
   saveUserConversation,
@@ -15,4 +17,6 @@ export const knowledge = router({
   getKnowledgeBases,
   getKnowledgeBaseQuestions,
   togglePublishKnowledgeBase,
+  uploadFileToKnowledgeBase,
+  updateKnowledgeBase,
 });
