@@ -1,5 +1,5 @@
+import { busboy } from "busboy";
 import FormData from "form-data";
-import formidable from "formidable";
 import fetch from "node-fetch";
 
 export const config = {
@@ -9,29 +9,31 @@ export const config = {
 };
 
 export default async function handler(req, res) {
-  const form = formidable({ multiples: true });
+  const formData = new FormData();
 
-  form.parse(req, async (err, fields, files) => {
-    if (err) {
-      res.status(500).json({ message: "文件解析失败" });
-      return;
+  let knowledgeBaseName = "";
+
+  busboy.on("field", (fieldname, val) => {
+    if (fieldname === "knowledgeBaseName") {
+      knowledgeBaseName = val;
     }
+  });
 
-    const { knowledgeBaseName } = fields;
-    const file = files.file;
-
-    // 构建 FormData 对象
-    const formData = new FormData();
+  busboy.on("file", (fieldname, file, filename) => {
+    formData.append("file", file, filename); // 直接将文件流附加到 FormData 中
     formData.append("kb_name", knowledgeBaseName);
-    formData.append("file", file); // 使用文件路径
+    formData.append("run", 1);
+    formData.append("parser_id", "naive");
+  });
 
+  busboy.on("finish", async () => {
     try {
-      const remoteResponse = await fetch("http://10.129.227.177:7861/v1/kb/upload_file", {
+      const remoteResponse = await fetch("http://10.129.227.177:7861/v1/api/document/upload", {
         method: "POST",
         body: formData,
         headers: {
           ...formData.getHeaders(),
-          "Authorization": "Bearer ragflow-BiMzk3N2UyN2VlMjExZWY4MDI5MzQ3Mz", // 将 api_key 作为 Authorization header
+          "Authorization": "Bearer ragflow-BiMzk3N2UyN2VlMjExZWY4MDI5MzQ3Mz",
         },
       });
 
@@ -45,4 +47,6 @@ export default async function handler(req, res) {
       res.status(500).json({ message: error instanceof Error ? error.message : "未知错误" });
     }
   });
+
+  req.pipe(busboy);
 }

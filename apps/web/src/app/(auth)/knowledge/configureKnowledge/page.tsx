@@ -84,31 +84,38 @@ const KnowledgeBaseEditPage = () => {
     },
   ];
 
-  const handleUpload = async (file) => {
+  const handleUpload = async (options) => {
+    const { file, onSuccess, onError } = options;
+
     try {
       const formData = new FormData();
       formData.append("file", file);
-      formData.append("knowledgeBaseName", name); // 传递知识库名称
+      formData.append("kb_name", name);
+      formData.append("run", "1");
+      formData.append("parser_id", "naive");
 
-      // 使用 fetch 调用 API
-      const response = await fetch("/api/uploadFile", {
+      const response = await fetch("http://10.129.227.177:7861/v1/api/document/upload", {
         method: "POST",
         body: formData,
+        headers: {
+          "Authorization": "Bearer ragflow-BiMzk3N2UyN2VlMjExZWY4MDI5MzQ3Mz",
+        },
       });
 
       if (!response.ok) {
-        throw new Error("上传失败");
+        const errorText = await response.text();
+        throw new Error(`文件上传到远程知识库失败: ${errorText}`);
       }
 
       message.success(`${file.name} 上传成功`);
+      onSuccess?.("ok"); // 确保 onSuccess 存在后再调用
     } catch (error) {
-      if (error instanceof Error) {
-        message.error(`上传失败: ${error.message}`);
-      } else {
-        message.error("上传失败: 未知错误");
-      }
+      message.error("上传失败");
+      onError?.(error); // 确保 onError 存在后再调用
     }
   };
+
+
 
   return (
     <Layout style={{ minHeight: "100vh" }}>
@@ -149,8 +156,8 @@ const KnowledgeBaseEditPage = () => {
             <div>
               <h2>选择文件 ➔ 解析文件</h2>
               <Upload.Dragger
-                multiple
-                customRequest={({ file }) => handleUpload(file)} // 自定义上传逻辑
+                multiple={false}
+                customRequest={handleUpload} // 自定义上传逻辑
               >
                 <p className="ant-upload-drag-icon">
                   <UploadOutlined />
