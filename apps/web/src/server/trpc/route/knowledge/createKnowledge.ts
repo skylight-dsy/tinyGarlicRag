@@ -102,8 +102,14 @@ export const createKnowledgeBase = authProcedure
     await em.persistAndFlush(newKnowledgeBase);
     await em.persistAndFlush(newKnowledgeBaseUserRelation);
 
-    // 更新管理员角色
-    await em.nativeUpdate(User, { id: { $in: input.admins } }, { role: Role.LIBRARY_ADMIN });
+    // 更新管理员角色，排除已是 ADMIN 的用户
+    await em.nativeUpdate(User,
+      {
+        id: { $in: input.admins },
+        role: { $ne: Role.ADMIN }, // 仅更新非 ADMIN 角色
+      },
+      { role: Role.LIBRARY_ADMIN },
+    );
 
     return {
       status: "success",

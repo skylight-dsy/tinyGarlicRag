@@ -1,11 +1,14 @@
 import { router } from "../../def";
 import { createKnowledgeBase } from "./createKnowledge";
 import { deleteKnowledgeBase } from "./deleteKnowledge";
+import { downloadKnowledgeBaseDocument } from "./downloadFile";
+import { getKnowledgeBaseDocuments } from "./getFileList";
 import { getKnowledgeBases } from "./getKnowledge";
 import { getKnowledgeBaseQuestions } from "./getUserQuestion";
 import { togglePublishKnowledgeBase } from "./publishKnowledge";
 import { putDislikeQuestion } from "./putDislikeQuestion";
 import { saveUserConversation } from "./putQuestion";
+import { deleteKnowledgeBaseDocument } from "./removeFile";
 import { updateKnowledgeBase } from "./updateKnowledge";
 import { uploadFileToKnowledgeBase } from "./uploadFile";
 
@@ -19,4 +22,7 @@ export const knowledge = router({
   togglePublishKnowledgeBase,
   uploadFileToKnowledgeBase,
   updateKnowledgeBase,
+  getKnowledgeBaseDocuments,
+  deleteKnowledgeBaseDocument,
+  downloadKnowledgeBaseDocument,
 });

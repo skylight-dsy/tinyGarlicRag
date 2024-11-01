@@ -20,7 +20,7 @@ export const withAuthContext = middleware(async ({ ctx, next }) => {
   }
 
   const token = getUserToken(ctx.req);
-  console.log("toke:",token);
+  ;
   if (!token) {
     throw new TRPCError({
       code: "UNAUTHORIZED",

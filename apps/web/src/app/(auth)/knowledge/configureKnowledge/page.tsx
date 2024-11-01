@@ -3,9 +3,18 @@
 import { DeleteOutlined, DownloadOutlined, PlusOutlined, SearchOutlined, UploadOutlined } from "@ant-design/icons";
 import { Button, Input, Layout, Menu, message, Popconfirm, Progress, Switch, Table, Upload } from "antd";
 import { useRouter, useSearchParams } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import ConfigForm from "src/components/knowledge/configForm";
 import SearchTestForm from "src/components/knowledge/searchTestForm";
+import { trpc } from "src/server/trpc/api";
+
+interface FileData {
+  name: string;
+  id: string;
+  enabled: boolean;
+  status: string;
+  progress: number;
+}
 
 const { Header, Sider, Content } = Layout;
 const { SubMenu } = Menu;
@@ -14,17 +23,34 @@ const KnowledgeBaseEditPage = () => {
   const router = useRouter();
   const searchParams = useSearchParams();
   const [collapsed, setCollapsed] = useState(false);
-  const [activeTab, setActiveTab] = useState("dataset"); // 新的单一状态管理当前激活的界面
-  const [fileList, setFileList] = useState([
-    { name: "AIGC开发者大会.pdf", enabled: true, status: "已解析", progress: 100 },
-    { name: "AIGC开发者大会纪要.pdf", enabled: false, status: "解析中", progress: 50.48 },
-  ]);
+  const [activeTab, setActiveTab] = useState("dataset");
+  const [fileList, setFileList] = useState<FileData[]>([]);
   const [searchTerm, setSearchTerm] = useState("");
-  const name = searchParams?.get("name") || "Unknown"; // 获取传递的 name 参数，默认值为 "Unknown"
+  const name = searchParams?.get("name") || "Unknown";
 
-  const handleTabChange = (tab) => {
-    setActiveTab(tab); // 切换到选择的界面
-  };
+  const deleteDocumentMutation = trpc.knowledge.deleteKnowledgeBaseDocument.useMutation();
+  const getDocuments = trpc.knowledge.getKnowledgeBaseDocuments.useQuery({
+    kb_name: name,
+    page: 1,
+    page_size: 15,
+  });
+
+  useEffect(() => {
+    if (getDocuments.data?.status === "success") {
+      const documents: FileData[] = getDocuments.data.data.map((doc) => ({
+        name: doc.doc_name,
+        enabled: false,
+        status: "解析完成",
+        progress: 100,
+        id: doc.doc_id,
+      }));
+      setFileList(documents);
+    } else if (getDocuments.error) {
+      message.error("无法获取文件列表");
+    }
+  }, [getDocuments.data, getDocuments.error]);
+
+  const handleTabChange = (tab) => setActiveTab(tab);
 
   const handleEnableChange = (index) => {
     const newList = [...fileList];
@@ -32,32 +58,51 @@ const KnowledgeBaseEditPage = () => {
     setFileList(newList);
   };
 
-  const handleDelete = (index) => {
-    const newList = fileList.filter((_, i) => i !== index);
-    setFileList(newList);
-    message.success("文件已删除");
+  const handleDelete = async (index: number) => {
+    const document = fileList[index];
+    try {
+      await deleteDocumentMutation.mutateAsync({ kb_name: name, doc_id: document.id });
+      const newList = fileList.filter((_, i) => i !== index);
+      setFileList(newList);
+      message.success("文件已成功删除");
+    } catch (error) {
+      const errorMessage = error instanceof Error ? error.message : "未知错误";
+      message.error(`删除失败: ${errorMessage}`);
+    }
   };
 
-  const handleDownload = (fileName) => {
-    message.info(`下载 ${fileName}`);
+  const handleDownload = async (docId: string, docName: string) => {
+    try {
+      const response = await fetch(`/api/downloadFile?doc_id=${docId}&doc_name=${docName}`);
+      if (!response.ok) throw new Error(`无法下载文件: ${await response.text()}`);
+
+      const blob = await response.blob();
+      const contentDisposition = response.headers.get("Content-Disposition") || `${docId}.txt`;
+
+      const downloadUrl = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = downloadUrl;
+      a.download = contentDisposition.replace("attachment; filename=", "").replace(/"/g, "");
+      document.body.appendChild(a);
+      a.click();
+      URL.revokeObjectURL(downloadUrl);
+      document.body.removeChild(a);
+      message.success("文件下载成功");
+    } catch (error) {
+      const errorMessage = error instanceof Error ? error.message : "未知错误";
+      message.error(`下载失败: ${errorMessage}`);
+    }
   };
 
   const filteredList = fileList.filter((file) => file.name.includes(searchTerm));
 
   const columns = [
-    {
-      title: "名称",
-      dataIndex: "name",
-      key: "name",
-    },
+    { title: "名称", dataIndex: "name", key: "name" },
     {
       title: "启用",
       key: "enabled",
       render: (_, record, index) => (
-        <Switch
-          checked={record.enabled}
-          onChange={() => handleEnableChange(index)}
-        />
+        <Switch checked={record.enabled} onChange={() => handleEnableChange(index)} />
       ),
     },
     {
@@ -78,7 +123,7 @@ const KnowledgeBaseEditPage = () => {
           <Popconfirm title="确认删除?" onConfirm={() => handleDelete(index)}>
             <Button icon={<DeleteOutlined />} type="link" />
           </Popconfirm>
-          <Button icon={<DownloadOutlined />} type="link" onClick={() => handleDownload(record.name)} />
+          <Button icon={<DownloadOutlined />} type="link" onClick={() => handleDownload(record.id, record.name)} />
         </div>
       ),
     },
@@ -86,7 +131,6 @@ const KnowledgeBaseEditPage = () => {
 
   const handleUpload = async (options) => {
     const { file, onSuccess, onError } = options;
-
     try {
       const formData = new FormData();
       formData.append("file", file);
@@ -98,34 +142,29 @@ const KnowledgeBaseEditPage = () => {
         method: "POST",
         body: formData,
         headers: {
-          "Authorization": "Bearer ragflow-BiMzk3N2UyN2VlMjExZWY4MDI5MzQ3Mz",
+          Authorization: "Bearer ragflow-BiMzk3N2UyN2VlMjExZWY4MDI5MzQ3Mz",
         },
       });
 
-      if (!response.ok) {
-        const errorText = await response.text();
-        throw new Error(`文件上传到远程知识库失败: ${errorText}`);
-      }
-
+      if (!response.ok) throw new Error(`文件上传到远程知识库失败: ${await response.text()}`);
       message.success(`${file.name} 上传成功`);
-      onSuccess?.("ok"); // 确保 onSuccess 存在后再调用
+      onSuccess?.("ok");
     } catch (error) {
       message.error("上传失败");
-      onError?.(error); // 确保 onError 存在后再调用
+      onError?.(error);
     }
   };
 
-
-
   return (
     <Layout style={{ minHeight: "100vh" }}>
-      <Sider collapsible collapsed={collapsed} onCollapse={(value) => setCollapsed(value)}>
+      <Sider
+        collapsible
+        collapsed={collapsed}
+        onCollapse={(value) => setCollapsed(value)}
+        style={{ position: "fixed", height: "100vh", overflow: "auto" }}
+      >
         <div style={{ color: "white", padding: "16px", textAlign: "center" }}>{name}</div>
-        <Menu
-          theme="dark"
-          defaultSelectedKeys={["dataset"]}
-          mode="inline"
-        >
+        <Menu theme="dark" defaultSelectedKeys={["dataset"]} mode="inline">
           <Menu.Item key="1">数据统计</Menu.Item>
           <SubMenu key="2" title="知识库配置">
             <Menu.Item key="dataset" onClick={() => handleTabChange("dataset")}>数据集</Menu.Item>
@@ -134,16 +173,16 @@ const KnowledgeBaseEditPage = () => {
           </SubMenu>
         </Menu>
       </Sider>
-      <Layout>
+      <Layout style={{ marginLeft: collapsed ? 80 : 200, overflow: "auto" }}>
         <Header style={{ background: "#fff", padding: 0 }}>
           <Button
             type="link"
             style={{ marginLeft: "16px" }}
             onClick={() => {
               if (activeTab === "upload") {
-                setActiveTab("dataset"); // 切换回数据集界面
+                setActiveTab("dataset");
               } else {
-                router.push("/admin"); // 返回知识库列表
+                router.push("/admin");
               }
             }}
           >
@@ -152,13 +191,9 @@ const KnowledgeBaseEditPage = () => {
         </Header>
         <Content style={{ margin: "16px" }}>
           {activeTab === "upload" ? (
-            // 文件上传界面
             <div>
               <h2>选择文件 ➔ 解析文件</h2>
-              <Upload.Dragger
-                multiple={false}
-                customRequest={handleUpload} // 自定义上传逻辑
-              >
+              <Upload.Dragger multiple={false} customRequest={handleUpload}>
                 <p className="ant-upload-drag-icon">
                   <UploadOutlined />
                 </p>
@@ -167,24 +202,9 @@ const KnowledgeBaseEditPage = () => {
               </Upload.Dragger>
               <div style={{ marginTop: "20px" }}>
                 <Table
-                  dataSource={[
-                    { name: "测试文件1.pdf", status: "已上传", key: 1 },
-                    { name: "测试文件2.pdf", status: "已上传", key: 2 },
-                  ]}
-                  columns={[
-                    {
-                      title: "文件名称",
-                      dataIndex: "name",
-                      key: "name",
-                    },
-                    {
-                      title: "状态",
-                      dataIndex: "status",
-                      key: "status",
-                      render: (text) => <span>{text}</span>,
-                    },
-                  ]}
-                  rowKey="key"
+                  dataSource={filteredList}
+                  columns={columns}
+                  rowKey="name"
                   pagination={false}
                 />
                 <Button
@@ -195,32 +215,26 @@ const KnowledgeBaseEditPage = () => {
                 </Button>
               </div>
             </div>
+          ) : activeTab === "config" ? (
+            <ConfigForm />
+          ) : activeTab === "searchTest" ? (
+            <SearchTestForm />
           ) : (
-            activeTab === "config" ? (
-              <ConfigForm />
-            ) : activeTab === "searchTest" ? (
-              <SearchTestForm />
-            ) : (
-              <div>
-                <h2>数据集</h2>
-                <div style={{ marginBottom: "16px", display: "flex", justifyContent: "space-between" }}>
-                  <Input
-                    placeholder="搜索文件"
-                    prefix={<SearchOutlined />}
-                    onChange={(e) => setSearchTerm(e.target.value)}
-                    style={{ width: "200px" }}
-                  />
-                  <Button icon={<PlusOutlined />} type="primary" onClick={() => setActiveTab("upload")}>
-                    本地文件
-                  </Button>
-                </div>
-                <Table
-                  columns={columns}
-                  dataSource={filteredList}
-                  rowKey="name"
+            <div>
+              <h2>数据集</h2>
+              <div style={{ marginBottom: "16px", display: "flex", justifyContent: "space-between" }}>
+                <Input
+                  placeholder="搜索文件"
+                  prefix={<SearchOutlined />}
+                  onChange={(e) => setSearchTerm(e.target.value)}
+                  style={{ width: "200px" }}
                 />
+                <Button icon={<PlusOutlined />} type="primary" onClick={() => setActiveTab("upload")}>
+                  本地文件
+                </Button>
               </div>
-            )
+              <Table columns={columns} dataSource={filteredList} rowKey="name" />
+            </div>
           )}
         </Content>
       </Layout>
