@@ -115,8 +115,8 @@ const ConfigForm = () => {
           rules={[{ required: true, message: "请选择权限" }]}
         >
           <Radio.Group>
-            <Radio value="私有">私有</Radio>
-            <Radio value="团队">团队</Radio>
+            <Radio value="me">私有</Radio>
+            <Radio value="team">团队</Radio>
           </Radio.Group>
         </Form.Item>
 
@@ -129,21 +129,19 @@ const ConfigForm = () => {
             <Option value="BAAI/bge-large-zh-v1.5">BAAI/bge-large-zh-v1.5</Option>
           </Select>
         </Form.Item>
-
-        <Form.Item
-          label="解析方法"
-          name="parser_id"
-          rules={[{ message: "请选择解析方法" }]}
-        >
-          <Select style={{ width: "100%" }}>
-            <Option value="naive">Naive</Option>
-            <Option value="qa">QA</Option>
-            <Option value="resume">Resume</Option>
-          </Select>
-          <Tooltip title="选择解析文本的方式。">
-            <QuestionCircleOutlined style={{ marginLeft: "8px" }} />
-          </Tooltip>
-        </Form.Item>
+        <Tooltip title="选择解析文本的方式。">
+          <Form.Item
+            label="解析方法"
+            name="parser_id"
+            rules={[{ required: true,message: "请选择解析方法" }]}
+          >
+            <Select style={{ width: "100%" }}>
+              <Option value="naive">Naive</Option>
+              <Option value="qa">QA</Option>
+              <Option value="resume">Resume</Option>
+            </Select>
+          </Form.Item>
+        </Tooltip>
 
         <Form.Item label="布隆过滤器">
           <Switch defaultChecked />

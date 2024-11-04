@@ -1,8 +1,8 @@
 import { Cascade, EntitySchema } from "@mikro-orm/core";
 import { CURRENT_TIMESTAMP, DATETIME_TYPE } from "src/utils/orm";
 
-import { KnowledgeBase } from "./knowledgeBase"; // 假设 KnowledgeBase 在同一目录下
-import { User } from "./user"; // 假设 User 在同一目录下
+import { KnowledgeBase } from "./knowledgeBase";
+import { User } from "./user";
 
 // 知识库和用户关系实体
 export class KnowledgeBaseUserRelation {

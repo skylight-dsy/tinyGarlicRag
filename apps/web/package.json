@@ -35,6 +35,8 @@
     "compressorjs": "^1.2.1",
     "date-fns": "^4.1.0",
     "dayjs": "1.11.12",
+    "echarts": "^5.5.1",
+    "echarts-for-react": "^3.0.2",
     "form-data": "^4.0.1",
     "formidable": "^3.5.1",
     "ioredis": "^5.4.1",
@@ -83,7 +85,7 @@
     "postcss": "8",
     "rimraf": "5.0.5",
     "ts-log": "2.2.5",
-    "ts-node": "10.9.1",
+    "ts-node": "10.4.0",
     "ts-proto": "1.171.0",
     "typescript": "5.5.2"
   },

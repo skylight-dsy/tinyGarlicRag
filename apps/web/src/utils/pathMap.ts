@@ -19,6 +19,7 @@ export const pathMap = new Map<string, string>([
   ["statistics.getTopOperationsByCount","获取前十操作"],
   ["statistics.getUserRetentionRate","获取用户粘性"],
   ["statistics.getTopUsersByQuestionsCount","获取前十位提问最多的用户"],
+  ["knowledge.getKnowledgeBaseDocuments","获取知识库对应文档"],
 ]);
 
 // 定义每个路径的 input 字段映射，用于生成中文描述
@@ -107,6 +108,12 @@ export const inputDescriptionMap = new Map<string, Record<string, string>>([
     {
       startTime:"起始时间",
       endTime:"结束时间",
+    },
+  ],
+  [
+    "knowledge.getKnowledgeBaseDocuments",
+    {
+      kb_name:"知识库名",
     },
   ],
 ]);

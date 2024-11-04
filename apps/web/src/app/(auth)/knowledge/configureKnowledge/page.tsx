@@ -5,8 +5,13 @@ import { Button, Input, Layout, Menu, message, Popconfirm, Progress, Switch, Tab
 import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
 import ConfigForm from "src/components/knowledge/configForm";
+import KnowledgeDashboard from "src/components/knowledge/dashboard";
+import MentionedQuestionsStatistics from "src/components/knowledge/mentionedQuestion";
+import UnansweredQuestionsStatistics from "src/components/knowledge/noAnswerQuestion";
 import SearchTestForm from "src/components/knowledge/searchTestForm";
+import UserSatisfactionStatistics from "src/components/knowledge/userSatisfactionStatistics";
 import { trpc } from "src/server/trpc/api";
+
 
 interface FileData {
   name: string;
@@ -165,7 +170,12 @@ const KnowledgeBaseEditPage = () => {
       >
         <div style={{ color: "white", padding: "16px", textAlign: "center" }}>{name}</div>
         <Menu theme="dark" defaultSelectedKeys={["dataset"]} mode="inline">
-          <Menu.Item key="1">数据统计</Menu.Item>
+          <SubMenu key="1" title="数据统计">
+            <Menu.Item key="dashboard" onClick={() => handleTabChange("dashboard")}>知识库仪表盘</Menu.Item>
+            <Menu.Item key="unanswered" onClick={() => handleTabChange("unanswered")}>未回答问题统计</Menu.Item>
+            <Menu.Item key="mentioned" onClick={() => handleTabChange("mentioned")}>问题被提及次数统计</Menu.Item>
+            <Menu.Item key="satisfaction" onClick={() => handleTabChange("satisfaction")}>用户满意度统计</Menu.Item>
+          </SubMenu>
           <SubMenu key="2" title="知识库配置">
             <Menu.Item key="dataset" onClick={() => handleTabChange("dataset")}>数据集</Menu.Item>
             <Menu.Item key="searchTest" onClick={() => handleTabChange("searchTest")}>检索测试</Menu.Item>
@@ -190,7 +200,15 @@ const KnowledgeBaseEditPage = () => {
           </Button>
         </Header>
         <Content style={{ margin: "16px" }}>
-          {activeTab === "upload" ? (
+          {activeTab === "dashboard" ? (
+            <KnowledgeDashboard />
+          ) : activeTab === "unanswered" ? (
+            <UnansweredQuestionsStatistics />
+          ) : activeTab === "mentioned" ? (
+            <MentionedQuestionsStatistics />
+          ) : activeTab === "satisfaction" ? (
+            <UserSatisfactionStatistics />
+          ) : activeTab === "upload" ? (
             <div>
               <h2>选择文件 ➔ 解析文件</h2>
               <Upload.Dragger multiple={false} customRequest={handleUpload}>
