@@ -27,12 +27,16 @@ const { SubMenu } = Menu;
 const KnowledgeBaseEditPage = () => {
   const router = useRouter();
   const searchParams = useSearchParams();
+  const name = searchParams?.get("name") ?? "Unknown";
+  const id = searchParams?.get("id") ?? "Unknown";
+  const initialTab = searchParams?.get("tab") ?? "dataset";
+
+
   const [collapsed, setCollapsed] = useState(false);
-  const [activeTab, setActiveTab] = useState("dataset");
+  const [activeTab, setActiveTab] = useState(initialTab);
   const [fileList, setFileList] = useState<FileData[]>([]);
   const [searchTerm, setSearchTerm] = useState("");
-  const name = searchParams?.get("name") || "Unknown";
-  const id = searchParams?.get("id") || "Unknown";
+
 
   const deleteDocumentMutation = trpc.knowledge.deleteKnowledgeBaseDocument.useMutation();
   const getDocuments = trpc.knowledge.getKnowledgeBaseDocuments.useQuery({
@@ -170,7 +174,7 @@ const KnowledgeBaseEditPage = () => {
         style={{ position: "fixed", height: "100vh", overflow: "auto" }}
       >
         <div style={{ color: "white", padding: "16px", textAlign: "center" }}>{name}</div>
-        <Menu theme="dark" defaultSelectedKeys={["dataset"]} mode="inline">
+        <Menu theme="dark" selectedKeys={[activeTab]} mode="inline">
           <SubMenu key="1" title="数据统计">
             <Menu.Item key="dashboard" onClick={() => handleTabChange("dashboard")}>知识库仪表盘</Menu.Item>
             <Menu.Item key="unanswered" onClick={() => handleTabChange("unanswered")}>未回答问题统计</Menu.Item>
@@ -206,9 +210,9 @@ const KnowledgeBaseEditPage = () => {
           ) : activeTab === "unanswered" ? (
             <UnansweredQuestionsStatistics knowledgeBaseName={name} />
           ) : activeTab === "mentioned" ? (
-            <MentionedQuestionsStatistics />
+            <MentionedQuestionsStatistics knowledgeBaseName={name} />
           ) : activeTab === "satisfaction" ? (
-            <UserSatisfactionStatistics />
+            <UserSatisfactionStatistics knowledgeBaseName={name} />
           ) : activeTab === "upload" ? (
             <div>
               <h2>选择文件 ➔ 解析文件</h2>

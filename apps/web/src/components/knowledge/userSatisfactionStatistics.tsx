@@ -1,53 +1,91 @@
-import { Button, DatePicker, Input, Layout, Pagination, Select, Space,Table, Typography } from "antd";
+import { Button, DatePicker, Input, Layout, message, Pagination, Select, Space, Table, Typography } from "antd";
 import { useState } from "react";
+import { trpc } from "src/server/trpc/api";
 
 const { Content } = Layout;
 const { Text } = Typography;
 const { RangePicker } = DatePicker;
 const { Option } = Select;
 
-const UserSatisfactionStatistics = () => {
-  const [totalFeedback, setTotalFeedback] = useState(1000);
-  const [processedFeedback, setProcessedFeedback] = useState(140);
+interface FeedbackData {
+  key: string;
+  username: string;
+  asker: string;
+  date: any;
+  feedback: string;
+  status: string;
+}
+
+interface UserSatisfactionStatisticsProps {
+  knowledgeBaseName: string;
+}
+
+const UserSatisfactionStatistics: React.FC<UserSatisfactionStatisticsProps> = ({ knowledgeBaseName }) => {
+  const [totalFeedback, setTotalFeedback] = useState(0);
+  const [processedFeedback, setProcessedFeedback] = useState(0);
   const [currentPage, setCurrentPage] = useState(1);
   const [pageSize, setPageSize] = useState(10);
+  const [data, setData] = useState<FeedbackData[]>([]);
+  const [filters, setFilters] = useState({
+    userSearch: "",
+    isSatisfied: undefined,
+    isProcessed: undefined,
+    startDate: undefined as Date | undefined,
+    endDate: undefined as Date | undefined,
+  });
 
-  const data = [
+  // 使用 useQuery 来获取数据，并在 enabled 条件下控制它的调用
+  const { data: responseData, error } = trpc.chat.getUserSatisfactionFeedback.useQuery(
     {
-      key: "1",
-      username: "2001",
-      asker: "Emily",
-      date: "2024-09-15 14:23:01",
-      feedback: "不满意",
-      status: "已处理",
+      knowledgeBase: knowledgeBaseName,
+      userSearch: filters.userSearch,
+      isSatisfied: filters.isSatisfied,
+      isProcessed: filters.isProcessed,
+      startDate: filters.startDate,
+      endDate: filters.endDate,
+      page: currentPage,
+      pageSize: pageSize,
     },
     {
-      key: "2",
-      username: "2002",
-      asker: "Michael",
-      date: "2023-12-04 08:35:45",
-      feedback: "满意",
-      status: "未处理",
+      enabled: !!knowledgeBaseName, // 知识库名称非空时加载
+      onSuccess: (responseData) => {
+        if (responseData) {
+          const { data: items, pagination } = responseData;
+          setData(
+            items.map((item) => ({
+              key: item.key,
+              username: item.username,
+              asker: item.asker,
+              date: item.date,
+              feedback: item.feedback,
+              status: item.status,
+            })),
+          );
+          setTotalFeedback(pagination.total);
+          setProcessedFeedback(items.filter((item) => item.status === "已处理").length);
+        }
+      },
+      onError: () => {
+        message.error("加载反馈数据失败，请稍后再试");
+      },
     },
-    // 其他数据
-  ];
+  );
+
+  // 处理分页变化
+  const handlePageChange = (page: number, pageSize: number) => {
+    setCurrentPage(page);
+    setPageSize(pageSize);
+  };
+
+  // 更新筛选条件并重置页码
+  const handleFilterChange = () => {
+    setCurrentPage(1);
+  };
 
   const columns = [
-    {
-      title: "用户名",
-      dataIndex: "username",
-      key: "username",
-    },
-    {
-      title: "提问者姓名",
-      dataIndex: "asker",
-      key: "asker",
-    },
-    {
-      title: "时间",
-      dataIndex: "date",
-      key: "date",
-    },
+    { title: "用户名", dataIndex: "username", key: "username" },
+    { title: "提问者姓名", dataIndex: "asker", key: "asker" },
+    { title: "时间", dataIndex: "date", key: "date" },
     {
       title: "反馈结果",
       dataIndex: "feedback",
@@ -75,44 +113,56 @@ const UserSatisfactionStatistics = () => {
     },
   ];
 
-  const handlePageChange = (page, pageSize) => {
-    setCurrentPage(page);
-    setPageSize(pageSize);
-    // 在此执行分页数据加载逻辑
-  };
-
   return (
     <Content style={{ padding: "24px" }}>
-      {/* 统计信息 */}
       <div style={{ marginBottom: "16px" }}>
         <Text strong>累计：</Text> <Text>{totalFeedback}</Text>
         <Text style={{ marginLeft: "16px" }} strong>已处理：</Text> <Text>{processedFeedback}</Text>
       </div>
 
-      {/* 筛选条件 */}
       <Space style={{ marginBottom: "16px" }}>
-        <Input placeholder="用户名或姓名" style={{ width: "200px" }} />
-        <Select placeholder="结果" style={{ width: "120px" }}>
-          <Option value="满意">满意</Option>
-          <Option value="不满意">不满意</Option>
+        <Input
+          placeholder="用户名或姓名"
+          style={{ width: "200px" }}
+          value={filters.userSearch}
+          onChange={(e) => setFilters({ ...filters, userSearch: e.target.value })}
+        />
+        <Select
+          placeholder="结果"
+          style={{ width: "120px" }}
+          value={filters.isSatisfied}
+          onChange={(value) => setFilters({ ...filters, isSatisfied: value })}
+          allowClear
+        >
+          <Option value={true}>满意</Option>
+          <Option value={false}>不满意</Option>
         </Select>
-        <Select placeholder="反馈" style={{ width: "120px" }}>
-          <Option value="已处理">已处理</Option>
-          <Option value="未处理">未处理</Option>
+        <Select
+          placeholder="反馈"
+          style={{ width: "120px" }}
+          value={filters.isProcessed}
+          onChange={(value) => setFilters({ ...filters, isProcessed: value })}
+          allowClear
+        >
+          <Option value={true}>已处理</Option>
+          <Option value={false}>未处理</Option>
         </Select>
-        <RangePicker />
-        <Button type="primary">查询</Button>
+        <RangePicker
+          onChange={(dates) =>
+            setFilters({
+              ...filters,
+              startDate: dates ? dates[0]?.toDate() : undefined,
+              endDate: dates ? dates[1]?.toDate() : undefined,
+            })
+          }
+        />
+        <Button type="primary" onClick={handleFilterChange}>
+          查询
+        </Button>
       </Space>
 
-      {/* 表格 */}
-      <Table
-        dataSource={data}
-        columns={columns}
-        pagination={false}
-        rowKey="key"
-      />
+      <Table dataSource={data} columns={columns} pagination={false} rowKey="key" />
 
-      {/* 分页控制 */}
       <div style={{ marginTop: "16px", display: "flex", justifyContent: "space-between" }}>
         <div>
           <Input

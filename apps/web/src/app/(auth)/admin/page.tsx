@@ -54,6 +54,11 @@ function KnowledgeBasePage() {
     router.push(`/knowledge/configureKnowledge?id=${id}&name=${encodeURIComponent(name)}`);
   };
 
+  const handleStatistics = (id: number, name: string) => {
+    router.push(`/knowledge/configureKnowledge?id=${id}&name=${encodeURIComponent(name)}&tab=dashboard`);
+  };
+
+
   const handleDelete = async (id: number) => {
     Modal.confirm({
       title: "确认删除知识库？",
@@ -95,6 +100,9 @@ function KnowledgeBasePage() {
 
   const menu = (id: number, name: string) => (
     <Menu>
+      <Menu.Item key="statistics" onClick={() => handleStatistics(id, name)}>
+        数据统计
+      </Menu.Item>
       <Menu.Item key="edit" onClick={() => handleEdit(id, name)}>
         编辑
       </Menu.Item>

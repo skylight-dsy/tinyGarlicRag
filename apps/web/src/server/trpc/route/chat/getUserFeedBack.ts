@@ -1,0 +1,96 @@
+import { EntityManager } from "@mikro-orm/core";
+import { UnsatisfactoryAnswer } from "src/server/db/entities/dislikeQuestion";
+import { SatisfactoryQuestion } from "src/server/db/entities/satisfactoryQuestion";
+import { authProcedure } from "src/server/trpc/procedure/base";
+import { forkEntityManager } from "src/utils/get-orm";
+import { z } from "zod";
+
+export const getUserSatisfactionFeedback = authProcedure
+  .input(
+    z.object({
+      knowledgeBase: z.string(), // 知识库名称
+      userSearch: z.string().optional(), // 用户ID或用户名模糊匹配（可选）
+      isSatisfied: z.boolean().optional(), // 满意或不满意（可选）
+      isProcessed: z.boolean().optional(), // 是否已处理（可选）
+      startDate: z.date().optional(), // 起始时间（可选）
+      endDate: z.date().optional(), // 结束时间（可选）
+      page: z.number().min(1).default(1), // 页码
+      pageSize: z.number().min(1).max(100).default(10), // 每页条数
+    }),
+  )
+  .query(async ({ input }) => {
+    const em: EntityManager = await forkEntityManager();
+
+    // 构造基础查询条件
+    const filters: any = {
+      knowledgeBase: input.knowledgeBase,
+    };
+
+    // 用户模糊搜索
+    if (input.userSearch) {
+      filters.user = {
+        $or: [
+          { id: parseInt(input.userSearch, 10) || -1 }, // 尝试匹配用户ID
+          { name: { $like: `%${input.userSearch}%` } }, // 模糊匹配用户名
+        ],
+      };
+    }
+
+    if (input.isProcessed !== undefined) {
+      filters.isProcessed = input.isProcessed;
+    }
+    if (input.startDate || input.endDate) {
+      filters.feedbackTime = {};
+      if (input.startDate) filters.feedbackTime.$gte = input.startDate;
+      if (input.endDate) filters.feedbackTime.$lte = input.endDate;
+    }
+
+    // 查询逻辑：根据 isSatisfied 查询单一实体或两个实体的组合
+    let results: any[] = [];
+    let total = 0;
+
+    if (input.isSatisfied === undefined) {
+      // 查询两个实体的组合
+      const [satisfiedResults, satisfiedTotal] = await em.findAndCount(SatisfactoryQuestion, filters, {
+        offset: (input.page - 1) * input.pageSize,
+        limit: input.pageSize,
+        populate: ["user"],
+      });
+      const [unsatisfiedResults, unsatisfiedTotal] = await em.findAndCount(UnsatisfactoryAnswer, filters, {
+        offset: (input.page - 1) * input.pageSize,
+        limit: input.pageSize,
+        populate: ["user"],
+      });
+      results = [...satisfiedResults, ...unsatisfiedResults];
+      total = satisfiedTotal + unsatisfiedTotal;
+    } else {
+      // 查询单一实体
+      const entity = input.isSatisfied ? SatisfactoryQuestion : UnsatisfactoryAnswer;
+      const [entityResults, entityTotal] = await em.findAndCount(entity, filters, {
+        offset: (input.page - 1) * input.pageSize,
+        limit: input.pageSize,
+        populate: ["user"],
+      });
+      results = entityResults;
+      total = entityTotal;
+    }
+
+    // 格式化返回数据
+    const data = results.map((item) => ({
+      key: item.id,
+      username: item.user.id,
+      asker: item.user.name,
+      date: item.feedbackTime.toISOString(),
+      feedback: item instanceof SatisfactoryQuestion ? "满意" : "不满意",
+      status: item.isProcessed ? "已处理" : "未处理",
+    }));
+
+    return {
+      data,
+      pagination: {
+        total,
+        page: input.page,
+        pageSize: input.pageSize,
+      },
+    };
+  });

@@ -87,12 +87,6 @@ const Header: React.FC = () => {
       onClick: () => router.push("/admin/operationLogs"),
     },
     {
-      key: "Q&AStatistics",
-      label: "问答统计",
-      icon: <AreaChartOutlined />,
-      onClick: () => router.push("/admin/Q&AStatistics"),
-    },
-    {
       key: "protocolManagement",
       label: "协议管理",
       icon: <BookOutlined />,
