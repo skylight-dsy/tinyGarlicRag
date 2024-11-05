@@ -1,22 +1,107 @@
-import { Button, Col, DatePicker, Layout, Row, Typography } from "antd";
-import ReactECharts from "echarts-for-react"; // 使用 ReactECharts 来绘制所有图表
+import { Button, Col, DatePicker, Layout, message,Row, Typography } from "antd";
+import dayjs, { Dayjs } from "dayjs";
+import ReactECharts from "echarts-for-react";
 import { useState } from "react";
+import { trpc } from "src/server/trpc/api";
 
 const { Content } = Layout;
 const { RangePicker } = DatePicker;
 const { Text } = Typography;
 
-const KnowledgeDashboard = () => {
-  const [dateRange, setDateRange] = useState([]);
+interface KnowledgeDashboardProps {
+  knowledgeBaseName: string;
+  knowledgeBaseId: number;
+}
 
-  const handleDateChange = (dates) => setDateRange(dates);
+const KnowledgeDashboard: React.FC<KnowledgeDashboardProps> = ({ knowledgeBaseName, knowledgeBaseId }) => {
 
-  const handleSearch = () => {
-    console.log("查询时间段：", dateRange);
+  console.log(knowledgeBaseName);
+
+  // 设置默认时间为最近一周
+  const defaultStartDate = dayjs().subtract(7, "days").startOf("day");
+  const defaultEndDate = dayjs().endOf("day");
+
+
+  const [dateRange, setDateRange] = useState<[Dayjs, Dayjs]>([defaultStartDate, defaultEndDate]);
+  const [startDate, setStartDate] = useState<string>(defaultStartDate.toISOString());
+  const [endDate, setEndDate] = useState<string>(defaultEndDate.toISOString());
+  const [satisfactionData, setSatisfactionData] = useState<{ date: string; value: number }[]>([]);
+  const [averageSatisfaction, setAverageSatisfaction] = useState(0);
+  const [tokenSpeedData, setTokenSpeedData] = useState<{ date: string; value: number }[]>([]);
+  const [averageTokenSpeed, setAverageTokenSpeed] = useState(0);
+
+
+  // 当日期选择器变更时更新日期范围
+  const handleDateChange = (dates) => {
+    setDateRange(dates);
+    if (dates) {
+      setStartDate(dates[0].toISOString());
+      setEndDate(dates[1].toISOString());
+    } else {
+      setStartDate(defaultStartDate.toISOString());
+      setEndDate(defaultEndDate.toISOString());
+    }
   };
 
-  const satisfactionData = [10, 20, 30, 40, 30, 20, 10];
-  const tokenSpeedData = [15, 25, 35, 30, 20, 10, 15];
+  // 查询按钮的事件处理
+  const handleSearch = () => {
+    if (!startDate || !endDate) {
+      message.warning("请选择一个日期范围");
+      return;
+    }
+    getUserSatisfactionQuery.refetch(); // 触发查询
+    getTokenSpeedQuery.refetch();
+  };
+
+  // 使用 trpc 调用 getUserSatisfaction
+  const getUserSatisfactionQuery = trpc.knowledge.getUserSatisfaction.useQuery(
+    {
+      startDate,
+      endDate,
+      knowledgeBaseName: knowledgeBaseName,
+    },
+    {
+      enabled: true, // 初始化时启用查询，获取默认时间段的数据
+      onSuccess(data) {
+        // 提取日期和满意度值
+        const satisfactionValues = data.data.map((item) => ({
+          date: item.date,
+          value: item.value,
+        }));
+
+        // 计算平均满意度
+        const average = satisfactionValues.reduce((acc, curr) => acc + curr.value, 0) / satisfactionValues.length;
+
+        // 更新状态
+        setSatisfactionData(satisfactionValues);
+        setAverageSatisfaction(Math.round(average * 100));
+      },
+      onError(error) {
+        message.error(`获取用户满意度失败: ${error.message}`);
+      },
+    },
+  );
+
+  // 获取tokenSpeed
+  const getTokenSpeedQuery = trpc.chat.getTokenSpeedInRange.useQuery(
+    { startDate, endDate, knowledgeBaseId },
+    {
+      enabled: true,
+      onSuccess(data) {
+        setTokenSpeedData(data.data);
+
+        // 计算平均值
+        const totalTokenSpeed = data.data.reduce((acc, item) => acc + item.value, 0);
+        const averageTokenSpeed = data.data.length > 0 ?
+          parseFloat((totalTokenSpeed / data.data.length).toFixed(2)) : 0;
+        setAverageTokenSpeed(averageTokenSpeed);
+      },
+      onError(error) {
+        message.error(`获取 TokenSpeed 数据失败: ${error.message}`);
+      },
+    },
+  );
+
   const dailyQuestionData = [
     { date: "10-14", total: 100, answered: 80, unanswered: 20 },
     { date: "10-15", total: 100, answered: 75, unanswered: 25 },
@@ -30,7 +115,7 @@ const KnowledgeDashboard = () => {
         {/* 日期选择器和查询按钮 */}
         <Row gutter={16} style={{ marginBottom: "24px" }}>
           <Col>
-            <RangePicker onChange={handleDateChange} />
+            <RangePicker value={dateRange} onChange={handleDateChange} />
           </Col>
           <Col>
             <Button type="primary" onClick={handleSearch}>
@@ -44,12 +129,26 @@ const KnowledgeDashboard = () => {
           <Col span={12}>
             <div>
               <Text>用户满意度</Text>
-              <Text style={{ fontSize: "24px", fontWeight: "bold" }}>均值：75</Text>
+              <Text style={{ fontSize: "24px", fontWeight: "bold",marginLeft:"10px" }}>均值：{averageSatisfaction}%</Text>
               <ReactECharts
                 option={{
-                  xAxis: { type: "category", data: ["10-14", "10-15", "10-16", "10-17", "10-18", "10-19", "10-20"]},
+                  toolbox: {
+                    show: true,
+                    feature: {
+                      dataZoom: {
+                        yAxisIndex: "none",
+                      },
+                    },
+                  },
+                  xAxis: { type: "category", data: satisfactionData.map((d) => d.date) },
                   yAxis: { type: "value" },
-                  series: [{ data: satisfactionData, type: "line" }],
+                  series: [{ data: satisfactionData, type: "line" ,
+                    lineStyle: {
+                      normal: {
+                        color: "green",
+                        width: 4,
+                      },
+                    } }],
                 }}
                 style={{ height: 200 }}
               />
@@ -58,7 +157,9 @@ const KnowledgeDashboard = () => {
           <Col span={12}>
             <div>
               <Text>Token 输出速度</Text>
-              <Text style={{ fontSize: "24px", fontWeight: "bold" }}>均值：75 Token/秒</Text>
+              <Text style={{ fontSize: "24px", fontWeight: "bold",marginLeft:"10px" }}>
+                均值：{averageTokenSpeed} Token/秒
+              </Text>
               <ReactECharts
                 option={{
                   xAxis: { type: "category", data: ["10-14", "10-15", "10-16", "10-17", "10-18", "10-19", "10-20"]},

@@ -32,6 +32,7 @@ const KnowledgeBaseEditPage = () => {
   const [fileList, setFileList] = useState<FileData[]>([]);
   const [searchTerm, setSearchTerm] = useState("");
   const name = searchParams?.get("name") || "Unknown";
+  const id = searchParams?.get("id") || "Unknown";
 
   const deleteDocumentMutation = trpc.knowledge.deleteKnowledgeBaseDocument.useMutation();
   const getDocuments = trpc.knowledge.getKnowledgeBaseDocuments.useQuery({
@@ -201,7 +202,7 @@ const KnowledgeBaseEditPage = () => {
         </Header>
         <Content style={{ margin: "16px" }}>
           {activeTab === "dashboard" ? (
-            <KnowledgeDashboard />
+            <KnowledgeDashboard knowledgeBaseName={name} knowledgeBaseId={Number(id)} />
           ) : activeTab === "unanswered" ? (
             <UnansweredQuestionsStatistics />
           ) : activeTab === "mentioned" ? (

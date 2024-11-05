@@ -33,7 +33,7 @@ export const unsatisfactoryAnswerEntitySchema = new EntitySchema({
 
 unsatisfactoryAnswerEntitySchema.addPrimaryKey("id", Number);
 unsatisfactoryAnswerEntitySchema.addManyToOne("user", "User", { nullable: false });
-unsatisfactoryAnswerEntitySchema.addProperty("question", String); // 这里你可以根据需求设定长度
+unsatisfactoryAnswerEntitySchema.addProperty("question", String); 
 unsatisfactoryAnswerEntitySchema.addProperty("unsatisfactoryAnswer", "text"); // 将 unsatisfactoryAnswer 字段的类型改为 text
 unsatisfactoryAnswerEntitySchema.addProperty("knowledgeBase", String);
 unsatisfactoryAnswerEntitySchema.addProperty("feedbackTime", Date, {

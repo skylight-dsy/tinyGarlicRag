@@ -5,6 +5,7 @@ import { downloadKnowledgeBaseDocument } from "./downloadFile";
 import { getKnowledgeBaseDocuments } from "./getFileList";
 import { getKnowledgeBases } from "./getKnowledge";
 import { getKnowledgeBaseQuestions } from "./getUserQuestion";
+import { getUserSatisfaction } from "./getUserSatisfactionRate";
 import { togglePublishKnowledgeBase } from "./publishKnowledge";
 import { putDislikeQuestion } from "./putDislikeQuestion";
 import { saveUserConversation } from "./putQuestion";
@@ -25,4 +26,5 @@ export const knowledge = router({
   getKnowledgeBaseDocuments,
   deleteKnowledgeBaseDocument,
   downloadKnowledgeBaseDocument,
+  getUserSatisfaction,
 });

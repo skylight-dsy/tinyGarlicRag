@@ -181,6 +181,9 @@ function Page() {
   // 存储对话记录
   const putQuestion = trpc.knowledge.saveUserConversation.useMutation();
 
+  // 计算Token生成
+  const putSpeed = trpc.chat.createTokenSpeedEntry.useMutation();
+
   const handleSendMessage = (text: string,tem: number) => {
     handleSend(
       text,
@@ -197,6 +200,7 @@ function Page() {
       setIsPaused,
       "PKU0523",
       putQuestion,
+      putSpeed,
     );
   };
 
@@ -285,6 +289,7 @@ function Page() {
 
 
   const putDislikeQuestion = trpc.knowledge.putDislikeQuestion.useMutation();
+
 
   // 不喜欢
   const handleDislike = async (message: Message, index: number) => {

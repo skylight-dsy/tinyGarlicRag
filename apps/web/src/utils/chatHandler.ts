@@ -15,6 +15,7 @@ export const handleSend = async (
   setIsPaused: (isPaused: boolean) => void,
   knowledgeBaseName: string,
   putQuestion: any,
+  putSpeed: any,
 ) => {
   if (!text.trim() || isProcessing) {
     return;
@@ -35,6 +36,10 @@ export const handleSend = async (
 
   const url = "/api/sendQuery";
   abortControllerRef.current = new AbortController();
+
+  const startTime = performance.now(); // 开始计时
+
+  let tokenCount = 0; // 初始化 token 计数
 
   try {
     const response = await fetch(url, {
@@ -65,7 +70,12 @@ export const handleSend = async (
       const { done, value } = await reader.read();
       if (done) break;
 
-      buffer += decoder.decode(value, { stream: true });
+      const chunk = decoder.decode(value, { stream: true });
+
+      tokenCount += chunk.split(" ").length; // 统计 chunk 中的 token 数量
+
+      buffer += chunk;
+
 
       const lines = buffer.split("\n");
       buffer = lines.pop() || ""; // 保留未完成的行
@@ -109,6 +119,17 @@ export const handleSend = async (
 
     setIsProcessing(false);
     setIsPaused(false);
+
+    // 计算并记录 token 生成速度
+    const endTime = performance.now();
+    const elapsedTime = (endTime - startTime) / 1000; // 转换为秒
+    const tokenGenerationSpeed = tokenCount / elapsedTime;
+
+    await putSpeed.mutateAsync({
+      knowledgeBaseName,
+      conversationCreateTime: new Date(),
+      tokenGenerationSpeed,
+    });
 
     await putQuestion.mutateAsync({
       answer: allAnswer,

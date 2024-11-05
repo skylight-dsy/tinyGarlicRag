@@ -5,8 +5,10 @@ import { conversationEntitySchema } from "src/server/db/entities//userConversati
 import { userQuestionEntitySchema } from "src/server/db/entities//userQuestion";
 import { unsatisfactoryAnswerEntitySchema } from "src/server/db/entities/dislikeQuestion";
 import { knowledgeBaseUserRelationEntitySchema } from "src/server/db/entities/knowledgeBaseUserRelation";
+import { unansweredQuestionEntitySchema } from "src/server/db/entities/noAnswerQuestion";
 import { agreementEntitySchema } from "src/server/db/entities/protocol";
 import { satisfactoryQuestionEntitySchema } from "src/server/db/entities/satisfactoryQuestion";
+import { tokenSpeedEntitySchema } from "src/server/db/entities/tokenSpeed";
 import { userAgreementEntitySchema } from "src/server/db/entities/userAgreement";
 
 import { userConversationTableEntitySchema } from "./userConversationTable";
@@ -23,6 +25,8 @@ export const entities = [
   knowledgeBaseUserRelationEntitySchema,
   satisfactoryQuestionEntitySchema,
   userConversationTableEntitySchema,
+  tokenSpeedEntitySchema,
+  unansweredQuestionEntitySchema,
 ];
 
 
