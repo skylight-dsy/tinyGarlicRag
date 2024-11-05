@@ -342,6 +342,16 @@
           "length": 6,
           "default": "current_timestamp(6)",
           "mappedType": "datetime"
+        },
+        "is_processed": {
+          "name": "is_processed",
+          "type": "tinyint(1)",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": false,
+          "default": "false",
+          "mappedType": "boolean"
         }
       },
       "name": "unsatisfactory_answer",
@@ -432,6 +442,16 @@
           "length": 6,
           "default": "current_timestamp(6)",
           "mappedType": "datetime"
+        },
+        "is_processed": {
+          "name": "is_processed",
+          "type": "tinyint(1)",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": false,
+          "default": "false",
+          "mappedType": "boolean"
         }
       },
       "name": "unanswered_question",
@@ -531,6 +551,16 @@
           "length": 6,
           "default": "current_timestamp(6)",
           "mappedType": "datetime"
+        },
+        "is_processed": {
+          "name": "is_processed",
+          "type": "tinyint(1)",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": false,
+          "default": "false",
+          "mappedType": "boolean"
         }
       },
       "name": "satisfactory_question",

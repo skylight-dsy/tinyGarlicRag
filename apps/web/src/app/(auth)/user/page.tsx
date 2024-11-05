@@ -184,6 +184,9 @@ function Page() {
   // 计算Token生成
   const putSpeed = trpc.chat.createTokenSpeedEntry.useMutation();
 
+  // 储存未回答问题记录
+  const putNoAnswer = trpc.chat.createUnansweredQuestion.useMutation();
+
   const handleSendMessage = (text: string,tem: number) => {
     handleSend(
       text,
@@ -201,6 +204,7 @@ function Page() {
       "PKU0523",
       putQuestion,
       putSpeed,
+      putNoAnswer,
     );
   };
 

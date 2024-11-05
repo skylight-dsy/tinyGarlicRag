@@ -204,7 +204,7 @@ const KnowledgeBaseEditPage = () => {
           {activeTab === "dashboard" ? (
             <KnowledgeDashboard knowledgeBaseName={name} knowledgeBaseId={Number(id)} />
           ) : activeTab === "unanswered" ? (
-            <UnansweredQuestionsStatistics />
+            <UnansweredQuestionsStatistics knowledgeBaseName={name} />
           ) : activeTab === "mentioned" ? (
             <MentionedQuestionsStatistics />
           ) : activeTab === "satisfaction" ? (

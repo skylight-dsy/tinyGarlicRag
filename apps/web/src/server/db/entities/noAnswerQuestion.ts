@@ -9,17 +9,20 @@ export class UnansweredQuestion {
   question: string; // 问题内容
   knowledgeBase: string; // 知识库名称
   createdAt: Date; // 问题创建时间
+  isProcessed: boolean; // 标记是否被处理
 
   constructor(init: {
     user: User;
     question: string;
     knowledgeBase: string;
     createdAt?: Date;
+    isProcessed?: boolean;
   }) {
     this.user = init.user;
     this.question = init.question;
     this.knowledgeBase = init.knowledgeBase;
     this.createdAt = init.createdAt || new Date(); // 默认设置为当前时间
+    this.isProcessed = init.isProcessed ?? false; // 默认为未处理
   }
 }
 
@@ -46,4 +49,9 @@ unansweredQuestionEntitySchema.addProperty("knowledgeBase", String);
 unansweredQuestionEntitySchema.addProperty("createdAt", Date, {
   columnType: DATETIME_TYPE,
   defaultRaw: CURRENT_TIMESTAMP,
+});
+
+// 添加 isProcessed 字段，表示是否被处理，布尔类型，默认值为 false
+unansweredQuestionEntitySchema.addProperty("isProcessed", Boolean, {
+  default: false,
 });

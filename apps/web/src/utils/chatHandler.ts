@@ -16,6 +16,7 @@ export const handleSend = async (
   knowledgeBaseName: string,
   putQuestion: any,
   putSpeed: any,
+  putNoAnswer: any,
 ) => {
   if (!text.trim() || isProcessing) {
     return;
@@ -138,6 +139,11 @@ export const handleSend = async (
     });
   } catch (error) {
     const errorMessage = error instanceof Error ? error.message : String(error);
+
+    await putNoAnswer.mutateAsync({
+      question: text,
+      knowledgeBaseName,
+    });
 
     if (errorMessage === "AbortError") {
       console.log("Request was aborted");

@@ -15,8 +15,6 @@ interface KnowledgeDashboardProps {
 
 const KnowledgeDashboard: React.FC<KnowledgeDashboardProps> = ({ knowledgeBaseName, knowledgeBaseId }) => {
 
-  console.log(knowledgeBaseName);
-
   // 设置默认时间为最近一周
   const defaultStartDate = dayjs().subtract(7, "days").startOf("day");
   const defaultEndDate = dayjs().endOf("day");
@@ -29,6 +27,11 @@ const KnowledgeDashboard: React.FC<KnowledgeDashboardProps> = ({ knowledgeBaseNa
   const [averageSatisfaction, setAverageSatisfaction] = useState(0);
   const [tokenSpeedData, setTokenSpeedData] = useState<{ date: string; value: number }[]>([]);
   const [averageTokenSpeed, setAverageTokenSpeed] = useState(0);
+  const [dailyQuestionData, setDailyQuestionData] =
+   useState<{ date: string; total: number; answered: number; unanswered: number }[]>([]);
+  const [overallStats, setOverallStats] =
+   useState<{ total: number; answered: number; unanswered: number }>({ total: 0, answered: 0, unanswered: 0 });
+
 
 
   // 当日期选择器变更时更新日期范围
@@ -49,8 +52,10 @@ const KnowledgeDashboard: React.FC<KnowledgeDashboardProps> = ({ knowledgeBaseNa
       message.warning("请选择一个日期范围");
       return;
     }
-    getUserSatisfactionQuery.refetch(); // 触发查询
+    // 触发查询
+    getUserSatisfactionQuery.refetch();
     getTokenSpeedQuery.refetch();
+    getDailyQuestionStatisticsQuery.refetch();
   };
 
   // 使用 trpc 调用 getUserSatisfaction
@@ -102,12 +107,25 @@ const KnowledgeDashboard: React.FC<KnowledgeDashboardProps> = ({ knowledgeBaseNa
     },
   );
 
-  const dailyQuestionData = [
-    { date: "10-14", total: 100, answered: 80, unanswered: 20 },
-    { date: "10-15", total: 100, answered: 75, unanswered: 25 },
-    // 其他日期的数据...
-  ];
-  const overallStats = { total: 1000, answered: 800, unanswered: 200 };
+  // 获取每日问答统计数据
+  const getDailyQuestionStatisticsQuery = trpc.chat.getKnowledgeBaseStatistics.useQuery(
+    { knowledgeBaseName, startDate, endDate },
+    {
+      enabled: true,
+      onSuccess(data) {
+        setDailyQuestionData(data.data);
+
+        // 计算 overallStats
+        const total = data.data.reduce((sum, item) => sum + item.total, 0);
+        const answered = data.data.reduce((sum, item) => sum + item.answered, 0);
+        const unanswered = data.data.reduce((sum, item) => sum + item.unanswered, 0);
+        setOverallStats({ total, answered, unanswered });
+      },
+      onError(error) {
+        message.error(`获取每日问答统计数据失败: ${error.message}`);
+      },
+    },
+  );
 
   return (
     <Layout style={{ padding: "24px" }}>

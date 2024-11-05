@@ -1,10 +1,18 @@
 import { router } from "../../def";
 import { sendFeedback } from "./feedback";
+import { getKnowledgeBaseStatistics } from "./getClassificationQuestion";
+import { getUnansweredQuestions } from "./getNoAnswerDetail";
+import { getUnansweredQuestionsInRange } from "./getNoAnswerQuestion";
 import { getTokenSpeedInRange } from "./getSpeed";
+import { createUnansweredQuestion } from "./putNoAnswerQuestion";
 import { createTokenSpeedEntry } from "./putSpeed";
 
 export const chat = router({
   sendFeedback,
   createTokenSpeedEntry,
   getTokenSpeedInRange,
+  createUnansweredQuestion,
+  getUnansweredQuestionsInRange,
+  getKnowledgeBaseStatistics,
+  getUnansweredQuestions,
 });
