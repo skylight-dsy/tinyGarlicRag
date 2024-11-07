@@ -1,24 +1,22 @@
 "use client";
 
-import { ExportOutlined,SearchOutlined } from "@ant-design/icons";
-import { Button, Input, Layout, message,Pagination, Radio, Space, Table } from "antd";
-import React, { useState } from "react";
+import { ExportOutlined, SearchOutlined } from "@ant-design/icons";
+import { Button, Input, Layout, message, Pagination, Radio, Space, Table } from "antd";
+import React, { useEffect, useState } from "react";
+import { KnowledgeBase } from "src/server/db/entities/knowledgeBase";
+import { trpc } from "src/server/trpc/api";
 
 const { Sider, Content } = Layout;
 
 const PermissionManagementPage = () => {
-  const [selectedTab, setSelectedTab] = useState("public");
-  const [searchQuery, setSearchQuery] = useState("");
-  const [data, setData] = useState([
-    { id: "user01", name: "liu", role: "平台管理员", isAdmin: false },
-    { id: "user02", name: "li", role: "知识库管理员", isAdmin: true },
-    { id: "user03", name: "wang", role: "知识库管理员", isAdmin: true },
-    { id: "user04", name: "sun", role: "知识库管理员", isAdmin: true },
-    { id: "user05", name: "zhao", role: "普通用户", isAdmin: false },
-    { id: "user06", name: "123", role: "普通用户", isAdmin: false },
-    { id: "user07", name: "dong", role: "普通用户", isAdmin: false },
-    { id: "user123", name: "song", role: "普通用户", isAdmin: false },
-  ]);
+  const [selectedTab, setSelectedTab] = useState<string>("public");
+  const [searchQuery, setSearchQuery] = useState<string>("");
+  const [knowledgeBases, setKnowledgeBases] = useState<KnowledgeBase[]>([]);
+  const [data, setData] = useState<{ id: string; name: string; role: string; isAdmin: boolean }[]>([]);
+  const [currentPage, setCurrentPage] = useState<number>(1);
+  const [totalItems, setTotalItems] = useState<number>(0);
+  const [knowledgeBaseId, setKnowledgeBaseId] = useState<number | null>(null); // 当前选中的知识库 ID
+  const itemsPerPage = 10; // 每页显示的数据条数
 
   const columns = [
     {
@@ -41,17 +39,10 @@ const PermissionManagementPage = () => {
       key: "action",
       render: (text, record) => (
         <Space>
-          <Button
-            type="link"
-            danger
-            onClick={() => removeUser(record.id)}
-          >
+          <Button type="link" danger onClick={() => removeUser(record.id)}>
             移除该用户
           </Button>
-          <Button
-            type="link"
-            onClick={() => toggleAdmin(record.id)}
-          >
+          <Button type="link" onClick={() => toggleAdmin(record.id,record.isAdmin)}>
             {record.isAdmin ? "取消知识库管理员权限" : "设为知识库管理员"}
           </Button>
         </Space>
@@ -61,7 +52,34 @@ const PermissionManagementPage = () => {
 
   const handleTabChange = (e) => {
     setSelectedTab(e.target.value);
+    setCurrentPage(1); // 切换知识库类型时重置分页
   };
+
+  // 获取知识库成员
+  trpc.manage.getKnowledgeBaseMembers.useQuery(
+    {
+      knowledgeBaseId: knowledgeBaseId!,
+      page: currentPage,
+      limit: itemsPerPage,
+      query: searchQuery,
+    },
+    {
+      enabled: knowledgeBaseId !== null,
+      onSuccess: (response) => {
+        setData(response.data); // 更新成员数据
+        setTotalItems(response.totalCount); // 更新总数
+      },
+      onError: (error) => {
+        message.error("获取成员失败: " + error.message);
+      },
+    },
+  );
+
+  // 切换知识库时重置成员数据
+  useEffect(() => {
+    setData([]);
+  }, [knowledgeBaseId, currentPage]);
+
 
   const handleSearch = () => {
     message.info(`查询用户：${searchQuery}`);
@@ -76,11 +94,52 @@ const PermissionManagementPage = () => {
     message.success(`用户 ${id} 已移除`);
   };
 
-  const toggleAdmin = (id) => {
-    setData(data.map((user) =>
-      user.id === id ? { ...user, isAdmin: !user.isAdmin } : user,
-    ));
-    message.success(`用户 ${id} 的权限已更新`);
+  const setKnowledgeBaseAdmin = trpc.user.setKnowledgeBaseAdmin.useMutation();
+  const removeKnowledgeBaseAdmin = trpc.user.removeKnowledgeBaseAdmin.useMutation();
+
+  const toggleAdmin = async (id: string, isAdmin: boolean) => {
+    try {
+      if (isAdmin) {
+        // 调用取消管理员权限的后端函数
+        await removeKnowledgeBaseAdmin.mutateAsync({
+          knowledgeBaseId: knowledgeBaseId!,
+          userId: parseInt(id, 10),
+        });
+        message.success(`用户 ${id} 的管理员权限已取消`);
+      } else {
+        // 调用设置管理员权限的后端函数
+        await setKnowledgeBaseAdmin.mutateAsync({
+          knowledgeBaseId: knowledgeBaseId!,
+          userId: parseInt(id, 10),
+        });
+        message.success(`用户 ${id} 已设为管理员`);
+      }
+
+      // 更新本地状态
+      setData(
+        data.map((user) => (user.id === id ? { ...user, isAdmin: !isAdmin } : user)),
+      );
+    } catch (error) {
+      if (error instanceof Error) {
+        message.error(`更新管理员权限失败: ${error.message}`);
+      } else {
+        message.error("发生未知错误");
+      }
+    }
+  };
+
+  // 获取知识库数据
+  const fetchKnowledgeBases = trpc.knowledge.getKnowledgeBases.useQuery();
+
+  useEffect(() => {
+    if (fetchKnowledgeBases.data) {
+      setKnowledgeBases(fetchKnowledgeBases.data.data);
+    }
+  }, [fetchKnowledgeBases.data]);
+
+  const handleKnowledgeBaseSelect = (id: number) => {
+    setKnowledgeBaseId(id); // 更新当前选择的知识库 ID
+    setCurrentPage(1); // 重置分页到第一页
   };
 
   return (
@@ -106,9 +165,15 @@ const PermissionManagementPage = () => {
         <Button type="primary" style={{ marginLeft: "10px", marginBottom: "10px" }}>添加</Button>
 
         <div style={{ paddingLeft: "10px" }}>
-          <Button style={{ marginBottom: "5px", width: "80%" }}>知识库4</Button>
-          <Button style={{ marginBottom: "5px", width: "80%" }}>知识库5</Button>
-          <Button style={{ width: "80%" }}>知识库6</Button>
+          {knowledgeBases.map((kb) => (
+            <Button
+              key={kb.id}
+              onClick={() => handleKnowledgeBaseSelect(kb.id)} // 点击时更新知识库 ID
+              style={{ marginBottom: "5px", width: "80%" }}
+            >
+              {kb.name}
+            </Button>
+          ))}
         </div>
       </Sider>
 
@@ -124,29 +189,17 @@ const PermissionManagementPage = () => {
           <Button onClick={exportData} icon={<ExportOutlined />}>导出</Button>
         </Space>
 
-        <Table
-          columns={columns}
-          dataSource={data}
-          pagination={false}
-          rowKey="id"
-        />
+        <Table columns={columns} dataSource={data} pagination={false} rowKey="id" />
 
         <div style={{ marginTop: "20px", display: "flex", justifyContent: "space-between" }}>
           <Pagination
             simple
-            defaultCurrent={1}
-            total={30}
+            current={currentPage}
+            total={totalItems}
+            pageSize={itemsPerPage}
+            onChange={(page) => setCurrentPage(page)}
             style={{ marginLeft: "10px" }}
           />
-          <div>
-            <span>跳转到：</span>
-            <Input style={{ width: 60 }} />
-            <Button>确认</Button>
-            <Button>首页</Button>
-            <Button>上一页</Button>
-            <Button>下一页</Button>
-            <Button>尾页</Button>
-          </div>
         </div>
       </Content>
     </Layout>
