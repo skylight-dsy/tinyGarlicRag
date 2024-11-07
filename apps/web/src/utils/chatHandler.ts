@@ -41,7 +41,7 @@ export const handleSend = async (
   const startTime = performance.now(); // 开始计时
 
   let tokenCount = 0; // 初始化 token 计数
-
+  console.log(knowledgeBaseName);
   try {
     const response = await fetch(url, {
       method: "POST",
@@ -49,8 +49,9 @@ export const handleSend = async (
         "Content-Type": "application/json",
       },
       body: JSON.stringify({
-        conversation_id: "22323d647eef11ef95053473791730cd",
-        api_key: "ragflow-BiMzk3N2UyN2VlMjExZWY4MDI5MzQ3Mz",
+        conversation_id: "2757b4ca9cd811efb8173473791730cd",
+        api_key: knowledgeBaseName == "知识库CUZZ" ? "ragflow-BiMzk3N2UyN2VlMjExZWY4MDI5MzQ3Mz" :
+          "ragflow-a86580f26a8c11ef9ac50242ac120006",
         messages: [{ role: "user", content: text }],
       }),
       signal: abortControllerRef.current.signal,
