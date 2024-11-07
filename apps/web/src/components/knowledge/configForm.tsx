@@ -1,5 +1,4 @@
 import {
-  QuestionCircleOutlined,
   UploadOutlined,
 } from "@ant-design/icons";
 import {

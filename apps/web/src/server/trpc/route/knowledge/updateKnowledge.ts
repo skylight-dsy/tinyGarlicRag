@@ -2,6 +2,7 @@ import { EntityManager } from "@mikro-orm/core";
 import { TRPCError } from "@trpc/server";
 import fetch from "node-fetch";
 import { KnowledgeBase } from "src/server/db/entities/knowledgeBase";
+import { KnowledgeBaseUserRelation } from "src/server/db/entities/knowledgeBaseUserRelation";
 import { Role, User } from "src/server/db/entities/user";
 import { authProcedure } from "src/server/trpc/procedure/base";
 import { forkEntityManager } from "src/utils/get-orm";
@@ -86,6 +87,38 @@ export const updateKnowledgeBase = authProcedure
     }
 
     await em.persistAndFlush(knowledgeBase);
+
+    // 如果权限是 'team'，为所有用户添加使用权，并设置管理员
+    if (input.permission === "team") {
+      // 获取所有用户
+      const allUsers = await em.find(User, {});
+      const relations: KnowledgeBaseUserRelation[] = [];
+
+      for (const user of allUsers) {
+        const isAdmin = user.id === foundUser.id; // 该用户为知识库创建者（管理员）
+
+        // 检查是否已经存在关系
+        const existingRelation = await em.findOne(KnowledgeBaseUserRelation, {
+          knowledgeBase,
+          user,
+        });
+
+        // 如果没有关系，则创建新的关系
+        if (!existingRelation) {
+          const relation = new KnowledgeBaseUserRelation({
+            knowledgeBase,
+            user,
+            isAdmin,
+            createTime: new Date(),
+          });
+          relations.push(relation);
+        }
+      }
+
+      // 保存关系到数据库
+      await em.persistAndFlush(relations);
+    }
+
 
     // 准备远程更新请求的 payload
     const remotePayload = {

@@ -1,5 +1,6 @@
 import { router } from "../../def";
 import { sendFeedback } from "./feedback";
+import { getUserAccessibleKnowledgeBases } from "./getAvailableKnowLedge";
 import { getKnowledgeBaseStatistics } from "./getClassificationQuestion";
 import { getUnansweredQuestions } from "./getNoAnswerDetail";
 import { getUnansweredQuestionsInRange } from "./getNoAnswerQuestion";
@@ -19,4 +20,5 @@ export const chat = router({
   getUnansweredQuestions,
   getUserSatisfactionFeedback,
   getMentionedQuestionsStatistics,
+  getUserAccessibleKnowledgeBases,
 });

@@ -1,5 +1,5 @@
-import { AreaChartOutlined, BookOutlined, DashboardOutlined, FileTextOutlined, LogoutOutlined,
-  SwapOutlined, UsergroupAddOutlined, UserOutlined } from "@ant-design/icons";
+import { BookOutlined, DashboardOutlined, FileTextOutlined, LogoutOutlined,
+  SettingOutlined, SwapOutlined, UsergroupAddOutlined, UserOutlined } from "@ant-design/icons";
 import { Avatar, Button, Dropdown, Menu, MenuProps, message, Typography } from "antd";
 import { usePathname, useRouter } from "next/navigation";
 import { parseCookies } from "nookies";
@@ -113,6 +113,12 @@ const Header: React.FC = () => {
       label: "知识库管理",
       icon: <BookOutlined />,
       onClick: () => router.push("/admin"),
+    },
+    {
+      key: "permissionManagement",
+      label: "权限管理",
+      icon: <SettingOutlined />,
+      onClick: () => router.push("/permissionsManagement"),
     },
   ];
 

@@ -1,28 +1,25 @@
 "use client";
 
 import { CheckOutlined, CopyOutlined } from "@ant-design/icons";
-import { message as antMessage, Watermark } from "antd";
+import { MenuFoldOutlined,MenuUnfoldOutlined } from "@ant-design/icons";
+import { Button,Layout,
+  Menu, message as antMessage, Radio,Watermark }
+  from "antd";
 import { useRouter, useSearchParams } from "next/navigation";
 import { parseCookies } from "nookies";
 import { Suspense,useEffect, useRef, useState } from "react";
 import { NotFoundPage } from "src/components/NotFoundPage";
-import AgreementModal from "src/components/tinyGarlic/AgreementModal";
 import MessageListContainer from "src/components/tinyGarlic/MessageListContainer";
 import FaqSection from "src/components/tinyGarlic/QuestionSection";
 import TextAreaWithButton from "src/components/tinyGarlic/TextAreaWithButton";
 import { Message } from "src/models/message";
-import { KnowledgeBase } from "src/server/db/entities/knowledgeBase";
 import { trpc } from "src/server/trpc/api";
 import { useUserStore } from "src/store/userStore"; // 导入 zustand store
 import { handleSend } from "src/utils/chatHandler";
 import styled from "styled-components";
 
 
-// 历史消息
-interface History {
-  role: string;
-  content: string;
-}
+const { Sider } = Layout;
 
 // 模板消息
 const categories = [
@@ -108,8 +105,10 @@ function Page() {
 
   const [expanded, setExpanded] = useState<string | null>(null); // 记录展开的Panel
 
-  // 控制Modal的显示/隐藏
-  const [isModalVisible, setIsModalVisible] = useState(false);
+  // 记录选择的知识库
+  const [selectedKnowledgeBase, setSelectedKnowledgeBase] = useState<number | null>(null);
+  const [knowledgeBases, setKnowledgeBases] = useState<{ id: number; name: string }[]>([]);
+  const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(false);
 
 
   // 用来引用消息列表底部的一个空 div
@@ -134,7 +133,7 @@ function Page() {
   const [isAuthChecked, setIsAuthChecked] = useState(false);
 
 
-  const { username, role, clearUser } = useUserStore(); // 获取用户名、角色和清除用户状态的方法
+  const { username } = useUserStore(); // 获取用户名、角色和清除用户状态的方法
 
 
   if (!searchParams) {
@@ -201,7 +200,7 @@ function Page() {
       abortControllerRef,
       scrollToBottom,
       setIsPaused,
-      "PKU0523",
+      knowledgeBases.find((kb) => kb.id === selectedKnowledgeBase)?.name ?? "",
       putQuestion,
       putSpeed,
       putNoAnswer,
@@ -224,6 +223,24 @@ function Page() {
       return newIsPaused;
     });
   };
+
+  const fetchKnowledgeBases = trpc.chat.getUserAccessibleKnowledgeBases.useQuery();
+
+  useEffect(() => {
+    if (fetchKnowledgeBases.data) {
+      const knowledgeBaseList = fetchKnowledgeBases.data.data.map((kb) => ({
+        id: kb.id,
+        name: kb.name,
+      }));
+      setKnowledgeBases(knowledgeBaseList);
+      setSelectedKnowledgeBase(knowledgeBaseList[0]?.id || null); // 默认选择第一个知识库
+    }
+  }, [fetchKnowledgeBases.data]);
+
+  const handleKnowledgeBaseChange = (event: any) => {
+    setSelectedKnowledgeBase(event.target.value);
+  };
+
 
   const handleLinkClick = (e: React.MouseEvent<HTMLAnchorElement>) => {
 
@@ -352,14 +369,6 @@ function Page() {
     }
   };
 
-  const handleAgree = () => {
-    localStorage.setItem("hasAgreed", "true");
-    setIsModalVisible(false);
-  };
-
-  const handleDisagree = () => {
-    window.location.href = "https://icode.pku.edu.cn/SCOW/"; // 退出页面，跳转到其他页面
-  };
 
   const togglePanel = (key: string) => {
     setExpanded(expanded === key ? null : key);
@@ -398,10 +407,6 @@ function Page() {
 
   // 检查用户是否已同意
   useEffect(() => {
-    const hasAgreed = localStorage.getItem("hasAgreed");
-    if (!hasAgreed) {
-      setIsModalVisible(true);
-    }
     // 调用 trpc 后端验证 Token
     const verifyUserToken = async () => {
       try {
@@ -430,81 +435,121 @@ function Page() {
   }
 
   return (
-    <div style={{ height: "100%", background: backgroundColor,minHeight:"93.5vh" }}>
-      <Watermark content={""}>
-        <div style={{ display: "flex", justifyContent: "center", backgroundImage:"url('/小北.png'),url('/学长.png')",
-          backgroundRepeat:"no-repeat", backgroundPosition:"0 70%,100% 100%",
-          backgroundSize: backgroundSize,backgroundAttachment:"fixed",
-        }}
-        >
-          <ChatContainer>
-            {isFaqVisible && (
-              <FaqSection
-                categories={categories}
-                handleLinkClick={handleLinkClick}
-                titleColor={titleColor}
-                fontColor={fontColor}
-
-              />
-            )}
-            <MessageListContainer
-              messages={messages}
-              textColor={textColor}
-              iconColor={iconColor}
-              copyIcons={copyIcons}
-              handleCopyCode={handleCopyCode}
-              handleLike={handleLike}
-              handleDislike={handleDislike}
-              setHoveredCodeBlock={setHoveredCodeBlock}
-              messagesEndRef={messagesEndRef}
-              assName={assName}
-              handleRetry={handleRetry}
-              togglePanel={togglePanel}
-              expanded={expanded}
-              userName={username}
-            />
-
-
-            <StickyInputContainer>
-              <TextAreaWithButton
-                value={inputValue}
-                onChange={(e) => setInputValue(e.target.value)}
-                onPressEnter={() => handleSendMessage(inputValue,0)}
-                onButtonClick={() => handleSendMessage(inputValue,0)}
-                onPause={handlePauseResume}
-                isLoading={isLoading}
-                isProcessing={isProcessing}
-                isSending={!isPaused && isProcessing}
-                isPaused={isPaused}
-                buttonColor={buttonColor}
-              />
-            </StickyInputContainer>
-            <div
+    <Layout style={{ marginLeft: isSidebarCollapsed ? "80px" : "250px" }}>
+      <div style={{ height: "100%", background: backgroundColor,minHeight:"100vh",width:"100%" }}>
+        <Watermark content={""}>
+          <div style={{ display: "flex", justifyContent: "center", backgroundImage:"url('/小北.png'),url('/学长.png')",
+            backgroundRepeat:"no-repeat", backgroundPosition:"0 70%,100% 100%",
+            backgroundSize: backgroundSize,backgroundAttachment:"fixed",
+          }}
+          >
+            <Sider
+              collapsible
+              collapsed={isSidebarCollapsed}
+              onCollapse={(value) => setIsSidebarCollapsed(value)}
+              width={250}
               style={{
-                color: "#3d3d3d",
-                fontWeight: "lighter",
-                fontSize: "1em",
-                margin: "0 auto",
-                left: 0,
-                right: 0,
+                background: "#f7f7f7",
+                borderRight: "1px solid #dcdcdc",
                 position: "fixed",
-                bottom: "-4px",
-                textAlign:"center",
+                left: 0, // 确保在页面最左侧
+                top: 0, // 固定在页面顶部
+                height: "100vh",
+                zIndex: 10, // 确保侧边栏在最上层
               }}
+              trigger={isSidebarCollapsed ? <MenuUnfoldOutlined /> : <MenuFoldOutlined />} // 设置折叠按钮
             >
-              小蒜提供的信息仅供参考，还请您仔细甄别核实。
-            </div>
-          </ChatContainer>
+              <SidebarHeader>
+                <Button
+                  type="text"
+                  onClick={() => setIsSidebarCollapsed(!isSidebarCollapsed)}
+                  icon={isSidebarCollapsed ? <MenuUnfoldOutlined /> : <MenuFoldOutlined />}
+                />
+                {!isSidebarCollapsed && <h3>选择知识库</h3>}
+              </SidebarHeader>
+              <Menu mode="inline" style={{ backgroundColor: "#f7f7f7", borderRight: "none" }}>
+                <Menu.ItemGroup title="知识库列表" key="knowledgeBases">
+                  {knowledgeBases.map((kb) => (
+                    <Menu.Item key={kb.id}>
+                      {isSidebarCollapsed ? (
+                        <Radio.Group value={selectedKnowledgeBase} onChange={handleKnowledgeBaseChange}>
+                          <Radio value={kb.id}>{kb.name[0]}</Radio> {/* 只显示第一个字 */}
+                        </Radio.Group>
+                      ) : (
+                        <Radio.Group value={selectedKnowledgeBase} onChange={handleKnowledgeBaseChange}>
+                          <Radio value={kb.id}>{kb.name}</Radio> {/* 显示完整名称 */}
+                        </Radio.Group>
+                      )}
+                    </Menu.Item>
+                  ))}
+                </Menu.ItemGroup>
+              </Menu>
 
-          <AgreementModal
-            visible={isModalVisible}
-            onAgree={handleAgree}
-            onDisagree={handleDisagree}
-            assName={assName}
-          />
-        </div>
-      </Watermark>
-    </div>
+            </Sider>
+            <ChatContainer>
+              {isFaqVisible && (
+                <FaqSection
+                  categories={categories}
+                  handleLinkClick={handleLinkClick}
+                  titleColor={titleColor}
+                  fontColor={fontColor}
+
+                />
+              )}
+              <MessageListContainer
+                messages={messages}
+                textColor={textColor}
+                iconColor={iconColor}
+                copyIcons={copyIcons}
+                handleCopyCode={handleCopyCode}
+                handleLike={handleLike}
+                handleDislike={handleDislike}
+                setHoveredCodeBlock={setHoveredCodeBlock}
+                messagesEndRef={messagesEndRef}
+                assName={assName}
+                handleRetry={handleRetry}
+                togglePanel={togglePanel}
+                expanded={expanded}
+                userName={username}
+              />
+
+
+              <StickyInputContainer isSidebarCollapsed={isSidebarCollapsed}>
+                <TextAreaWithButton
+                  value={inputValue}
+                  onChange={(e) => setInputValue(e.target.value)}
+                  onPressEnter={() => handleSendMessage(inputValue,0)}
+                  onButtonClick={() => handleSendMessage(inputValue,0)}
+                  onPause={handlePauseResume}
+                  isLoading={isLoading}
+                  isProcessing={isProcessing}
+                  isSending={!isPaused && isProcessing}
+                  isPaused={isPaused}
+                  buttonColor={buttonColor}
+                />
+              </StickyInputContainer>
+              <div
+                style={{
+                  color: "#3d3d3d",
+                  fontWeight: "lighter",
+                  fontSize: "1em",
+                  margin: "0 auto",
+                  left: 0,
+                  right: 0,
+                  position: "fixed",
+                  bottom: "-4px",
+                  textAlign:"center",
+                }}
+              >
+                小蒜提供的信息仅供参考，还请您仔细甄别核实。
+              </div>
+            </ChatContainer>
+
+          </div>
+        </Watermark>
+      </div>
+    </Layout>
+
   );
 }
 
@@ -527,7 +572,7 @@ const ChatContainer = styled.div`
 `;
 
 
-const StickyInputContainer = styled.div`
+const StickyInputContainer = styled.div<{ isSidebarCollapsed: boolean }>`
   position: fixed;
   bottom: 20px;
   background: #fff;
@@ -536,7 +581,24 @@ const StickyInputContainer = styled.div`
   align-items: end;
   border-radius: 10px;
   width: 60%;
-  max-width:1200px;
-  left:50%;
-  transform:translate(-50%);
+  max-width: 1200px;
+  left: calc(50% + ${(props) => (props.isSidebarCollapsed ? "30px" : "125px")});
+  transform: translateX(-50%);
+  transition: left 0.3s ease;
+`;
+
+
+const SidebarHeader = styled.div`
+  display: flex;
+  align-items: center;
+  padding: 10px;
+  font-size: 16px;
+  background-color: #f7f7f7;
+  border-bottom: 1px solid #dcdcdc;
+  h3 {
+    margin: 0 0 0 10px;
+    font-size: 16px;
+    font-weight: 600;
+    color: #333;
+  }
 `;
