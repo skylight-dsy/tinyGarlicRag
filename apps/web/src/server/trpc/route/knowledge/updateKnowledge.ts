@@ -80,7 +80,10 @@ export const updateKnowledgeBase = authProcedure
 
     knowledgeBase.name = input.name;
     knowledgeBase.description = input.description;
-    knowledgeBase.coverImage = input.avatar;
+
+    if (!input.avatar) {
+      knowledgeBase.coverImage = input.avatar;
+    }
 
     await em.persistAndFlush(knowledgeBase);
 

@@ -27,10 +27,11 @@ const ConfigForm = () => {
   const knowledgeBaseId = searchParams?.get("id");
 
   const [useRaptor, setUseRaptor] = useState(false);
-  const [maxToken, setMaxToken] = useState(0);
+  const [maxToken, setMaxToken] = useState(1000);
+  const [chunkToken,setChunkToken] = useState(1000);
   const [threshold, setThreshold] = useState(0.5);
-  const [maxCluster, setMaxCluster] = useState(1);
-  const [randomSeed, setRandomSeed] = useState(0);
+  const [maxCluster, setMaxCluster] = useState(10);
+  const [randomSeed, setRandomSeed] = useState(1234);
 
   const [form] = Form.useForm();
 
@@ -48,6 +49,7 @@ const ConfigForm = () => {
   const handleUpdateKnowledgeBase = async () => {
     try {
       const values = await form.validateFields();
+      console.log("Form values:", values);
       await updateKnowledgeBase.mutateAsync({
         kb_id: isNaN(Number(knowledgeBaseId)) ? 0 : Number(knowledgeBaseId),
         name: values.name,
@@ -61,16 +63,19 @@ const ConfigForm = () => {
           chunk_token_num: values.chunk_token_num,
           delimiter: values.delimiter,
           layout_recognize: values.layout_recognize,
-          raptor: {
-            use_raptor: useRaptor,
-            prompt: values.raptorPrompt,
-            max_token: maxToken,
-            threshold: threshold,
-            max_cluster: maxCluster,
-            random_seed: randomSeed,
-          },
+          raptor: useRaptor
+            ? {
+              use_raptor: true,
+              prompt: values.raptorPrompt,
+              max_token: maxToken,
+              threshold: threshold,
+              max_cluster: maxCluster,
+              random_seed: randomSeed,
+            }
+            : undefined,
         },
       });
+
       message.success("知识库更新成功");
     } catch (error) {
       message.error("知识库更新失败");
@@ -82,11 +87,24 @@ const ConfigForm = () => {
       <h2>配置</h2>
       <p>在这里配置您的知识库或者调整其属性。尤其是解析方法。</p>
 
-      <Form layout="vertical" form={form}>
+      <Form
+        layout="vertical"
+        form={form}
+        initialValues={{
+          name: knowledgeBaseName,
+          language: "中文",
+          permission: "team",
+          embedModel: "BAAI/bge-large-zh-v1.5",
+          parser_id: "naive",
+          chunk_token_num: 256,
+          delimiter: "\n",
+          layout_recognize: false,
+          raptorPrompt: "请总结以下段落。小心数字，不要编造。",
+        }}
+      >
         <Form.Item
           label="知识库名称"
           name="name"
-          initialValue={knowledgeBaseName}
           rules={[{ required: true, message: "请填写知识库名称" }]}
         >
           <Input />
@@ -126,14 +144,43 @@ const ConfigForm = () => {
           rules={[{ required: true, message: "请选择嵌入模型" }]}
         >
           <Select style={{ width: "100%" }}>
-            <Option value="BAAI/bge-large-zh-v1.5">BAAI/bge-large-zh-v1.5</Option>
+            {/* FastEmbed 组 */}
+            <Select.OptGroup label="FastEmbed">
+              <Option value="BAAI/bge-base-en-v1.5">BAAI/bge-base-en-v1.5</Option>
+              <Option value="BAAI/bge-large-en-v1.5">BAAI/bge-large-en-v1.5</Option>
+              <Option value="BAAI/bge-small-en-v1.5">BAAI/bge-small-en-v1.5</Option>
+              <Option value="BAAI/bge-small-zh-v1.5">BAAI/bge-small-zh-v1.5</Option>
+              <Option value="jinaai/jina-embeddings-v2-base-en">jinaai/jina-embeddings-v2-base-en</Option>
+              <Option value="jinaai/jina-embeddings-v2-small-en">jinaai/jina-embeddings-v2-small-en</Option>
+              <Option value="nomic-ai/nomic-embed-text-v1.5">nomic-ai/nomic-embed-text-v1.5</Option>
+              <Option value="sentence-transformers/all-MiniLM-L6-v2">sentence-transformers/all-MiniLM-L6-v2</Option>
+            </Select.OptGroup>
+
+            {/* OpenAI 组 */}
+            <Select.OptGroup label="OpenAI">
+              <Option value="text-embedding-3-large">text-embedding-3-large</Option>
+              <Option value="text-embedding-3-small">text-embedding-3-small</Option>
+              <Option value="text-embedding-ada-002">text-embedding-ada-002</Option>
+            </Select.OptGroup>
+
+            {/* Tongyi-Qianwen 组 */}
+            <Select.OptGroup label="Tongyi-Qianwen">
+              <Option value="text-embedding-v2">text-embedding-v2</Option>
+              <Option value="text-embedding-v3">text-embedding-v3</Option>
+            </Select.OptGroup>
+
+            {/* Youdao 组 */}
+            <Select.OptGroup label="Youdao">
+              <Option value="maidalu1020/bce-embedding-base_v1">maidalu1020/bce-embedding-base_v1</Option>
+            </Select.OptGroup>
           </Select>
         </Form.Item>
+
         <Tooltip title="选择解析文本的方式。">
           <Form.Item
             label="解析方法"
             name="parser_id"
-            rules={[{ required: true,message: "请选择解析方法" }]}
+            rules={[{ required: true, message: "请选择解析方法" }]}
           >
             <Select style={{ width: "100%" }}>
               <Option value="naive">Naive</Option>
@@ -143,7 +190,20 @@ const ConfigForm = () => {
           </Form.Item>
         </Tooltip>
 
-        <Form.Item label="布隆过滤器">
+        <Form.Item label="块token数">
+          <Form.Item name="chunk_token_num" noStyle>
+            <Slider min={0} max={2048} value={chunkToken} onChange={setChunkToken} />
+          </Form.Item>
+          <InputNumber
+            min={0}
+            max={2048}
+            value={chunkToken}
+            onChange={(value) => setChunkToken(value ?? 0)}
+            style={{ marginLeft: "16px" }}
+          />
+        </Form.Item>
+
+        <Form.Item label="布隆过滤器" name="layout_recognize">
           <Switch defaultChecked />
         </Form.Item>
 
@@ -158,14 +218,11 @@ const ConfigForm = () => {
               name="raptorPrompt"
               rules={[{ required: true, message: "请填写提示词" }]}
             >
-              <Input.TextArea
-                rows={4}
-                defaultValue="请总结以下段落。小心数字，不要编造。段落如下：{cluster_content}以上就是你需要总结的内容。"
-              />
+              <Input.TextArea rows={4} />
             </Form.Item>
 
             <Form.Item label="最大token数">
-              <Form.Item name="chunk_token_num" noStyle>
+              <Form.Item name="max_token" noStyle>
                 <Slider min={0} max={2048} value={maxToken} onChange={setMaxToken} />
               </Form.Item>
               <InputNumber

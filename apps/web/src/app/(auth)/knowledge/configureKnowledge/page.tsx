@@ -1,6 +1,7 @@
 "use client";
 
-import { DeleteOutlined, DownloadOutlined, PlusOutlined, SearchOutlined, UploadOutlined } from "@ant-design/icons";
+import { DeleteOutlined, DownloadOutlined, PlusOutlined,
+  ReloadOutlined,SearchOutlined, UploadOutlined } from "@ant-design/icons";
 import { Button, Input, Layout, Menu, message, Popconfirm, Progress, Switch, Table, Upload } from "antd";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
@@ -39,6 +40,10 @@ const KnowledgeBaseEditPage = () => {
 
 
   const deleteDocumentMutation = trpc.knowledge.deleteKnowledgeBaseDocument.useMutation();
+  const changeDocumentStatusMutation = trpc.knowledge.changeDocumentStatus.useMutation();
+  const parseDocumentMutation = trpc.knowledge.parseDocument.useMutation();
+
+
   const getDocuments = trpc.knowledge.getKnowledgeBaseDocuments.useQuery({
     kb_name: name,
     page: 1,
@@ -62,11 +67,22 @@ const KnowledgeBaseEditPage = () => {
 
   const handleTabChange = (tab) => setActiveTab(tab);
 
-  const handleEnableChange = (index) => {
-    const newList = [...fileList];
-    newList[index].enabled = !newList[index].enabled;
-    setFileList(newList);
+  const handleEnableChange = async (index) => {
+    const document = fileList[index];
+    const newStatus = !document.enabled ? "1" : "0";
+
+    try {
+      await changeDocumentStatusMutation.mutateAsync({ doc_id: document.id, status: newStatus });
+      const updatedFileList = [...fileList];
+      updatedFileList[index].enabled = !document.enabled;
+      setFileList(updatedFileList);
+      message.success(`文档状态已更新为 ${newStatus === "1" ? "启用" : "不启用"}`);
+    } catch (error) {
+      const errorMessage = error instanceof Error ? error.message : "未知错误";
+      message.error(`更新文档状态失败: ${errorMessage}`);
+    }
   };
+
 
   const handleDelete = async (index: number) => {
     const document = fileList[index];
@@ -78,6 +94,22 @@ const KnowledgeBaseEditPage = () => {
     } catch (error) {
       const errorMessage = error instanceof Error ? error.message : "未知错误";
       message.error(`删除失败: ${errorMessage}`);
+    }
+  };
+
+  const handleReparse = async (docId: string) => {
+    try {
+      // 调用后端的 parseDocument API
+      await parseDocumentMutation.mutateAsync({
+        doc_ids: [docId],
+        run: "1",
+      });
+
+      message.success("文档已成功重新解析");
+      // 在解析成功后可以更新状态或刷新列表以显示最新进度
+    } catch (error) {
+      const errorMessage = error instanceof Error ? error.message : "未知错误";
+      message.error(`重新解析失败: ${errorMessage}`);
     }
   };
 
@@ -119,9 +151,18 @@ const KnowledgeBaseEditPage = () => {
       title: "解析状态",
       key: "status",
       render: (_, record) => (
-        <div>
-          <span>{record.status}</span>
-          <Progress percent={record.progress} size="small" status={record.progress < 100 ? "active" : "success"} />
+        <div style={{ display: "flex", alignItems: "center" }}>
+          <div>
+            <span>{record.status}</span>
+            <Progress percent={record.progress} size="small" status={record.progress < 100 ? "active" : "success"} />
+          </div>
+          <Button
+            type="link"
+            icon={<ReloadOutlined />}
+            onClick={() => handleReparse(record.id)}
+            title="重新解析"
+            style={{ marginLeft: 8 }}
+          />
         </div>
       ),
     },

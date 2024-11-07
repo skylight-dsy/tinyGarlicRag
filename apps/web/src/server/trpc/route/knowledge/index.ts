@@ -1,4 +1,5 @@
 import { router } from "../../def";
+import { changeDocumentStatus } from "./changeFileStatus";
 import { createKnowledgeBase } from "./createKnowledge";
 import { deleteKnowledgeBase } from "./deleteKnowledge";
 import { downloadKnowledgeBaseDocument } from "./downloadFile";
@@ -10,6 +11,7 @@ import { togglePublishKnowledgeBase } from "./publishKnowledge";
 import { putDislikeQuestion } from "./putDislikeQuestion";
 import { saveUserConversation } from "./putQuestion";
 import { deleteKnowledgeBaseDocument } from "./removeFile";
+import { parseDocument } from "./reparseFile";
 import { updateKnowledgeBase } from "./updateKnowledge";
 import { uploadFileToKnowledgeBase } from "./uploadFile";
 
@@ -27,4 +29,6 @@ export const knowledge = router({
   deleteKnowledgeBaseDocument,
   downloadKnowledgeBaseDocument,
   getUserSatisfaction,
+  changeDocumentStatus,
+  parseDocument,
 });
