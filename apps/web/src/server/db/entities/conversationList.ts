@@ -1,7 +1,6 @@
 import { EntitySchema } from "@mikro-orm/core";
 import { CURRENT_TIMESTAMP, DATETIME_TYPE } from "src/utils/orm";
 
-
 // 定义 ConversationList 类，用于表示对话列表实体
 export class ConversationList {
   id!: number; // 对话的唯一标识符
@@ -9,6 +8,7 @@ export class ConversationList {
   conversationName: string; // 对话的名称
   userId!: number; // 关联到创建用户的外键
   createTime?: Date; // 对话的创建时间，自动设置为当前时间
+  remoteConversationId?: string; // 远程返回的对话 ID
 
   // 构造函数，用于初始化对话列表实例
   constructor(init: {
@@ -16,11 +16,13 @@ export class ConversationList {
     conversationName: string;
     userId: number;
     createTime?: Date;
+    remoteConversationId?: string;
   }) {
     this.knowledgeBaseId = init.knowledgeBaseId;
     this.conversationName = init.conversationName;
     this.userId = init.userId;
     this.createTime = init.createTime || new Date();
+    this.remoteConversationId = init.remoteConversationId;
   }
 }
 
@@ -48,3 +50,6 @@ conversationListEntitySchema.addProperty("createTime", Date, {
   columnType: DATETIME_TYPE,
   defaultRaw: CURRENT_TIMESTAMP,
 });
+
+// 添加 remoteConversationId 字段，用于存储远程返回的对话ID，类型为 String
+conversationListEntitySchema.addProperty("remoteConversationId", String);

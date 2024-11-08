@@ -55,7 +55,7 @@ export const createConversation = authProcedure
 
     // 拼接 URL 并传递 user_id 参数
     const api_key = "ragflow-BiMzk3N2UyN2VlMjExZWY4MDI5MzQ3Mz";
-    const url = new URL("http://10.129.227.177:9222/v1/api/new_conversation");
+    const url = new URL("http://10.129.227.177:7861/v1/api/new_conversation");
     url.searchParams.append("user_id", foundUser.id.toString());
 
     // 调用远程后端 API 创建实际会话
@@ -84,6 +84,7 @@ export const createConversation = authProcedure
       conversationName: input.conversationName,
       userId: foundUser.id,
       createTime: new Date(),
+      remoteConversationId:conversation_id,
     });
 
     // 保存会话到数据库
