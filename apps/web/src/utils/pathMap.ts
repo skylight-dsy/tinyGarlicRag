@@ -20,6 +20,10 @@ export const pathMap = new Map<string, string>([
   ["statistics.getUserRetentionRate","获取用户粘性"],
   ["statistics.getTopUsersByQuestionsCount","获取前十位提问最多的用户"],
   ["knowledge.getKnowledgeBaseDocuments","获取知识库对应文档"],
+  ["knowledge.updateKnowledgeBase","知识库更新"],
+  ["knowledge.getUserSatisfaction","知识库数据统计"],
+  ["chat.getKnowledgeBaseStatistics","知识库统计"],
+  ["chat.getTokenSpeedInRange","获取token生成速度"],
 ]);
 
 // 定义每个路径的 input 字段映射，用于生成中文描述
@@ -114,6 +118,32 @@ export const inputDescriptionMap = new Map<string, Record<string, string>>([
     "knowledge.getKnowledgeBaseDocuments",
     {
       kb_name:"知识库名",
+    },
+  ],
+  [
+    "knowledge.updateKnowledgeBase",
+    {
+      kb_id:"知识库ID",
+    },
+  ],
+  [
+    "知识库统计",
+    {
+      knowledgeBaseName:"知识库名",
+    },
+  ],
+  [
+    "chat.getTokenSpeedInRange",
+    {
+      startDate:"起始时间",
+      endDate:"结束时间",
+    },
+  ],
+  [
+    "knowledge.getUserSatisfaction",
+    {
+      startDate:"起始时间",
+      endDate:"结束时间",
     },
   ],
 ]);
