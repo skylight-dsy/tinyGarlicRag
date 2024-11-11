@@ -1,4 +1,5 @@
 import {
+  PlusOutlined,
   UploadOutlined,
 } from "@ant-design/icons";
 import {
@@ -7,12 +8,14 @@ import {
   Input,
   InputNumber,
   message,
+  Modal,
   Radio,
   Select,
   Slider,
   Switch,
   Tooltip,
   Upload,
+  UploadFile,
 } from "antd";
 import { useSearchParams } from "next/navigation";
 import { useState } from "react";
@@ -31,6 +34,9 @@ const ConfigForm = () => {
   const [threshold, setThreshold] = useState(0.5);
   const [maxCluster, setMaxCluster] = useState(10);
   const [randomSeed, setRandomSeed] = useState(1234);
+  const [fileList, setFileList] = useState<UploadFile[]>([]); // 控制上传的文件列表
+  const [previewVisible, setPreviewVisible] = useState(false); // 控制预览窗口
+  const [previewImage, setPreviewImage] = useState(""); //
 
   const [form] = Form.useForm();
 
@@ -81,6 +87,41 @@ const ConfigForm = () => {
     }
   };
 
+  const handleCoverUpload = (info: any) => {
+    setFileList(info.fileList.slice(-1)); // 限制只保留一个文件
+
+    // 如果文件上传成功，转换为 Base64 格式
+    if (info.file.status === "done") {
+      convertFileToBase64(info.file.originFileObj)
+        .then((base64) => {
+          // 将 Base64 数据存储到 fileList 中
+          setFileList([{ ...info.file, thumbUrl: base64, status: "done" }]);
+          message.success(`${info.file.name} 文件上传成功`);
+        })
+        .catch(() => {
+          message.error(`${info.file.name} 文件上传失败`);
+        });
+    }
+  };
+
+  const handlePreview = async (file: UploadFile) => {
+    if (!file.url && !file.thumbUrl) {
+      file.thumbUrl = await convertFileToBase64(file.originFileObj as Blob);
+    }
+    setPreviewImage(file.thumbUrl || "");
+    setPreviewVisible(true);
+  };
+
+  // 将文件转换为 Base64
+  const convertFileToBase64 = (file: Blob) => {
+    return new Promise<string>((resolve, reject) => {
+      const reader = new FileReader();
+      reader.readAsDataURL(file);
+      reader.onload = () => resolve(reader.result as string);
+    });
+  };
+
+
   return (
     <div style={{ maxWidth: "800px", margin: "0 auto" }}>
       <h2>配置</h2>
@@ -109,10 +150,31 @@ const ConfigForm = () => {
           <Input />
         </Form.Item>
 
-        <Form.Item label="知识库图片" name="avatar">
-          <Upload>
-            <Button icon={<UploadOutlined />}>上传</Button>
+        <Form.Item label="知识库封面：">
+          <Upload
+            listType="picture-card"
+            fileList={fileList}
+            onPreview={handlePreview}
+            onChange={handleCoverUpload}
+            beforeUpload={(file) => {
+              const isImage = file.type === "image/jpeg" || file.type === "image/png";
+              if (!isImage) {
+                message.error("仅支持 JPG/PNG 格式的图片!");
+                return Upload.LIST_IGNORE;
+              }
+              return false; // 取消自动上传，让 handleCoverUpload 控制
+            }}
+          >
+            {fileList.length < 1 && (
+              <div>
+                <PlusOutlined />
+                <div style={{ marginTop: 8 }}>点击上传</div>
+              </div>
+            )}
           </Upload>
+          <Modal visible={previewVisible} footer={null} onCancel={() => setPreviewVisible(false)}>
+            <img alt="预览" style={{ width: "100%" }} src={previewImage} />
+          </Modal>
         </Form.Item>
 
         <Form.Item

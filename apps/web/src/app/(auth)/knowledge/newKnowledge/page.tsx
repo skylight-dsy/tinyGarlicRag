@@ -2,6 +2,7 @@
 
 import { PlusOutlined } from "@ant-design/icons";
 import { Button, Form, Input, message, Select, Table, Upload, UploadFile } from "antd";
+import { useRouter } from "next/navigation";
 import React, { useEffect,useState } from "react";
 import { trpc } from "src/server/trpc/api"; // 使用 TRPC 调用后端
 
@@ -17,6 +18,7 @@ const KnowledgeBaseForm = () => {
   const [total, setTotal] = useState(0); // 总用户数
   const [page, setPage] = useState(1); // 当前页码
   const [loading, setLoading] = useState(false); // 加载状态
+  const router = useRouter();
 
   const createKnowledgeBaseMutation = trpc.knowledge.createKnowledgeBase.useMutation();
   const { data, isLoading } = trpc.manage.userRouter.useQuery({ page, limit: 10 });
@@ -75,6 +77,7 @@ const KnowledgeBaseForm = () => {
       form.resetFields();
       setFileList([]);
       setSelectedAdmins([]);
+      router.push("/admin");
     } catch (error) {
       console.error(error);
       message.error("知识库创建失败，请重试");

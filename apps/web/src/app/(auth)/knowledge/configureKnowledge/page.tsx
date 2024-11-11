@@ -2,7 +2,7 @@
 
 import { DeleteOutlined, DownloadOutlined, PlusOutlined,
   ReloadOutlined,SearchOutlined, UploadOutlined } from "@ant-design/icons";
-import { Button, Input, Layout, Menu, message, Popconfirm, Progress, Switch, Table, Upload } from "antd";
+import { Button, Input, Layout, Menu, message, Popconfirm, Progress, Switch, Table, Upload, UploadFile } from "antd";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
 import ConfigForm from "src/components/knowledge/configForm";
@@ -38,6 +38,18 @@ const KnowledgeBaseEditPage = () => {
   const [fileList, setFileList] = useState<FileData[]>([]);
   const [searchTerm, setSearchTerm] = useState("");
 
+  const [pendingFiles, setPendingFiles] = useState<UploadFile[]>([]); // 用于存储待上传的文件列表
+
+  const [openKeys, setOpenKeys] = useState<string[]>([]); // 控制 SubMenu 展开状态
+
+  useEffect(() => {
+    // 根据初始 activeTab 的值设置默认展开的 SubMenu
+    if (["dashboard", "unanswered", "mentioned", "satisfaction"].includes(initialTab)) {
+      setOpenKeys(["1"]); // 默认展开 "数据统计"
+    } else if (["dataset", "searchTest", "config"].includes(initialTab)) {
+      setOpenKeys(["2"]); // 默认展开 "知识库配置"
+    }
+  }, [initialTab]);
 
   const deleteDocumentMutation = trpc.knowledge.deleteKnowledgeBaseDocument.useMutation();
   const changeDocumentStatusMutation = trpc.knowledge.changeDocumentStatus.useMutation();
@@ -180,29 +192,59 @@ const KnowledgeBaseEditPage = () => {
     },
   ];
 
-  const handleUpload = async (options) => {
-    const { file, onSuccess, onError } = options;
+  // 添加文件到待上传列表
+  const handleFileChange = (options) => {
+    const { file } = options;
+
+    // 设置初始状态为 "待上传"
+    const fileWithStatus = {
+      ...file,
+      originFileObj: file.originFileObj || file,
+      status: "done",
+      name: file.name || file.originFileObj?.name || "未知文件名", // 使用文件名或默认名称
+    };
+
+    setPendingFiles((prevFiles) => [...prevFiles, fileWithStatus]); // 将新文件追加到待上传文件列表
+  };
+
+  const handleUploadClick = async () => {
+    if (pendingFiles.length === 0) {
+      message.warning("请选择文件后再点击上传");
+      return;
+    }
+
     try {
-      const formData = new FormData();
-      formData.append("file", file);
-      formData.append("kb_name", name);
-      formData.append("run", "1");
-      formData.append("parser_id", "naive");
+      for (const file of pendingFiles) {
 
-      const response = await fetch("http://10.129.227.177:7861/v1/api/document/upload", {
-        method: "POST",
-        body: formData,
-        headers: {
-          Authorization: "Bearer ragflow-BiMzk3N2UyN2VlMjExZWY4MDI5MzQ3Mz",
-        },
-      });
+        if (!file.originFileObj || !(file.originFileObj instanceof Blob)) {
+          message.error(`${file.name}文件格式不正确，无法上传`);
+          continue;
+        }
 
-      if (!response.ok) throw new Error(`文件上传到远程知识库失败: ${await response.text()}`);
-      message.success(`${file.name} 上传成功`);
-      onSuccess?.("ok");
+        const formData = new FormData();
+        formData.append("file", file.originFileObj,
+          file.name ?? file.originFileObj?.name);
+        formData.append("kb_name", name);
+        formData.append("run", "1");
+        formData.append("parser_id", "naive");
+
+        const response = await fetch("http://10.129.227.177:7861/v1/api/document/upload", {
+          method: "POST",
+          body: formData,
+          headers: {
+            Authorization: "Bearer ragflow-BiMzk3N2UyN2VlMjExZWY4MDI5MzQ3Mz",
+          },
+        });
+
+        if (!response.ok) throw new Error(`文件上传到远程知识库失败: ${await response.text()}`);
+        message.success(`${file.originFileObj?.name} 上传成功`);
+      }
+
+      setPendingFiles([]); // 全部上传成功后清空待上传文件
     } catch (error) {
+      console.log(error);
+
       message.error("上传失败");
-      onError?.(error);
     }
   };
 
@@ -215,7 +257,13 @@ const KnowledgeBaseEditPage = () => {
         style={{ position: "fixed", height: "100vh", overflow: "auto" }}
       >
         <div style={{ color: "white", padding: "16px", textAlign: "center" }}>{name}</div>
-        <Menu theme="dark" selectedKeys={[activeTab]} mode="inline">
+        <Menu
+          theme="dark"
+          selectedKeys={[activeTab]}
+          mode="inline"
+          openKeys={openKeys}
+          onOpenChange={(keys) => setOpenKeys(keys)}
+        >
           <SubMenu key="1" title="数据统计">
             <Menu.Item key="dashboard" onClick={() => handleTabChange("dashboard")}>知识库仪表盘</Menu.Item>
             <Menu.Item key="unanswered" onClick={() => handleTabChange("unanswered")}>未回答问题统计</Menu.Item>
@@ -257,13 +305,22 @@ const KnowledgeBaseEditPage = () => {
           ) : activeTab === "upload" ? (
             <div>
               <h2>选择文件 ➔ 解析文件</h2>
-              <Upload.Dragger multiple={false} customRequest={handleUpload}>
+              <Upload.Dragger
+                multiple={true}
+                customRequest={handleFileChange}
+                onRemove={(file) => {
+                  setPendingFiles((prev) => prev.filter((item) => item.uid !== file.uid));
+                }}
+                fileList={pendingFiles} // 使用 fileList 手动控制显示的文件列表
+              >
                 <p className="ant-upload-drag-icon">
                   <UploadOutlined />
                 </p>
-                <p className="ant-upload-text">点击或拖拽文件至此区域即可上传</p>
+                <p className="ant-upload-text">点击或拖拽文件至此区域即可选择文件</p>
                 <p className="ant-upload-hint">支持批量上传，支持 DOCX, PDF, TXT, EXCEL，支持文件大小 10MB</p>
               </Upload.Dragger>
+
+
               <div style={{ marginTop: "20px" }}>
                 <Table
                   dataSource={filteredList}
@@ -274,6 +331,7 @@ const KnowledgeBaseEditPage = () => {
                 <Button
                   type="primary"
                   style={{ marginTop: "20px", backgroundColor: "#b40000", borderColor: "#b40000" }}
+                  onClick={handleUploadClick}
                 >
                   上传
                 </Button>
