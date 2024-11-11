@@ -111,6 +111,8 @@ function Page() {
   const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(false);
   const [isModalVisible, setIsModalVisible] = useState(false);
   const [newConversationTitle, setNewConversationTitle] = useState("");
+  const [conversationsMessages, setConversationsMessages] = useState<Map<string, Message[]>>(new Map());
+  const [selectedConversationId, setSelectedConversationId] = useState<string | null>(null);
 
   // 用来引用消息列表底部的一个空 div
   const messagesEndRef = useRef<HTMLDivElement>(null);
@@ -161,13 +163,18 @@ function Page() {
     scrollToBottom();
   }, [messages]);
 
+  const handleConversationChange = (conversationId: string) => {
+    setSelectedConversationId(conversationId);
+  };
+
+
   // 当 isTyping 变为 false 时，将 queuedMessages 中的消息添加到 messages
   useEffect(() => {
     if (!isLoading && queuedMessages.length > 0) {
       const nextMessage = queuedMessages.shift()!;
       setMessages((prevMessages) => [...prevMessages, nextMessage]);
       setQueuedMessages(queuedMessages);
-      handleSendMessage(nextMessage.text, 0); // 自动发送下一条消息
+      handleSendMessage(nextMessage.text, 0,selectedConversationId); // 自动发送下一条消息
     }
   }, [isLoading, queuedMessages]);
 
@@ -180,7 +187,12 @@ function Page() {
   // 储存未回答问题记录
   const putNoAnswer = trpc.chat.createUnansweredQuestion.useMutation();
 
-  const handleSendMessage = (text: string,tem: number) => {
+  const handleSendMessage = (text: string, tem: number, conversationId: string | null) => {
+    if (!conversationId) {
+      return;
+    }
+    const currentMessages = conversationsMessages.get(conversationId) || [];
+
     handleSend(
       text,
       isProcessing,
@@ -188,8 +200,14 @@ function Page() {
       setIsProcessing,
       setInputValue,
       isPausedRef,
-      setMessages,
-      messages,
+      (updateCallback) => {
+        // 更新特定对话的消息列表
+        setConversationsMessages((prevConversations) => {
+          const updatedMessages = updateCallback(currentMessages);
+          return new Map(prevConversations.set(conversationId, updatedMessages));
+        });
+      },
+      currentMessages,
       setIsFaqVisible,
       abortControllerRef,
       scrollToBottom,
@@ -255,12 +273,9 @@ function Page() {
   }, [conversationData, conversationStatus, selectedKnowledgeBase]);
 
 
-
-
   const handleKnowledgeBaseChange = (id: number) => {
     setSelectedKnowledgeBase(id);
   };
-
 
   const handleLinkClick = (e: React.MouseEvent<HTMLAnchorElement>) => {
 
@@ -277,7 +292,7 @@ function Page() {
     const text = (e.target as HTMLAnchorElement).innerText;
 
     // 发消息
-    handleSendMessage(text, 0);
+    handleSendMessage(text, 0,selectedConversationId);
 
     // 滚动到页面底部
     scrollToBottom();
@@ -401,7 +416,7 @@ function Page() {
 
     // 确保找到的消息是用户发送的
     if (correspondingUserMessage && correspondingUserMessage.sender === "user") {
-      handleSendMessage(correspondingUserMessage.text, 0.1); // 重新发送用户消息
+      handleSendMessage(correspondingUserMessage.text, 0.1,selectedConversationId); // 重新发送用户消息
     }
   };
 
@@ -466,6 +481,43 @@ function Page() {
     }
   };
 
+  // 添加新的状态用于加载历史对话
+  const [isLoadingHistory, setIsLoadingHistory] = useState(false);
+
+  // 获取历史对话的 API 调用
+  const loadConversationHistory = trpc.chat.getConversationHistory.useMutation();
+
+  const handleLoadHistory = async () => {
+    if (!selectedConversationId) {
+      antMessage.error("请选择一个对话");
+      return;
+    }
+
+    setIsLoadingHistory(true);
+
+    try {
+    // 调用后端 API 获取历史消息
+      const response = await loadConversationHistory.mutateAsync({ conversationId: selectedConversationId });
+
+      if (response.status === "success" && response.data) {
+      // 去重：找到不存在于 messages 中的历史记录
+        const uniqueMessages = response.data.filter(
+          (msg) => !messages.some((localMsg) => localMsg.id === msg.id),
+        );
+
+        // 将去重后的历史消息添加到当前消息列表的前面
+        setMessages((prevMessages) => [...uniqueMessages, ...prevMessages]);
+        antMessage.success("历史对话加载成功");
+      } else {
+        antMessage.error("加载历史对话失败");
+      }
+    } catch (error) {
+      antMessage.error("加载历史对话时出错，请稍后再试");
+      console.error(error);
+    }
+
+    setIsLoadingHistory(false);
+  };
 
 
   return (
@@ -506,7 +558,12 @@ function Page() {
                   <SubMenu key={kb.id} title={kb.name} onTitleClick={() => handleKnowledgeBaseChange(kb.id)}>
                     {/* 显示对话列表 */}
                     {kb.conversations.map((conv) => (
-                      <Menu.Item key={conv.id}>{conv.name}</Menu.Item>
+                      <Menu.Item
+                        key={conv.id}
+                        onClick={() => handleConversationChange(conv.id)} // 当点击对话时调用 handleConversationChange
+                      >
+                        {conv.name}
+                      </Menu.Item>
                     ))}
                     {/* 新建对话按钮 */}
                     <Menu.Item
@@ -522,8 +579,20 @@ function Page() {
                 ))}
               </Menu>
 
+
             </Sider>
             <ChatContainer>
+              <div style={{ textAlign: "right", marginBottom: "10px" }}>
+                {selectedConversationId && (
+                  <Button
+                    onClick={handleLoadHistory}
+                    loading={isLoadingHistory}
+                    disabled={isLoadingHistory}
+                  >
+                    加载历史对话
+                  </Button>
+                )}
+              </div>
               {isFaqVisible && (
                 <FaqSection
                   categories={categories}
@@ -534,7 +603,7 @@ function Page() {
                 />
               )}
               <MessageListContainer
-                messages={messages}
+                messages={conversationsMessages.get(selectedConversationId || "") || []}
                 textColor={textColor}
                 iconColor={iconColor}
                 copyIcons={copyIcons}
@@ -550,13 +619,12 @@ function Page() {
                 userName={username}
               />
 
-
               <StickyInputContainer isSidebarCollapsed={isSidebarCollapsed}>
                 <TextAreaWithButton
                   value={inputValue}
                   onChange={(e) => setInputValue(e.target.value)}
-                  onPressEnter={() => handleSendMessage(inputValue,0)}
-                  onButtonClick={() => handleSendMessage(inputValue,0)}
+                  onPressEnter={() => handleSendMessage(inputValue,0,selectedConversationId)}
+                  onButtonClick={() => handleSendMessage(inputValue,0,selectedConversationId)}
                   onPause={handlePauseResume}
                   isLoading={isLoading}
                   isProcessing={isProcessing}

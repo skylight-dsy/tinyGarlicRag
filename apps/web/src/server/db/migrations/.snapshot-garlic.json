@@ -137,12 +137,12 @@
         },
         "cover_image": {
           "name": "cover_image",
-          "type": "text",
+          "type": "varchar(255)",
           "unsigned": false,
           "autoincrement": false,
           "primary": false,
           "nullable": true,
-          "mappedType": "text"
+          "mappedType": "string"
         },
         "update_time": {
           "name": "update_time",

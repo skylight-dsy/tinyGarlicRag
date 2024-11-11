@@ -59,6 +59,7 @@ const MessageListContainer: React.FC<MessageListContainerProps> = ({
   userName,
 }) => {
 
+  console.log(messages);
 
   return (
     <MessageContainer>

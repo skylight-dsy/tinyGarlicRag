@@ -65,7 +65,7 @@ export const getConversationHistory = authProcedure
 
     // 验证用户
     const foundUser = await em.findOneOrFail(User, { id: user?.id });
-    const conversation = await em.findOneOrFail(ConversationList, {
+    await em.findOneOrFail(ConversationList, {
       remoteConversationId: input.conversationId,
       userId: foundUser.id,
     });

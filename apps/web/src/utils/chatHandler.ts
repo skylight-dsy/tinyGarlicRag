@@ -7,7 +7,7 @@ export const handleSend = async (
   setIsProcessing: (isProcessing: boolean) => void,
   setInputValue: (value: string) => void,
   isPausedRef: React.MutableRefObject<boolean>,
-  setMessages: (callback: (prevMessages: Message[]) => Message[]) => void,
+  updateMessagesCallback: (callback: (prevMessages: Message[]) => Message[]) => void,
   messages: Message[],
   setIsFaqVisible: (isVisible: boolean) => void,
   abortControllerRef: React.MutableRefObject<AbortController | null>,
@@ -22,25 +22,25 @@ export const handleSend = async (
     return;
   }
 
+  // 立即将用户的消息和加载消息添加到 messages 中
+  updateMessagesCallback((prevMessages) => [
+    ...prevMessages,
+    { sender: "user", text },
+    { sender: "loading", text: "小蒜思考中..." },
+  ]);
+
+  // 设置初始状态
   isPausedRef.current = false;
   setIsLoading(true);
   setIsProcessing(true);
   setInputValue("");
-
-  const newMessages: Message[] = [...messages, { sender: "user", text }];
-  setMessages((prevMessages) => [
-    ...newMessages,
-    { sender: "loading", text: "小蒜思考中..." },
-  ]);
-
   setIsFaqVisible(false);
 
   const url = "/api/sendQuery";
   abortControllerRef.current = new AbortController();
+  const startTime = performance.now();
+  let tokenCount = 0;
 
-  const startTime = performance.now(); // 开始计时
-
-  let tokenCount = 0; // 初始化 token 计数
   try {
     const response = await fetch(url, {
       method: "POST",
@@ -49,8 +49,10 @@ export const handleSend = async (
       },
       body: JSON.stringify({
         conversation_id: "2757b4ca9cd811efb8173473791730cd",
-        api_key: knowledgeBaseName == "知识库CUZZ" ? "ragflow-BiMzk3N2UyN2VlMjExZWY4MDI5MzQ3Mz" :
-          "ragflow-I5MzYxNDg4OWNkMTExZWZiMGI1MzQ3Mz",
+        api_key:
+          knowledgeBaseName === "知识库CUZZ"
+            ? "ragflow-BiMzk3N2UyN2VlMjExZWY4MDI5MzQ3Mz"
+            : "ragflow-I5MzYxNDg4OWNkMTExZWZiMGI1MzQ3Mz",
         messages: [{ role: "user", content: text }],
       }),
       signal: abortControllerRef.current.signal,
@@ -67,16 +69,14 @@ export const handleSend = async (
 
     setIsLoading(false);
 
+    // 逐行读取数据流
     while (true) {
       const { done, value } = await reader.read();
       if (done) break;
 
       const chunk = decoder.decode(value, { stream: true });
-
-      tokenCount += chunk.split(" ").length; // 统计 chunk 中的 token 数量
-
+      tokenCount += chunk.split(" ").length;
       buffer += chunk;
-
 
       const lines = buffer.split("\n");
       buffer = lines.pop() || ""; // 保留未完成的行
@@ -97,15 +97,18 @@ export const handleSend = async (
             }
 
             allAnswer += actualAnswer;
-            lastAnswer = currentAnswer; // 更新 lastAnswer
-
+            lastAnswer = currentAnswer;
             docs = jsonData.data?.prompt || docs;
 
-            // 更新消息内容
-            setMessages((prevMessages) => {
-              const lastMessageIndex = prevMessages.length - 1;
+            // 实时更新助手消息内容
+            updateMessagesCallback((prevMessages) => {
+              // 移除最后一个 loading 消息并替换为当前答案
+              const nonLoadingMessages = prevMessages.filter(
+                (msg) => msg.sender !== "loading",
+              );
               return [
-                ...prevMessages.slice(0, lastMessageIndex),
+                ...nonLoadingMessages,
+                { sender: "user", text },
                 { sender: "assistant", text: allAnswer, docs },
               ];
             });
@@ -123,7 +126,7 @@ export const handleSend = async (
 
     // 计算并记录 token 生成速度
     const endTime = performance.now();
-    const elapsedTime = (endTime - startTime) / 1000; // 转换为秒
+    const elapsedTime = (endTime - startTime) / 1000;
     const tokenGenerationSpeed = tokenCount / elapsedTime;
 
     await putSpeed.mutateAsync({
@@ -148,8 +151,9 @@ export const handleSend = async (
     if (errorMessage === "AbortError") {
       console.log("Request was aborted");
     } else {
-      setMessages((prevMessages) => [
+      updateMessagesCallback((prevMessages) => [
         ...prevMessages.filter((msg) => msg.sender !== "loading"),
+        { sender: "user", text },
         { sender: "assistant", text: "抱歉，出现了一些错误，请稍后再试。", error: true },
       ]);
       console.error("Error:", error);
