@@ -56,15 +56,19 @@ const KnowledgeBaseEditPage = () => {
   const parseDocumentMutation = trpc.knowledge.parseDocument.useMutation();
 
 
-  const getDocuments = trpc.knowledge.getKnowledgeBaseDocuments.useQuery({
+  const { data, error, isLoading,refetch } = trpc.knowledge.getKnowledgeBaseDocuments.useQuery({
     kb_name: name,
     page: 1,
     page_size: 15,
   });
 
+  const handleRefresh = () => {
+    refetch();
+  };
+
   useEffect(() => {
-    if (getDocuments.data?.status === "success") {
-      const documents: FileData[] = getDocuments.data.data.map((doc) => ({
+    if (data?.status === "success") {
+      const documents: FileData[] = data.data.map((doc) => ({
         name: doc.doc_name,
         enabled: false,
         status: "解析完成",
@@ -72,10 +76,10 @@ const KnowledgeBaseEditPage = () => {
         id: doc.doc_id,
       }));
       setFileList(documents);
-    } else if (getDocuments.error) {
+    } else if (error) {
       message.error("无法获取文件列表");
     }
-  }, [getDocuments.data, getDocuments.error]);
+  }, [data, error]);
 
   const handleTabChange = (tab) => setActiveTab(tab);
 
@@ -344,18 +348,28 @@ const KnowledgeBaseEditPage = () => {
           ) : (
             <div>
               <h2>数据集</h2>
-              <div style={{ marginBottom: "16px", display: "flex", justifyContent: "space-between" }}>
-                <Input
-                  placeholder="搜索文件"
-                  prefix={<SearchOutlined />}
-                  onChange={(e) => setSearchTerm(e.target.value)}
-                  style={{ width: "200px" }}
-                />
-                <Button icon={<PlusOutlined />} type="primary" onClick={() => setActiveTab("upload")}>
+              <div style={{ marginBottom: "16px", display: "flex", alignItems: "center" }}>
+                <div style={{ display: "flex", alignItems: "center", flexGrow: 1 }}>
+                  <Input
+                    placeholder="搜索文件"
+                    prefix={<SearchOutlined />}
+                    onChange={(e) => setSearchTerm(e.target.value)}
+                    style={{ width: "200px", marginRight: "8px" }} // 设置右边距
+                  />
+                  <Button icon={<ReloadOutlined />} onClick={handleRefresh} style={{ marginRight: "8px" }}>
+                    刷新
+                  </Button>
+                </div>
+                <Button
+                  icon={<PlusOutlined />}
+                  type="primary"
+                  onClick={() => setActiveTab("upload")}
+                  style={{ backgroundColor: "#b40000", borderColor: "#b40000" }}
+                >
                   本地文件
                 </Button>
               </div>
-              <Table columns={columns} dataSource={filteredList} rowKey="name" />
+              <Table columns={columns} dataSource={filteredList} rowKey="name" loading={isLoading} />
             </div>
           )}
         </Content>

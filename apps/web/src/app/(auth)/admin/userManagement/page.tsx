@@ -78,6 +78,7 @@ const UserManagement: React.FC = () => {
             username: values.identity,
             password: values.password,
             email: values.email,
+            role:values.role,
             phone: values.phone,
           });
 
@@ -204,8 +205,8 @@ const UserManagement: React.FC = () => {
               rules={[{ required: true, message: "请选择角色" }]}
             >
               <Select>
-                <Option value="普通用户">普通用户</Option>
-                <Option value="管理员">管理员</Option>
+                <Option value="user">普通用户</Option>
+                <Option value="admin">管理员</Option>
               </Select>
             </Form.Item>
             <Form.Item name="email" label="邮箱" rules={[{ type: "email", message: "请输入有效的邮箱" }]}>

@@ -62,11 +62,12 @@ export const getKnowledgeBaseDocuments = authProcedure
       throw new TRPCError({ code: "FORBIDDEN", message: "无权限访问此知识库" });
     }
 
-    // 准备远程 API 调用的数据
+    // 准备远程 API 调用的数据，包含 user_id
     const requestData = {
       kb_name: input.kb_name,
       page: input.page,
       page_size: input.page_size,
+      user_id: foundUser.id, // 新增的 user_id 参数
     };
 
     // 调用远程 API 获取文件列表

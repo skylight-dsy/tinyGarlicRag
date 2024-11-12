@@ -1,11 +1,11 @@
 "use client";
 
-import { Button, DatePicker, Form, Input, message,Pagination, Select, Table } from "antd";
+import { Button, DatePicker, Form, Input, message, Pagination, Select, Table } from "antd";
 import { ColumnsType } from "antd/es/table";
 import moment from "dayjs";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import React from "react";
-import { trpc } from "src/server/trpc/api"; // 引入 TRPC
+import { trpc } from "src/server/trpc/api";
 import styled from "styled-components";
 
 const { RangePicker } = DatePicker;
@@ -40,7 +40,7 @@ interface UserAgreementData {
 const UserAgreementTable = () => {
   const [dataSource, setDataSource] = useState<UserAgreementData[]>([]); // 使用明确的类型
   const [pagination, setPagination] = useState({ current: 1, pageSize: 5, total: 0 }); // 分页状态
-  const [loading, setLoading] = useState(false); // 表格加载状态
+  const [loading, setLoading] = useState(true); // 表格加载状态，默认加载中
   const [filters, setFilters] = useState({
     userIdOrName: "",
     signStatus: null as boolean | null,
@@ -86,15 +86,27 @@ const UserAgreementTable = () => {
     },
   );
 
+  // 页面加载时默认查询所有用户的协议签署情况
+  useEffect(() => {
+    setLoading(true);
+    getUserAgreementsQuery.refetch();
+  }, [pagination.current, pagination.pageSize]);
+
   // 表单提交查询
   const handleSearch = () => {
     setLoading(true);
+    setPagination({ ...pagination, current: 1 }); // 重置到第一页
     getUserAgreementsQuery.refetch(); // 手动触发查询
   };
 
   const handleTableChange = (page: number, pageSize: number) => {
-    setPagination({ ...pagination, current: page, pageSize });
-    handleSearch(); // 页码或分页大小变化时重新查询
+    setPagination((prev) => ({
+      ...prev,
+      current: page,
+      pageSize: pageSize,
+    }));
+    setLoading(true); // 开始加载
+    getUserAgreementsQuery.refetch(); // 重新查询
   };
 
   const columns: ColumnsType = [
@@ -175,7 +187,7 @@ const UserAgreementTable = () => {
         <Table
           dataSource={dataSource}
           columns={columns}
-          loading={loading}
+          loading={loading} // 表格加载状态
           pagination={false}
         />
         <Pagination
