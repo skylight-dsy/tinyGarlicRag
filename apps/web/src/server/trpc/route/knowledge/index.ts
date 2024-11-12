@@ -12,6 +12,7 @@ import { putDislikeQuestion } from "./putDislikeQuestion";
 import { saveUserConversation } from "./putQuestion";
 import { deleteKnowledgeBaseDocument } from "./removeFile";
 import { parseDocument } from "./reparseFile";
+import { retrievalTest } from "./retrieval";
 import { updateKnowledgeBase } from "./updateKnowledge";
 import { uploadFileToKnowledgeBase } from "./uploadFile";
 
@@ -31,4 +32,5 @@ export const knowledge = router({
   getUserSatisfaction,
   changeDocumentStatus,
   parseDocument,
+  retrievalTest,
 });
