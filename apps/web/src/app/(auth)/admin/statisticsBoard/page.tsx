@@ -12,7 +12,6 @@ import {
   Card,
   Col,
   DatePicker,
-  message,
   Row,
   Statistic,
   Tooltip,
@@ -98,6 +97,21 @@ const DashboardPage = () => {
   const [topOperationsData, setTopOperationsData] = useState<{ operationName: string; count: number }[]>([]);
   const [topUserQuestionsData, setTopUserQuestionsData] = useState<{ user: string; questions: number }[]>([]);
   const [userCountData, setUserCountData] = useState<{ date: string; value: number }[]>([]);
+
+  const [retentionRateDataByDay, setRetentionRateDataByDay] = useState<{ date: string; value: number }[]>([]);
+
+  const { data: retentionRateByDayData, isLoading: isLoadingRetentionRateByDayData } =
+  trpc.statistics.getDailyUserRetentionRate.useQuery({
+    startTime: selectedDateRange?.[0]?.toISOString() || "",
+    endTime: selectedDateRange?.[1]?.toISOString() || "",
+  });
+
+  useEffect(() => {
+    if (retentionRateByDayData) {
+      setRetentionRateDataByDay(retentionRateByDayData.data);
+    }
+  }, [retentionRateByDayData]);
+
 
   const { data: onlineUsersData }
   = trpc.statistics.getOnlineUsersCount.useQuery();
@@ -319,6 +333,20 @@ const DashboardPage = () => {
           <ReactECharts
             option={lineChartConfig(activeUserData)}
             showLoading={isLoadingActiveUsersDataByDay}
+            style={{ height: 300 }}
+          />
+        </Col>
+      </Row>
+
+      <Row gutter={16} style={{ marginTop: "20px" }}>
+        <Col span={12}>
+          <h3>
+            <Dot />
+            用户留存率
+          </h3>
+          <ReactECharts
+            option={lineChartConfig(retentionRateDataByDay)}
+            showLoading={isLoadingRetentionRateByDayData}
             style={{ height: 300 }}
           />
         </Col>

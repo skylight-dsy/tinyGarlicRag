@@ -1,6 +1,5 @@
 import {
   PlusOutlined,
-  UploadOutlined,
 } from "@ant-design/icons";
 import {
   Button,
@@ -114,7 +113,7 @@ const ConfigForm = () => {
 
   // 将文件转换为 Base64
   const convertFileToBase64 = (file: Blob) => {
-    return new Promise<string>((resolve, reject) => {
+    return new Promise<string>((resolve) => {
       const reader = new FileReader();
       reader.readAsDataURL(file);
       reader.onload = () => resolve(reader.result as string);
