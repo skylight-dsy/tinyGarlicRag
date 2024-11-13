@@ -1,51 +1,60 @@
 "use client";
 
 import { PlusOutlined } from "@ant-design/icons";
-import { Button, Form, Input, message, Select, Table, Upload } from "antd";
+import { Button, Form, Input, message, Select, Table, Upload, UploadFile } from "antd";
+import { useRouter } from "next/navigation";
 import React, { useEffect,useState } from "react";
 import { trpc } from "src/server/trpc/api"; // 使用 TRPC 调用后端
+
 
 const { TextArea } = Input;
 const { Option } = Select;
 
 const KnowledgeBaseForm = () => {
   const [form] = Form.useForm();
-  const [coverImage, setCoverImage] = useState<string | undefined>(undefined);
+  const [fileList, setFileList] = useState<UploadFile[]>([]); // 控制上传的文件列表
   const [selectedAdmins, setSelectedAdmins] = useState<number[]>([]); // 用于存储选中的管理员ID
   const [adminList, setAdminList] = useState<{ id: number; name: string }[]>([]); // 管理员列表
   const [total, setTotal] = useState(0); // 总用户数
   const [page, setPage] = useState(1); // 当前页码
   const [loading, setLoading] = useState(false); // 加载状态
+  const router = useRouter();
 
-  // 使用 TRPC 的 mutation 来调用 createKnowledgeBase 函数
   const createKnowledgeBaseMutation = trpc.knowledge.createKnowledgeBase.useMutation();
-  const { data, isLoading } = trpc.manage.userRouter.useQuery({ page, limit: 10 }); // TRPC 的 useQuery 调用在组件内
+  const { data, isLoading } = trpc.manage.userRouter.useQuery({ page, limit: 10 });
 
   useEffect(() => {
     if (data) {
-      setAdminList(data.data.map((user) => ({ id: user.id, name: user.identity }))); // 设置管理员列表
-      setTotal(data.total); // 设置总数
+      setAdminList(data.data.map((user) => ({ id: user.id, name: user.identity })));
+      setTotal(data.total);
     }
-    setLoading(isLoading); // 设置加载状态
+    setLoading(isLoading);
   }, [data, isLoading]);
 
   const handleCoverUpload = (info: any) => {
-    const file = info.file.originFileObj;
+    setFileList(info.fileList.slice(-1)); // 限制只保留一个文件
 
-    const reader = new FileReader();
-    reader.onload = () => {
-      const base64Image = reader.result as string;
-      setCoverImage(base64Image);
+    // 如果文件上传成功，显示成功信息
+    if (info.file.status === "done") {
       message.success(`${info.file.name} 文件上传成功`);
-    };
-
-    reader.onerror = () => {
+    } else if (info.file.status === "error") {
       message.error(`${info.file.name} 文件上传失败`);
-    };
-
-    if (file) {
-      reader.readAsDataURL(file);
     }
+  };
+
+  const handlePreview = async (file: UploadFile) => {
+    if (!file.url && !file.preview) {
+      file.preview = await new Promise<string>((resolve, reject) => {
+        const reader = new FileReader();
+        reader.readAsDataURL(file.originFileObj as Blob);
+        reader.onload = () => resolve(reader.result as string);
+        reader.onerror = (error) => {
+          // 使用 Error 对象作为 reject 的原因
+          reject(new Error(`FileReader error: ${error?.type || "Unknown error"}`));
+        };
+      });
+    }
+    setFileList([{ ...file, status: "done" }]);
   };
 
   const handleSave = async (values: any) => {
@@ -58,16 +67,17 @@ const KnowledgeBaseForm = () => {
       await createKnowledgeBaseMutation.mutateAsync({
         name: values.name,
         description: values.description,
-        coverImage,
-        admins: selectedAdmins as [number, ...number[]], // 确保 admins 至少有一个管理员
+        coverImage: fileList[0]?.thumbUrl, // 使用缩略图URL
+        admins: selectedAdmins as [number, ...number[]],
         vectorStoreType: values.vectorStoreType,
         embedModel: values.embedModel,
       });
 
       message.success("知识库创建成功");
       form.resetFields();
-      setCoverImage(undefined);
+      setFileList([]);
       setSelectedAdmins([]);
+      router.push("/admin");
     } catch (error) {
       console.error(error);
       message.error("知识库创建失败，请重试");
@@ -93,21 +103,29 @@ const KnowledgeBaseForm = () => {
 
         <Form.Item label="知识库封面：">
           <Upload
-            name="cover"
             listType="picture-card"
-            showUploadList={false}
-            beforeUpload={() => false}
+            fileList={fileList}
+            onPreview={handlePreview}
             onChange={handleCoverUpload}
+            beforeUpload={(file) => {
+              const isImage = file.type === "image/jpeg" || file.type === "image/png";
+              if (!isImage) {
+                message.error("仅支持 JPG/PNG 格式的图片!");
+                return Upload.LIST_IGNORE;
+              }
+              return true;
+            }}
           >
-            {coverImage ?
-              <img src={coverImage} alt="cover" style={{ width: "100%" }} /> : (
-                <div><PlusOutlined /><div style={{ marginTop: 8 }}>点击上传</div>
-                </div>
-              )}
+            {fileList.length < 1 && (
+              <div>
+                <PlusOutlined />
+                <div style={{ marginTop: 8 }}>点击上传</div>
+              </div>
+            )}
           </Upload>
         </Form.Item>
 
-        <Form.Item label="知识库描述：" name="description" rules={[{ required: false, message: "请输入知识库描述" }]}>
+        <Form.Item label="知识库描述：" name="description">
           <TextArea rows={3} placeholder="请输入知识库描述" />
         </Form.Item>
 
@@ -125,7 +143,6 @@ const KnowledgeBaseForm = () => {
           </Select>
         </Form.Item>
 
-        {/* 管理员选择 */}
         <Form.Item label="选择知识库管理员：" rules={[{ required: true, message: "请选择至少一个管理员" }]}>
           <Table
             rowSelection={rowSelection}
@@ -154,3 +171,4 @@ const KnowledgeBaseForm = () => {
 };
 
 export default KnowledgeBaseForm;
+

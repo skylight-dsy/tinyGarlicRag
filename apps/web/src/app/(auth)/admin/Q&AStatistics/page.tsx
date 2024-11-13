@@ -161,7 +161,6 @@ const QuestionStatistics = () => {
     setCurrentPage(1); // 每次切换知识库时，重置分页为第一页
   };
 
-  console.log(isLoadingDislikeAnswers ,isLoadingKnowledgeBaseQuestions);
 
   return (
     <div style={{ display: "flex" }}>

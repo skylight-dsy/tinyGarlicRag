@@ -15,6 +15,15 @@ export const pathMap = new Map<string, string>([
   ["statistics.getDislikeAnswers","获取用户不喜欢的问答"],
   ["statistics.getActiveUsersCount","获取活跃用户总数"],
   ["statistics.getDailyUserQuestionsCount","根据用户获取每日用户提问次数"],
+  ["statistics.getNewUsersCountByDay","按天获取每日新增用户数"],
+  ["statistics.getTopOperationsByCount","获取前十操作"],
+  ["statistics.getUserRetentionRate","获取用户粘性"],
+  ["statistics.getTopUsersByQuestionsCount","获取前十位提问最多的用户"],
+  ["knowledge.getKnowledgeBaseDocuments","获取知识库对应文档"],
+  ["knowledge.updateKnowledgeBase","知识库更新"],
+  ["knowledge.getUserSatisfaction","知识库数据统计"],
+  ["chat.getKnowledgeBaseStatistics","知识库统计"],
+  ["chat.getTokenSpeedInRange","获取token生成速度"],
 ]);
 
 // 定义每个路径的 input 字段映射，用于生成中文描述
@@ -82,6 +91,59 @@ export const inputDescriptionMap = new Map<string, Record<string, string>>([
     {
       startTime:"起始时间",
       endTime:"结束时间",
+    },
+  ],
+  [
+    "statistics.getTopOperationsByCount",
+    {
+      startTime:"起始时间",
+      endTime:"结束时间",
+    },
+  ],
+  [
+    "statistics.getUserRetentionRate",
+    {
+      startTime:"起始时间",
+      endTime:"结束时间",
+    },
+  ],
+  [
+    "statistics.getTopUsersByQuestionsCount",
+    {
+      startTime:"起始时间",
+      endTime:"结束时间",
+    },
+  ],
+  [
+    "knowledge.getKnowledgeBaseDocuments",
+    {
+      kb_name:"知识库名",
+    },
+  ],
+  [
+    "knowledge.updateKnowledgeBase",
+    {
+      kb_id:"知识库ID",
+    },
+  ],
+  [
+    "知识库统计",
+    {
+      knowledgeBaseName:"知识库名",
+    },
+  ],
+  [
+    "chat.getTokenSpeedInRange",
+    {
+      startDate:"起始时间",
+      endDate:"结束时间",
+    },
+  ],
+  [
+    "knowledge.getUserSatisfaction",
+    {
+      startDate:"起始时间",
+      endDate:"结束时间",
     },
   ],
 ]);

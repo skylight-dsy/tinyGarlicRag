@@ -2,7 +2,7 @@
 
 import { Button, Form, Input, message } from "antd";
 import { useRouter } from "next/navigation";
-import { trpc } from "src/server/trpc/api"; // 确保你正确引入了 trpc 实例
+import { trpc } from "src/server/trpc/api";
 import styled from "styled-components";
 
 const RegisterContainer = styled.div`

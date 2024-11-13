@@ -1,0 +1,57 @@
+import { EntityManager } from "@mikro-orm/core";
+import dayjs from "dayjs";
+import { UnansweredQuestion } from "src/server/db/entities/noAnswerQuestion";
+import { authProcedure } from "src/server/trpc/procedure/base";
+import { forkEntityManager } from "src/utils/get-orm";
+import { z } from "zod";
+
+export const getUnansweredQuestionsInRange = authProcedure
+  .meta({
+    openapi: {
+      method: "GET",
+      path: "/unanswered-questions/get",
+      tags: ["unanswered-question"],
+      summary: "获取指定时间段内的未回答问题数量",
+    },
+  })
+  .input(
+    z.object({
+      knowledgeBaseName: z.string(), // 知识库名称
+      startDate: z.string(), // 开始时间 (ISO 格式)
+      endDate: z.string(), // 结束时间 (ISO 格式)
+    }),
+  )
+  .query(async ({ input }) => {
+    const em: EntityManager = await forkEntityManager();
+
+    // 查询指定时间段内的未回答问题
+    const unansweredQuestions = await em.find(UnansweredQuestion, {
+      knowledgeBase: input.knowledgeBaseName,
+      createdAt: {
+        $gte: new Date(input.startDate),
+        $lte: new Date(input.endDate),
+      },
+    });
+
+    // 按日期统计未回答问题的数量
+    const dateCountMap: Record<string, number> = {};
+
+    unansweredQuestions.forEach((entry) => {
+      const date = dayjs(entry.createdAt).format("YYYY-MM-DD"); // 仅保留日期部分
+      if (!dateCountMap[date]) {
+        dateCountMap[date] = 0;
+      }
+      dateCountMap[date]++;
+    });
+
+    // 格式化结果为 { date, value } 对象数组
+    const result = Object.entries(dateCountMap).map(([date, count]) => ({
+      date,
+      value: count,
+    }));
+
+    return {
+      status: "success",
+      data: result,
+    };
+  });

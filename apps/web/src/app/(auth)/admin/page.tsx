@@ -1,14 +1,15 @@
 "use client";
 
-import { EllipsisOutlined, PlusOutlined, UserOutlined } from "@ant-design/icons";
-import { Avatar, Button, Card, Col, Dropdown, Menu, message, Row } from "antd";
+import { ContainerOutlined, EllipsisOutlined, PlusOutlined } from "@ant-design/icons";
+import { Avatar, Button, Card, Col, Dropdown, Menu, message, Modal, Row, Switch, Tabs } from "antd";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { KnowledgeBase } from "src/server/db/entities/knowledgeBase";
-import { trpc } from "src/server/trpc/api"; // TRPC 调用
+import { trpc } from "src/server/trpc/api";
 import styled from "styled-components";
 
 const { Meta } = Card;
+const { TabPane } = Tabs;
 
 const HeaderContainer = styled.div`
   display: flex;
@@ -19,17 +20,25 @@ const HeaderContainer = styled.div`
   border-bottom: 1px solid #f0f0f0;
 `;
 
-const randomColor = () => {
-  const colors = ["#DAE24A", "#FF5722", "#673AB7", "#009688", "#2196F3", "#3F51B5"];
-  return colors[Math.floor(Math.random() * colors.length)];
-};
+const KnowledgeBaseCard = styled(Card)`
+  border-radius: 8px;
+  overflow: hidden;
+  box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
+`;
 
 function KnowledgeBasePage() {
   const router = useRouter();
   const [knowledgeBases, setKnowledgeBases] = useState<KnowledgeBase[]>([]);
+  const [activeTab, setActiveTab] = useState("all");
 
-  // 使用 TRPC 的 query 来获取知识库列表
+  // 获取知识库列表
   const { data } = trpc.knowledge.getKnowledgeBases.useQuery();
+
+  // 调用后端发布/取消发布 API 的 mutation
+  const togglePublishMutation = trpc.knowledge.togglePublishKnowledgeBase.useMutation();
+
+  // 调用后端删除知识库的 API 的 mutation
+  const deleteKnowledgeBaseMutation = trpc.knowledge.deleteKnowledgeBase.useMutation();
 
   useEffect(() => {
     if (data) {
@@ -41,25 +50,60 @@ function KnowledgeBasePage() {
     router.push("/knowledge/newKnowledge");
   };
 
-  const handleEdit = (id: number) => {
-    router.push(`/knowledge/edit/${id}`);
+  const handleEdit = (id: number, name: string) => {
+    router.push(`/knowledge/configureKnowledge?id=${id}&name=${encodeURIComponent(name)}`);
   };
+
+  const handleStatistics = (id: number, name: string) => {
+    router.push(`/knowledge/configureKnowledge?id=${id}&name=${encodeURIComponent(name)}&tab=dashboard`);
+  };
+
 
   const handleDelete = async (id: number) => {
-    try {
-      // 删除知识库
-      // await trpc.knowledge.deleteKnowledgeBase.mutateAsync({ id });
-      message.success("知识库删除成功");
-      setKnowledgeBases(knowledgeBases.filter((kb) => kb.id !== id)); // 从列表中删除该知识库
-    } catch (error) {
-      message.error("删除知识库失败");
-    }
+    Modal.confirm({
+      title: "确认删除知识库？",
+      content: "删除后不可恢复，确认删除该知识库吗？",
+      onOk: async () => {
+        try {
+          // 调用删除接口
+          await deleteKnowledgeBaseMutation.mutateAsync({ knowledgeBaseId: id });
+          setKnowledgeBases(knowledgeBases.filter((kb) => kb.id !== id));
+          message.success("知识库删除成功");
+        } catch (error) {
+          message.error("删除知识库失败");
+        }
+      },
+    });
   };
 
+  const handleTogglePublish = async (id: number, published: boolean) => {
+    Modal.confirm({
+      title: `确认要${published ? "发布" : "取消发布"}该知识库吗？`,
+      content: `您即将${published ? "发布" : "取消发布"}该知识库。`,
+      onOk: async () => {
+        try {
+          await togglePublishMutation.mutateAsync({ knowledgeBaseId: id, isPublished: published });
+          setKnowledgeBases((prev) =>
+            prev.map((kb) => (kb.id === id ? { ...kb, isPublished: published } : kb)),
+          );
+          message.success(`知识库已${published ? "发布" : "取消发布"}`);
+        } catch (error) {
+          message.error("发布状态更新失败");
+          console.error("Error updating publish status:", error);
+        }
+      },
+      onCancel() {
+        message.info(`${published ? "发布" : "取消发布"}操作已取消`);
+      },
+    });
+  };
 
-  const menu = (id: number) => (
+  const menu = (id: number, name: string) => (
     <Menu>
-      <Menu.Item key="edit" onClick={() => handleEdit(id)}>
+      <Menu.Item key="statistics" onClick={() => handleStatistics(id, name)}>
+        数据统计
+      </Menu.Item>
+      <Menu.Item key="edit" onClick={() => handleEdit(id, name)}>
         编辑
       </Menu.Item>
       <Menu.Item key="delete" onClick={() => handleDelete(id)} danger>
@@ -68,51 +112,64 @@ function KnowledgeBasePage() {
     </Menu>
   );
 
+  const filteredKnowledgeBases =
+    activeTab === "published"
+      ? knowledgeBases.filter((kb) => kb.isPublished)
+      : knowledgeBases;
+
   return (
     <div>
       <HeaderContainer>
-        <h2>欢迎回来，请选择您要配置的知识库</h2>
+        <h2>知识库列表</h2>
         <Button type="primary" icon={<PlusOutlined />} onClick={handleCreateKnowledgeBase}>
-          新建知识库
+          创建知识库
         </Button>
       </HeaderContainer>
 
       <div style={{ padding: "20px" }}>
+        <Tabs activeKey={activeTab} onChange={setActiveTab}>
+          <TabPane tab="全部知识库列表" key="all" />
+          <TabPane tab="已发布的知识库列表" key="published" />
+        </Tabs>
+
         <Row gutter={[16, 16]}>
-          {knowledgeBases.map((kb) => (
+          {filteredKnowledgeBases.map((kb) => (
             <Col key={kb.id} xs={24} sm={12} md={8} lg={6}>
-              <Card
+              <KnowledgeBaseCard
                 hoverable
                 cover={(
                   <div
                     style={{
-                      height: "150px",
-                      background: kb.coverImage ? `url(${kb.coverImage}) center/cover` : randomColor(),
+                      height: "120px",
+                      background: kb.coverImage ? `url(${kb.coverImage}) center/cover` : "#f0f0f0",
                       display: "flex",
                       justifyContent: "center",
                       alignItems: "center",
                     }}
                   >
-                    {!kb.coverImage && <Avatar icon={<UserOutlined />} size={64} />}
+                    {!kb.coverImage && <Avatar icon={<ContainerOutlined />} size={48} />}
                   </div>
                 )}
                 actions={[
-                  <Dropdown key="ellipsis" overlay={menu(kb.id)} trigger={["click"]}>
+                  <Dropdown key="ellipsis" overlay={menu(kb.id, kb.name)} trigger={["click"]}>
                     <EllipsisOutlined style={{ fontSize: "24px" }} />
                   </Dropdown>,
                 ]}
               >
-                <Meta
-                  avatar={<Avatar icon={<UserOutlined />} />}
-                  title={kb.name}
-                  description={(
-                    <>
-                      <p>{kb.description}</p>
-                      <p>{kb.createTime ? new Date(kb.createTime).toLocaleDateString() : "未知日期"}</p>
-                    </>
-                  )}
-                />
-              </Card>
+                <Meta title={kb.name} description={<p>{kb.description || "无描述"}</p>} />
+                <div style={{ marginTop: "10px" }}>
+                  <p>{kb.createTime ? new Date(kb.createTime).toLocaleDateString() : "未知日期"}</p>
+                  <p>
+                    发布:{" "}
+                    <Switch
+                      checked={kb.isPublished}
+                      onChange={(checked) => handleTogglePublish(kb.id, checked)}
+                      checkedChildren="已发布"
+                      unCheckedChildren="未发布"
+                    />
+                  </p>
+                </div>
+              </KnowledgeBaseCard>
             </Col>
           ))}
         </Row>

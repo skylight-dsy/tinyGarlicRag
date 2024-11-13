@@ -1,28 +1,26 @@
 "use client";
 
-import { CheckOutlined, CopyOutlined } from "@ant-design/icons";
-import { message as antMessage, Watermark } from "antd";
-import { useRouter, useSearchParams } from "next/navigation";
-import { parseCookies } from "nookies";
+import { CheckOutlined, CopyOutlined, PlusOutlined } from "@ant-design/icons";
+import { MenuFoldOutlined,MenuUnfoldOutlined } from "@ant-design/icons";
+import { Button, Input,Layout,
+  Menu, message as antMessage, Modal,Spin,
+  Watermark }
+  from "antd";
+import SubMenu from "antd/es/menu/SubMenu";
+import { useSearchParams } from "next/navigation";
 import { Suspense,useEffect, useRef, useState } from "react";
 import { NotFoundPage } from "src/components/NotFoundPage";
-import AgreementModal from "src/components/tinyGarlic/AgreementModal";
 import MessageListContainer from "src/components/tinyGarlic/MessageListContainer";
 import FaqSection from "src/components/tinyGarlic/QuestionSection";
 import TextAreaWithButton from "src/components/tinyGarlic/TextAreaWithButton";
 import { Message } from "src/models/message";
-import { KnowledgeBase } from "src/server/db/entities/knowledgeBase";
 import { trpc } from "src/server/trpc/api";
 import { useUserStore } from "src/store/userStore"; // 导入 zustand store
 import { handleSend } from "src/utils/chatHandler";
 import styled from "styled-components";
 
 
-// 历史消息
-interface History {
-  role: string;
-  content: string;
-}
+const { Sider } = Layout;
 
 // 模板消息
 const categories = [
@@ -89,9 +87,6 @@ const categories = [
 ];
 
 function Page() {
-  // 获取Next.js的路由对象
-  const router = useRouter();
-
   const searchParams = useSearchParams();
   const [inputValue, setInputValue] = useState("");
   // 控制消息暂停/继续
@@ -108,9 +103,17 @@ function Page() {
 
   const [expanded, setExpanded] = useState<string | null>(null); // 记录展开的Panel
 
-  // 控制Modal的显示/隐藏
+  // 记录选择的知识库
+  const [selectedKnowledgeBase, setSelectedKnowledgeBase] = useState<number | null>(null);
+  const [knowledgeBases, setKnowledgeBases] = useState<
+    { id: number; name: string; conversations: { id: string; name: string }[] }[]
+  >([]);
+  const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(false);
   const [isModalVisible, setIsModalVisible] = useState(false);
-
+  const [newConversationTitle, setNewConversationTitle] = useState("");
+  const [conversationsMessages, setConversationsMessages] = useState<Map<string, Message[]>>(new Map());
+  const [selectedConversationId, setSelectedConversationId] = useState<string | null>(null);
+  const [loadedKnowledgeBases, setLoadedKnowledgeBases] = useState<number[]>([]);
 
   // 用来引用消息列表底部的一个空 div
   const messagesEndRef = useRef<HTMLDivElement>(null);
@@ -130,11 +133,7 @@ function Page() {
   // 背景图片自适应
   const [backgroundSize, setBackgroundSize] = useState<string>("auto");
 
-  // 登录检查状态
-  const [isAuthChecked, setIsAuthChecked] = useState(false);
-
-
-  const { username, role, clearUser } = useUserStore(); // 获取用户名、角色和清除用户状态的方法
+  const { username } = useUserStore(); // 获取用户名、角色和清除用户状态的方法
 
 
   if (!searchParams) {
@@ -147,9 +146,6 @@ function Page() {
   const scrollToBottom = () => {
     messagesEndRef.current?.scrollIntoView(true);
   };
-
-  // // 黑夜模式
-  // const { dark } = useDarkMode();
 
   // 设置样式颜色
   const textColor = "#000";
@@ -168,36 +164,59 @@ function Page() {
     scrollToBottom();
   }, [messages]);
 
+  const handleConversationChange = (conversationId: string) => {
+    setSelectedConversationId(conversationId);
+  };
+
+
   // 当 isTyping 变为 false 时，将 queuedMessages 中的消息添加到 messages
   useEffect(() => {
     if (!isLoading && queuedMessages.length > 0) {
       const nextMessage = queuedMessages.shift()!;
       setMessages((prevMessages) => [...prevMessages, nextMessage]);
       setQueuedMessages(queuedMessages);
-      handleSendMessage(nextMessage.text, 0); // 自动发送下一条消息
+      handleSendMessage(nextMessage.text, 0,selectedConversationId); // 自动发送下一条消息
     }
   }, [isLoading, queuedMessages]);
 
   // 存储对话记录
   const putQuestion = trpc.knowledge.saveUserConversation.useMutation();
 
-  const handleSendMessage = (text: string,tem: number) => {
+  // 计算Token生成
+  const putSpeed = trpc.chat.createTokenSpeedEntry.useMutation();
+
+  // 储存未回答问题记录
+  const putNoAnswer = trpc.chat.createUnansweredQuestion.useMutation();
+
+  const handleSendMessage = (text: string, tem: number, conversationId: string | null) => {
+    if (!conversationId) {
+      return;
+    }
+    const currentMessages = conversationsMessages.get(conversationId) || [];
+
     handleSend(
       text,
-      tem,
       isProcessing,
       setIsLoading,
       setIsProcessing,
       setInputValue,
       isPausedRef,
-      setMessages,
-      messages,
+      (updateCallback) => {
+        // 更新特定对话的消息列表
+        setConversationsMessages((prevConversations) => {
+          const updatedMessages = updateCallback(currentMessages);
+          return new Map(prevConversations.set(conversationId, updatedMessages));
+        });
+      },
+      currentMessages,
       setIsFaqVisible,
       abortControllerRef,
       scrollToBottom,
       setIsPaused,
-      "PKU0523",
+      knowledgeBases.find((kb) => kb.id === selectedKnowledgeBase)?.name ?? "",
       putQuestion,
+      putSpeed,
+      putNoAnswer,
     );
   };
 
@@ -218,6 +237,47 @@ function Page() {
     });
   };
 
+  // 加载知识库和对话
+  const fetchKnowledgeBases = trpc.chat.getUserAccessibleKnowledgeBases.useQuery();
+  useEffect(() => {
+    if (fetchKnowledgeBases.data) {
+      const knowledgeBaseList = fetchKnowledgeBases.data.data.map((kb) => ({
+        id: kb.id,
+        name: kb.name,
+        conversations: [], // 初始时没有对话
+      }));
+      setKnowledgeBases(knowledgeBaseList);
+      setSelectedKnowledgeBase(knowledgeBaseList[0]?.id || null);
+    }
+  }, [fetchKnowledgeBases.data]);
+
+  // 获取选定知识库的对话
+  const { data: conversationData, status: conversationStatus } = trpc.chat.getUserConversationsInKnowledgeBase.useQuery(
+    { knowledgeBaseId: selectedKnowledgeBase ?? 0 },
+    {
+      enabled: selectedKnowledgeBase !== null && !loadedKnowledgeBases.includes(selectedKnowledgeBase),
+    },
+  );
+
+  useEffect(() => {
+    if (conversationStatus === "success" && conversationData) {
+      setKnowledgeBases((prev) =>
+        prev.map((kb) => (kb.id === selectedKnowledgeBase ? { ...kb, conversations: conversationData.data || []} : kb)),
+      );
+
+      if (selectedKnowledgeBase && !loadedKnowledgeBases.includes(selectedKnowledgeBase)) {
+        setLoadedKnowledgeBases((prev) => [...prev, selectedKnowledgeBase]);
+      }
+    } else if (conversationStatus === "error") {
+      antMessage.error("加载对话失败");
+    }
+  }, [conversationData, conversationStatus, selectedKnowledgeBase]);
+
+
+  const handleKnowledgeBaseChange = (id: number) => {
+    setSelectedKnowledgeBase(id);
+  };
+
   const handleLinkClick = (e: React.MouseEvent<HTMLAnchorElement>) => {
 
     // 等待中直接返回
@@ -233,7 +293,7 @@ function Page() {
     const text = (e.target as HTMLAnchorElement).innerText;
 
     // 发消息
-    handleSendMessage(text, 0);
+    handleSendMessage(text, 0,selectedConversationId);
 
     // 滚动到页面底部
     scrollToBottom();
@@ -286,6 +346,7 @@ function Page() {
 
 
   const putDislikeQuestion = trpc.knowledge.putDislikeQuestion.useMutation();
+
 
   // 不喜欢
   const handleDislike = async (message: Message, index: number) => {
@@ -344,14 +405,6 @@ function Page() {
     }
   };
 
-  const handleAgree = () => {
-    localStorage.setItem("hasAgreed", "true");
-    setIsModalVisible(false);
-  };
-
-  const handleDisagree = () => {
-    window.location.href = "https://icode.pku.edu.cn/SCOW/"; // 退出页面，跳转到其他页面
-  };
 
   const togglePanel = (key: string) => {
     setExpanded(expanded === key ? null : key);
@@ -364,7 +417,7 @@ function Page() {
 
     // 确保找到的消息是用户发送的
     if (correspondingUserMessage && correspondingUserMessage.sender === "user") {
-      handleSendMessage(correspondingUserMessage.text, 0.1); // 重新发送用户消息
+      handleSendMessage(correspondingUserMessage.text, 0.1,selectedConversationId); // 重新发送用户消息
     }
   };
 
@@ -385,118 +438,256 @@ function Page() {
     return () => window.removeEventListener("resize", updateBackgroundSize);
   }, []);
 
-  const verifyToken = trpc.user.verifyToken.verifyToken.useMutation();
+  // 新建对话
+  const createConversation = trpc.chat.createConversation.useMutation();
 
-
-  // 检查用户是否已同意
-  useEffect(() => {
-    const hasAgreed = localStorage.getItem("hasAgreed");
-    if (!hasAgreed) {
-      setIsModalVisible(true);
-    }
-    // 调用 trpc 后端验证 Token
-    const verifyUserToken = async () => {
-      try {
-        const cookies = parseCookies(); // 解析当前页面的 Cookies
-        const token = cookies.token || ""; // 从 Cookies 中获取名为 "token" 的值
-        const response = await verifyToken.mutateAsync({ token });
-        if (response.isValid) {
-          setIsAuthChecked(true);
-        } else {
-          antMessage.error(response.message);
-          router.push("/login");
-        }
-      } catch (error) {
-        console.error("Token verification failed:", error);
-        antMessage.error("验证失败，请重新登录");
-        router.push("/login");
+  // 新建对话
+  const handleNewConversation = async () => {
+    try {
+      if (!newConversationTitle || selectedKnowledgeBase === null) {
+        antMessage.error("请选择知识库并输入对话标题");
+        return;
       }
-    };
 
-    verifyUserToken();
-  }, []);
+      const response = await createConversation.mutateAsync({
+        conversationName: newConversationTitle,
+        knowledgeBaseId: selectedKnowledgeBase,
+      });
 
-  if (!isAuthChecked) {
-    // 在验证用户身份之前不渲染任何内容
-    return null;
-  }
+      if (response.status === "success") {
+        antMessage.success("对话创建成功");
+        setIsModalVisible(false);
+
+        // 更新特定知识库下的对话列表
+        setKnowledgeBases((prev) =>
+          prev.map((kb) =>
+            kb.id === selectedKnowledgeBase
+              ? {
+                ...kb,
+                conversations: [
+                  ...kb.conversations,
+                  { id: response.conversationId, name: newConversationTitle },
+                ],
+              }
+              : kb,
+          ),
+        );
+
+        setNewConversationTitle("");
+      } else {
+        antMessage.error("创建对话失败");
+      }
+    } catch (error) {
+      antMessage.error("创建对话失败，请稍后再试。");
+    }
+  };
+
+  // 添加新的状态用于加载历史对话
+  const [isLoadingHistory, setIsLoadingHistory] = useState(false);
+
+  // 获取历史对话的 API 调用
+  const loadConversationHistory = trpc.chat.getConversationHistory.useQuery;
+
+  const handleLoadHistory = async () => {
+    if (!selectedConversationId) {
+      antMessage.error("请选择一个对话");
+      return;
+    }
+
+    setIsLoadingHistory(true);
+
+    // try {
+    // // 调用后端 API 获取历史消息
+    //   const response = await loadConversationHistory.mutateAsync({ conversationId: selectedConversationId });
+
+    //   if (response.status === "success" && response.data) {
+    //   // 去重：找到不存在于 messages 中的历史记录
+    //     const uniqueMessages = response.data.filter(
+    //       (msg) => !messages.some((localMsg) => localMsg.id === msg.id),
+    //     );
+
+    //     // 将去重后的历史消息添加到当前消息列表的前面
+    //     setMessages((prevMessages) => [...uniqueMessages, ...prevMessages]);
+    //     antMessage.success("历史对话加载成功");
+    //   } else {
+    //     antMessage.error("加载历史对话失败");
+    //   }
+    // } catch (error) {
+    //   antMessage.error("加载历史对话时出错，请稍后再试");
+    //   console.error(error);
+    // }
+
+    // setIsLoadingHistory(false);
+  };
+
 
   return (
-    <div style={{ height: "100%", background: backgroundColor,minHeight:"93.5vh" }}>
-      <Watermark content={""}>
-        <div style={{ display: "flex", justifyContent: "center", backgroundImage:"url('/小北.png'),url('/学长.png')",
-          backgroundRepeat:"no-repeat", backgroundPosition:"0 70%,100% 100%",
-          backgroundSize: backgroundSize,backgroundAttachment:"fixed",
-        }}
-        >
-          <ChatContainer>
-            {isFaqVisible && (
-              <FaqSection
-                categories={categories}
-                handleLinkClick={handleLinkClick}
-                titleColor={titleColor}
-                fontColor={fontColor}
-
-              />
-            )}
-            <MessageListContainer
-              messages={messages}
-              textColor={textColor}
-              iconColor={iconColor}
-              copyIcons={copyIcons}
-              handleCopyCode={handleCopyCode}
-              handleLike={handleLike}
-              handleDislike={handleDislike}
-              setHoveredCodeBlock={setHoveredCodeBlock}
-              messagesEndRef={messagesEndRef}
-              assName={assName}
-              handleRetry={handleRetry}
-              togglePanel={togglePanel}
-              expanded={expanded}
-              userName={username}
-            />
+    <Layout style={{ marginLeft: isSidebarCollapsed ? "80px" : "250px" }}>
+      <div style={{ height: "100%", background: backgroundColor,minHeight:"100vh",width:"100%" }}>
+        <Watermark content={""}>
+          <div style={{ display: "flex", justifyContent: "center", backgroundImage:"url('/小北.png'),url('/学长.png')",
+            backgroundRepeat:"no-repeat", backgroundPosition:"0 70%,100% 100%",
+            backgroundSize: backgroundSize,backgroundAttachment:"fixed",
+          }}
+          >
 
 
-            <StickyInputContainer>
-              <TextAreaWithButton
-                value={inputValue}
-                onChange={(e) => setInputValue(e.target.value)}
-                onPressEnter={() => handleSendMessage(inputValue,0)}
-                onButtonClick={() => handleSendMessage(inputValue,0)}
-                onPause={handlePauseResume}
-                isLoading={isLoading}
-                isProcessing={isProcessing}
-                isSending={!isPaused && isProcessing}
-                isPaused={isPaused}
-                buttonColor={buttonColor}
-              />
-            </StickyInputContainer>
-            <div
+            <Sider
+              collapsible
+              collapsed={isSidebarCollapsed}
+              onCollapse={(value) => setIsSidebarCollapsed(value)}
+              width={250}
               style={{
-                color: "#3d3d3d",
-                fontWeight: "lighter",
-                fontSize: "1em",
-                margin: "0 auto",
-                left: 0,
-                right: 0,
+                background: "#f7f7f7",
+                borderRight: "1px solid #dcdcdc",
                 position: "fixed",
-                bottom: "-4px",
-                textAlign:"center",
+                left: 0,
+                top: 0,
+                height: "100vh",
+                zIndex: 10,
               }}
+              trigger={isSidebarCollapsed ? <MenuUnfoldOutlined /> : <MenuFoldOutlined />}
             >
-              小蒜提供的信息仅供参考，还请您仔细甄别核实。
-            </div>
-          </ChatContainer>
+              <SidebarHeader>
+                <Button
+                  type="text"
+                  onClick={() => setIsSidebarCollapsed(!isSidebarCollapsed)}
+                  icon={isSidebarCollapsed ? <MenuUnfoldOutlined /> : <MenuFoldOutlined />}
+                />
+                {!isSidebarCollapsed && <h3>选择知识库</h3>}
+              </SidebarHeader>
 
-          <AgreementModal
-            visible={isModalVisible}
-            onAgree={handleAgree}
-            onDisagree={handleDisagree}
-            assName={assName}
-          />
-        </div>
-      </Watermark>
-    </div>
+              <Spin
+                spinning={fetchKnowledgeBases.isLoading}
+                tip="用户知识库加载中"
+                style={{
+                  position: "absolute",
+                  top: "100px",
+                  left: "50%",
+                  transform: "translate(-50%, -50%)",
+                  zIndex: 1000, // 提高 zIndex 确保 Spin 显示在前面
+                }}
+              >
+
+                <Menu mode="inline" style={{ backgroundColor: "#f7f7f7", borderRight: "none" }}>
+                  {knowledgeBases.map((kb) => (
+                    <SubMenu key={kb.id} title={kb.name} onTitleClick={() => handleKnowledgeBaseChange(kb.id)}>
+                      {/* 显示对话列表 */}
+                      {kb.conversations.map((conv) => (
+                        <Menu.Item
+                          key={conv.id}
+                          onClick={() => handleConversationChange(conv.id)} // 当点击对话时调用 handleConversationChange
+                        >
+                          {conv.name}
+                        </Menu.Item>
+                      ))}
+                      {/* 新建对话按钮 */}
+                      <Menu.Item
+                        key={`new-conversation-${kb.id}`}
+                        onClick={() => {
+                          setSelectedKnowledgeBase(kb.id);
+                          setIsModalVisible(true);
+                        }}
+                      >
+                        <PlusOutlined /> 新建对话
+                      </Menu.Item>
+                    </SubMenu>
+                  ))}
+                </Menu>
+              </Spin>
+            </Sider>
+
+
+
+            <ChatContainer>
+              <div style={{ textAlign: "right", marginBottom: "10px" }}>
+                {selectedConversationId && (
+                  <Button
+                    onClick={handleLoadHistory}
+                    loading={isLoadingHistory}
+                    disabled={isLoadingHistory}
+                  >
+                    加载历史对话
+                  </Button>
+                )}
+              </div>
+              {isFaqVisible && (
+                <FaqSection
+                  categories={categories}
+                  handleLinkClick={handleLinkClick}
+                  titleColor={titleColor}
+                  fontColor={fontColor}
+
+                />
+              )}
+              <MessageListContainer
+                messages={conversationsMessages.get(selectedConversationId || "") || []}
+                textColor={textColor}
+                iconColor={iconColor}
+                copyIcons={copyIcons}
+                handleCopyCode={handleCopyCode}
+                handleLike={handleLike}
+                handleDislike={handleDislike}
+                setHoveredCodeBlock={setHoveredCodeBlock}
+                messagesEndRef={messagesEndRef}
+                assName={assName}
+                handleRetry={handleRetry}
+                togglePanel={togglePanel}
+                expanded={expanded}
+                userName={username}
+              />
+
+              <StickyInputContainer isSidebarCollapsed={isSidebarCollapsed}>
+                <TextAreaWithButton
+                  value={inputValue}
+                  onChange={(e) => setInputValue(e.target.value)}
+                  onPressEnter={() => handleSendMessage(inputValue,0,selectedConversationId)}
+                  onButtonClick={() => handleSendMessage(inputValue,0,selectedConversationId)}
+                  onPause={handlePauseResume}
+                  isLoading={isLoading}
+                  isProcessing={isProcessing}
+                  isSending={!isPaused && isProcessing}
+                  isPaused={isPaused}
+                  buttonColor={buttonColor}
+                />
+              </StickyInputContainer>
+              <div
+                style={{
+                  color: "#3d3d3d",
+                  fontWeight: "lighter",
+                  fontSize: "1em",
+                  margin: "0 auto",
+                  left: 0,
+                  right: 0,
+                  position: "fixed",
+                  bottom: "-4px",
+                  textAlign:"center",
+                }}
+              >
+                小蒜提供的信息仅供参考，还请您仔细甄别核实。
+              </div>
+            </ChatContainer>
+
+            <Modal
+              title="新建对话"
+              visible={isModalVisible}
+              onOk={handleNewConversation}
+              onCancel={() => setIsModalVisible(false)}
+              okText="创建"
+              cancelText="取消"
+            >
+              <Input
+                placeholder="输入对话标题"
+                value={newConversationTitle}
+                onChange={(e) => setNewConversationTitle(e.target.value)}
+              />
+            </Modal>
+
+          </div>
+        </Watermark>
+      </div>
+    </Layout>
+
   );
 }
 
@@ -519,7 +710,7 @@ const ChatContainer = styled.div`
 `;
 
 
-const StickyInputContainer = styled.div`
+const StickyInputContainer = styled.div<{ isSidebarCollapsed: boolean }>`
   position: fixed;
   bottom: 20px;
   background: #fff;
@@ -528,7 +719,24 @@ const StickyInputContainer = styled.div`
   align-items: end;
   border-radius: 10px;
   width: 60%;
-  max-width:1200px;
-  left:50%;
-  transform:translate(-50%);
+  max-width: 1200px;
+  left: calc(50% + ${(props) => (props.isSidebarCollapsed ? "30px" : "125px")});
+  transform: translateX(-50%);
+  transition: left 0.3s ease;
+`;
+
+
+const SidebarHeader = styled.div`
+  display: flex;
+  align-items: center;
+  padding: 10px;
+  font-size: 16px;
+  background-color: #f7f7f7;
+  border-bottom: 1px solid #dcdcdc;
+  h3 {
+    margin: 0 0 0 10px;
+    font-size: 16px;
+    font-weight: 600;
+    color: #333;
+  }
 `;

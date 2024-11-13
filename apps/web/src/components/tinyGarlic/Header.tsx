@@ -1,5 +1,5 @@
-import { AreaChartOutlined, BookOutlined, DashboardOutlined, FileTextOutlined, LogoutOutlined,
-  SwapOutlined, UsergroupAddOutlined, UserOutlined } from "@ant-design/icons";
+import { BookOutlined, DashboardOutlined, FileTextOutlined, LogoutOutlined,
+  SettingOutlined, SwapOutlined, UsergroupAddOutlined, UserOutlined } from "@ant-design/icons";
 import { Avatar, Button, Dropdown, Menu, MenuProps, message, Typography } from "antd";
 import { usePathname, useRouter } from "next/navigation";
 import { parseCookies } from "nookies";
@@ -87,12 +87,6 @@ const Header: React.FC = () => {
       onClick: () => router.push("/admin/operationLogs"),
     },
     {
-      key: "Q&AStatistics",
-      label: "问答统计",
-      icon: <AreaChartOutlined />,
-      onClick: () => router.push("/admin/Q&AStatistics"),
-    },
-    {
       key: "protocolManagement",
       label: "协议管理",
       icon: <BookOutlined />,
@@ -119,6 +113,12 @@ const Header: React.FC = () => {
       label: "知识库管理",
       icon: <BookOutlined />,
       onClick: () => router.push("/admin"),
+    },
+    {
+      key: "permissionManagement",
+      label: "权限管理",
+      icon: <SettingOutlined />,
+      onClick: () => router.push("/permissionsManagement"),
     },
   ];
 

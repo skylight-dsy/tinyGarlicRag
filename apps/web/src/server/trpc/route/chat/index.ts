@@ -1,8 +1,30 @@
 import { router } from "../../def";
+import { createConversation } from "./createNewConversation";
 import { sendFeedback } from "./feedback";
-import { chatRouter } from "./sendQuery";
+import { getUserAccessibleKnowledgeBases } from "./getAvailableKnowLedge";
+import { getKnowledgeBaseStatistics } from "./getClassificationQuestion";
+import { getUserConversationsInKnowledgeBase } from "./getConversation";
+import { getConversationHistory } from "./getHistoryConversation";
+import { getUnansweredQuestions } from "./getNoAnswerDetail";
+import { getUnansweredQuestionsInRange } from "./getNoAnswerQuestion";
+import { getTokenSpeedInRange } from "./getSpeed";
+import { getUserSatisfactionFeedback } from "./getUserFeedBack";
+import { getMentionedQuestionsStatistics } from "./getUserQuestion";
+import { createUnansweredQuestion } from "./putNoAnswerQuestion";
+import { createTokenSpeedEntry } from "./putSpeed";
 
 export const chat = router({
   sendFeedback,
-  chatRouter,
+  createTokenSpeedEntry,
+  getTokenSpeedInRange,
+  createUnansweredQuestion,
+  getUnansweredQuestionsInRange,
+  getKnowledgeBaseStatistics,
+  getUnansweredQuestions,
+  getUserSatisfactionFeedback,
+  getMentionedQuestionsStatistics,
+  getUserAccessibleKnowledgeBases,
+  createConversation,
+  getUserConversationsInKnowledgeBase,
+  getConversationHistory,
 });

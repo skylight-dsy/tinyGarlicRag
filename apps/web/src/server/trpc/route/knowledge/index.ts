@@ -1,10 +1,20 @@
 import { router } from "../../def";
+import { changeDocumentStatus } from "./changeFileStatus";
 import { createKnowledgeBase } from "./createKnowledge";
 import { deleteKnowledgeBase } from "./deleteKnowledge";
+import { downloadKnowledgeBaseDocument } from "./downloadFile";
+import { getKnowledgeBaseDocuments } from "./getFileList";
 import { getKnowledgeBases } from "./getKnowledge";
 import { getKnowledgeBaseQuestions } from "./getUserQuestion";
+import { getUserSatisfaction } from "./getUserSatisfactionRate";
+import { togglePublishKnowledgeBase } from "./publishKnowledge";
 import { putDislikeQuestion } from "./putDislikeQuestion";
 import { saveUserConversation } from "./putQuestion";
+import { deleteKnowledgeBaseDocument } from "./removeFile";
+import { parseDocument } from "./reparseFile";
+import { retrievalTest } from "./retrieval";
+import { updateKnowledgeBase } from "./updateKnowledge";
+import { uploadFileToKnowledgeBase } from "./uploadFile";
 
 export const knowledge = router({
   saveUserConversation,
@@ -13,4 +23,14 @@ export const knowledge = router({
   deleteKnowledgeBase,
   getKnowledgeBases,
   getKnowledgeBaseQuestions,
+  togglePublishKnowledgeBase,
+  uploadFileToKnowledgeBase,
+  updateKnowledgeBase,
+  getKnowledgeBaseDocuments,
+  deleteKnowledgeBaseDocument,
+  downloadKnowledgeBaseDocument,
+  getUserSatisfaction,
+  changeDocumentStatus,
+  parseDocument,
+  retrievalTest,
 });

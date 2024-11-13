@@ -1,0 +1,381 @@
+"use client";
+
+import { DeleteOutlined, DownloadOutlined, PlusOutlined,
+  ReloadOutlined,SearchOutlined, UploadOutlined } from "@ant-design/icons";
+import { Button, Input, Layout, Menu, message, Popconfirm, Progress, Switch, Table, Upload, UploadFile } from "antd";
+import { useRouter, useSearchParams } from "next/navigation";
+import { useEffect, useState } from "react";
+import ConfigForm from "src/components/knowledge/configForm";
+import KnowledgeDashboard from "src/components/knowledge/dashboard";
+import MentionedQuestionsStatistics from "src/components/knowledge/mentionedQuestion";
+import UnansweredQuestionsStatistics from "src/components/knowledge/noAnswerQuestion";
+import SearchTestForm from "src/components/knowledge/searchTestForm";
+import UserSatisfactionStatistics from "src/components/knowledge/userSatisfactionStatistics";
+import { trpc } from "src/server/trpc/api";
+
+
+interface FileData {
+  name: string;
+  id: string;
+  enabled: boolean;
+  status: string;
+  progress: number;
+}
+
+const { Header, Sider, Content } = Layout;
+const { SubMenu } = Menu;
+
+const KnowledgeBaseEditPage = () => {
+  const router = useRouter();
+  const searchParams = useSearchParams();
+  const name = searchParams?.get("name") ?? "Unknown";
+  const id = searchParams?.get("id") ?? "Unknown";
+  const initialTab = searchParams?.get("tab") ?? "dataset";
+
+
+  const [collapsed, setCollapsed] = useState(false);
+  const [activeTab, setActiveTab] = useState(initialTab);
+  const [fileList, setFileList] = useState<FileData[]>([]);
+  const [searchTerm, setSearchTerm] = useState("");
+
+  const [pendingFiles, setPendingFiles] = useState<UploadFile[]>([]); // 用于存储待上传的文件列表
+
+  const [openKeys, setOpenKeys] = useState<string[]>([]); // 控制 SubMenu 展开状态
+
+  useEffect(() => {
+    // 根据初始 activeTab 的值设置默认展开的 SubMenu
+    if (["dashboard", "unanswered", "mentioned", "satisfaction"].includes(initialTab)) {
+      setOpenKeys(["1"]); // 默认展开 "数据统计"
+    } else if (["dataset", "searchTest", "config"].includes(initialTab)) {
+      setOpenKeys(["2"]); // 默认展开 "知识库配置"
+    }
+  }, [initialTab]);
+
+  const deleteDocumentMutation = trpc.knowledge.deleteKnowledgeBaseDocument.useMutation();
+  const changeDocumentStatusMutation = trpc.knowledge.changeDocumentStatus.useMutation();
+  const parseDocumentMutation = trpc.knowledge.parseDocument.useMutation();
+
+
+  const { data, error, isLoading,refetch } = trpc.knowledge.getKnowledgeBaseDocuments.useQuery({
+    kb_name: name,
+    page: 1,
+    page_size: 15,
+  });
+
+  const handleRefresh = () => {
+    refetch();
+  };
+
+  useEffect(() => {
+    if (data?.status === "success") {
+      const documents: FileData[] = data.data.map((doc) => ({
+        name: doc.doc_name,
+        enabled: false,
+        status: "解析完成",
+        progress: 100,
+        id: doc.doc_id,
+      }));
+      setFileList(documents);
+    } else if (error) {
+      message.error("无法获取文件列表");
+    }
+  }, [data, error]);
+
+  const handleTabChange = (tab) => setActiveTab(tab);
+
+  const handleEnableChange = async (index) => {
+    const document = fileList[index];
+    const newStatus = !document.enabled ? "1" : "0";
+
+    try {
+      await changeDocumentStatusMutation.mutateAsync({ doc_id: document.id, status: newStatus });
+      const updatedFileList = [...fileList];
+      updatedFileList[index].enabled = !document.enabled;
+      setFileList(updatedFileList);
+      message.success(`文档状态已更新为 ${newStatus === "1" ? "启用" : "不启用"}`);
+    } catch (error) {
+      const errorMessage = error instanceof Error ? error.message : "未知错误";
+      message.error(`更新文档状态失败: ${errorMessage}`);
+    }
+  };
+
+
+  const handleDelete = async (index: number) => {
+    const document = fileList[index];
+    try {
+      await deleteDocumentMutation.mutateAsync({ kb_name: name, doc_id: document.id });
+      const newList = fileList.filter((_, i) => i !== index);
+      setFileList(newList);
+      message.success("文件已成功删除");
+    } catch (error) {
+      const errorMessage = error instanceof Error ? error.message : "未知错误";
+      message.error(`删除失败: ${errorMessage}`);
+    }
+  };
+
+  const handleReparse = async (docId: string) => {
+    try {
+      // 调用后端的 parseDocument API
+      await parseDocumentMutation.mutateAsync({
+        doc_ids: [docId],
+        run: "1",
+      });
+
+      message.success("文档已成功重新解析");
+      // 在解析成功后可以更新状态或刷新列表以显示最新进度
+    } catch (error) {
+      const errorMessage = error instanceof Error ? error.message : "未知错误";
+      message.error(`重新解析失败: ${errorMessage}`);
+    }
+  };
+
+  const handleDownload = async (docId: string, docName: string) => {
+    try {
+      const response = await fetch(`/api/downloadFile?doc_id=${docId}&doc_name=${docName}`);
+      if (!response.ok) throw new Error(`无法下载文件: ${await response.text()}`);
+
+      const blob = await response.blob();
+      const contentDisposition = response.headers.get("Content-Disposition") || `${docId}.txt`;
+
+      const downloadUrl = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = downloadUrl;
+      a.download = contentDisposition.replace("attachment; filename=", "").replace(/"/g, "");
+      document.body.appendChild(a);
+      a.click();
+      URL.revokeObjectURL(downloadUrl);
+      document.body.removeChild(a);
+      message.success("文件下载成功");
+    } catch (error) {
+      const errorMessage = error instanceof Error ? error.message : "未知错误";
+      message.error(`下载失败: ${errorMessage}`);
+    }
+  };
+
+  const filteredList = fileList.filter((file) => file.name.includes(searchTerm));
+
+  const columns = [
+    { title: "名称", dataIndex: "name", key: "name" },
+    {
+      title: "启用",
+      key: "enabled",
+      render: (_, record, index) => (
+        <Switch checked={record.enabled} onChange={() => handleEnableChange(index)} />
+      ),
+    },
+    {
+      title: "解析状态",
+      key: "status",
+      render: (_, record) => (
+        <div style={{ display: "flex", alignItems: "center" }}>
+          <div>
+            <span>{record.status}</span>
+            <Progress percent={record.progress} size="small" status={record.progress < 100 ? "active" : "success"} />
+          </div>
+          <Button
+            type="link"
+            icon={<ReloadOutlined />}
+            onClick={() => handleReparse(record.id)}
+            title="重新解析"
+            style={{ marginLeft: 8 }}
+          />
+        </div>
+      ),
+    },
+    {
+      title: "操作",
+      key: "action",
+      render: (_, record, index) => (
+        <div>
+          <Popconfirm title="确认删除?" onConfirm={() => handleDelete(index)}>
+            <Button icon={<DeleteOutlined />} type="link" />
+          </Popconfirm>
+          <Button icon={<DownloadOutlined />} type="link" onClick={() => handleDownload(record.id, record.name)} />
+        </div>
+      ),
+    },
+  ];
+
+  // 添加文件到待上传列表
+  const handleFileChange = (options) => {
+    const { file } = options;
+
+    // 设置初始状态为 "待上传"
+    const fileWithStatus = {
+      ...file,
+      originFileObj: file.originFileObj || file,
+      status: "done",
+      name: file.name || file.originFileObj?.name || "未知文件名", // 使用文件名或默认名称
+    };
+
+    setPendingFiles((prevFiles) => [...prevFiles, fileWithStatus]); // 将新文件追加到待上传文件列表
+  };
+
+  const handleUploadClick = async () => {
+    if (pendingFiles.length === 0) {
+      message.warning("请选择文件后再点击上传");
+      return;
+    }
+
+    try {
+      for (const file of pendingFiles) {
+
+        if (!file.originFileObj || !(file.originFileObj instanceof Blob)) {
+          message.error(`${file.name}文件格式不正确，无法上传`);
+          continue;
+        }
+
+        const formData = new FormData();
+        formData.append("file", file.originFileObj,
+          file.name ?? file.originFileObj?.name);
+        formData.append("kb_name", name);
+        formData.append("run", "1");
+        formData.append("parser_id", "naive");
+
+        const response = await fetch("http://10.129.227.177:7861/v1/api/document/upload", {
+          method: "POST",
+          body: formData,
+          headers: {
+            Authorization: "Bearer ragflow-BiMzk3N2UyN2VlMjExZWY4MDI5MzQ3Mz",
+          },
+        });
+
+        if (!response.ok) throw new Error(`文件上传到远程知识库失败: ${await response.text()}`);
+        message.success(`${file.originFileObj?.name} 上传成功`);
+      }
+
+      setPendingFiles([]); // 全部上传成功后清空待上传文件
+    } catch (error) {
+      console.log(error);
+
+      message.error("上传失败");
+    }
+  };
+
+  return (
+    <Layout style={{ minHeight: "100vh" }}>
+      <Sider
+        collapsible
+        collapsed={collapsed}
+        onCollapse={(value) => setCollapsed(value)}
+        style={{ position: "fixed", height: "100vh", overflow: "auto" }}
+      >
+        <div style={{ color: "white", padding: "16px", textAlign: "center" }}>{name}</div>
+        <Menu
+          theme="dark"
+          selectedKeys={[activeTab]}
+          mode="inline"
+          openKeys={openKeys}
+          onOpenChange={(keys) => setOpenKeys(keys)}
+        >
+          <SubMenu key="1" title="数据统计">
+            <Menu.Item key="dashboard" onClick={() => handleTabChange("dashboard")}>知识库仪表盘</Menu.Item>
+            <Menu.Item key="unanswered" onClick={() => handleTabChange("unanswered")}>未回答问题统计</Menu.Item>
+            <Menu.Item key="mentioned" onClick={() => handleTabChange("mentioned")}>问题被提及次数统计</Menu.Item>
+            <Menu.Item key="satisfaction" onClick={() => handleTabChange("satisfaction")}>用户满意度统计</Menu.Item>
+          </SubMenu>
+          <SubMenu key="2" title="知识库配置">
+            <Menu.Item key="dataset" onClick={() => handleTabChange("dataset")}>数据集</Menu.Item>
+            <Menu.Item key="searchTest" onClick={() => handleTabChange("searchTest")}>检索测试</Menu.Item>
+            <Menu.Item key="config" onClick={() => handleTabChange("config")}>配置</Menu.Item>
+          </SubMenu>
+        </Menu>
+      </Sider>
+      <Layout style={{ marginLeft: collapsed ? 80 : 200, overflow: "auto" }}>
+        <Header style={{ background: "#fff", padding: 0 }}>
+          <Button
+            type="link"
+            style={{ marginLeft: "16px" }}
+            onClick={() => {
+              if (activeTab === "upload") {
+                setActiveTab("dataset");
+              } else {
+                router.push("/admin");
+              }
+            }}
+          >
+            {activeTab === "upload" ? "返回数据集界面" : "返回知识库列表"}
+          </Button>
+        </Header>
+        <Content style={{ margin: "16px" }}>
+          {activeTab === "dashboard" ? (
+            <KnowledgeDashboard knowledgeBaseName={name} knowledgeBaseId={Number(id)} />
+          ) : activeTab === "unanswered" ? (
+            <UnansweredQuestionsStatistics knowledgeBaseName={name} />
+          ) : activeTab === "mentioned" ? (
+            <MentionedQuestionsStatistics knowledgeBaseName={name} />
+          ) : activeTab === "satisfaction" ? (
+            <UserSatisfactionStatistics knowledgeBaseName={name} />
+          ) : activeTab === "upload" ? (
+            <div>
+              <h2>选择文件 ➔ 解析文件</h2>
+              <Upload.Dragger
+                multiple={true}
+                customRequest={handleFileChange}
+                onRemove={(file) => {
+                  setPendingFiles((prev) => prev.filter((item) => item.uid !== file.uid));
+                }}
+                fileList={pendingFiles} // 使用 fileList 手动控制显示的文件列表
+              >
+                <p className="ant-upload-drag-icon">
+                  <UploadOutlined />
+                </p>
+                <p className="ant-upload-text">点击或拖拽文件至此区域即可选择文件</p>
+                <p className="ant-upload-hint">支持批量上传，支持 DOCX, PDF, TXT, EXCEL，支持文件大小 10MB</p>
+              </Upload.Dragger>
+
+
+              <div style={{ marginTop: "20px" }}>
+                <Table
+                  dataSource={filteredList}
+                  columns={columns}
+                  rowKey="name"
+                  pagination={false}
+                />
+                <Button
+                  type="primary"
+                  style={{ marginTop: "20px", backgroundColor: "#b40000", borderColor: "#b40000" }}
+                  onClick={handleUploadClick}
+                >
+                  上传
+                </Button>
+              </div>
+            </div>
+          ) : activeTab === "config" ? (
+            <ConfigForm />
+          ) : activeTab === "searchTest" ? (
+            <SearchTestForm />
+          ) : (
+            <div>
+              <h2>数据集</h2>
+              <div style={{ marginBottom: "16px", display: "flex", alignItems: "center" }}>
+                <div style={{ display: "flex", alignItems: "center", flexGrow: 1 }}>
+                  <Input
+                    placeholder="搜索文件"
+                    prefix={<SearchOutlined />}
+                    onChange={(e) => setSearchTerm(e.target.value)}
+                    style={{ width: "200px", marginRight: "8px" }} // 设置右边距
+                  />
+                  <Button icon={<ReloadOutlined />} onClick={handleRefresh} style={{ marginRight: "8px" }}>
+                    刷新
+                  </Button>
+                </div>
+                <Button
+                  icon={<PlusOutlined />}
+                  type="primary"
+                  onClick={() => setActiveTab("upload")}
+                  style={{ backgroundColor: "#b40000", borderColor: "#b40000" }}
+                >
+                  本地文件
+                </Button>
+              </div>
+              <Table columns={columns} dataSource={filteredList} rowKey="name" loading={isLoading} />
+            </div>
+          )}
+        </Content>
+      </Layout>
+    </Layout>
+  );
+};
+
+export default KnowledgeBaseEditPage;

@@ -9,6 +9,8 @@ import {
 import { Avatar, Button, Card, List, Tooltip } from "antd";
 import React from "react";
 import Markdown from "react-markdown";
+import { Prism as SyntaxHighlighter } from "react-syntax-highlighter";
+import { vscDarkPlus } from "react-syntax-highlighter/dist/cjs/styles/prism";
 import remarkGfm from "remark-gfm";
 import TinyGarlicIcon from "src/icons/tinyGarlicIcon";
 import styled from "styled-components";
@@ -57,6 +59,7 @@ const MessageListContainer: React.FC<MessageListContainerProps> = ({
   userName,
 }) => {
 
+  console.log(messages);
 
   return (
     <MessageContainer>
@@ -108,23 +111,40 @@ const MessageListContainer: React.FC<MessageListContainerProps> = ({
                       <Markdown
                         remarkPlugins={[remarkGfm]}
                         components={{
-                          table({ node, ...props }) {
-                            return <StyledTable {...props} />;
-                          },
                           code({ children, className, node, ...props }) {
-                            const match = /language-(\w+)/.exec(className || "");
+                            const match = /language-(\w+)/.exec(
+                              className || "",
+                            );
                             return match ? (
                               <CodeBlockContainer
-                                onMouseEnter={() => setHoveredCodeBlock(index)}
-                                onMouseLeave={() => setHoveredCodeBlock(null)}
+                                onMouseEnter={() =>
+                                  setHoveredCodeBlock(index)
+                                }
+                                onMouseLeave={() =>
+                                  setHoveredCodeBlock(null)
+                                }
                               >
                                 <CopyButton
                                   onClick={() =>
-                                    handleCopyCode(String(children).replace(/\n$/, ""), index)
+                                    handleCopyCode(
+                                      String(children).replace(/\n$/, ""),
+                                      index,
+                                    )
                                   }
                                 >
                                   <CopyOutlined style={{ color: "#fff" }} />
                                 </CopyButton>
+                                <SyntaxHighlighter
+                                  language={match[1]}
+                                  PreTag="div"
+                                  customStyle={{
+                                    display: "block",
+                                    maxWidth: "100%",
+                                  }}
+                                  style={vscDarkPlus}
+                                >
+                                  {String(children).replace(/\n$/, "")}
+                                </SyntaxHighlighter>
                               </CodeBlockContainer>
                             ) : (
                               <code className={className} {...props}>
@@ -134,9 +154,10 @@ const MessageListContainer: React.FC<MessageListContainerProps> = ({
                           },
                         }}
                       >
-                        {message.text == "" ? "Ohh，网络有问题，请稍后再试。" : message.text}
+                        {message.text == ""
+                          ? "Ohh，网络有问题，请稍后再试。"
+                          : message.text}
                       </Markdown>
-
                       {message.sender === "assistant" && !message.error && (
                         <ButtonGroup>
                           <Tooltip title="点赞">

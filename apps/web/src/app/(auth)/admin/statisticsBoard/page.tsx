@@ -1,9 +1,9 @@
 "use client";
 
-import { Bar, Line } from "@ant-design/charts";
 import {
   BookOutlined,
   CarryOutOutlined,
+  RetweetOutlined,
   TeamOutlined,
   UserOutlined,
 } from "@ant-design/icons";
@@ -12,359 +12,419 @@ import {
   Card,
   Col,
   DatePicker,
-  message,
   Row,
   Statistic,
+  Tooltip,
 } from "antd";
-import { eachDayOfInterval, format } from "date-fns";
 import dayjs, { Dayjs } from "dayjs";
+import ReactECharts from "echarts-for-react";
 import React, { useEffect, useState } from "react";
 import { trpc } from "src/server/trpc/api";
+import { styled } from "styled-components";
 
 const { RangePicker } = DatePicker;
+
+const Dot = styled.span`
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  background-color: rgb(222, 111, 0);
+  border-radius: 50%;
+  margin-right:1em;
+`;
+
+const OnlineBadge = styled.span`
+  background-color: #fff7e6;
+  color: rgb(222, 111, 0);
+  padding: 5px 10px;
+  border-radius: 8px;
+  font-size: 16px;
+  font-weight: 500;
+  margin-left: 3em;
+`;
+
+const IconWrapper = styled.span`
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 46px;
+  height: 46px;
+  background-color: rgb(251, 241, 230);
+  border-radius: 50%;
+  color: rgb(222, 111, 0);
+  font-size: 24px;
+`;
 
 interface SummaryData {
   title: string;
   value: number | string;
-  total: number | string;
+  total?: number | string | undefined;
   icon: React.ReactNode;
 }
 
 const DashboardPage = () => {
-// 初始化时，设置默认时间为最近一周
   const [selectedDateRange, setSelectedDateRange] = useState<[Dayjs | null, Dayjs | null] | null>([
     dayjs().subtract(7, "day"),
     dayjs(),
   ]);
+
+  // 日期快捷选项
+  const predefinedPresets = [
+    {
+      label: "最近7天",
+      value: [dayjs().subtract(7, "day"), dayjs()] as [Dayjs, Dayjs],
+    },
+    {
+      label: "最近1个月",
+      value: [dayjs().subtract(1, "month"), dayjs()] as [Dayjs, Dayjs],
+    },
+    {
+      label: "最近1年",
+      value: [dayjs().subtract(1, "year"), dayjs()] as [Dayjs, Dayjs],
+    },
+  ];
+
   const [summaryData, setSummaryData] = useState<SummaryData[]>([
     { title: "新增用户", value: 0, total: 0, icon: <UserOutlined /> },
     { title: "新增问答", value: 0, total: 0, icon: <CarryOutOutlined /> },
     { title: "活跃用户", value: 0, total: 0, icon: <TeamOutlined /> },
     { title: "新增知识库数量", value: 0, total: 0, icon: <BookOutlined /> },
+    { title: "用户留存率", value: "0%", icon: <RetweetOutlined /> },
   ]);
 
-  // 活跃用户数
   const [activeUserData, setActiveUserData] = useState<{ date: string; value: number }[]>([]);
-
-  // 获取在线用户数
-  const { data: onlineUsersData, refetch: refetchOnlineUsers } = trpc.statistics.getOnlineUsersCount.useQuery();
-
-  // 所有用户每日提问总数
   const [dailyQuestionData, setDailyQuestionData] = useState<{ date: string; questions: number }[]>([]);
+  const [topOperationsData, setTopOperationsData] = useState<{ operationName: string; count: number }[]>([]);
+  const [topUserQuestionsData, setTopUserQuestionsData] = useState<{ user: string; questions: number }[]>([]);
+  const [userCountData, setUserCountData] = useState<{ date: string; value: number }[]>([]);
 
+  const [retentionRateDataByDay, setRetentionRateDataByDay] = useState<{ date: string; value: number }[]>([]);
 
-  // 获取新增问答数和总问答数
-  const { data: conversationData,
-    refetch: refetchConversationStats } = trpc.statistics.getNewConversationsCount.useQuery({
-    startDate: selectedDateRange?.[0]?.toISOString() || new Date().toISOString(), // 默认当前日期
-    endDate: selectedDateRange?.[1]?.toISOString() || new Date().toISOString(), // 默认当前日期
+  const { data: retentionRateByDayData, isLoading: isLoadingRetentionRateByDayData } =
+  trpc.statistics.getDailyUserRetentionRate.useQuery({
+    startTime: selectedDateRange?.[0]?.toISOString() || "",
+    endTime: selectedDateRange?.[1]?.toISOString() || "",
   });
 
-  // 获取新增知识库数和总知识库数
-  const { data: knowledgeBaseData, refetch: refetchKnowledgeBaseStats }
-  = trpc.statistics.getNewKnowledgeBaseCount.useQuery({
+  useEffect(() => {
+    if (retentionRateByDayData) {
+      setRetentionRateDataByDay(retentionRateByDayData.data);
+    }
+  }, [retentionRateByDayData]);
+
+
+  const { data: onlineUsersData }
+  = trpc.statistics.getOnlineUsersCount.useQuery();
+
+  const { data: conversationData }
+  = trpc.statistics.getNewConversationsCount.useQuery({
     startDate: selectedDateRange?.[0]?.toISOString() || new Date().toISOString(),
     endDate: selectedDateRange?.[1]?.toISOString() || new Date().toISOString(),
   });
 
-  // 获取活跃用户数
-  const { data: activeUsersData, refetch: refetchActiveUsers } = trpc.statistics.getActiveUsersCount.useQuery({
-    startDate: selectedDateRange?.[0]?.toISOString() || new Date().toISOString(),
-    endDate: selectedDateRange?.[1]?.toISOString() || new Date().toISOString(),
-  });
-
-  // 获取活跃用户数
-  const { data: activeDailyUsersData, refetch: refetchActiveDailyUsers } =
-   trpc.statistics.getActiveUsersCountByDay.useQuery({
-     startTime: selectedDateRange?.[0]?.toISOString() || new Date().toISOString(),
-     endTime: selectedDateRange?.[1]?.toISOString() || new Date().toISOString(),
+  const { data: knowledgeBaseData }
+   = trpc.statistics.getNewKnowledgeBaseCount.useQuery({
+     startDate: selectedDateRange?.[0]?.toISOString() || new Date().toISOString(),
+     endDate: selectedDateRange?.[1]?.toISOString() || new Date().toISOString(),
    });
 
-  // 提问最多的前10个用户
-  const [topUserQuestionsData, setTopUserQuestionsData] = useState<{ user: string; questions: number }[]>([]);
+  const { data: activeUsersDataSum }
+   = trpc.statistics.getActiveUsersCount.useQuery({
+     startDate: selectedDateRange?.[0]?.toISOString() || new Date().toISOString(),
+     endDate: selectedDateRange?.[1]?.toISOString() || new Date().toISOString(),
+   });
 
-  // 获取提问最多的前10个用户
-  const { data: topUsersData, refetch: refetchTopUsers } = trpc.statistics.getTopUsersByQuestionsCount.useQuery({
+  const { data: retentionRateData }
+  = trpc.statistics.getUserRetentionRate.useQuery({
     startTime: selectedDateRange?.[0]?.toISOString() || new Date().toISOString(),
     endTime: selectedDateRange?.[1]?.toISOString() || new Date().toISOString(),
   });
+
+  const { data:getUserStatistics } = trpc.manage.getTotalUsersSum.useQuery({
+    startTime: selectedDateRange?.[0]?.toISOString() || new Date().toISOString(),
+    endTime: selectedDateRange?.[1]?.toISOString() || new Date().toISOString(),
+  });
+
+  useEffect(() => {
+    setSummaryData([
+      {
+        title: "新增用户",
+        value: getUserStatistics?.newTotalUsers ?? 0,
+        total: getUserStatistics?.totalUsers ?? 0,
+        icon: <UserOutlined />,
+      },
+      {
+        title: "新增问答",
+        value: conversationData?.conversationCount ?? 0,
+        total: conversationData?.totalConversationsCount ?? 0,
+        icon: <CarryOutOutlined />,
+      },
+      {
+        title: "活跃用户",
+        value: activeUsersDataSum?.activeUserCount ?? 0,
+        total: activeUsersDataSum?.totalActiveUserCount ?? 0,
+        icon: <TeamOutlined />,
+      },
+      {
+        title: "新增知识库数量",
+        value: knowledgeBaseData?.newKnowledgeBaseCount ?? 0,
+        total: knowledgeBaseData?.totalKnowledgeBaseCount ?? 0,
+        icon: <BookOutlined />,
+      },
+      {
+        title: "用户留存率",
+        value: retentionRateData ? `${(retentionRateData.retentionRate * 100).toFixed(2)}%` : "加载中...",
+        icon: <RetweetOutlined />,
+      },
+    ]);
+  }, [getUserStatistics, conversationData, knowledgeBaseData, activeUsersDataSum, retentionRateData]);
+
+  const { data: newUserData, isLoading: isLoadingNewUserData } = trpc.statistics.getNewUsersCountByDay.useQuery({
+    startTime: selectedDateRange?.[0]?.toISOString() || "",
+    endTime: selectedDateRange?.[1]?.toISOString() || "",
+  });
+
+  const { data: activeUsersData, isLoading: isLoadingActiveUsersDataByDay }
+  = trpc.statistics.getActiveUsersCountByDay.useQuery({
+    startTime: selectedDateRange?.[0]?.toISOString() || "",
+    endTime: selectedDateRange?.[1]?.toISOString() || "",
+  });
+
+  const { data: questionsData, isLoading: isLoadingQuestionsData }
+   = trpc.statistics.getDailyUserQuestionsCount.useQuery({
+     startTime: selectedDateRange?.[0]?.toISOString() || "",
+     endTime: selectedDateRange?.[1]?.toISOString() || "",
+   });
+
+  const { data: topUsersData, isLoading: isLoadingTopUsersData }
+   = trpc.statistics.getTopUsersByQuestionsCount.useQuery({
+     startTime: selectedDateRange?.[0]?.toISOString() || "",
+     endTime: selectedDateRange?.[1]?.toISOString() || "",
+   });
+
+  const { data: topOperations, isLoading: isLoadingTopOperationsData }
+  = trpc.statistics.getTopOperationsByCount.useQuery({
+    startTime: selectedDateRange?.[0]?.toISOString() || "",
+    endTime: selectedDateRange?.[1]?.toISOString() || "",
+  });
+
+  useEffect(() => {
+    if (newUserData) {
+      setUserCountData(newUserData.map((item) => ({ date: item.date, value: item.value })));
+    }
+  }, [newUserData]);
+
+  useEffect(() => {
+    if (activeUsersData) {
+      setActiveUserData(activeUsersData.map((item) => ({ date: item.date, value: item.value })));
+    }
+  }, [activeUsersData]);
+
+  useEffect(() => {
+    if (questionsData) {
+      setDailyQuestionData(questionsData.map((item) => ({ date: item.date, questions: item.questionCount })));
+    }
+  }, [questionsData]);
 
   useEffect(() => {
     if (topUsersData) {
-      const formattedData = topUsersData.map((userData) => ({
-        user: userData.userName,
-        questions: userData.questionCount,
-      }));
-
-      // 如果数据不足 10 个，填充占位符
-      if (formattedData.length < 10) {
-        for (let i = formattedData.length; i < 10; i++) {
-          formattedData.push({
-            user: "无用户", // 占位符用户
-            questions: 0, // 没有提问
-          });
-        }
-      }
-
-      setTopUserQuestionsData(formattedData);
+      setTopUserQuestionsData(topUsersData.map((item) => ({ user: item.userName, questions: item.questionCount })));
     }
-
-
   }, [topUsersData]);
 
   useEffect(() => {
-    refetchTopUsers(); // 刷新提问最多的前10个用户
-  }, [selectedDateRange]);
-
-  useEffect(() => {
-    // 填充活跃用户数据用于绘制折线图
-    if (activeDailyUsersData) {
-      const startDate = selectedDateRange?.[0] ? new Date(selectedDateRange[0].toISOString()) : new Date();
-      const endDate = selectedDateRange?.[1] ? new Date(selectedDateRange[1].toISOString()) : new Date();
-
-      const daysInRange = eachDayOfInterval({
-        start: startDate,
-        end: endDate,
-      });
-
-      // 填充占位数据，确保即使没有活跃用户，日期也被绘制出来
-      const filledData = daysInRange.map((day) => {
-        const dateString = format(day, "yyyy-MM-dd");
-        const existingEntry = activeDailyUsersData.find((entry) => entry.date === dateString);
-        return {
-          date: dateString,
-          value: existingEntry ? existingEntry.value : 0, // 如果没有活跃用户，则值设为 0
-        };
-      });
-
-      setActiveUserData(filledData);
+    if (topOperations) {
+      setTopOperationsData(topOperations.map((item) => ({ operationName: item.operationName, count: item.count })));
     }
-  }, [activeUsersData, selectedDateRange]);
+  }, [topOperations]);
 
-  // 获取每日提问总数
-  const { data: questionsCountData, refetch: refetchQuestionsCount } =
-  trpc.statistics.getDailyUserQuestionsCount.useQuery({
-    startTime: selectedDateRange?.[0]?.toISOString() || new Date().toISOString(),
-    endTime: selectedDateRange?.[1]?.toISOString() || new Date().toISOString(),
+
+  const lineChartConfig = (data: any[]) => ({
+    xAxis: { type: "category", data: data.map((d) => d.date) },
+    yAxis: { type: "value" },
+    series: [{ data: data.map((d) => d.value), type: "line" }],
   });
 
-  useEffect(() => {
-    // 当 questionsCountData 更新时，格式化每日提问数据并更新状态
-    if (questionsCountData) {
-      const formattedData = questionsCountData.map((entry) => ({
-        date: entry.date,
-        questions: entry.questionCount,
-      }));
-      setDailyQuestionData(formattedData);
-    }
-  }, [questionsCountData]);
-
-  useEffect(() => {
-    refetchQuestionsCount(); // 刷新每日提问总数
-  }, [selectedDateRange]);
-
-
-  // 新增用户数
-  const [userCountData, setUserCountData] = useState<{ date: string; value: number }[]>([]);
-
-  const getUserStatistics = trpc.manage.getTotalUsersSum.useQuery({
-    startTime: selectedDateRange?.[0]?.toISOString(),
-    endTime: selectedDateRange?.[1]?.toISOString(),
+  const barChartConfig = (data: any[], xField: string, yField: string) => ({
+    xAxis: { type: "category", data: data.map((d) => d[xField]) },
+    yAxis: { type: "value" },
+    series: [{ data: data.map((d) => d[yField]), type: "bar" }],
   });
-
-  // 新增用户数
-  trpc.statistics.getNewUsersCountByDay.useQuery(
-    {
-      startTime: selectedDateRange?.[0]?.toISOString() || "",
-      endTime: selectedDateRange?.[1]?.toISOString() || "",
-    },
-    {
-      enabled: !!selectedDateRange, // 只有选定日期范围后才进行请求
-      onSuccess: (data) => {
-        // 确保无论如何都提供一组时间范围内的占位数据
-        if (selectedDateRange?.[0] && selectedDateRange?.[1]) {
-          const start = new Date(selectedDateRange[0].toISOString());
-          const end = new Date(selectedDateRange[1].toISOString());
-
-          // 生成时间范围内的每一天
-          const daysInRange = eachDayOfInterval({
-            start,
-            end,
-          });
-
-          // 填充占位数据，确保即使没有用户新增，日期也被绘制出来
-          const filledData = daysInRange.map((day) => {
-            const dateString = format(day, "yyyy-MM-dd");
-            const existingEntry = data.find((entry) => entry.date === dateString);
-            return {
-              date: dateString,
-              value: existingEntry ? existingEntry.value : 0, // 如果没有新增用户，则值设为 0
-            };
-          });
-
-          setUserCountData(filledData);
-        }
-      },
-      onError: () => {
-        message.error("无法加载新增用户数");
-      },
-    },
-  );
-
-  useEffect(() => {
-    const fetchSummaryData = async () => {
-      try {
-        const response = await getUserStatistics.refetch();
-        setSummaryData([
-          {
-            title: "新增用户",
-            value: response.data?.newTotalUsers ?? "出现错误",
-            total: response.data?.totalUsers ?? "出现错误",
-            icon: <UserOutlined />,
-          },
-          {
-            title: "新增问答",
-            value: conversationData?.conversationCount ?? 0,
-            total: conversationData?.totalConversationsCount ?? 0,
-            icon: <CarryOutOutlined />,
-          },
-          {
-            title: "活跃用户",
-            value: activeUsersData?.activeUserCount ?? 0,
-            total: activeUsersData?.totalActiveUserCount ?? 0,
-            icon: <TeamOutlined />,
-          },
-          {
-            title: "新增知识库数量",
-            value: knowledgeBaseData?.newKnowledgeBaseCount ?? 0,
-            total: knowledgeBaseData?.totalKnowledgeBaseCount ?? 0,
-            icon: <BookOutlined />,
-          },
-        ]);
-      } catch (error) {
-        console.error(error);
-        message.error("Failed to load summary data");
-      }
-    };
-
-    fetchSummaryData();
-    refetchOnlineUsers(); // 刷新在线用户数据
-    refetchKnowledgeBaseStats(); // 刷新知识库统计数据
-    refetchConversationStats(); // 刷新回答数
-    refetchActiveUsers();// 刷新活跃用户数
-    refetchActiveDailyUsers(); // 刷新活跃用户折线图
-  }, [selectedDateRange, conversationData, knowledgeBaseData]);
 
   const handleDateChange = (dates: [Dayjs | null, Dayjs | null] | null) => {
     setSelectedDateRange(dates);
   };
 
-
-  const lineConfig = (data: any[]) => ({
-    data,
-    xField: "date",
-    yField: "value",
-    point: {
-      size: 5,
-      shape: "diamond",
-    },
-    state: {
-      active: {
-        style: {
-          shadowBlur: 4,
-          stroke: "#000",
-          fill: "red",
-        },
-      },
-    },
-    interactions: [{ type: "marker-active" }],
-  });
-
-  const barConfig = (data: any[]) => ({
-    data,
-    yField: "questions",
-    xField: "user",
-    seriesField: "user",
-    colorField: "user",
-    legend: false,
-  });
-
-  const questionBarConfig = (data: any[]) => ({
-    data,
-    xField: "date", // 横轴是日期
-    yField: "questions", // 纵轴是提问次数
-    seriesField: "date", // 每个日期作为系列
-    colorField: "date", // 使用日期区分颜色
-    legend: false,
-    autoFit: true, // 自适应宽度
-    barWidthRatio: 0.8, // 调整柱子的宽度比例
-  });
-
   return (
     <div style={{ padding: "24px" }}>
-      <h2>数据总览
-        <span style={{ color:"#AAA",fontSize:"16px" ,marginLeft:"3em" }}>
+      <h2>
+        <Dot style={{ position: "relative", bottom: "3px" }} />
+        数据总览
+        <OnlineBadge>
           当前在线人数: {onlineUsersData?.onlineCount || 0}
-        </span>
+        </OnlineBadge>
       </h2>
-      <Col span={8} style={{ marginBottom:"20px" }}>
-        <span style={{ fontSize:"18px",fontWeight:"500",marginRight:"12px" }}>按时间段查询</span>
-        <RangePicker onChange={handleDateChange} />
-        <Button type="primary" style={{ marginLeft: "10px" }}>
+      <Col md={12} style={{ marginBottom: "20px" }}>
+        <span style={{ fontSize: "18px", fontWeight: "500", marginRight: "12px" }}>按时间段查询</span>
+        <RangePicker
+          value={selectedDateRange}
+          onChange={handleDateChange}
+          presets={predefinedPresets}
+        />
+        <Button type="primary" style={{ marginLeft: "10px", background: "rgb(222, 111, 0)" }}>
           查看
         </Button>
       </Col>
+
       <Row gutter={16}>
         {summaryData.map((item, index) => (
-          <Col span={4} key={index}>
-            <Card style={{ padding: "16px",
-              borderRadius: "8px", boxShadow: "0 1px 3px rgba(0, 0, 0, 0.1)" }}
+          <Col md={4} xs={10} key={index}>
+            <Tooltip
+              title={
+                item.title === "用户留存率"
+                  ? "用户在某段时间内开始使用应用，经过一段时间后，仍然继续使用该应用的用户，被认作是留存用户。"
+                  : ""
+              }
             >
-              <div style={{ display: "flex", alignItems: "center",width:"100%",justifyContent:"space-between" }}>
-                <span style={{ fontSize: "36px" }}>{item.icon}</span>
-                <Statistic
-                  title={<span style={{ fontSize: "14px" }}>{item.title}</span>}
-                  value={item.value}
-                  valueStyle={{ color: "#1890ff", fontSize: "24px" }}
-                  formatter={(value) => (
-                    <span>
-                      {value}
-                      <span style={{ fontSize: "12px", marginLeft: "5px", color: "#8c8c8c" }}>
-                        {`总${item.title.toLowerCase()}: ${item.total}`}
+              <Card style={{ cursor: item.title === "用户留存率" ? "pointer"
+                : "default", borderRadius: "8px", boxShadow: "0 1px 3px rgba(0, 0, 0, 0.1)" }}
+              >
+                <div style={{ display: "flex", alignItems: "center", width: "100%", justifyContent: "space-between" }}>
+                  <IconWrapper>{item.icon}</IconWrapper>
+                  <Statistic
+                    title={<span style={{ fontSize: "14px" }}>{item.title}</span>}
+                    value={item.value}
+                    valueStyle={{ color: "rgb(222,111,0)", fontSize: "24px", fontWeight: 500 }}
+                    formatter={(value) => (
+                      <span>
+                        {value}
+                        {item.total !== undefined && (
+                          <span style={{ fontSize: "12px", marginLeft: "5px", color: "#8c8c8c" }}>
+                            {`总${item.title.replace("新增", "")}: ${item.total}`}
+                          </span>
+                        )}
                       </span>
-                    </span>
-                  )}
-                />
-              </div>
-            </Card>
-
-
+                    )}
+                  />
+                </div>
+              </Card>
+            </Tooltip>
           </Col>
         ))}
       </Row>
 
       <Row gutter={16} style={{ marginTop: "20px" }}>
         <Col span={12}>
-          <h3>新增用户数</h3>
-          <Line {...lineConfig(userCountData)} />
+          <h3>
+            <Dot />
+            新增用户数
+          </h3>
+          <ReactECharts
+            option={lineChartConfig(userCountData)}
+            showLoading={isLoadingNewUserData}
+            style={{ height: 300 }}
+          />
         </Col>
         <Col span={12}>
-          <h3>活跃用户数量</h3>
-          <Line {...lineConfig(activeUserData)} />
+          <h3>
+            <Dot />
+            活跃用户数量
+          </h3>
+          <ReactECharts
+            option={lineChartConfig(activeUserData)}
+            showLoading={isLoadingActiveUsersDataByDay}
+            style={{ height: 300 }}
+          />
         </Col>
       </Row>
 
       <Row gutter={16} style={{ marginTop: "20px" }}>
         <Col span={12}>
-          <h3>提问最多的用户TOP10</h3>
-          <Bar {...barConfig(topUserQuestionsData)} />
-        </Col>
-        <Col span={12}>
-          <h3>所有用户每日提问总数</h3>
-          <Bar {...questionBarConfig(dailyQuestionData)} />
+          <h3>
+            <Dot />
+            用户留存率
+          </h3>
+          <ReactECharts
+            option={lineChartConfig(retentionRateDataByDay)}
+            showLoading={isLoadingRetentionRateByDayData}
+            style={{ height: 300 }}
+          />
         </Col>
       </Row>
 
+      <Row gutter={16} style={{ marginTop: "20px" }}>
+        <Col span={12}>
+          <h3>
+            <Dot />
+            提问最多的用户TOP10
+          </h3>
+          {topUserQuestionsData.length === 0 ? (
+            <div style={{ height: 300, display: "flex",
+              alignItems: "center", justifyContent: "center", color: "#999" }}
+            >
+              这段时间内暂时没有用户提问
+            </div>
+          ) : (
+            <ReactECharts
+              option={barChartConfig(topUserQuestionsData, "user", "questions")}
+              showLoading={isLoadingTopUsersData}
+              style={{ height: 300 }}
+            />
+          )}
+        </Col>
+        <Col span={12}>
+          <h3>
+            <Dot />
+            所有用户每日提问总数
+          </h3>
+          <ReactECharts
+            option={barChartConfig(dailyQuestionData, "date", "questions")}
+            showLoading={isLoadingQuestionsData}
+            style={{ height: 300 }}
+          />
+        </Col>
+      </Row>
+
+      <Row gutter={16} style={{ marginTop: "20px" }}>
+        <Col span={12}>
+          <h3>
+            <Dot />
+            操作次数最多的前十个操作
+          </h3>
+          {topOperationsData.length === 0 ? (
+            <div style={{ height: 300, display: "flex", alignItems: "center",
+              justifyContent: "center", color: "#999" }}
+            >
+              这段时间没有操作
+            </div>
+          ) : (
+            <ReactECharts
+              option={{
+                ...barChartConfig(topOperationsData, "operationName", "count"),
+                xAxis: {
+                  type: "category",
+                  data: topOperationsData.map((d) => d.operationName),
+                  axisLabel: {
+                    rotate: 45, // 将文字旋转45度
+                    interval: 0, // 每个刻度都显示
+                  },
+                },
+                yAxis: {
+                  type: "value",
+                },
+                series: [
+                  {
+                    type: "bar",
+                    data: topOperationsData.map((d) => d.count),
+                  },
+                ],
+              }}
+              showLoading={isLoadingTopOperationsData}
+              style={{ height: 300 }}
+            />
+          )}
+        </Col>
+      </Row>
     </div>
   );
 };
