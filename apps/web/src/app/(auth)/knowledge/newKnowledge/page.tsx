@@ -1,23 +1,23 @@
 "use client";
 
-import { PlusOutlined } from "@ant-design/icons";
+import { PlusOutlined, SearchOutlined } from "@ant-design/icons";
 import { Button, Form, Input, message, Select, Table, Upload, UploadFile } from "antd";
 import { useRouter } from "next/navigation";
-import React, { useEffect,useState } from "react";
-import { trpc } from "src/server/trpc/api"; // 使用 TRPC 调用后端
-
+import React, { useEffect, useState } from "react";
+import { trpc } from "src/server/trpc/api";
 
 const { TextArea } = Input;
-const { Option } = Select;
 
 const KnowledgeBaseForm = () => {
   const [form] = Form.useForm();
-  const [fileList, setFileList] = useState<UploadFile[]>([]); // 控制上传的文件列表
-  const [selectedAdmins, setSelectedAdmins] = useState<number[]>([]); // 用于存储选中的管理员ID
-  const [adminList, setAdminList] = useState<{ id: number; name: string }[]>([]); // 管理员列表
-  const [total, setTotal] = useState(0); // 总用户数
-  const [page, setPage] = useState(1); // 当前页码
-  const [loading, setLoading] = useState(false); // 加载状态
+  const [fileList, setFileList] = useState<UploadFile[]>([]);
+  const [selectedAdmins, setSelectedAdmins] = useState<number[]>([]);
+  const [adminList, setAdminList] = useState<{ id: number; name: string }[]>([]);
+  const [filteredAdminList, setFilteredAdminList] = useState<{ id: number; name: string }[]>([]); // 过滤后的管理员列表
+  const [total, setTotal] = useState(0);
+  const [page, setPage] = useState(1);
+  const [loading, setLoading] = useState(false);
+  const [searchTerm, setSearchTerm] = useState(""); // 搜索关键字
   const router = useRouter();
 
   const createKnowledgeBaseMutation = trpc.knowledge.createKnowledgeBase.useMutation();
@@ -25,16 +25,17 @@ const KnowledgeBaseForm = () => {
 
   useEffect(() => {
     if (data) {
-      setAdminList(data.data.map((user) => ({ id: user.id, name: user.identity })));
+      const admins = data.data.map((user) => ({ id: user.id, name: user.identity }));
+      setAdminList(admins);
+      setFilteredAdminList(admins); // 初始化过滤列表
       setTotal(data.total);
     }
     setLoading(isLoading);
   }, [data, isLoading]);
 
   const handleCoverUpload = (info: any) => {
-    setFileList(info.fileList.slice(-1)); // 限制只保留一个文件
+    setFileList(info.fileList.slice(-1));
 
-    // 如果文件上传成功，显示成功信息
     if (info.file.status === "done") {
       message.success(`${info.file.name} 文件上传成功`);
     } else if (info.file.status === "error") {
@@ -48,10 +49,7 @@ const KnowledgeBaseForm = () => {
         const reader = new FileReader();
         reader.readAsDataURL(file.originFileObj as Blob);
         reader.onload = () => resolve(reader.result as string);
-        reader.onerror = (error) => {
-          // 使用 Error 对象作为 reject 的原因
-          reject(new Error(`FileReader error: ${error?.type || "Unknown error"}`));
-        };
+        reader.onerror = (error) => reject(new Error(`FileReader error: ${error?.type || "Unknown error"}`));
       });
     }
     setFileList([{ ...file, status: "done" }]);
@@ -64,20 +62,22 @@ const KnowledgeBaseForm = () => {
         return;
       }
 
-      await createKnowledgeBaseMutation.mutateAsync({
+      const response = await createKnowledgeBaseMutation.mutateAsync({
         name: values.name,
         description: values.description,
-        coverImage: fileList[0]?.thumbUrl, // 使用缩略图URL
+        coverImage: fileList[0]?.thumbUrl,
         admins: selectedAdmins as [number, ...number[]],
-        vectorStoreType: values.vectorStoreType,
-        embedModel: values.embedModel,
       });
 
-      message.success("知识库创建成功");
+      message.success("知识库创建成功,正在跳转至知识库配置界面");
       form.resetFields();
       setFileList([]);
       setSelectedAdmins([]);
-      router.push("/admin");
+
+      // 使用返回的知识库ID和名称进行跳转
+      const { knowledgeBaseId } = response;
+      router.push(`/knowledge/configureKnowledge?id=${knowledgeBaseId}&name=${values.name}`);
+
     } catch (error) {
       console.error(error);
       message.error("知识库创建失败，请重试");
@@ -89,6 +89,15 @@ const KnowledgeBaseForm = () => {
     onChange: (selectedRowKeys: React.Key[], _selectedRows: { id: number; name: string }[]) => {
       setSelectedAdmins(selectedRowKeys as number[]);
     },
+  };
+
+  // 搜索功能
+  const handleSearch = (value: string) => {
+    setSearchTerm(value);
+    const filteredList = adminList.filter((admin) =>
+      admin.name.toLowerCase().includes(value.toLowerCase()),
+    );
+    setFilteredAdminList(filteredList);
   };
 
   return (
@@ -129,28 +138,21 @@ const KnowledgeBaseForm = () => {
           <TextArea rows={3} placeholder="请输入知识库描述" />
         </Form.Item>
 
-        <Form.Item label="向量库类型：" name="vectorStoreType" rules={[{ required: true, message: "请选择向量库类型" }]}>
-          <Select placeholder="请选择向量库类型">
-            <Option value="faiss">faiss</Option>
-            <Option value="other">其他</Option>
-          </Select>
-        </Form.Item>
-
-        <Form.Item label="嵌入模型：" name="embedModel" rules={[{ required: true, message: "请选择嵌入模型" }]}>
-          <Select placeholder="请选择嵌入模型">
-            <Option value="bge-large-zh-v1.5">bge-large-zh-v1.5</Option>
-            <Option value="other-model">其他模型</Option>
-          </Select>
-        </Form.Item>
-
         <Form.Item label="选择知识库管理员：" rules={[{ required: true, message: "请选择至少一个管理员" }]}>
+          <Input
+            placeholder="搜索管理员姓名"
+            prefix={<SearchOutlined />}
+            value={searchTerm}
+            onChange={(e) => handleSearch(e.target.value)}
+            style={{ marginBottom: "10px" }}
+          />
           <Table
             rowSelection={rowSelection}
             columns={[
               { title: "管理员ID", dataIndex: "id", key: "id" },
               { title: "管理员姓名", dataIndex: "name", key: "name" },
             ]}
-            dataSource={adminList}
+            dataSource={filteredAdminList}
             rowKey="id"
             loading={loading}
             pagination={{
@@ -171,4 +173,3 @@ const KnowledgeBaseForm = () => {
 };
 
 export default KnowledgeBaseForm;
-
