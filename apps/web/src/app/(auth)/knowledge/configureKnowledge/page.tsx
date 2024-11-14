@@ -1,8 +1,9 @@
 "use client";
 
-import { DeleteOutlined, DownloadOutlined, PlusOutlined,
+import { DeleteOutlined, DownloadOutlined, EditOutlined,PlusOutlined,
   ReloadOutlined,SearchOutlined, UploadOutlined } from "@ant-design/icons";
-import { Button, Input, Layout, Menu, message, Popconfirm, Progress, Switch, Table, Upload, UploadFile } from "antd";
+import { Button, Input, Layout, Menu, message, Modal,
+  Popconfirm, Progress, Switch, Table, Upload, UploadFile } from "antd";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
 import ConfigForm from "src/components/knowledge/configForm";
@@ -37,6 +38,10 @@ const KnowledgeBaseEditPage = () => {
   const [activeTab, setActiveTab] = useState(initialTab);
   const [fileList, setFileList] = useState<FileData[]>([]);
   const [searchTerm, setSearchTerm] = useState("");
+  const [renameFile, setRenameFile] = useState<FileData | null>(null);
+  const [newFileName, setNewFileName] = useState("");
+  const [isRenameModalVisible, setIsRenameModalVisible] = useState(false);
+
 
   const [pendingFiles, setPendingFiles] = useState<UploadFile[]>([]); // 用于存储待上传的文件列表
 
@@ -64,6 +69,43 @@ const KnowledgeBaseEditPage = () => {
 
   const handleRefresh = () => {
     refetch();
+  };
+
+  // 重命名文件的后端调用
+  const renameDocumentMutation = trpc.docs.renameDocument.useMutation();
+
+  // 处理重命名按钮的点击
+  const handleRenameClick = (record: FileData) => {
+    setRenameFile(record);
+    setNewFileName(record.name); // 显示当前文件名
+    setIsRenameModalVisible(true);
+  };
+
+  // 处理确认重命名操作
+  const handleRename = async () => {
+    if (!renameFile) return;
+
+    // 取出文件的后缀名
+    const originalExtension = renameFile.name.split(".").pop();
+    const enteredExtension = newFileName.split(".").pop();
+
+    // 校验后缀名是否被修改
+    if (originalExtension !== enteredExtension) {
+      message.error("文件后缀名不可修改");
+      return;
+    }
+
+    try {
+      await renameDocumentMutation.mutateAsync({
+        docId:renameFile.id,
+        newName: newFileName,
+      });
+      message.success("文件重命名成功");
+      setIsRenameModalVisible(false);
+      handleRefresh(); // 重新获取文件列表
+    } catch (error) {
+      message.error("文件重命名失败，请重试");
+    }
   };
 
   useEffect(() => {
@@ -191,6 +233,7 @@ const KnowledgeBaseEditPage = () => {
             <Button icon={<DeleteOutlined />} type="link" />
           </Popconfirm>
           <Button icon={<DownloadOutlined />} type="link" onClick={() => handleDownload(record.id, record.name)} />
+          <Button icon={<EditOutlined />} type="link" onClick={() => handleRenameClick(record)} />
         </div>
       ),
     },
@@ -369,6 +412,21 @@ const KnowledgeBaseEditPage = () => {
                   本地文件
                 </Button>
               </div>
+
+              <Modal
+                title="重命名文件"
+                open={isRenameModalVisible}
+                onOk={handleRename}
+                onCancel={() => setIsRenameModalVisible(false)}
+                okText="确认"
+                cancelText="取消"
+              >
+                <Input
+                  value={newFileName}
+                  onChange={(e) => setNewFileName(e.target.value)}
+                  placeholder="请输入新的文件名"
+                />
+              </Modal>
               <Table columns={columns} dataSource={filteredList} rowKey="name" loading={isLoading} />
             </div>
           )}

@@ -14,8 +14,6 @@ export const CreateKnowledgeBaseSchema = z.object({
   description: z.string().optional(), // 可选的知识库描述
   coverImage: z.string().optional(), // 可选的封面图片
   admins: z.array(z.number()).nonempty("必须至少有一位管理员"), // 多个管理员的用户ID
-  vectorStoreType: z.string().min(1, "vector_store_type 不能为空"), // 新增字段
-  embedModel: z.string().min(1, "embed_model 不能为空"), // 新增字段
 });
 
 // 定义响应模式

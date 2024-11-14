@@ -119,8 +119,6 @@ export const retrievalTest = authProcedure
       retmsg: string;
     };
 
-    console.log(remoteData);
-
     // 返回响应数据，确保 data 不为 null
     return {
       status: "success",
