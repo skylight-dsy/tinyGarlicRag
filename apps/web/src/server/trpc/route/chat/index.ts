@@ -1,5 +1,6 @@
 import { router } from "../../def";
 import { createConversation } from "./createNewConversation";
+import { deleteConversation } from "./deleteConversation";
 import { sendFeedback } from "./feedback";
 import { getUserAccessibleKnowledgeBases } from "./getAvailableKnowLedge";
 import { getKnowledgeBaseStatistics } from "./getClassificationQuestion";
@@ -12,6 +13,7 @@ import { getUserSatisfactionFeedback } from "./getUserFeedBack";
 import { getMentionedQuestionsStatistics } from "./getUserQuestion";
 import { createUnansweredQuestion } from "./putNoAnswerQuestion";
 import { createTokenSpeedEntry } from "./putSpeed";
+import { renameConversation } from "./renameConversation";
 
 export const chat = router({
   sendFeedback,
@@ -27,4 +29,6 @@ export const chat = router({
   createConversation,
   getUserConversationsInKnowledgeBase,
   getConversationHistory,
+  deleteConversation,
+  renameConversation,
 });

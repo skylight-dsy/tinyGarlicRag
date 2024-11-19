@@ -17,6 +17,8 @@ export const handleSend = async (
   putQuestion: any,
   putSpeed: any,
   putNoAnswer: any,
+  conversationId: string,
+  apiKey: string,
 ) => {
   if (!text.trim() || isProcessing) {
     return;
@@ -46,13 +48,11 @@ export const handleSend = async (
       method: "POST",
       headers: {
         "Content-Type": "application/json",
+        Authorization: `Bearer ${apiKey}`,
       },
       body: JSON.stringify({
-        conversation_id: "2757b4ca9cd811efb8173473791730cd",
-        api_key:
-          knowledgeBaseName === "知识库CUZZ"
-            ? "ragflow-BiMzk3N2UyN2VlMjExZWY4MDI5MzQ3Mz"
-            : "ragflow-I5MzYxNDg4OWNkMTExZWZiMGI1MzQ3Mz",
+        conversation_id: conversationId,
+        api_key:apiKey,
         messages: [{ role: "user", content: text }],
       }),
       signal: abortControllerRef.current.signal,
@@ -98,6 +98,7 @@ export const handleSend = async (
 
             allAnswer += actualAnswer;
             lastAnswer = currentAnswer;
+
             docs = jsonData.data?.prompt || docs;
 
             // 实时更新助手消息内容

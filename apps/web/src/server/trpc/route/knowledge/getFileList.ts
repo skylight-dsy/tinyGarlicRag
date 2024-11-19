@@ -1,18 +1,41 @@
 import { EntityManager } from "@mikro-orm/core";
 import { TRPCError } from "@trpc/server";
 import fetch from "node-fetch";
-import { KnowledgeBaseUserRelation } from "src/server/db/entities/knowledgeBaseUserRelation";
-import { Role, User } from "src/server/db/entities/user";
+import { KnowledgeBase } from "src/server/db/entities/knowledgeBase"; // 引入 KnowledgeBase 实体
+import { User } from "src/server/db/entities/user";
 import { authProcedure } from "src/server/trpc/procedure/base";
 import { forkEntityManager } from "src/utils/get-orm";
 import { z } from "zod";
 
-const API_URL = "http://10.129.227.177:7861/v1/api/list_kb_docs";
+const API_URL = "http://10.129.227.177:7861/v1/document/list";
 const API_KEY = "ragflow-BiMzk3N2UyN2VlMjExZWY4MDI5MzQ3Mz";
 
 interface Document {
-  doc_id: string;
-  doc_name: string;
+  chunk_num: number;
+  create_date: string;
+  create_time: number;
+  created_by: string;
+  id: string;
+  kb_id: string;
+  location: string;
+  name: string;
+  parser_config: {
+    pages: any[];
+  };
+  parser_id: string;
+  process_begin_at: string;
+  process_duation: number;
+  progress: number;
+  progress_msg: string;
+  run: string;
+  size: number;
+  source_type: string;
+  status: string;
+  thumbnail: string;
+  token_num: number;
+  type: string;
+  update_date: string;
+  update_time: number;
 }
 
 interface ApiResponse {
@@ -35,7 +58,7 @@ export const getKnowledgeBaseDocuments = authProcedure
   })
   .input(
     z.object({
-      kb_name: z.string().min(1, "知识库名称不能为空"),
+      kb_name: z.string().min(1, "知识库名不能为空"),
       page: z.number().min(1).default(1),
       page_size: z.number().min(1).default(15),
     }),
@@ -49,36 +72,25 @@ export const getKnowledgeBaseDocuments = authProcedure
       throw new TRPCError({ code: "NOT_FOUND", message: "用户未找到" });
     }
 
-    // 检查用户是否是管理员或是指定知识库的管理员
-    const hasAccess =
-      foundUser.role === Role.ADMIN ||
-      (await em.findOne(KnowledgeBaseUserRelation, {
-        user: foundUser,
-        knowledgeBase: { name: input.kb_name },
-        isAdmin: true,
-      }));
-
-    if (!hasAccess) {
-      throw new TRPCError({ code: "FORBIDDEN", message: "无权限访问此知识库" });
+    // 查询 KnowledgeBase 获取 knowledgeBaseId
+    const knowledgeBase = await em.findOne(KnowledgeBase, { name: input.kb_name });
+    if (!knowledgeBase || !knowledgeBase.knowledgeBaseId) {
+      throw new TRPCError({ code: "NOT_FOUND", message: "知识库未找到" });
     }
+    const knowledgeBaseID = knowledgeBase.knowledgeBaseId;
 
-    // 准备远程 API 调用的数据，包含 user_id
-    const requestData = {
-      kb_name: input.kb_name,
-      page: input.page,
-      page_size: input.page_size,
-      user_id: foundUser.id, // 新增的 user_id 参数
-    };
+    // 构建包含 URL 参数的完整 URL
+    const url = new URL(API_URL);
+    url.searchParams.append("kb_id", knowledgeBaseID);
+    url.searchParams.append("user_id", foundUser.id.toString());
 
     // 调用远程 API 获取文件列表
     try {
-      const response = await fetch(API_URL, {
-        method: "POST",
+      const response = await fetch(url.toString(), {
+        method: "GET",
         headers: {
-          "Content-Type": "application/json",
           Authorization: `Bearer ${API_KEY}`,
         },
-        body: JSON.stringify(requestData),
       });
 
       if (!response.ok) {
@@ -90,6 +102,7 @@ export const getKnowledgeBaseDocuments = authProcedure
       }
 
       const data = (await response.json()) as ApiResponse;
+
 
       if (data.retcode !== 0) {
         throw new TRPCError({

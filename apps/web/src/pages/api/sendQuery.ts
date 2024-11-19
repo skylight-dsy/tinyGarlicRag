@@ -14,7 +14,6 @@ export default async function handler(req, res) {
         body: JSON.stringify({
           conversation_id,
           messages,
-          api_key,
         }),
       });
 
@@ -48,7 +47,6 @@ export default async function handler(req, res) {
       res.end();
     } catch (error) {
 
-      console.log(error);
       const errorMessage = (error instanceof Error) ? error.message : "Unknown error";
       res.status(500).json({ error: errorMessage });
     }

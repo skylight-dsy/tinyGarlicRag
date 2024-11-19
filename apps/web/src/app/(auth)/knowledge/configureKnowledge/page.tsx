@@ -1,19 +1,20 @@
 "use client";
 
 import { DeleteOutlined, DownloadOutlined, EditOutlined,PlusOutlined,
-  ReloadOutlined,SearchOutlined, UploadOutlined } from "@ant-design/icons";
-import { Button, Input, Layout, Menu, message, Modal,
-  Popconfirm, Progress, Switch, Table, Upload, UploadFile } from "antd";
+  ReloadOutlined,SearchOutlined, SmileOutlined, ToolOutlined, UploadOutlined } from "@ant-design/icons";
+import { Button, Image,Input, Layout, Menu, message, Modal,
+  Popconfirm, Progress, Switch, Table, Tooltip, Upload, UploadFile } from "antd";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
 import ConfigForm from "src/components/knowledge/configForm";
 import KnowledgeDashboard from "src/components/knowledge/dashboard";
+import DocumentChunkViewer from "src/components/knowledge/DocumentChunkViewer";
 import MentionedQuestionsStatistics from "src/components/knowledge/mentionedQuestion";
 import UnansweredQuestionsStatistics from "src/components/knowledge/noAnswerQuestion";
+import ParserConfigModal, { ParserConfig } from "src/components/knowledge/ParserConfigModal";
 import SearchTestForm from "src/components/knowledge/searchTestForm";
 import UserSatisfactionStatistics from "src/components/knowledge/userSatisfactionStatistics";
 import { trpc } from "src/server/trpc/api";
-
 
 interface FileData {
   name: string;
@@ -21,6 +22,12 @@ interface FileData {
   enabled: boolean;
   status: string;
   progress: number;
+  thumbnail: string;
+  run: string;
+  processBeginAt: string;
+  processDuration: number;
+  progressMsg: string;
+  chunkNum: number;
 }
 
 const { Header, Sider, Content } = Layout;
@@ -41,6 +48,8 @@ const KnowledgeBaseEditPage = () => {
   const [renameFile, setRenameFile] = useState<FileData | null>(null);
   const [newFileName, setNewFileName] = useState("");
   const [isRenameModalVisible, setIsRenameModalVisible] = useState(false);
+  const [selectedFile, setSelectedFile] = useState<FileData | null>(null);
+  const [isParserModalVisible, setIsParserModalVisible] = useState(false);
 
 
   const [pendingFiles, setPendingFiles] = useState<UploadFile[]>([]); // 用于存储待上传的文件列表
@@ -111,11 +120,17 @@ const KnowledgeBaseEditPage = () => {
   useEffect(() => {
     if (data?.status === "success") {
       const documents: FileData[] = data.data.map((doc) => ({
-        name: doc.doc_name,
-        enabled: false,
-        status: "解析完成",
-        progress: 100,
-        id: doc.doc_id,
+        name: doc.name,
+        id: doc.id,
+        enabled: doc.status === "1",
+        status: doc.run === "1" ? "解析中" : "解析完成",
+        progress: Number(doc.progress.toFixed(2)) * 100,
+        thumbnail: doc.thumbnail,
+        run: doc.run,
+        processBeginAt: doc.process_begin_at,
+        processDuration: doc.process_duation,
+        progressMsg: doc.progress_msg,
+        chunkNum:doc.chunk_num,
       }));
       setFileList(documents);
     } else if (error) {
@@ -196,8 +211,47 @@ const KnowledgeBaseEditPage = () => {
 
   const filteredList = fileList.filter((file) => file.name.includes(searchTerm));
 
+  const handleSelectParser = (record: FileData) => {
+    setSelectedFile(record);
+    setIsParserModalVisible(true);
+  };
+
+  const changeParserMethodMutation = trpc.docs.changeParserMethod.useMutation();
+
+  const handleParserConfigSubmit = async (config: ParserConfig) => {
+    if (!selectedFile) return;
+
+    await changeParserMethodMutation.mutateAsync({
+      docId: selectedFile.id,
+      parserId: config.parserId,
+      parserConfig: {
+        raptor: { use_raptor: config.useRaptor },
+        chunk_token_num: config.chunkTokenNum,
+        delimiter: config.delimiter,
+        layout_recognize: config.layoutRecognize,
+      },
+    });
+  };
+
   const columns = [
-    { title: "名称", dataIndex: "name", key: "name" },
+    {
+      title: "名称",
+      dataIndex: "name",
+      key: "name",
+      render: (name: string, record: FileData) => (
+        <div style={{ display: "flex", alignItems: "center" }}>
+          <Image
+            src={record.thumbnail} // 缩略图链接
+            alt="缩略图"
+            width={30}
+            height={30}
+            preview={false} // 禁用预览功能
+            style={{ marginRight: 8 }} // 添加右边距
+          />
+          <span>{name}</span>
+        </div>
+      ),
+    },
     {
       title: "启用",
       key: "enabled",
@@ -205,15 +259,29 @@ const KnowledgeBaseEditPage = () => {
         <Switch checked={record.enabled} onChange={() => handleEnableChange(index)} />
       ),
     },
+
     {
       title: "解析状态",
       key: "status",
       render: (_, record) => (
         <div style={{ display: "flex", alignItems: "center" }}>
-          <div>
-            <span>{record.status}</span>
-            <Progress percent={record.progress} size="small" status={record.progress < 100 ? "active" : "success"} />
-          </div>
+          <Tooltip
+            title={(
+              <>
+                <div>流程开始于: {record.process_begin_at}</div>
+                <div>进程持续时间: {record.process_duration}</div>
+                <div>进度描述: {record.progress_msg}</div>
+              </>
+            )}
+          >
+            <Progress
+              percent={record.progress}
+              size="small"
+              status={record.progress < 100 ? "active" : "success"}
+              style={{ width: 100, marginLeft: "8px" }}
+              strokeWidth={8}
+            />
+          </Tooltip>
           <Button
             type="link"
             icon={<ReloadOutlined />}
@@ -234,6 +302,7 @@ const KnowledgeBaseEditPage = () => {
           </Popconfirm>
           <Button icon={<DownloadOutlined />} type="link" onClick={() => handleDownload(record.id, record.name)} />
           <Button icon={<EditOutlined />} type="link" onClick={() => handleRenameClick(record)} />
+          <Button icon={<ToolOutlined />} type="link" onClick={() => handleSelectParser(record)} title="选择解析方法" />
         </div>
       ),
     },
@@ -297,6 +366,12 @@ const KnowledgeBaseEditPage = () => {
 
   return (
     <Layout style={{ minHeight: "100vh" }}>
+      <ParserConfigModal
+        visible={isParserModalVisible}
+        onCancel={() => setIsParserModalVisible(false)}
+        onSubmit={handleParserConfigSubmit}
+      />
+
       <Sider
         collapsible
         collapsed={collapsed}
@@ -324,6 +399,7 @@ const KnowledgeBaseEditPage = () => {
           </SubMenu>
         </Menu>
       </Sider>
+
       <Layout style={{ marginLeft: collapsed ? 80 : 200, overflow: "auto" }}>
         <Header style={{ background: "#fff", padding: 0 }}>
           <Button
@@ -412,7 +488,10 @@ const KnowledgeBaseEditPage = () => {
                   本地文件
                 </Button>
               </div>
-
+              <div style={{ marginBottom: "16px", display: "flex", alignItems: "center" }}>
+                <SmileOutlined style={{ fontSize: "20px", marginRight: "8px", color: "#faad14" }} />
+                <span>解析成功之后才能问答哦</span>
+              </div>
               <Modal
                 title="重命名文件"
                 open={isRenameModalVisible}

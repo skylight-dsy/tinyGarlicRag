@@ -5,10 +5,11 @@ import { CURRENT_TIMESTAMP, DATETIME_TYPE } from "src/utils/orm";
 export class ConversationList {
   id!: number; // 对话的唯一标识符
   knowledgeBaseId!: number; // 关联到知识库的外键
-  conversationName: string; // 对话的名称
+  conversationName!: string; // 对话的名称
   userId!: number; // 关联到创建用户的外键
   createTime?: Date; // 对话的创建时间，自动设置为当前时间
   remoteConversationId?: string; // 远程返回的对话 ID
+  apiKey?: string; // 记录远程后端返回的 API Key
 
   // 构造函数，用于初始化对话列表实例
   constructor(init: {
@@ -17,12 +18,14 @@ export class ConversationList {
     userId: number;
     createTime?: Date;
     remoteConversationId?: string;
+    apiKey?: string;
   }) {
     this.knowledgeBaseId = init.knowledgeBaseId;
     this.conversationName = init.conversationName;
     this.userId = init.userId;
     this.createTime = init.createTime || new Date();
     this.remoteConversationId = init.remoteConversationId;
+    this.apiKey = init.apiKey;
   }
 }
 
@@ -53,3 +56,8 @@ conversationListEntitySchema.addProperty("createTime", Date, {
 
 // 添加 remoteConversationId 字段，用于存储远程返回的对话ID，类型为 String
 conversationListEntitySchema.addProperty("remoteConversationId", String);
+
+// 添加 apiKey 字段，用于存储远程返回的 API Key，类型为 String
+conversationListEntitySchema.addProperty("apiKey", String, {
+  nullable: true, // 可为空
+});

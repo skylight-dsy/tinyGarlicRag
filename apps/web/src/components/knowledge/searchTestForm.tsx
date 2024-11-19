@@ -1,11 +1,10 @@
 import { QuestionCircleOutlined } from "@ant-design/icons";
-import { Button, Input, message, Select, Slider, Table } from "antd";
+import { Button, Card, Input, message, Modal, Slider, Tooltip } from "antd";
 import { useSearchParams } from "next/navigation";
 import { useState } from "react";
 import { trpc } from "src/server/trpc/api";
 
 const { TextArea } = Input;
-const { Option } = Select;
 
 interface Chunk {
   doc_id: string;
@@ -16,28 +15,23 @@ interface Chunk {
   similarity: number;
   term_similarity: number;
   vector_similarity: number;
+  imageUrl?: string; // 存储图片的 URL
 }
 
 const SearchTestForm = () => {
   const searchParams = useSearchParams();
-  const knowledgeBaseId = searchParams?.get("id"); // 从查询参数中获取知识库ID
+  const knowledgeBaseId = searchParams?.get("id");
 
   const [similarityThreshold, setSimilarityThreshold] = useState(50);
   const [vectorSimilarityWeight, setVectorSimilarityWeight] = useState(50);
-  const [rerankModel, setRerankModel] = useState("");
   const [testText, setTestText] = useState("");
-  const [searchResults, setSearchResults] = useState<Chunk[]>([]); // 用于存储检索结果，指定为 Chunk 数组类型
+  const [searchResults, setSearchResults] = useState<Chunk[]>([]);
+  const [visibleImage, setVisibleImage] = useState<string | null>(null);
 
-
-  // 使用 trpc 进行检索测试
   const retrievalTest = trpc.knowledge.retrievalTest.useMutation();
 
+  // 获取检索结果
   const handleSearchTest = async () => {
-    if (!knowledgeBaseId) {
-      message.error("无法获取知识库ID");
-      return;
-    }
-
     try {
       const response = await retrievalTest.mutateAsync({
         knowledgeBaseId: Number(knowledgeBaseId), // 使用知识库ID
@@ -48,7 +42,15 @@ const SearchTestForm = () => {
 
       if (response.status === "success") {
         message.success("检索成功！");
-        setSearchResults(response.data?.chunks || []);
+        const chunks = response.data?.chunks || [];
+
+        // 给每个 chunk 添加 imageUrl
+        const chunksWithImageUrls = chunks.map((chunk) => ({
+          ...chunk,
+          imageUrl: chunk.imageBase64 ?? "",
+        }));
+
+        setSearchResults(chunksWithImageUrls);
       } else {
         message.error(response.message);
       }
@@ -58,48 +60,27 @@ const SearchTestForm = () => {
     }
   };
 
+  // 点击查看图片大图
+  const handleImageClick = (chunkId: string) => {
+    const selectedChunk = searchResults.find((chunk) => chunk.chunk_id === chunkId);
+    if (selectedChunk?.imageUrl) {
+      setVisibleImage(selectedChunk.imageUrl);
+    }
+  };
+
   return (
     <div style={{ maxWidth: "800px", margin: "0 auto" }}>
       <h2>检索测试</h2>
       <p>最后一步！成功后，剩下的就交给小蒜吧。</p>
 
       <div style={{ marginBottom: "16px" }}>
-        <label>
-          相似度阈值 <QuestionCircleOutlined />
-        </label>
-        <Slider
-          min={0}
-          max={100}
-          value={similarityThreshold}
-          onChange={setSimilarityThreshold}
-        />
+        <label>相似度阈值 <QuestionCircleOutlined /></label>
+        <Slider min={0} max={100} value={similarityThreshold} onChange={setSimilarityThreshold} />
       </div>
 
       <div style={{ marginBottom: "16px" }}>
-        <label>
-          关键字相似度权重 <QuestionCircleOutlined />
-        </label>
-        <Slider
-          min={0}
-          max={100}
-          value={vectorSimilarityWeight}
-          onChange={setVectorSimilarityWeight}
-        />
-      </div>
-
-      <div style={{ marginBottom: "16px" }}>
-        <label>
-          Rerank模型 <QuestionCircleOutlined />
-        </label>
-        <Select
-          placeholder="请选择"
-          style={{ width: "100%" }}
-          value={rerankModel}
-          onChange={setRerankModel}
-        >
-          <Option value="model1">模型1</Option>
-          <Option value="model2">模型2</Option>
-        </Select>
+        <label>关键字相似度权重 <QuestionCircleOutlined /></label>
+        <Slider min={0} max={100} value={vectorSimilarityWeight} onChange={setVectorSimilarityWeight} />
       </div>
 
       <div style={{ marginBottom: "16px" }}>
@@ -120,20 +101,47 @@ const SearchTestForm = () => {
       {searchResults.length > 0 && (
         <div style={{ marginTop: "16px" }}>
           <h3>检索结果</h3>
-          <Table
-            dataSource={searchResults.map((chunk, index) => ({
-              key: index,
-              ...chunk,
-            }))}
-            columns={[
-              { title: "Chunk ID", dataIndex: "chunk_id", key: "chunk_id" },
-              { title: "内容", dataIndex: "content_ltks", key: "content_ltks" },
-              { title: "相似度", dataIndex: "similarity", key: "similarity" },
-            ]}
-            pagination={{ pageSize: 5, showSizeChanger: false }}
-          />
+          {searchResults.map((chunk) => (
+            <Card
+              key={chunk.chunk_id}
+              style={{ marginBottom: "16px" }}
+              hoverable
+            >
+              <div style={{ display: "flex", alignItems: "center" }}>
+                <Tooltip title="点击查看大图">
+                  <img
+                    src={chunk.imageUrl || "/placeholder-thumbnail.jpg"} // 使用获取到的图片 URL 或默认占位图
+                    alt="缩略图"
+                    style={{ width: 100, height: 100, objectFit: "cover", cursor: "pointer" }}
+                    onClick={() => handleImageClick(chunk.chunk_id)} // 点击图片查看大图
+                  />
+                </Tooltip>
+                <div style={{ marginLeft: "16px", flex: 1 }}>
+                  <p><strong>相似度:</strong> {chunk.similarity.toFixed(2)}</p>
+                  <p><strong>关键字相似度:</strong> {chunk.term_similarity.toFixed(2)}</p>
+                  <p><strong>向量相似度:</strong> {chunk.vector_similarity.toFixed(2)}</p>
+                  <p>{chunk.content_ltks}</p>
+                </div>
+              </div>
+            </Card>
+          ))}
         </div>
       )}
+
+      {/* 图片放大查看 Modal */}
+      <Modal
+        visible={!!visibleImage}
+        footer={null}
+        onCancel={() => setVisibleImage(null)}
+      >
+        {visibleImage && (
+          <img
+            alt="大图"
+            style={{ width: "100%" }}
+            src={visibleImage}
+          />
+        )}
+      </Modal>
     </div>
   );
 };

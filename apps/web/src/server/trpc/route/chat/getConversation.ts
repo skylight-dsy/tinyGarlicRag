@@ -1,6 +1,7 @@
 import { EntityManager } from "@mikro-orm/core";
 import { TRPCError } from "@trpc/server";
 import { ConversationList } from "src/server/db/entities/conversationList";
+import { KnowledgeBase } from "src/server/db/entities/knowledgeBase";
 import { authProcedure } from "src/server/trpc/procedure/base";
 import { forkEntityManager } from "src/utils/get-orm";
 import { z } from "zod";
@@ -35,13 +36,14 @@ export const getUserConversationsInKnowledgeBase = authProcedure
       userId: user.id,
     });
 
-    // 过滤掉 remoteConversationId 为 undefined 的对话，并将结果格式化为所需的数据结构
+    // 过滤掉 remoteConversationId 或 apiKey 为 undefined 的对话，并将结果格式化为所需的数据结构
     const conversationData = conversations
-      .filter((conversation) => conversation.remoteConversationId !== undefined)
+      .filter((conversation) => conversation.remoteConversationId !== undefined && conversation.apiKey !== undefined)
       .map((conversation) => ({
         id: conversation.remoteConversationId!,
         name: conversation.conversationName,
         createTime: conversation.createTime,
+        apiKey: conversation.apiKey!, // 返回 API key
       }));
 
     return {
