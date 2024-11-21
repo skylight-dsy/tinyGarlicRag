@@ -74,33 +74,32 @@ export const createConversation = authProcedure
 
     const kbId = knowledgeBase.knowledgeBaseId;
 
-    // // Step 1: 调用远程服务获取 dialog_id
-    // const dialogUrl = "http://10.129.227.177:7861/v1/dialog/set";
-    // const dialogPayload = {
-    //   name: input.conversationName,
-    //   description: "A helpful Dialog",
-    //   kb_ids: [kbId],
-    //   top_n: input.top_n,
-    //   top_k: input.top_k,
-    //   similarity_threshold: input.similarity_threshold,
-    //   vector_similarity_weight: input.vector_similarity_weight,
-    // };
+    // Step 1: 调用远程服务获取 dialog_id
+    const dialogUrl = "http://10.129.227.177:7861/v1/dialog/set";
+    const dialogPayload = {
+      name: input.conversationName,
+      description: "A helpful Dialog",
+      kb_ids: [kbId],
+      top_n: input.top_n,
+      top_k: input.top_k,
+      similarity_threshold: input.similarity_threshold,
+      vector_similarity_weight: input.vector_similarity_weight,
+    };
 
 
-    // const dialogResponse = await fetch(dialogUrl, {
-    //   method: "POST",
-    //   headers: { "Content-Type": "application/json" },
-    //   body: JSON.stringify(dialogPayload),
-    // });
+    const dialogResponse = await fetch(dialogUrl, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(dialogPayload),
+    });
 
-    // if (!dialogResponse.ok) {
-    //   throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "获取 Dialog ID 失败" });
-    // }
+    if (!dialogResponse.ok) {
+      throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "获取 Dialog ID 失败" });
+    }
 
-    // const dialogData = (await dialogResponse.json()) as RemoteDialogResponse;
-    const dialogId = "a86580f26a8c11ef9ac50242ac120006";
-
-
+    const dialogData = (await dialogResponse.json()) as RemoteDialogResponse;
+    const dialogId = dialogData.data?.id;
+    // const dialogId = "a86580f26a8c11ef9ac50242ac120006";
     if (!dialogId) {
       throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "远程服务返回的 Dialog ID 异常" });
     }

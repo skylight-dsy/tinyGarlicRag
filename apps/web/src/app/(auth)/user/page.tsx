@@ -84,6 +84,34 @@ function Page() {
     return <NotFoundPage />;
   }
 
+  useEffect(() => {
+    const savedData = localStorage.getItem("conversationsMessages");
+    if (savedData) {
+      const parsedData = JSON.parse(savedData);
+      setConversationsMessages(new Map(Object.entries(parsedData)));
+    }
+  }, []);
+
+  useEffect(() => {
+    // 当 conversationsMessages 发生变化时，将其保存到 localStorage
+    // 确保 conversationsMessages 不为空时再存储
+    if (conversationsMessages.size > 0) {
+      const serializedData = JSON.stringify(
+        Object.fromEntries(conversationsMessages.entries()),
+      );
+      localStorage.setItem("conversationsMessages", serializedData);
+    }
+  }, [conversationsMessages]);
+
+  useEffect(() => {
+    if (selectedConversationId) {
+      const currentMessages = conversationsMessages.get(selectedConversationId) || [];
+      setIsFaqVisible(currentMessages.length === 0); // 如果当前对话的消息为空，显示 FAQ；否则隐藏
+    } else {
+      setIsFaqVisible(true); // 未选择任何对话时显示 FAQ
+    }
+  }, [selectedConversationId, conversationsMessages]);
+
 
   // 滚动到最底部
   const scrollToBottom = () => {
@@ -137,10 +165,10 @@ function Page() {
         const response = await createConversation.mutateAsync({
           conversationName: conversationTitle,
           knowledgeBaseId: targetKnowledgeBase.id,
-          top_n: 5, // 默认值，按需调整
-          top_k: 10, // 默认值，按需调整
-          similarity_threshold: 0.8, // 默认值，按需调整
-          vector_similarity_weight: 0.5, // 默认值，按需调整
+          top_n: 6, // 默认值，按需调整
+          top_k: 1024, // 默认值，按需调整
+          similarity_threshold: 0.1, // 默认值，按需调整
+          vector_similarity_weight: 0.3, // 默认值，按需调整
         });
 
         if (response.status === "success") {

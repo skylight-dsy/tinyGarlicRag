@@ -139,7 +139,7 @@ export default function LoginPage() {
 
         // 设置 cookie
         setCookie(null, "token", response.token, {
-          maxAge: 60 * 60, // 1小时
+          maxAge: 60 * 600,
           path: "/",
         });
 
