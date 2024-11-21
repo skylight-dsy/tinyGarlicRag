@@ -8,6 +8,7 @@ interface RemoteData {
     doc_aggs?: any[];
     total?: number;
     chunks?: {
+      available_int: number,
       doc_id: string;
       chunk_id: string;
       content_ltks: string;
@@ -33,6 +34,7 @@ export const GetDocChunksResponseSchema = z.object({
   data: z.object({
     chunks: z.array(
       z.object({
+        available_int:z.number(),
         doc_id: z.string(),
         chunk_id: z.string(),
         content_ltks: z.string().optional(),

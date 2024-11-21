@@ -6,6 +6,7 @@ import { Button, Image,Input, Layout, Menu, message, Modal,
   Popconfirm, Progress, Switch, Table, Tooltip, Upload, UploadFile } from "antd";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
+import ChunkViewer from "src/components/knowledge/ChunkViewer";
 import ConfigForm from "src/components/knowledge/configForm";
 import KnowledgeDashboard from "src/components/knowledge/dashboard";
 import DocumentChunkViewer from "src/components/knowledge/DocumentChunkViewer";
@@ -50,7 +51,8 @@ const KnowledgeBaseEditPage = () => {
   const [isRenameModalVisible, setIsRenameModalVisible] = useState(false);
   const [selectedFile, setSelectedFile] = useState<FileData | null>(null);
   const [isParserModalVisible, setIsParserModalVisible] = useState(false);
-
+  // 控制是否显示 ChunkViewer
+  const [isChunkViewVisible, setIsChunkViewVisible] = useState(false);
 
   const [pendingFiles, setPendingFiles] = useState<UploadFile[]>([]); // 用于存储待上传的文件列表
 
@@ -139,6 +141,16 @@ const KnowledgeBaseEditPage = () => {
   }, [data, error]);
 
   const handleTabChange = (tab) => setActiveTab(tab);
+
+  const handleRowClick = (record: FileData) => {
+    setSelectedFile(record);
+    setIsChunkViewVisible(true);
+  };
+
+  const handleBackToTable = () => {
+    setIsChunkViewVisible(false); // 返回文件列表视图
+    setSelectedFile(null);
+  };
 
   const handleEnableChange = async (index) => {
     const document = fileList[index];
@@ -242,7 +254,6 @@ const KnowledgeBaseEditPage = () => {
         <div style={{ display: "flex", alignItems: "center" }}>
           <Image
             src={record.thumbnail} // 缩略图链接
-            alt="缩略图"
             width={30}
             height={30}
             preview={false} // 禁用预览功能
@@ -466,32 +477,37 @@ const KnowledgeBaseEditPage = () => {
             <SearchTestForm />
           ) : (
             <div>
-              <h2>数据集</h2>
-              <div style={{ marginBottom: "16px", display: "flex", alignItems: "center" }}>
-                <div style={{ display: "flex", alignItems: "center", flexGrow: 1 }}>
-                  <Input
-                    placeholder="搜索文件"
-                    prefix={<SearchOutlined />}
-                    onChange={(e) => setSearchTerm(e.target.value)}
-                    style={{ width: "200px", marginRight: "8px" }} // 设置右边距
-                  />
-                  <Button icon={<ReloadOutlined />} onClick={handleRefresh} style={{ marginRight: "8px" }}>
-                    刷新
-                  </Button>
-                </div>
-                <Button
-                  icon={<PlusOutlined />}
-                  type="primary"
-                  onClick={() => setActiveTab("upload")}
-                  style={{ backgroundColor: "#b40000", borderColor: "#b40000" }}
-                >
-                  本地文件
-                </Button>
-              </div>
-              <div style={{ marginBottom: "16px", display: "flex", alignItems: "center" }}>
-                <SmileOutlined style={{ fontSize: "20px", marginRight: "8px", color: "#faad14" }} />
-                <span>解析成功之后才能问答哦</span>
-              </div>
+              {!isChunkViewVisible && (
+                <>
+                  {/* 仅在 isChunkViewVisible 为 false 时显示这些内容 */}
+                  <h2>数据集</h2>
+                  <div style={{ marginBottom: "16px", display: "flex", alignItems: "center" }}>
+                    <div style={{ display: "flex", alignItems: "center", flexGrow: 1 }}>
+                      <Input
+                        placeholder="搜索文件"
+                        prefix={<SearchOutlined />}
+                        onChange={(e) => setSearchTerm(e.target.value)}
+                        style={{ width: "200px", marginRight: "8px" }}
+                      />
+                      <Button icon={<ReloadOutlined />} onClick={handleRefresh} style={{ marginRight: "8px" }}>
+                        刷新
+                      </Button>
+                    </div>
+                    <Button
+                      icon={<PlusOutlined />}
+                      type="primary"
+                      onClick={() => setActiveTab("upload")}
+                      style={{ backgroundColor: "#b40000", borderColor: "#b40000" }}
+                    >
+                      本地文件
+                    </Button>
+                  </div>
+                  <div style={{ marginBottom: "16px", display: "flex", alignItems: "center" }}>
+                    <SmileOutlined style={{ fontSize: "20px", marginRight: "8px", color: "#faad14" }} />
+                    <span>解析成功之后才能问答哦</span>
+                  </div>
+                </>
+              )}
               <Modal
                 title="重命名文件"
                 open={isRenameModalVisible}
@@ -506,7 +522,37 @@ const KnowledgeBaseEditPage = () => {
                   placeholder="请输入新的文件名"
                 />
               </Modal>
-              <Table columns={columns} dataSource={filteredList} rowKey="name" loading={isLoading} />
+              {!isChunkViewVisible ? (
+              // 文件列表表格视图
+                <Table
+                  dataSource={fileList}
+                  columns={columns}
+                  rowKey="id"
+                  onRow={(record) => ({
+                    onClick: () => handleRowClick(record),
+                  })}
+                />
+              ) : (
+              // ChunkViewer 视图
+                <div>
+                  <div
+                    style={{
+                      position: "sticky", // 使用 sticky，使按钮固定在滚动容器顶部
+                      top: "50px", // 距离顶部 0px
+                      zIndex: 10, // 提升层级，避免被其他内容覆盖
+                      padding: "8px 0", // 添加一点上下内边距
+                    }}
+                  >
+                    <Button onClick={handleBackToTable} style={{ marginBottom: "16px" }}>
+                      返回文件列表
+                    </Button>
+                  </div>
+                  <ChunkViewer
+                    fileId={selectedFile?.id || ""}
+                    fileName={selectedFile?.name || "未知文件"}
+                  />
+                </div>
+              )}
             </div>
           )}
         </Content>

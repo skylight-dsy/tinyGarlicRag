@@ -64,7 +64,7 @@ export const authRouter = router({
         `session:${user.id}`,
         JSON.stringify({ token, role: user.role }), // 将 role 信息一起存储
         "EX",
-        3600,
+        36000,
       );
 
       // 记录操作日志

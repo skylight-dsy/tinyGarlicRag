@@ -111,7 +111,6 @@ const SearchTestForm = () => {
                 <Tooltip title="点击查看大图">
                   <img
                     src={chunk.imageUrl || "/placeholder-thumbnail.jpg"} // 使用获取到的图片 URL 或默认占位图
-                    alt="缩略图"
                     style={{ width: 100, height: 100, objectFit: "cover", cursor: "pointer" }}
                     onClick={() => handleImageClick(chunk.chunk_id)} // 点击图片查看大图
                   />

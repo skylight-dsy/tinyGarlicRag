@@ -2,7 +2,7 @@ import { Input, Modal, Slider } from "antd";
 import { useState } from "react";
 
 function NewConversationModal({ visible, onOk, onCancel }) {
-  const [newConversationTitle, setNewConversationTitle] = useState("");
+  const [newConversationTitle, setNewConversationTitle] = useState("新的会话");
   const [topN, setTopN] = useState(6);
   const [topK, setTopK] = useState(1024);
   const [similarityThreshold, setSimilarityThreshold] = useState(0.1);

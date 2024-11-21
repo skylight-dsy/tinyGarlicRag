@@ -1,9 +1,7 @@
-// 用户对话界面选择知识库对话组件
-
-import { MenuFoldOutlined, MenuUnfoldOutlined,PlusOutlined } from "@ant-design/icons";
+import { MenuFoldOutlined, MenuUnfoldOutlined, PlusOutlined } from "@ant-design/icons";
 import { Button, Menu, Spin } from "antd";
 import { Layout } from "antd";
-import React from "react";
+import React, { useState } from "react";
 import styled from "styled-components";
 
 const { Sider } = Layout;
@@ -11,6 +9,7 @@ const { Sider } = Layout;
 interface KnowledgeBaseSidebarProps {
   knowledgeBases: { id: number; name: string; conversations: { id: string; name: string }[] }[];
   selectedKnowledgeBase: number | null;
+  selectedConversationId: string | null;
   isSidebarCollapsed: boolean;
   onCollapse: (collapsed: boolean) => void;
   onKnowledgeBaseChange: (id: number) => void;
@@ -21,12 +20,22 @@ interface KnowledgeBaseSidebarProps {
 const KnowledgeBaseSidebar: React.FC<KnowledgeBaseSidebarProps> = ({
   knowledgeBases,
   selectedKnowledgeBase,
+  selectedConversationId,
   isSidebarCollapsed,
   onCollapse,
   onKnowledgeBaseChange,
   onConversationChange,
   onNewConversation,
 }) => {
+  // 控制展开的菜单项
+  const [openKeys, setOpenKeys] = useState<string[]>([]);
+
+  // 当知识库改变时更新 openKeys
+  const handleKnowledgeBaseChange = (id: number) => {
+    onKnowledgeBaseChange(id);
+    setOpenKeys([`kb-${id}`]); // 确保选中的知识库菜单展开
+  };
+
   return (
     <Sider
       collapsible
@@ -64,15 +73,31 @@ const KnowledgeBaseSidebar: React.FC<KnowledgeBaseSidebarProps> = ({
           zIndex: 1000,
         }}
       >
-        <Menu mode="inline" style={{ backgroundColor: "#f7f7f7", borderRight: "none" }}>
+        <Menu
+          mode="inline"
+          style={{ backgroundColor: "#f7f7f7", borderRight: "none" }}
+          selectedKeys={[selectedConversationId || `kb-${selectedKnowledgeBase}`]} // 设置选中项
+          openKeys={openKeys} // 设置展开项
+          onOpenChange={(keys) => setOpenKeys(keys)} // 更新展开的菜单
+        >
           {knowledgeBases.map((kb) => (
-            <Menu.SubMenu key={kb.id} title={kb.name} onTitleClick={() => onKnowledgeBaseChange(kb.id)}>
+            <Menu.SubMenu
+              key={`kb-${kb.id}`}
+              title={kb.name}
+              onTitleClick={() => handleKnowledgeBaseChange(kb.id)} // 切换知识库
+            >
               {kb.conversations.map((conv) => (
-                <Menu.Item key={conv.id} onClick={() => onConversationChange(conv.id)}>
+                <Menu.Item
+                  key={conv.id}
+                  onClick={() => onConversationChange(conv.id)} // 切换对话
+                >
                   {conv.name}
                 </Menu.Item>
               ))}
-              <Menu.Item key={`new-conversation-${kb.id}`} onClick={() => onNewConversation(kb.id)}>
+              <Menu.Item
+                key={`new-conversation-${kb.id}`}
+                onClick={() => onNewConversation(kb.id)} // 新建对话
+              >
                 <PlusOutlined /> 新建对话
               </Menu.Item>
             </Menu.SubMenu>

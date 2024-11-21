@@ -137,6 +137,7 @@ function KnowledgeBasePage() {
             <Col key={kb.id} xs={24} sm={12} md={8} lg={6}>
               <KnowledgeBaseCard
                 hoverable
+                onClick={() => handleEdit(kb.id, kb.name)} // 点击卡片跳转到编辑界面
                 cover={(
                   <div
                     style={{
@@ -151,8 +152,14 @@ function KnowledgeBasePage() {
                   </div>
                 )}
                 actions={[
-                  <Dropdown key="ellipsis" overlay={menu(kb.id, kb.name)} trigger={["click"]}>
-                    <EllipsisOutlined style={{ fontSize: "24px" }} />
+                  <Dropdown
+                    key="ellipsis"
+                    overlay={menu(kb.id, kb.name)}
+                    trigger={["click"]}
+                  >
+                    <div onClick={(e) => e.stopPropagation()} style={{ display: "inline-block" }}>
+                      <EllipsisOutlined style={{ fontSize: "24px" }} />
+                    </div>
                   </Dropdown>,
                 ]}
               >
@@ -163,13 +170,16 @@ function KnowledgeBasePage() {
                     发布:{" "}
                     <Switch
                       checked={kb.isPublished}
+                      onClick={(checked, event) => event.stopPropagation()}
                       onChange={(checked) => handleTogglePublish(kb.id, checked)}
                       checkedChildren="已发布"
                       unCheckedChildren="未发布"
                     />
+
                   </p>
                 </div>
               </KnowledgeBaseCard>
+
             </Col>
           ))}
         </Row>

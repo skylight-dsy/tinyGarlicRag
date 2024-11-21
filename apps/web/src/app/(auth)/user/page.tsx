@@ -114,10 +114,66 @@ function Page() {
   // 储存未回答问题记录
   const putNoAnswer = trpc.chat.createUnansweredQuestion.useMutation();
 
-  const handleSendMessage = (text: string, tem: number, conversationId: string | null) => {
-    if (!conversationId) {
+  const handleSendMessage = async (text: string, tem: number, conversationId: string | null) => {
+
+    if (!text.trim()) {
+      antMessage.warning("不能发送空消息哦");
       return;
     }
+
+    // 如果没有选中会话 ID，自动创建新会话
+    if (!conversationId) {
+      const targetKnowledgeBase = selectedKnowledgeBase
+        ? knowledgeBases.find((kb) => kb.id === selectedKnowledgeBase)
+        : knowledgeBases[0]; // 如果没有选中知识库，使用第一个知识库
+
+      if (!targetKnowledgeBase) {
+        antMessage.error("知识库列表为空，无法创建会话");
+        return;
+      }
+
+      try {
+        const conversationTitle = text.slice(0, 10); // 消息的前 10 个字符作为会话标题
+        const response = await createConversation.mutateAsync({
+          conversationName: conversationTitle,
+          knowledgeBaseId: targetKnowledgeBase.id,
+          top_n: 5, // 默认值，按需调整
+          top_k: 10, // 默认值，按需调整
+          similarity_threshold: 0.8, // 默认值，按需调整
+          vector_similarity_weight: 0.5, // 默认值，按需调整
+        });
+
+        if (response.status === "success") {
+          antMessage.success("已自动创建新会话");
+          setSelectedKnowledgeBase(targetKnowledgeBase.id); // 将目标知识库设置为当前选中
+          setSelectedConversationId(response.conversationId);
+
+          // 更新知识库的会话列表
+          setKnowledgeBases((prev) =>
+            prev.map((kb) =>
+              kb.id === targetKnowledgeBase.id
+                ? {
+                  ...kb,
+                  conversations: [
+                    ...kb.conversations,
+                    { id: response.conversationId, name: conversationTitle, apiKey: response.token },
+                  ],
+                }
+                : kb,
+            ),
+          );
+
+          conversationId = response.conversationId; // 使用新创建的会话 ID
+        } else {
+          antMessage.error("自动创建会话失败");
+          return;
+        }
+      } catch (error) {
+        antMessage.error("创建会话时发生错误，请稍后再试");
+        return;
+      }
+    }
+
     const currentMessages = conversationsMessages.get(conversationId) || [];
 
     handleSend(
@@ -143,10 +199,10 @@ function Page() {
       putQuestion,
       putSpeed,
       putNoAnswer,
-      selectedConversationId ?? "",
+      conversationId ?? "",
       knowledgeBases
         .find((kb) => kb.id === selectedKnowledgeBase)
-        ?.conversations.find((conv) => conv.id === selectedConversationId)?.apiKey ?? "",
+        ?.conversations.find((conv) => conv.id === conversationId)?.apiKey ?? "",
     );
   };
 
@@ -256,11 +312,26 @@ function Page() {
   };
 
   // 更新消息反馈状态
-  const updateMessageFeedback = (text: string, feedbackGiven: boolean, liked?: boolean, disliked?: boolean) => {
-    setMessages((prevMessages) =>
-      prevMessages.map((msg) => (msg.text === text ? { ...msg, feedbackGiven, liked, disliked } : msg)),
-    );
+  const updateMessageFeedback = (
+    text: string,
+    feedbackGiven: boolean,
+    liked?: boolean,
+    disliked?: boolean,
+  ) => {
+    if (!selectedConversationId) {
+      console.warn("未选中会话，无法更新反馈状态");
+      return;
+    }
+
+    setConversationsMessages((prevConversations) => {
+      const currentMessages = prevConversations.get(selectedConversationId) || [];
+      const updatedMessages = currentMessages.map((msg) =>
+        msg.text === text ? { ...msg, feedbackGiven, liked, disliked } : msg,
+      );
+      return new Map(prevConversations.set(selectedConversationId, updatedMessages));
+    });
   };
+
 
   const putDislikeQuestion = trpc.knowledge.putDislikeQuestion.useMutation();
 
@@ -286,7 +357,7 @@ function Page() {
   // 重发消息
   const handleRetry = (message: Message, index: number) => {
     // 找到与当前助手消息对应的用户消息
-    const correspondingUserMessage = messages[index - 1];
+    const correspondingUserMessage = conversationsMessages?.get(selectedConversationId || "")?.[index - 1];
 
     // 确保找到的消息是用户发送的
     if (correspondingUserMessage && correspondingUserMessage.sender === "user") {
@@ -363,8 +434,6 @@ function Page() {
     }
   };
 
-  console.log(knowledgeBases);
-
 
   return (
     <Layout style={{ marginLeft: isSidebarCollapsed ? "80px" : "250px" }}>
@@ -379,6 +448,7 @@ function Page() {
             <KnowledgeBaseSidebar
               knowledgeBases={knowledgeBases}
               selectedKnowledgeBase={selectedKnowledgeBase}
+              selectedConversationId={selectedConversationId}
               isSidebarCollapsed={isSidebarCollapsed}
               onCollapse={setIsSidebarCollapsed}
               onKnowledgeBaseChange={(id) => setSelectedKnowledgeBase(id)}
@@ -408,12 +478,13 @@ function Page() {
                 handleCopyCode={handleCopyCode}
                 handleLike={(message) => handleLike(message, handleFeedback, updateMessageFeedback)}
                 handleDislike={(message, index) =>
-                  handleDislike(message, index, messages, handleFeedback, updateMessageFeedback, putDislikeQuestion)
+                  handleDislike(message, index, conversationsMessages.get(selectedConversationId || "")
+                   || [], handleFeedback, updateMessageFeedback, putDislikeQuestion)
                 }
                 setHoveredCodeBlock={setHoveredCodeBlock}
                 messagesEndRef={messagesEndRef}
                 assName={assName}
-                handleRetry={handleRetry}
+                handleRetry={ handleRetry }
                 togglePanel={togglePanel}
                 expanded={expanded}
                 userName={username}

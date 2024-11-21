@@ -1,4 +1,5 @@
 import { Message } from "src/models/message";
+import { formatToValidJSON,isValidJSON } from "src/utils/jsonUtils";
 
 export const handleSend = async (
   text: string,
@@ -41,7 +42,7 @@ export const handleSend = async (
   const url = "/api/sendQuery";
   abortControllerRef.current = new AbortController();
   const startTime = performance.now();
-  let tokenCount = 0;
+  const tokenCount = 0;
 
   try {
     const response = await fetch(url, {
@@ -65,48 +66,55 @@ export const handleSend = async (
     let allAnswer = "";
     let docs = "";
     let buffer = "";
-    let lastAnswer = ""; // 记录上一个 answer 用于对比和去重
 
     setIsLoading(false);
 
     // 逐行读取数据流
+
     while (true) {
       const { done, value } = await reader.read();
       if (done) break;
 
       const chunk = decoder.decode(value, { stream: true });
-      tokenCount += chunk.split(" ").length;
-      buffer += chunk;
+      buffer += chunk; // 将当前读取的 chunk 添加到缓冲区
 
-      const lines = buffer.split("\n");
-      buffer = lines.pop() || ""; // 保留未完成的行
+      const lines = buffer.split("\n"); // 按行分割数据
+      buffer = lines.pop() || ""; // 未完成的行保留在缓冲区中
 
       for (const line of lines) {
         if (line.startsWith("data:")) {
-          const jsonDataString = line.slice(5).trim();
+          const jsonDataString = line.slice(5).trim(); // 移除 "data: " 前缀
+
+          const validJsonString = isValidJSON(jsonDataString)
+            ? jsonDataString
+            : formatToValidJSON(jsonDataString);
+
 
           try {
-            const jsonData = JSON.parse(jsonDataString);
-
+            const jsonData = JSON.parse(validJsonString); // 解析完整 JSON 数据
             const currentAnswer = jsonData.data?.answer || "";
 
-            // 去重逻辑：只追加非重复部分
+            console.log(currentAnswer);
+
+            // 去重逻辑
             let actualAnswer = currentAnswer;
-            if (currentAnswer.startsWith(lastAnswer)) {
-              actualAnswer = currentAnswer.slice(lastAnswer.length);
+
+            if (currentAnswer.startsWith(allAnswer)) {
+              // 如果当前回答以上一次回答开头，去掉重复部分
+              actualAnswer = currentAnswer.slice(allAnswer.length);
+            } else if (allAnswer.startsWith(currentAnswer)) {
+              // 上一次回答以当前回答开头，去掉多余的部分
+              actualAnswer = "";
             }
 
+            // 更新最终的回答
             allAnswer += actualAnswer;
-            lastAnswer = currentAnswer;
 
             docs = jsonData.data?.prompt || docs;
 
             // 实时更新助手消息内容
             updateMessagesCallback((prevMessages) => {
-              // 移除最后一个 loading 消息并替换为当前答案
-              const nonLoadingMessages = prevMessages.filter(
-                (msg) => msg.sender !== "loading",
-              );
+              const nonLoadingMessages = prevMessages.filter((msg) => msg.sender !== "loading");
               return [
                 ...nonLoadingMessages,
                 { sender: "user", text },
@@ -116,7 +124,7 @@ export const handleSend = async (
 
             scrollToBottom();
           } catch (error) {
-            console.log("JSON parsing error:", error);
+            console.log("JSON parsing error");
           }
         }
       }

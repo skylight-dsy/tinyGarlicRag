@@ -1,6 +1,6 @@
 import redis from './redis';
 
-export async function cacheUserInfo(userId: string, userInfo: any, ttl: number = 3600): Promise<void> {
+export async function cacheUserInfo(userId: string, userInfo: any, ttl: number = 36000): Promise<void> {
   const key = `user:${userId}`;
   const value = JSON.stringify(userInfo);
   await redis.set(key, value, 'EX', ttl); // 将用户信息缓存到 Redis，并设置 TTL（秒）

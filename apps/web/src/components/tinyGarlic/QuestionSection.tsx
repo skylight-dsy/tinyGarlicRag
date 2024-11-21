@@ -56,7 +56,7 @@ const FaqSection: React.FC<FaqSectionProps> = ({ categories, handleLinkClick, ti
               <span style={{ color:fontColor, fontFamily:"源柔ゴシック-Bold", fontWeight:"bold" }}>未名小蒜</span>
               <span style={{ position:"relative", top:"35px", left:"-28px" }}><GarlicLogo /></span>
             </Title>
-            <Description>我是校园学习生活小助手，请向我提问吧！</Description>
+            <Description>我是党建小助手，请向我提问吧！</Description>
           </HeaderContainer>
           <Row gutter={16}>
             <Col span={6} xs={24} sm={24} md={6}>
