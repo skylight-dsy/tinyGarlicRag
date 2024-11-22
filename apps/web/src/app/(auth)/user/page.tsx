@@ -30,11 +30,17 @@ import { getAllMessages, saveMessagesToDB } from "src/utils/chat/indexedDBUtils"
 import { handleSend } from "src/utils/chatHandler";
 import styled from "styled-components";
 
+interface History {
+  role: string;
+  content: string;
+}
+
 function Page() {
   const searchParams = useSearchParams();
   const [inputValue, setInputValue] = useState("");
   // 控制消息暂停/继续
   const [isPaused, setIsPaused] = useState(false);
+  
 
   const [messages, setMessages] = useState<Message[]>([]);
 
