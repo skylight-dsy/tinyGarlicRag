@@ -25,14 +25,12 @@ export const handleSend = async (
     return;
   }
 
-  // 立即将用户的消息和加载消息添加到 messages 中
   updateMessagesCallback((prevMessages) => [
     ...prevMessages,
     { sender: "user", text },
     { sender: "loading", text: "小蒜思考中..." },
   ]);
 
-  // 设置初始状态
   isPausedRef.current = false;
   setIsLoading(true);
   setIsProcessing(true);
@@ -53,7 +51,7 @@ export const handleSend = async (
       },
       body: JSON.stringify({
         conversation_id: conversationId,
-        api_key:apiKey,
+        api_key: apiKey,
         messages: [{ role: "user", content: text }],
       }),
       signal: abortControllerRef.current.signal,
@@ -64,61 +62,58 @@ export const handleSend = async (
     const reader = response.body.getReader();
     const decoder = new TextDecoder("utf-8");
     let allAnswer = "";
-    let docs = "";
     let buffer = "";
 
     setIsLoading(false);
-
-    // 逐行读取数据流
 
     while (true) {
       const { done, value } = await reader.read();
       if (done) break;
 
       const chunk = decoder.decode(value, { stream: true });
-      buffer += chunk; // 将当前读取的 chunk 添加到缓冲区
+      buffer += chunk;
 
-      const lines = buffer.split("\n"); // 按行分割数据
-      buffer = lines.pop() || ""; // 未完成的行保留在缓冲区中
+      const lines = buffer.split("\n");
+      buffer = lines.pop() || "";
 
       for (const line of lines) {
         if (line.startsWith("data:")) {
-          const jsonDataString = line.slice(5).trim(); // 移除 "data: " 前缀
-
+          const jsonDataString = line.slice(5).trim();
           const validJsonString = isValidJSON(jsonDataString)
             ? jsonDataString
             : formatToValidJSON(jsonDataString);
 
-
           try {
-            const jsonData = JSON.parse(validJsonString); // 解析完整 JSON 数据
+            const jsonData = JSON.parse(validJsonString);
             const currentAnswer = jsonData.data?.answer || "";
 
-            console.log(currentAnswer);
-
-            // 去重逻辑
             let actualAnswer = currentAnswer;
 
             if (currentAnswer.startsWith(allAnswer)) {
-              // 如果当前回答以上一次回答开头，去掉重复部分
               actualAnswer = currentAnswer.slice(allAnswer.length);
             } else if (allAnswer.startsWith(currentAnswer)) {
-              // 上一次回答以当前回答开头，去掉多余的部分
               actualAnswer = "";
             }
 
-            // 更新最终的回答
             allAnswer += actualAnswer;
 
-            docs = jsonData.data?.prompt || docs;
+            // 调用后端函数获取最后的引用数据
+            const docsResponse = await fetch(`/api/getLastReference?conversationId=${conversationId}`, {
+              method: "GET",
+            });
 
-            // 实时更新助手消息内容
+            if (!docsResponse.ok) {
+              throw new Error(`Failed to fetch references: ${docsResponse.statusText}`);
+            }
+
+            const docsData = await docsResponse.json();
+
             updateMessagesCallback((prevMessages) => {
               const nonLoadingMessages = prevMessages.filter((msg) => msg.sender !== "loading");
               return [
                 ...nonLoadingMessages,
                 { sender: "user", text },
-                { sender: "assistant", text: allAnswer, docs },
+                { sender: "assistant", text: allAnswer, docs:docsData },
               ];
             });
 
@@ -133,10 +128,9 @@ export const handleSend = async (
     setIsProcessing(false);
     setIsPaused(false);
 
-    // 计算并记录 token 生成速度
     const endTime = performance.now();
     const elapsedTime = (endTime - startTime) / 1000;
-    const tokenGenerationSpeed = tokenCount / elapsedTime;
+    const tokenGenerationSpeed = tokenCount / elapsedTime / 3;
 
     await putSpeed.mutateAsync({
       knowledgeBaseName,
@@ -149,6 +143,7 @@ export const handleSend = async (
       question: text,
       knowledgeBaseName,
     });
+
   } catch (error) {
     const errorMessage = error instanceof Error ? error.message : String(error);
 

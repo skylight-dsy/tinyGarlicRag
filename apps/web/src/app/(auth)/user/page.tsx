@@ -26,6 +26,7 @@ import {
   titleColor,
 } from "src/utils/chat/chatStyle";
 import { handleDislike,handleLike } from "src/utils/chat/feedBackHandler";
+import { getAllMessages, saveMessagesToDB } from "src/utils/chat/indexedDBUtils";
 import { handleSend } from "src/utils/chatHandler";
 import styled from "styled-components";
 
@@ -85,22 +86,22 @@ function Page() {
   }
 
   useEffect(() => {
-    const savedData = localStorage.getItem("conversationsMessages");
-    if (savedData) {
-      const parsedData = JSON.parse(savedData);
-      setConversationsMessages(new Map(Object.entries(parsedData)));
+    async function loadMessages() {
+      const data = await getAllMessages();
+      setConversationsMessages(data);
     }
+
+    loadMessages();
   }, []);
 
   useEffect(() => {
-    // 当 conversationsMessages 发生变化时，将其保存到 localStorage
-    // 确保 conversationsMessages 不为空时再存储
-    if (conversationsMessages.size > 0) {
-      const serializedData = JSON.stringify(
-        Object.fromEntries(conversationsMessages.entries()),
-      );
-      localStorage.setItem("conversationsMessages", serializedData);
+    async function saveMessages() {
+      for (const [key, messages] of conversationsMessages.entries()) {
+        await saveMessagesToDB(key, messages);
+      }
     }
+
+    saveMessages();
   }, [conversationsMessages]);
 
   useEffect(() => {
@@ -111,7 +112,6 @@ function Page() {
       setIsFaqVisible(true); // 未选择任何对话时显示 FAQ
     }
   }, [selectedConversationId, conversationsMessages]);
-
 
   // 滚动到最底部
   const scrollToBottom = () => {
@@ -148,6 +148,8 @@ function Page() {
       antMessage.warning("不能发送空消息哦");
       return;
     }
+
+    let apiKey: string | undefined = undefined;
 
     // 如果没有选中会话 ID，自动创建新会话
     if (!conversationId) {
@@ -190,8 +192,9 @@ function Page() {
                 : kb,
             ),
           );
-
+          console.log(response.token);
           conversationId = response.conversationId; // 使用新创建的会话 ID
+          apiKey = response.token;
         } else {
           antMessage.error("自动创建会话失败");
           return;
@@ -228,7 +231,7 @@ function Page() {
       putSpeed,
       putNoAnswer,
       conversationId ?? "",
-      knowledgeBases
+      apiKey ?? knowledgeBases
         .find((kb) => kb.id === selectedKnowledgeBase)
         ?.conversations.find((conv) => conv.id === conversationId)?.apiKey ?? "",
     );

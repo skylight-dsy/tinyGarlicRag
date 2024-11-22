@@ -3,6 +3,7 @@ import { createConversation } from "./createNewConversation";
 import { deleteConversation } from "./deleteConversation";
 import { sendFeedback } from "./feedback";
 import { getUserAccessibleKnowledgeBases } from "./getAvailableKnowLedge";
+import { getLastReference } from "./getChatRefrence";
 import { getKnowledgeBaseStatistics } from "./getClassificationQuestion";
 import { getUserConversationsInKnowledgeBase } from "./getConversation";
 import { getConversationHistory } from "./getHistoryConversation";
@@ -31,4 +32,5 @@ export const chat = router({
   getConversationHistory,
   deleteConversation,
   renameConversation,
+  getLastReference,
 });

@@ -13,17 +13,9 @@ import { Prism as SyntaxHighlighter } from "react-syntax-highlighter";
 import { vscDarkPlus } from "react-syntax-highlighter/dist/cjs/styles/prism";
 import remarkGfm from "remark-gfm";
 import TinyGarlicIcon from "src/icons/tinyGarlicIcon";
+import { Message } from "src/models/message";
 import styled from "styled-components";
 
-interface Message {
-  sender: "user" | "assistant" | "loading";
-  text: string;
-  error?: boolean;
-  docs?: string[] | string;
-  feedbackGiven?: boolean; // 记录是否已经提供反馈
-  liked?: boolean; // 记录是否喜欢
-  disliked?: boolean; // 记录是否不喜欢
-}
 
 interface MessageListContainerProps {
   messages: Message[];
@@ -267,16 +259,37 @@ const MessageListContainer: React.FC<MessageListContainerProps> = ({
                 </Button>
                 <div style={{ maxWidth: "100%" }}>
                   {expanded === `panel-${index}` && (
-                    <Markdown
-                      remarkPlugins={[remarkGfm]}
-                      components={{
-                        table({ node, ...props }) {
-                          return <StyledTable {...props} />;
-                        },
-                      }}
-                    >
-                      {Array.isArray(message.docs) ? message.docs.join("\n") : message.docs || ""}
-                    </Markdown>
+                    <div>
+                      {Array.isArray(message.docs) &&
+                       message.docs.map((doc, docIndex) => (
+                         <div key={docIndex} style={{ marginBottom: "16px" }}>
+                           <h4>出处 {docIndex + 1}</h4>
+                           {doc.image_base64 ? (
+                             <img
+                               src={`data:image/jpeg;base64,${doc.image_base64}`}
+                               alt={`出处 ${docIndex + 1}`}
+                               style={{
+                                 maxWidth: "100%",
+                                 maxHeight: "300px",
+                                 display: "block",
+                                 margin: "0 auto",
+                               }}
+                             />
+                           ) : (
+                             <Markdown
+                               remarkPlugins={[remarkGfm]}
+                               components={{
+                                 table({ node, ...props }) {
+                                   return <StyledTable {...props} />;
+                                 },
+                               }}
+                             >
+                               {doc.content_ltks || "无内容"}
+                             </Markdown>
+                           )}
+                         </div>
+                       ))}
+                    </div>
 
                   )}
                 </div>

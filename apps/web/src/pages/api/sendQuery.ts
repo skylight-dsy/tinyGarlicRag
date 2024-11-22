@@ -5,7 +5,7 @@ export default async function handler(req, res) {
     const { conversation_id, messages, api_key } = req.body;
 
     try {
-      const response = await fetch("http://10.129.227.177:7861/v1/api/completion", {
+      const response = await fetch("http://10.129.227.177:7861/v1/conversation/completion", {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
@@ -40,8 +40,6 @@ export default async function handler(req, res) {
         // 解码当前的chunk
         const chunk = decoder.decode(value, { stream: true });
 
-        console.log(chunk);
-        
         // 将数据按 Event Stream 格式写入响应，并立即刷新
         res.write(`${chunk}\n\n`);
         res.flush();

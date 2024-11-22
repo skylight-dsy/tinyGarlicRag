@@ -86,7 +86,6 @@ export const createConversation = authProcedure
       vector_similarity_weight: input.vector_similarity_weight,
     };
 
-
     const dialogResponse = await fetch(dialogUrl, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
@@ -98,8 +97,8 @@ export const createConversation = authProcedure
     }
 
     const dialogData = (await dialogResponse.json()) as RemoteDialogResponse;
-    const dialogId = dialogData.data?.id;
-    // const dialogId = "a86580f26a8c11ef9ac50242ac120006";
+    // const dialogId = dialogData.data?.id;
+    const dialogId = "a86580f26a8c11ef9ac50242ac120006";
     if (!dialogId) {
       throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "远程服务返回的 Dialog ID 异常" });
     }
@@ -126,12 +125,24 @@ export const createConversation = authProcedure
     }
 
     // Step 3: 使用 API Key 创建对话
-    const conversationUrl = "http://10.129.227.177:7861/v1/api/new_conversation";
+    // const conversationUrl = "http://10.129.227.177:7861/v1/api/new_conversation";
+    // const conversationResponse = await fetch(conversationUrl, {
+    //   method: "GET",
+    //   headers: {
+    //     Authorization: `Bearer ${apiKey}`,
+    //   },
+    // });
+
+    // Step 3: 使用 API Key 创建对话
+    const conversationUrl = "http://10.129.227.177:7861/v1/conversation/set";
     const conversationResponse = await fetch(conversationUrl, {
-      method: "GET",
+      method: "POST",
       headers: {
         Authorization: `Bearer ${apiKey}`,
       },
+      body:JSON.stringify({
+        dialog_id:dialogId,
+      }),
     });
 
     if (!conversationResponse.ok) {

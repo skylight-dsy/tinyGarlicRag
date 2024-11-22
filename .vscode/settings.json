@@ -20,11 +20,13 @@
     "DATETIME",
     "docnm",
     "duation",
+    "IDBP",
     "ltks",
     "mikro",
     "openapi",
     "Popconfirm",
     "ragflow",
+    "Refrence",
     "Reparse",
     "Rerank",
     "retcode",
@@ -32,4 +34,5 @@
     "Sider",
     "superjson"
   ],
+  "window.zoomLevel": 0,
 }
