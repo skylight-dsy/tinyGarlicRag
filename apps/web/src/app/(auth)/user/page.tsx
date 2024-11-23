@@ -213,6 +213,11 @@ function Page() {
 
     const currentMessages = conversationsMessages.get(conversationId) || [];
 
+      // 构造历史记录
+  const history: History[] = currentMessages
+    .filter((msg) => msg.sender !== "loading")
+    .map((msg) => ({ role: msg.sender === "user" ? "user" : "assistant", content: msg.text }));
+
     handleSend(
       text,
       isProcessing,
@@ -240,6 +245,7 @@ function Page() {
       apiKey ?? knowledgeBases
         .find((kb) => kb.id === selectedKnowledgeBase)
         ?.conversations.find((conv) => conv.id === conversationId)?.apiKey ?? "",
+      history
     );
   };
 
