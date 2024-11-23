@@ -1,6 +1,11 @@
 import { Message } from "src/models/message";
 import { formatToValidJSON,isValidJSON } from "src/utils/jsonUtils";
 
+interface History {
+  role: string;
+  content: string;
+}
+
 export const handleSend = async (
   text: string,
   isProcessing: boolean,
@@ -20,6 +25,7 @@ export const handleSend = async (
   putNoAnswer: any,
   conversationId: string,
   apiKey: string,
+  history: History[],
 ) => {
   if (!text.trim() || isProcessing) {
     return;
@@ -53,6 +59,7 @@ export const handleSend = async (
         conversation_id: conversationId,
         api_key: apiKey,
         messages: [{ role: "user", content: text }],
+        history:history,
       }),
       signal: abortControllerRef.current.signal,
     });
