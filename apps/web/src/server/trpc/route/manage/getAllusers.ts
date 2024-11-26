@@ -9,6 +9,7 @@ import { z } from "zod";
 export const QueryUsersInput = z.object({
   page: z.number().min(1).default(1), // 页码，最小值为1，默认值为1
   limit: z.number().min(1).max(100).default(10), // 每页条数，最小值为1，最大值为100，默认值为10
+  search: z.string().optional(), // 可选的搜索字段，用于模糊匹配用户名
 });
 
 // 定义用户分页查询的输出模式
@@ -37,7 +38,7 @@ export const userRouter = authProcedure
       method: "GET",
       path: "/users/query",
       tags: ["users"],
-      summary: "查询所有用户信息，支持分页",
+      summary: "查询所有用户信息，支持分页和模糊搜索",
     },
   })
   .input(QueryUsersInput)
@@ -56,16 +57,21 @@ export const userRouter = authProcedure
       throw new TRPCError({ code: "FORBIDDEN", message: "没有权限访问该资源" });
     }
 
-    const { page, limit } = input;
+    const { page, limit, search } = input;
 
     try {
-      // 计算总用户数
-      const total = await em.count(User);
+      // 构造查询条件
+      const whereClause = search
+        ? { identity: { $like: `%${search}%` } } // 使用 $like 进行模糊匹配
+        : {};
+
+      // 计算符合条件的总用户数
+      const total = await em.count(User, whereClause);
 
       // 查询用户信息，进行分页
       const users = await em.find(
         User,
-        {},
+        whereClause,
         {
           limit,
           offset: (page - 1) * limit,

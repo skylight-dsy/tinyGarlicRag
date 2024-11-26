@@ -1,4 +1,6 @@
 import { router } from "../../def";
+import { updateUserPasswordRouter } from "./changeUserPassWord";
+import { updateUserRoleRouter } from "./changeUserRole";
 import { userRouter } from "./getAllusers";
 import { getKnowledgeBaseMembers } from "./getAllusersByKnowledge";
 import { getOperationLogs } from "./getOperationLogs";
@@ -9,4 +11,6 @@ export const manage = router({
   getTotalUsersSum,
   getOperationLogs,
   getKnowledgeBaseMembers,
+  updateUserRoleRouter,
+  updateUserPasswordRouter,
 });

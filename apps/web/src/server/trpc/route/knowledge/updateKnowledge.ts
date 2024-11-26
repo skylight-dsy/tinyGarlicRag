@@ -82,7 +82,7 @@ export const updateKnowledgeBase = authProcedure
     knowledgeBase.name = input.name;
     knowledgeBase.description = input.description;
 
-    if (!input.avatar) {
+    if (input.avatar) {
       knowledgeBase.coverImage = input.avatar;
     }
 

@@ -14,17 +14,22 @@
   "eslint.codeActionsOnSave.rules": null,
   "cSpell.words": [
     "aggs",
+    "Allusers",
     "antd",
+    "BAAI",
     "Chunklist",
     "conv",
     "DATETIME",
     "docnm",
     "duation",
     "IDBP",
+    "jinaai",
     "ltks",
+    "maidalu",
     "mikro",
     "openapi",
     "Popconfirm",
+    "Qianwen",
     "ragflow",
     "Refrence",
     "Reparse",
@@ -32,7 +37,9 @@
     "retcode",
     "retmsg",
     "Sider",
-    "superjson"
+    "superjson",
+    "Tongyi",
+    "Youdao"
   ],
   "window.zoomLevel": 0,
 }

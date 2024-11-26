@@ -1,5 +1,14 @@
-import { MenuFoldOutlined, MenuUnfoldOutlined, PlusOutlined } from "@ant-design/icons";
-import { Button, Menu, Spin } from "antd";
+"use client";
+
+import {
+  DeleteOutlined,
+  EditOutlined,
+  MenuFoldOutlined,
+  MenuUnfoldOutlined,
+  MoreOutlined,
+  PlusOutlined,
+} from "@ant-design/icons";
+import { Button, Dropdown, Menu,Spin } from "antd";
 import { Layout } from "antd";
 import React, { useState } from "react";
 import styled from "styled-components";
@@ -15,6 +24,8 @@ interface KnowledgeBaseSidebarProps {
   onKnowledgeBaseChange: (id: number) => void;
   onConversationChange: (id: string) => void;
   onNewConversation: (knowledgeBaseId: number) => void;
+  onRenameConversation: (conversationId: string) => void;
+  onDeleteConversation: (conversationId: string) => void;
 }
 
 const KnowledgeBaseSidebar: React.FC<KnowledgeBaseSidebarProps> = ({
@@ -26,15 +37,33 @@ const KnowledgeBaseSidebar: React.FC<KnowledgeBaseSidebarProps> = ({
   onKnowledgeBaseChange,
   onConversationChange,
   onNewConversation,
+  onRenameConversation,
+  onDeleteConversation,
 }) => {
-  // 控制展开的菜单项
   const [openKeys, setOpenKeys] = useState<string[]>([]);
 
-  // 当知识库改变时更新 openKeys
   const handleKnowledgeBaseChange = (id: number) => {
     onKnowledgeBaseChange(id);
     setOpenKeys([`kb-${id}`]); // 确保选中的知识库菜单展开
   };
+
+  const handleMenuClick = (key: string, conversationId: string) => {
+    if (key === "rename") {
+      onRenameConversation(conversationId);
+    } else if (key === "delete") {
+      onDeleteConversation(conversationId);
+    }
+  };
+
+  const renderDropdownMenu = (conversationId: string) => (
+    <Menu
+      onClick={({ key }) => handleMenuClick(key, conversationId)}
+      items={[
+        { key: "rename", label: "重命名", icon: <EditOutlined /> },
+        { key: "delete", label: "删除", icon: <DeleteOutlined /> },
+      ]}
+    />
+  );
 
   return (
     <Sider
@@ -91,7 +120,18 @@ const KnowledgeBaseSidebar: React.FC<KnowledgeBaseSidebarProps> = ({
                   key={conv.id}
                   onClick={() => onConversationChange(conv.id)} // 切换对话
                 >
-                  {conv.name}
+                  <span>{conv.name}</span>
+                  <Dropdown
+                    overlay={renderDropdownMenu(conv.id)}
+                    trigger={["click"]}
+                  >
+                    <Button
+                      type="text"
+                      icon={<MoreOutlined />}
+                      onClick={(e) => e.stopPropagation()} // 阻止事件冒泡
+                      style={{ marginLeft: "8px" }}
+                    />
+                  </Dropdown>
                 </Menu.Item>
               ))}
               <Menu.Item

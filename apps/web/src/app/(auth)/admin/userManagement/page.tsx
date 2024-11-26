@@ -1,11 +1,16 @@
 "use client";
 
-import { EditOutlined, PlusOutlined } from "@ant-design/icons";
+import {
+  KeyOutlined,
+  PlusOutlined,
+  SearchOutlined,
+  UserSwitchOutlined,
+} from "@ant-design/icons";
 import { Button, Form, Input, message, Modal, Pagination, Select, Table } from "antd";
 import { useRouter } from "next/navigation";
 import { parseCookies } from "nookies";
 import React, { useEffect, useState } from "react";
-import { trpc } from "src/server/trpc/api"; // 导入 trpc
+import { trpc } from "src/server/trpc/api";
 
 const { Option } = Select;
 
@@ -22,20 +27,22 @@ const UserManagement: React.FC = () => {
   const [total, setTotal] = useState(0);
   const [page, setPage] = useState(1);
   const [limit, setLimit] = useState(10);
+  const [search, setSearch] = useState<string>(""); // 搜索框的值
   const [isModalVisible, setIsModalVisible] = useState(false);
+  const [modalType, setModalType] = useState<"editRole" | "changePassword" | "addUser" | null>(
+    null,
+  );
   const [currentUser, setCurrentUser] = useState<User | null>(null);
   const [form] = Form.useForm();
   const router = useRouter();
 
-  // 使用 TRPC 的 mutation 来调用 verifyToken 函数
   const verifyTokenMutation = trpc.user.verifyToken.verifyToken.useMutation();
+  const updateUserRoleMutation = trpc.manage.updateUserRoleRouter.useMutation();
+  const updatePasswordMutation = trpc.manage.updateUserPasswordRouter.useMutation();
+  const logon = trpc.logon.authRouter.register.useMutation();
 
-  // 添加状态来跟踪是否通过了鉴权
-  const [isAuthChecked, setIsAuthChecked] = useState(false);
-
-  // 调用后端查询用户接口
   const { data, isLoading, refetch } = trpc.manage.userRouter.useQuery(
-    { page, limit },
+    { page, limit, search }, // 添加 search 参数
     {
       onSuccess: (data) => {
         setUsers(data.data);
@@ -46,39 +53,72 @@ const UserManagement: React.FC = () => {
 
   useEffect(() => {
     refetch();
-  }, [page, limit]);
+  }, [page, limit, search]);
+
+  const handleSearch = () => {
+    setPage(1); // 搜索时重置到第一页
+    refetch();
+  };
 
   const showAddUserModal = () => {
     setCurrentUser(null);
     form.resetFields();
+    setModalType("addUser");
     setIsModalVisible(true);
   };
 
-  const showEditUserModal = (user: User) => {
+  const showEditRoleModal = (user: User) => {
     setCurrentUser(user);
-    form.setFieldsValue(user);
+    form.setFieldsValue({ role: user.role });
+    setModalType("editRole");
     setIsModalVisible(true);
   };
 
-  // 用户注册
-  const logon = trpc.logon.authRouter.register.useMutation();
+  const showChangePasswordModal = (user: User) => {
+    setCurrentUser(user);
+    form.resetFields();
+    setModalType("changePassword");
+    setIsModalVisible(true);
+  };
 
   const handleOk = () => {
     form.validateFields().then(async (values) => {
-      if (currentUser) {
-        // 编辑用户
-        setUsers((prevUsers) =>
-          prevUsers.map((user) => (user.id === currentUser.id ? { ...user, ...values } : user)),
-        );
-        message.success("用户信息已更新");
-      } else {
-        // 调用注册接口添加用户
+      if (modalType === "editRole" && currentUser) {
+        try {
+          const response = await updateUserRoleMutation.mutateAsync({
+            userId: currentUser.id,
+            newRole: values.role,
+          });
+          message.success("用户权限已更新");
+          setUsers((prevUsers) =>
+            prevUsers.map((user) =>
+              user.id === currentUser.id ? { ...user, role: response.role } : user,
+            ),
+          );
+        } catch (error) {
+          message.error("更新权限失败，请重试");
+        }
+      } else if (modalType === "changePassword" && currentUser) {
+        if (values.password !== values.confirmPassword) {
+          message.error("两次输入的密码不一致");
+          return;
+        }
+        try {
+          await updatePasswordMutation.mutateAsync({
+            userId: currentUser.id,
+            newPassword: values.password,
+          });
+          message.success("密码已修改");
+        } catch (error) {
+          message.error("修改密码失败，请重试");
+        }
+      } else if (modalType === "addUser") {
         try {
           const response = await logon.mutateAsync({
             username: values.identity,
             password: values.password,
             email: values.email,
-            role:values.role,
+            role: values.role,
             phone: values.phone,
           });
 
@@ -88,7 +128,6 @@ const UserManagement: React.FC = () => {
           }
         } catch (error) {
           message.error("用户注册失败，请重试");
-          console.error(error);
         }
       }
       setIsModalVisible(false);
@@ -106,15 +145,25 @@ const UserManagement: React.FC = () => {
       key: "action",
       render: (_: any, record: User) => (
         <>
-          <Button type="link" icon={<EditOutlined />} onClick={() => showEditUserModal(record)}>
-            编辑
+          <Button
+            type="link"
+            icon={<UserSwitchOutlined />}
+            onClick={() => showEditRoleModal(record)}
+          >
+            更改用户权限
+          </Button>
+          <Button
+            type="link"
+            icon={<KeyOutlined />}
+            onClick={() => showChangePasswordModal(record)}
+          >
+            修改密码
           </Button>
         </>
       ),
     },
   ];
 
-  // 在组件加载时进行鉴权
   useEffect(() => {
     const verifyUserToken = async () => {
       const cookies = parseCookies();
@@ -135,8 +184,6 @@ const UserManagement: React.FC = () => {
         } else if (response.role !== "ADMIN") {
           message.error("无权访问此页面");
           router.push("/login");
-        } else {
-          setIsAuthChecked(true); // 鉴权成功
         }
       } catch (error) {
         message.error("鉴权失败，请重新登录");
@@ -147,24 +194,36 @@ const UserManagement: React.FC = () => {
     verifyUserToken();
   }, []);
 
-  // 如果鉴权未完成，显示加载状态
-  if (!isAuthChecked) {
-    return <div>加载中...</div>;
-  }
-
   return (
     <>
       <div style={{ padding: "20px", backgroundColor: "#fff" }}>
         <h2>用户管理</h2>
-        <Button
-          type="primary"
-          icon={<PlusOutlined />}
-          onClick={showAddUserModal}
-          style={{ marginBottom: "20px" }}
-        >
-          添加用户
-        </Button>
-        <Table columns={columns} dataSource={users} rowKey="id" pagination={false} loading={isLoading} />
+        <div style={{ display: "flex", marginBottom: "20px" }}>
+          <Input
+            placeholder="请输入用户名进行搜索"
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            style={{ width: "300px", marginRight: "10px" }}
+          />
+          <Button type="primary" icon={<SearchOutlined />} onClick={handleSearch}>
+            搜索
+          </Button>
+          <Button
+            type="primary"
+            icon={<PlusOutlined />}
+            onClick={showAddUserModal}
+            style={{ marginLeft: "auto" }}
+          >
+            添加用户
+          </Button>
+        </div>
+        <Table
+          columns={columns}
+          dataSource={users}
+          rowKey="id"
+          pagination={false}
+          loading={isLoading}
+        />
         <Pagination
           style={{ marginTop: "20px", textAlign: "right" }}
           current={page}
@@ -175,46 +234,93 @@ const UserManagement: React.FC = () => {
             setLimit(pageSize);
           }}
         />
-
         <Modal
-          title={currentUser ? "编辑用户" : "添加用户"}
+          title={
+            modalType === "editRole"
+              ? "更改用户权限"
+              : modalType === "changePassword"
+                ? "修改密码"
+                : "添加用户"
+          }
           open={isModalVisible}
           onOk={handleOk}
           onCancel={() => setIsModalVisible(false)}
           okText="确认"
           cancelText="取消"
         >
-          <Form form={form} layout="vertical" initialValues={{ role: "普通用户" }}>
-            <Form.Item
-              name="identity"
-              label="用户名"
-              rules={[{ required: true, message: "请输入用户名" }]}
-            >
-              <Input />
-            </Form.Item>
-            <Form.Item
-              name="password"
-              label="密码"
-              rules={[{ required: true, message: "请输入密码" }]}
-            >
-              <Input.Password />
-            </Form.Item>
-            <Form.Item
-              name="role"
-              label="角色"
-              rules={[{ required: true, message: "请选择角色" }]}
-            >
-              <Select>
-                <Option value="user">普通用户</Option>
-                <Option value="admin">管理员</Option>
-              </Select>
-            </Form.Item>
-            <Form.Item name="email" label="邮箱" rules={[{ type: "email", message: "请输入有效的邮箱" }]}>
-              <Input />
-            </Form.Item>
-            <Form.Item name="phone" label="电话" rules={[{ message: "请输入有效的电话号码" }]}>
-              <Input />
-            </Form.Item>
+          <Form
+            form={form}
+            layout="vertical"
+            initialValues={modalType === "addUser" ? { role: "user" } : undefined}
+          >
+            {modalType === "editRole" && (
+              <Form.Item
+                name="role"
+                label="角色"
+                rules={[{ required: true, message: "请选择角色" }]}
+              >
+                <Select>
+                  <Option value="user">普通用户</Option>
+                  <Option value="admin">管理员</Option>
+                </Select>
+              </Form.Item>
+            )}
+            {modalType === "changePassword" && (
+              <>
+                <Form.Item
+                  name="password"
+                  label="新密码"
+                  rules={[{ required: true, message: "请输入新密码" }]}
+                >
+                  <Input.Password />
+                </Form.Item>
+                <Form.Item
+                  name="confirmPassword"
+                  label="确认新密码"
+                  rules={[{ required: true, message: "请再次输入新密码" }]}
+                >
+                  <Input.Password />
+                </Form.Item>
+              </>
+            )}
+            {modalType === "addUser" && (
+              <>
+                <Form.Item
+                  name="identity"
+                  label="用户名"
+                  rules={[{ required: true, message: "请输入用户名" }]}
+                >
+                  <Input />
+                </Form.Item>
+                <Form.Item
+                  name="password"
+                  label="密码"
+                  rules={[{ required: true, message: "请输入密码" }]}
+                >
+                  <Input.Password />
+                </Form.Item>
+                <Form.Item
+                  name="role"
+                  label="角色"
+                  rules={[{ required: true, message: "请选择角色" }]}
+                >
+                  <Select>
+                    <Option value="user">普通用户</Option>
+                    <Option value="admin">管理员</Option>
+                  </Select>
+                </Form.Item>
+                <Form.Item
+                  name="email"
+                  label="邮箱"
+                  rules={[{ type: "email", message: "请输入有效的邮箱" }]}
+                >
+                  <Input />
+                </Form.Item>
+                <Form.Item name="phone" label="电话" rules={[{ message: "请输入有效的电话号码" }]}>
+                  <Input />
+                </Form.Item>
+              </>
+            )}
           </Form>
         </Modal>
       </div>

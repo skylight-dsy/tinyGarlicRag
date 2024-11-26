@@ -58,7 +58,7 @@ const ConfigForm = () => {
         kb_id: isNaN(Number(knowledgeBaseId)) ? 0 : Number(knowledgeBaseId),
         name: values.name,
         description: values.description,
-        avatar: values.avatar,
+        avatar: fileList[0]?.thumbUrl ?? "",
         language: values.language,
         permission: values.permission,
         embedModel: values.embedModel,
@@ -82,6 +82,7 @@ const ConfigForm = () => {
 
       message.success("知识库更新成功");
     } catch (error) {
+      console.log(error);
       message.error("知识库更新失败");
     }
   };

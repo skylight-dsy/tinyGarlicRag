@@ -37,6 +37,8 @@ export const handleSend = async (
     { sender: "loading", text: "小蒜思考中..." },
   ]);
 
+  scrollToBottom();
+
   isPausedRef.current = false;
   setIsLoading(true);
   setIsProcessing(true);
@@ -92,35 +94,19 @@ export const handleSend = async (
 
           try {
             const jsonData = JSON.parse(validJsonString);
+
+            if (!jsonData.data?.answer) break;
+
             const currentAnswer = jsonData.data?.answer || "";
 
-            let actualAnswer = currentAnswer;
-
-            if (currentAnswer.startsWith(allAnswer)) {
-              actualAnswer = currentAnswer.slice(allAnswer.length);
-            } else if (allAnswer.startsWith(currentAnswer)) {
-              actualAnswer = "";
-            }
-
-            allAnswer += actualAnswer;
-
-            // 调用后端函数获取最后的引用数据
-            const docsResponse = await fetch(`/api/getLastReference?conversationId=${conversationId}`, {
-              method: "GET",
-            });
-
-            if (!docsResponse.ok) {
-              throw new Error(`Failed to fetch references: ${docsResponse.statusText}`);
-            }
-
-            const docsData = await docsResponse.json();
+            allAnswer = currentAnswer;
 
             updateMessagesCallback((prevMessages) => {
               const nonLoadingMessages = prevMessages.filter((msg) => msg.sender !== "loading");
               return [
                 ...nonLoadingMessages,
                 { sender: "user", text },
-                { sender: "assistant", text: allAnswer, docs:docsData },
+                { sender: "assistant", text: allAnswer, docs:undefined },
               ];
             });
 
@@ -131,6 +117,26 @@ export const handleSend = async (
         }
       }
     }
+
+    // 调用后端函数获取最后的引用数据
+    const docsResponse = await fetch(`/api/getLastReference?conversationId=${conversationId}`, {
+      method: "GET",
+    });
+
+    if (!docsResponse.ok) {
+      throw new Error(`Failed to fetch references: ${docsResponse.statusText}`);
+    }
+
+    const docsData = await docsResponse.json();
+
+    updateMessagesCallback((prevMessages) => {
+      const nonLoadingMessages = prevMessages.filter((msg) => msg.sender !== "loading");
+      return [
+        ...nonLoadingMessages,
+        { sender: "user", text },
+        { sender: "assistant", text: allAnswer, docs:docsData },
+      ];
+    });
 
     setIsProcessing(false);
     setIsPaused(false);
@@ -152,23 +158,12 @@ export const handleSend = async (
     });
 
   } catch (error) {
-    const errorMessage = error instanceof Error ? error.message : String(error);
 
     await putNoAnswer.mutateAsync({
       question: text,
       knowledgeBaseName,
     });
 
-    if (errorMessage === "AbortError") {
-      console.log("Request was aborted");
-    } else {
-      updateMessagesCallback((prevMessages) => [
-        ...prevMessages.filter((msg) => msg.sender !== "loading"),
-        { sender: "user", text },
-        { sender: "assistant", text: "抱歉，出现了一些错误，请稍后再试。", error: true },
-      ]);
-      console.error("Error:", error);
-    }
     setIsLoading(false);
     setIsProcessing(false);
     setIsPaused(false);

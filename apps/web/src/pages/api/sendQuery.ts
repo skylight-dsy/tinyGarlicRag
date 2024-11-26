@@ -31,14 +31,27 @@ export default async function handler(req, res) {
       if (!reader) return;
 
       const decoder = new TextDecoder("utf-8");
+      let previousChunk = ""; // 用于存储上一条已发送的 chunk
 
       // 读取并直接传输数据
       while (true) {
         const { done, value } = await reader.read();
         if (done) break;
 
-        // 解码当前的chunk
-        const chunk = decoder.decode(value, { stream: true });
+        // 解码当前的 chunk
+        let chunk = decoder.decode(value, { stream: true });
+
+        // 正则替换，去除 ##num$$ 格式的字符串
+        chunk = chunk.replace(/##\d+\$\$/g, "");
+
+        // 检查是否以 "data" 开头
+        if (!chunk.trim().startsWith("data:")) {
+          // 如果不以 "data" 开头，拼接上一条已发送的 chunk
+          chunk = previousChunk + chunk;
+        }
+
+        // 更新上一条 chunk
+        previousChunk = chunk;
 
         // 将数据按 Event Stream 格式写入响应，并立即刷新
         res.write(`${chunk}\n\n`);
@@ -47,8 +60,7 @@ export default async function handler(req, res) {
 
       res.end();
     } catch (error) {
-
-      const errorMessage = (error instanceof Error) ? error.message : "Unknown error";
+      const errorMessage = error instanceof Error ? error.message : "Unknown error";
       res.status(500).json({ error: errorMessage });
     }
   } else {

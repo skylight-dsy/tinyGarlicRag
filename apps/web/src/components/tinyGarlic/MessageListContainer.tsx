@@ -7,7 +7,7 @@ import {
   UpOutlined,
 } from "@ant-design/icons";
 import { Avatar, Button, Card, List, Tooltip } from "antd";
-import React from "react";
+import React, { useState } from "react";
 import Markdown from "react-markdown";
 import { Prism as SyntaxHighlighter } from "react-syntax-highlighter";
 import { vscDarkPlus } from "react-syntax-highlighter/dist/cjs/styles/prism";
@@ -27,7 +27,6 @@ interface MessageListContainerProps {
   handleLike: (message: Message) => void;
   handleDislike: (message: Message,index: number) => void;
   setHoveredCodeBlock: (index: number | null) => void;
-  messagesEndRef: React.RefObject<HTMLDivElement>;
   handleRetry: (message: Message, index: number) => void;
   togglePanel: (key: string) => void;
   expanded: string | null;
@@ -43,13 +42,32 @@ const MessageListContainer: React.FC<MessageListContainerProps> = ({
   handleLike,
   handleDislike, // 这里会传递 index
   setHoveredCodeBlock,
-  messagesEndRef,
   handleRetry,
   togglePanel,
   assName,
   expanded,
   userName,
 }) => {
+
+  // 管理出处的整体展开状态
+  const [expandedPanel, setExpandedPanel] = useState<string | null>(null);
+
+  // 管理单个出处的展开状态
+  const [expandedDocs, setExpandedDocs] = useState<Record<string, boolean>>({});
+
+  // 切换出处整体展开状态
+  const togglePanelExpansion = (key: string) => {
+    setExpandedPanel(expandedPanel === key ? null : key);
+  };
+
+  // 切换单个出处展开状态
+  const toggleDocExpansion = (messageIndex: number, docIndex: number) => {
+    const key = `${messageIndex}-${docIndex}`;
+    setExpandedDocs((prev) => ({
+      ...prev,
+      [key]: !prev[key],
+    }));
+  };
 
   return (
     <MessageContainer>
@@ -240,67 +258,74 @@ const MessageListContainer: React.FC<MessageListContainerProps> = ({
                 </div>
               )}
             </ListItem>
-            {message.sender === "assistant" && message.docs && (
+            {message.docs && message.docs.length > 0 && (
               <>
                 <Button
                   type="primary"
-                  onClick={() => togglePanel(`panel-${index}`)}
+                  onClick={() => togglePanelExpansion(`panel-${index}`)}
                   style={{
-                    backgroundColor: "#E35213",
                     marginTop: "10px",
-                    position: `${expanded ? "sticky" : "static"}`,
-                    top: "10px",
-                    zIndex: "99",
-                    left: "5px",
                   }}
                 >
-                  <span>详细信息</span>
-                  {expanded === `panel-${index}` ? <UpOutlined /> : <DownOutlined />}
-                </Button>
-                <div style={{ maxWidth: "100%" }}>
-                  {expanded === `panel-${index}` && (
-                    <div>
-                      {Array.isArray(message.docs) &&
-                       message.docs.map((doc, docIndex) => (
-                         <div key={docIndex} style={{ marginBottom: "16px" }}>
-                           <h4>出处 {docIndex + 1}</h4>
-                           {doc.image_base64 ? (
-                             <img
-                               src={`data:image/jpeg;base64,${doc.image_base64}`}
-                               alt={`出处 ${docIndex + 1}`}
-                               style={{
-                                 maxWidth: "100%",
-                                 maxHeight: "300px",
-                                 display: "block",
-                                 margin: "0 auto",
-                               }}
-                             />
-                           ) : (
-                             <Markdown
-                               remarkPlugins={[remarkGfm]}
-                               components={{
-                                 table({ node, ...props }) {
-                                   return <StyledTable {...props} />;
-                                 },
-                               }}
-                             >
-                               {doc.content_ltks || "无内容"}
-                             </Markdown>
-                           )}
-                         </div>
-                       ))}
-                    </div>
-
+                  {expandedPanel === `panel-${index}` ? (
+                    <>
+                      收起详细信息 <UpOutlined />
+                    </>
+                  ) : (
+                    <>
+                      展开详细信息 <DownOutlined />
+                    </>
                   )}
-                </div>
+                </Button>
+                {expandedPanel === `panel-${index}` && (
+                  <DocsContainer>
+                    {message.docs.map((doc, docIndex) => {
+                      const key = `${index}-${docIndex}`;
+                      return (
+                        <DocItem key={docIndex}>
+                          <DocHeader>
+                            <span>出处 {docIndex + 1}</span>
+                            <Button
+                              type="link"
+                              onClick={() => toggleDocExpansion(index, docIndex)}
+                            >
+                              {expandedDocs[key] ? (
+                                <>
+                                  收起 <UpOutlined />
+                                </>
+                              ) : (
+                                <>
+                                  展开 <DownOutlined />
+                                </>
+                              )}
+                            </Button>
+                          </DocHeader>
+                          {expandedDocs[key] && (
+                            <DocContent>
+                              {doc.image_base64 ? (
+                                <img
+                                  src={`data:image/jpeg;base64,${doc.image_base64}`}
+                                  alt={`出处 ${docIndex + 1}`}
+                                  style={{ maxWidth: "100%", marginBottom: "10px" }}
+                                />
+                              ) : (
+                                <Markdown remarkPlugins={[remarkGfm]}>
+                                  {doc.content_ltks || "无内容"}
+                                </Markdown>
+                              )}
+                            </DocContent>
+                          )}
+                        </DocItem>
+                      );
+                    })}
+                  </DocsContainer>
+                )}
               </>
             )}
           </div>
 
         )}
       />
-      {/* 添加 空div,这样每次点li都可以到最底下消息*/}
-      <div ref={messagesEndRef} />
     </MessageContainer>
   );
 };
@@ -381,26 +406,25 @@ const ListItem = styled(List.Item)`
   }
 `;
 
-const StyledTable = styled.table`
-  width: 100%;
-  border-collapse: collapse;
-  margin: 16px 0;
-
-  th, td {
-    border: 1px solid #ddd;
-    padding: 8px;
-  }
-
-  th {
-    background-color: #f4f4f4;
-    font-weight: bold;
-    text-align: left;
-  }
-
-  tr:nth-child(even) {
-    background-color: #f9f9f9;
-  }
+const DocsContainer = styled.div`
+  margin-top: 5px;
 `;
 
+const DocItem = styled.div`
+  border: 1px solid #e8e8e8;
+  border-radius: 8px;
+  margin-bottom: 5px;
+  padding: 6px;
+`;
+
+const DocHeader = styled.div`
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+`;
+
+const DocContent = styled.div`
+  margin-top: 8px;
+`;
 
 export default MessageListContainer;

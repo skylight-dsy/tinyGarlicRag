@@ -97,8 +97,8 @@ export const createConversation = authProcedure
     }
 
     const dialogData = (await dialogResponse.json()) as RemoteDialogResponse;
-    // const dialogId = dialogData.data?.id;
-    const dialogId = "a86580f26a8c11ef9ac50242ac120006";
+    const dialogId = dialogData.data?.id;
+    // const dialogId = "a86580f26a8c11ef9ac50242ac120006";
     if (!dialogId) {
       throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "远程服务返回的 Dialog ID 异常" });
     }
