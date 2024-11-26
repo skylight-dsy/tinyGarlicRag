@@ -116,11 +116,13 @@ const KnowledgeBaseSidebar: React.FC<KnowledgeBaseSidebarProps> = ({
               onTitleClick={() => handleKnowledgeBaseChange(kb.id)} // 切换知识库
             >
               {kb.conversations.map((conv) => (
-                <Menu.Item
-                  key={conv.id}
-                  onClick={() => onConversationChange(conv.id)} // 切换对话
-                >
-                  <span>{conv.name}</span>
+                <div style={{ display:"flex",alignItems:"center" }}>
+                  <Menu.Item
+                    key={conv.id}
+                    onClick={() => onConversationChange(conv.id)}
+                  >
+                    <span>{conv.name}</span>
+                  </Menu.Item>
                   <Dropdown
                     overlay={renderDropdownMenu(conv.id)}
                     trigger={["click"]}
@@ -132,7 +134,7 @@ const KnowledgeBaseSidebar: React.FC<KnowledgeBaseSidebarProps> = ({
                       style={{ marginLeft: "8px" }}
                     />
                   </Dropdown>
-                </Menu.Item>
+                </div>
               ))}
               <Menu.Item
                 key={`new-conversation-${kb.id}`}

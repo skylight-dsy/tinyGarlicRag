@@ -260,8 +260,9 @@ const UserManagement: React.FC = () => {
                 rules={[{ required: true, message: "请选择角色" }]}
               >
                 <Select>
-                  <Option value="user">普通用户</Option>
-                  <Option value="admin">管理员</Option>
+                  <Option value="USER">普通用户</Option>
+                  <Option value="LIBRARY_ADMIN">知识库管理员</Option>
+                  <Option value="ADMIN">管理员</Option>
                 </Select>
               </Form.Item>
             )}

@@ -1,8 +1,10 @@
 import { router } from "../../def";
 import { changeParserMethod } from "./changeParser";
 import { editChunkContent } from "./editChunk";
+import { enableChunksMethod } from "./enableChunk";
 import { getChunkImage } from "./getChunkImage";
 import { getDocChunksWithImages } from "./getChunklist";
+import { removeChunksMethod } from "./removeChunk";
 import { renameDocument } from "./renameDocs";
 
 export const docs = router({
@@ -11,4 +13,6 @@ export const docs = router({
   getChunkImage,
   getDocChunksWithImages,
   editChunkContent,
+  removeChunksMethod,
+  enableChunksMethod,
 });

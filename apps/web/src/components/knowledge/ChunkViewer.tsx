@@ -1,4 +1,4 @@
-import { Card,message, Modal, Pagination,Skeleton, Switch, Tooltip } from "antd";
+import { Card, message, Modal, Pagination, Skeleton, Switch, Tooltip } from "antd";
 import React, { useEffect, useState } from "react";
 import EditChunkModal from "src/components/knowledge/chunk/EditChunkModal";
 import { trpc } from "src/server/trpc/api";
@@ -10,52 +10,6 @@ const StyledCard = styled(Card)`
   border-radius: 4px;
   overflow: hidden;
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
-
-  .image-container {
-    width: 100px;
-    overflow: hidden;
-    margin-right: 16px;
-    cursor: pointer;
-
-    img {
-      width: 100%;
-      height: 100%;
-      object-fit: cover;
-      transition: transform 0.3s ease-in-out;
-
-      &:hover {
-        transform: scale(1.2);
-      }
-    }
-
-    .placeholder {
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      width: 100%;
-      height: 100%;
-      background-color: #f0f0f0;
-      color: #999;
-    }
-  }
-
-  .content-container {
-    flex: 1;
-
-    h4 {
-      margin-bottom: 8px;
-      font-weight: bold;
-    }
-
-    p {
-      margin-bottom: 16px;
-      white-space: pre-wrap;
-
-      &:last-child {
-        margin-bottom: 0;
-      }
-    }
-  }
 `;
 
 interface ChunkData {
@@ -80,6 +34,8 @@ const ChunkViewer: React.FC<ChunkViewerProps> = ({ fileId, fileName }) => {
   const [selectedChunk, setSelectedChunk] = useState<ChunkData | null>(null);
 
   const getDocChunksWithImages = trpc.docs.getDocChunksWithImages.useMutation();
+  const enableChunks = trpc.docs.enableChunksMethod.useMutation();
+  const removeChunks = trpc.docs.removeChunksMethod.useMutation();
 
   useEffect(() => {
     const fetchChunks = async () => {
@@ -101,25 +57,41 @@ const ChunkViewer: React.FC<ChunkViewerProps> = ({ fileId, fileName }) => {
   // 当前页显示的数据
   const paginatedChunks = chunks.slice((currentPage - 1) * pageSize, currentPage * pageSize);
 
+  // 启用/禁用 Chunk
   const handleToggle = async (chunk: ChunkData, newState: boolean) => {
     Modal.confirm({
       title: "确认操作",
-      content: `您确定要${newState ? "启用" : "禁用"}该 Chunk 吗？`,
+      content: `您确定要${newState ? "启用" : "移除"}该 Chunk 吗？`,
       onOk: async () => {
-        // try {
-        //   await toggleChunkAvailability.mutateAsync({
-        //     chunkId: chunk.chunk_id,
-        //     available: newState ? 1 : 0,
-        //   });
-        //   setChunks((prevChunks) =>
-        //     prevChunks.map((c) =>
-        //       c.chunk_id === chunk.chunk_id ? { ...c, available_int: newState ? 1 : 0 } : c,
-        //     ),
-        //   );
-        //   message.success(`${newState ? "启用" : "禁用"}成功`);
-        // } catch (error) {
-        //   message.error(`${newState ? "启用" : "禁用"}失败，请重试`);
-        // }
+        try {
+          if (newState) {
+            // 调用启用接口
+            await enableChunks.mutateAsync({
+              chunkIds: [chunk.chunk_id],
+              availableInt: 1,
+              docId: fileId,
+            });
+            message.success("Chunk 启用成功");
+          } else {
+            // 调用移除接口
+            await removeChunks.mutateAsync({
+              chunkIds: [chunk.chunk_id],
+              docId: fileId,
+            });
+            message.success("Chunk 移除成功");
+          }
+
+          // 更新本地状态
+          setChunks((prevChunks) =>
+            prevChunks.map((c) =>
+              c.chunk_id === chunk.chunk_id
+                ? { ...c, available_int: newState ? 1 : 0 }
+                : c,
+            ),
+          );
+        } catch (error) {
+          message.error(`${newState ? "启用" : "移除"} Chunk 失败，请重试`);
+        }
       },
     });
   };
@@ -149,8 +121,6 @@ const ChunkViewer: React.FC<ChunkViewerProps> = ({ fileId, fileName }) => {
     }
   };
 
-
-
   return (
     <div style={{ overflowY: "auto", height: "100%", padding: "16px" }}>
       <h3>{`文件 "${fileName}" 的 Chunk 数据`}</h3>
@@ -178,11 +148,12 @@ const ChunkViewer: React.FC<ChunkViewerProps> = ({ fileId, fileName }) => {
               )}
               onDoubleClick={() => handleCardDoubleClick(chunk)}
             >
-              <div style={{
-                display: "flex",
-                alignItems: "center",
-                padding: "16px",
-              }}
+              <div
+                style={{
+                  display: "flex",
+                  alignItems: "center",
+                  padding: "16px",
+                }}
               >
                 <Tooltip
                   title={
