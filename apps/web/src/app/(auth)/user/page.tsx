@@ -440,6 +440,22 @@ function Page() {
     top_k: number;
     similarity_threshold: number;
     vector_similarity_weight: number;
+    prompt_config: {
+      quote: boolean;
+      self_rag: boolean;
+      system: string;
+      prologue: string;
+      parameters: { key: string; optional: boolean }[];
+      empty_response: string;
+    };
+    llm_id: string;
+    llm_setting: {
+      temperature: number;
+      top_p: number;
+      presence_penalty: number;
+      frequency_penalty: number;
+      max_tokens: number;
+    };
   }) => {
     try {
       if (!dialogData.name || selectedKnowledgeBase === null) {
@@ -454,6 +470,9 @@ function Page() {
         top_k: dialogData.top_k,
         similarity_threshold: dialogData.similarity_threshold,
         vector_similarity_weight: dialogData.vector_similarity_weight,
+        prompt_config: dialogData.prompt_config,
+        llm_id: dialogData.llm_id,
+        llm_setting: dialogData.llm_setting,
       });
 
       if (response.status === "success") {
@@ -468,7 +487,7 @@ function Page() {
                 ...kb,
                 conversations: [
                   ...kb.conversations,
-                  { id: response.conversationId, name: dialogData.name,apiKey: response.token },
+                  { id: response.conversationId, name: dialogData.name, apiKey: response.token },
                 ],
               }
               : kb,
@@ -481,6 +500,7 @@ function Page() {
       antMessage.error("创建对话失败，请稍后再试。");
     }
   };
+
 
   // 删除对话
   const deleteConversation = trpc.chat.deleteConversation.useMutation();

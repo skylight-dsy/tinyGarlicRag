@@ -1,14 +1,6 @@
-"use client";
-
-import {
-  DeleteOutlined,
-  EditOutlined,
-  MenuFoldOutlined,
-  MenuUnfoldOutlined,
-  MoreOutlined,
-  PlusOutlined,
-} from "@ant-design/icons";
-import { Button, Dropdown, Menu,Spin } from "antd";
+import { DeleteOutlined, EditOutlined, MenuFoldOutlined, MenuUnfoldOutlined
+  , MoreOutlined, PlusOutlined } from "@ant-design/icons";
+import { Button, Dropdown, Menu, Spin } from "antd";
 import { Layout } from "antd";
 import React, { useState } from "react";
 import styled from "styled-components";
@@ -115,27 +107,32 @@ const KnowledgeBaseSidebar: React.FC<KnowledgeBaseSidebarProps> = ({
               title={kb.name}
               onTitleClick={() => handleKnowledgeBaseChange(kb.id)} // 切换知识库
             >
-              {kb.conversations.map((conv) => (
-                <div style={{ display:"flex",alignItems:"center" }}>
-                  <Menu.Item
-                    key={conv.id}
-                    onClick={() => onConversationChange(conv.id)}
-                  >
-                    <span>{conv.name}</span>
-                  </Menu.Item>
-                  <Dropdown
-                    overlay={renderDropdownMenu(conv.id)}
-                    trigger={["click"]}
-                  >
-                    <Button
-                      type="text"
-                      icon={<MoreOutlined />}
-                      onClick={(e) => e.stopPropagation()} // 阻止事件冒泡
-                      style={{ marginLeft: "8px" }}
-                    />
-                  </Dropdown>
-                </div>
-              ))}
+              {kb.conversations.map((conv) => {
+                const isSelected = selectedConversationId === conv.id; // 判断当前对话是否被选中
+
+                return (
+                  <div style={{ display: "flex", alignItems: "center" }} key={conv.id}>
+                    <Menu.Item
+                      key={conv.id}
+                      onClick={() => onConversationChange(conv.id)} // 点击时更新选中的对话
+                      style={{
+                        backgroundColor: isSelected ? "rgba(150,0,0,0.3)" : "transparent", // 选中的背景色
+                        fontWeight: isSelected ? "bold" : "normal", // 选中时加粗文字
+                      }}
+                    >
+                      <span>{conv.name}</span>
+                    </Menu.Item>
+                    <Dropdown overlay={renderDropdownMenu(conv.id)} trigger={["click"]}>
+                      <Button
+                        type="text"
+                        icon={<MoreOutlined />}
+                        onClick={(e) => e.stopPropagation()} // 阻止事件冒泡
+                        style={{ marginLeft: "8px" }}
+                      />
+                    </Dropdown>
+                  </div>
+                );
+              })}
               <Menu.Item
                 key={`new-conversation-${kb.id}`}
                 onClick={() => onNewConversation(kb.id)} // 新建对话

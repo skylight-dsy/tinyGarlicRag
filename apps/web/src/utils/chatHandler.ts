@@ -66,7 +66,14 @@ export const handleSend = async (
       signal: abortControllerRef.current.signal,
     });
 
-    if (response.body === null) return;
+    if (response.body === null) {
+      updateMessagesCallback((prevMessages) => [
+        ...prevMessages,
+        { sender: "user", text },
+        { sender: "loading", text: "似乎是您的参数设置或是知识库文档尚未解析成功，请检查知识库是否有解析成功的文档或者重新设置对话参数！" },
+      ]);
+      return;
+    }
 
     const reader = response.body.getReader();
     const decoder = new TextDecoder("utf-8");
