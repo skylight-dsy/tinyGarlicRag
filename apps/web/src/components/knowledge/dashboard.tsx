@@ -150,6 +150,7 @@ const KnowledgeDashboard: React.FC<KnowledgeDashboardProps> = ({ knowledgeBaseNa
               <Text style={{ fontSize: "24px", fontWeight: "bold",marginLeft:"10px" }}>均值：{averageSatisfaction}%</Text>
               <ReactECharts
                 option={{
+                  tooltip: { trigger: "axis" },
                   toolbox: {
                     show: true,
                     feature: {
@@ -180,6 +181,7 @@ const KnowledgeDashboard: React.FC<KnowledgeDashboardProps> = ({ knowledgeBaseNa
               </Text>
               <ReactECharts
                 option={{
+                  tooltip: { trigger: "axis" },
                   xAxis: { type: "category", data: ["10-14", "10-15", "10-16", "10-17", "10-18", "10-19", "10-20"]},
                   yAxis: { type: "value" },
                   series: [{ data: tokenSpeedData, type: "line" }],
@@ -197,6 +199,7 @@ const KnowledgeDashboard: React.FC<KnowledgeDashboardProps> = ({ knowledgeBaseNa
               <Text>该知识库每日问答数据</Text>
               <ReactECharts
                 option={{
+                  tooltip: { trigger: "axis" },
                   legend: { data: ["总计", "已回答", "未回答"]},
                   xAxis: { type: "category", data: dailyQuestionData.map((d) => d.date) },
                   yAxis: { type: "value" },

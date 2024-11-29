@@ -242,12 +242,37 @@ const DashboardPage = () => {
   const lineChartConfig = (data: any[]) => ({
     xAxis: { type: "category", data: data.map((d) => d.date) },
     yAxis: { type: "value" },
+    tooltip: {
+      trigger: "axis", // 激活时显示提示框
+      axisPointer: {
+        type: "line", // 提示的指针类型
+      },
+      formatter: function(params: any[]) {
+        // 自定义提示框格式
+        const tooltipContent = params
+          .map((param) => `${param.axisValue}: ${param.value}`)
+          .join("<br/>");
+        return tooltipContent;
+      },
+    },
     series: [{ data: data.map((d) => d.value), type: "line" }],
   });
 
   const barChartConfig = (data: any[], xField: string, yField: string) => ({
     xAxis: { type: "category", data: data.map((d) => d[xField]) },
     yAxis: { type: "value" },
+    tooltip: {
+      trigger: "axis",
+      axisPointer: {
+        type: "shadow", // 提示的指针类型
+      },
+      formatter: function(params: any[]) {
+        const tooltipContent = params
+          .map((param) => `${param.axisValue}: ${param.value}`)
+          .join("<br/>");
+        return tooltipContent;
+      },
+    },
     series: [{ data: data.map((d) => d[yField]), type: "bar" }],
   });
 

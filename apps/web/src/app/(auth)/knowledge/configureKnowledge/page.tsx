@@ -267,7 +267,10 @@ const KnowledgeBaseEditPage = () => {
       title: "启用",
       key: "enabled",
       render: (_, record, index) => (
-        <Switch checked={record.enabled} onChange={() => handleEnableChange(index)} />
+        <Switch
+          checked={record.enabled}
+          onChange={(_,e) => { e.stopPropagation(); handleEnableChange(index); }}
+        />
       ),
     },
 
@@ -296,7 +299,7 @@ const KnowledgeBaseEditPage = () => {
           <Button
             type="link"
             icon={<ReloadOutlined />}
-            onClick={() => handleReparse(record.id)}
+            onClick={(e) => { e.stopPropagation(); handleReparse(record.id); }}
             title="重新解析"
             style={{ marginLeft: 8 }}
           />
@@ -308,12 +311,33 @@ const KnowledgeBaseEditPage = () => {
       key: "action",
       render: (_, record, index) => (
         <div>
-          <Popconfirm title="确认删除?" onConfirm={() => handleDelete(index)}>
-            <Button icon={<DeleteOutlined />} type="link" />
+          <Popconfirm
+            title="确认删除?"
+            onConfirm={(e) =>
+            { e?.stopPropagation(); handleDelete(index); }}
+            onCancel={(e) => e?.stopPropagation()}
+          >
+            <Button icon={<DeleteOutlined />} type="link" onClick={(e) => e.stopPropagation()} />
           </Popconfirm>
-          <Button icon={<DownloadOutlined />} type="link" onClick={() => handleDownload(record.id, record.name)} />
-          <Button icon={<EditOutlined />} type="link" onClick={() => handleRenameClick(record)} />
-          <Button icon={<ToolOutlined />} type="link" onClick={() => handleSelectParser(record)} title="选择解析方法" />
+          <Button
+            icon={<DownloadOutlined />}
+            type="link"
+            onClick={(e) =>
+            { e.stopPropagation(); handleDownload(record.id, record.name); } }
+          />
+          <Button
+            icon={<EditOutlined />}
+            type="link"
+            onClick={(e) =>
+            { e.stopPropagation(); handleRenameClick(record); }}
+          />
+          <Button
+            icon={<ToolOutlined />}
+            type="link"
+            onClick={(e) =>
+            { e.stopPropagation(); handleSelectParser(record); }}
+            title="选择解析方法"
+          />
         </div>
       ),
     },

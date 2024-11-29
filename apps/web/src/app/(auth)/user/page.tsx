@@ -42,6 +42,7 @@ function Page() {
   // 控制消息暂停/继续
   const [isPaused, setIsPaused] = useState(false);
 
+  const [rename,setRename] = useState("");
 
   const [messages, setMessages] = useState<Message[]>([]);
 
@@ -203,7 +204,6 @@ function Page() {
                 : kb,
             ),
           );
-          console.log(response.token);
           conversationId = response.conversationId; // 使用新创建的会话 ID
           apiKey = response.token;
         } else {
@@ -543,8 +543,6 @@ function Page() {
     });
   };
 
-
-
   // 重命名对话
   const renameConversation = trpc.chat.renameConversation.useMutation();
 
@@ -554,30 +552,34 @@ function Page() {
       content: (
         <Input
           placeholder="请输入新的对话名称"
-          onChange={(e) => setInputValue(e.target.value)}
+          onChange={(e) => setRename(e.target.value)} // 输入框改变时更新状态
         />
       ),
       okText: "确定",
       cancelText: "取消",
       onOk: async () => {
+        const newName = rename.trim(); // 获取最新的 `rename` 值
+        console.log(newName);
+        if (!newName) {
+          antMessage.error("对话名称不能为空");
+          return;
+        }
+
         try {
-          if (!inputValue.trim()) {
-            antMessage.error("对话名称不能为空");
-            return;
-          }
           const response = await renameConversation.mutateAsync({
             conversationId,
-            newName: inputValue.trim(),
+            newName,
           });
 
           if (response.status === "success") {
             antMessage.success("对话名称修改成功");
+
             // 更新本地状态
             setKnowledgeBases((prev) =>
               prev.map((kb) => ({
                 ...kb,
                 conversations: kb.conversations.map((conv) =>
-                  conv.id === conversationId ? { ...conv, name: inputValue.trim() } : conv,
+                  conv.id === conversationId ? { ...conv, name: newName } : conv,
                 ),
               })),
             );
@@ -588,8 +590,13 @@ function Page() {
           antMessage.error("重命名时发生错误，请稍后再试");
         }
       },
+      onCancel: () => {
+        // 确保在取消时清空输入框
+        setRename("");
+      },
     });
   };
+
 
 
   return (
@@ -625,7 +632,6 @@ function Page() {
                   handleLinkClick={handleLinkClick}
                   titleColor={titleColor}
                   fontColor={fontColor}
-
                 />
               )}
 

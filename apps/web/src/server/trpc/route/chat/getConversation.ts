@@ -1,7 +1,6 @@
 import { EntityManager } from "@mikro-orm/core";
 import { TRPCError } from "@trpc/server";
 import { ConversationList } from "src/server/db/entities/conversationList";
-import { KnowledgeBase } from "src/server/db/entities/knowledgeBase";
 import { authProcedure } from "src/server/trpc/procedure/base";
 import { forkEntityManager } from "src/utils/get-orm";
 import { z } from "zod";

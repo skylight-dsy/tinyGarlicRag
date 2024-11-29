@@ -142,21 +142,30 @@ function KnowledgeBasePage() {
                   <div
                     style={{
                       height: "120px",
-                      background: kb.coverImage ? `url(${kb.coverImage}) center/cover` : "#f0f0f0",
                       display: "flex",
                       justifyContent: "center",
                       alignItems: "center",
+                      background: "#f0f0f0", // 背景颜色
+                      overflow: "hidden", // 防止图片溢出
                     }}
                   >
-                    {!kb.coverImage && <Avatar icon={<ContainerOutlined />} size={48} />}
+                    {kb.coverImage ? (
+                      <img
+                        src={kb.coverImage}
+                        alt="cover"
+                        style={{
+                          maxHeight: "100%", // 防止图片高度超出容器
+                          maxWidth: "100%", // 防止图片宽度超出容器
+                          objectFit: "contain", // 保持图片比例
+                        }}
+                      />
+                    ) : (
+                      <Avatar icon={<ContainerOutlined />} size={48} />
+                    )}
                   </div>
                 )}
                 actions={[
-                  <Dropdown
-                    key="ellipsis"
-                    overlay={menu(kb.id, kb.name)}
-                    trigger={["click"]}
-                  >
+                  <Dropdown key="ellipsis" overlay={menu(kb.id, kb.name)} trigger={["click"]}>
                     <div onClick={(e) => e.stopPropagation()} style={{ display: "inline-block" }}>
                       <EllipsisOutlined style={{ fontSize: "24px" }} />
                     </div>
@@ -175,7 +184,6 @@ function KnowledgeBasePage() {
                       checkedChildren="已发布"
                       unCheckedChildren="未发布"
                     />
-
                   </p>
                 </div>
               </KnowledgeBaseCard>

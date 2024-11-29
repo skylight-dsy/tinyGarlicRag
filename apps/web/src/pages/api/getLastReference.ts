@@ -4,7 +4,17 @@ interface Chunk {
   content_ltks: string | null;
   img_id: string | null;
   image_base64: string | null;
+  chunk_id: string
 }
+
+interface ChunkDetailResponse {
+  data: {
+    docnm_kwd: string | null;
+  };
+  retcode: number;
+  retmsg: string;
+}
+
 
 interface ApiResponse {
   data: {
@@ -42,6 +52,7 @@ export default async function handler(req, res) {
       // 检查数据格式
       const references = data?.data?.reference;
 
+
       if (!Array.isArray(references) || references.length === 0) {
         res.status(500).json({ error: "远程数据格式不正确或没有引用数据" });
         return;
@@ -50,6 +61,7 @@ export default async function handler(req, res) {
       // 获取最后一个 reference
       const lastReference = references[references.length - 1];
       const chunks = lastReference?.chunks;
+
       if (!Array.isArray(chunks) || chunks.length === 0) {
         res.status(500).json({ error: "引用中没有chunks数据" });
         return;
@@ -60,6 +72,8 @@ export default async function handler(req, res) {
         chunks.map(async (chunk) => {
           const contentLtks = chunk?.content_ltks || null;
           const imgId = chunk?.img_id || null;
+          const chunkId = chunk.chunk_id;
+          let docName: string = "";
 
           let imageBase64: null | string = null;
           if (imgId) {
@@ -80,7 +94,22 @@ export default async function handler(req, res) {
             imageBase64 = Buffer.from(imageBuffer).toString("base64");
           }
 
-          return { content_ltks: contentLtks, img_id: imgId, image_base64: imageBase64 };
+          try {
+            const chunkDetailUrl = `http://10.129.227.177:7861/v1/chunk/get?chunk_id=${chunkId}`;
+            const chunkResponse = await fetch(chunkDetailUrl, { method: "GET" });
+
+            if (!chunkResponse.ok) {
+              const errorText = await chunkResponse.text();
+              throw new Error(`获取 chunk 数据失败: ${errorText}`);
+            }
+
+            const chunkData = (await chunkResponse.json()) as ChunkDetailResponse;
+            docName = chunkData?.data?.docnm_kwd || "";
+          } catch (error: any) {
+            console.error(`chunk_id ${chunkId} 的数据请求失败: ${error.message}`);
+          }
+
+          return { content_ltks: contentLtks, img_id: imgId, image_base64: imageBase64,docName: docName };
         }),
       );
 

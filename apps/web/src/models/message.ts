@@ -12,4 +12,5 @@ export interface DocItem {
   content_ltks: string | null; // 文本内容
   img_id: string | null; // 图像ID
   image_base64: string | null; // 图像Base64数据
+  docName: string
 }

@@ -6,7 +6,7 @@ import {
   RedoOutlined,
   UpOutlined,
 } from "@ant-design/icons";
-import { Avatar, Button, Card, List, Tooltip } from "antd";
+import { Avatar, Button, Card, List, Modal, Tooltip } from "antd";
 import React, { useState } from "react";
 import Markdown from "react-markdown";
 import { Prism as SyntaxHighlighter } from "react-syntax-highlighter";
@@ -41,25 +41,20 @@ const MessageListContainer: React.FC<MessageListContainerProps> = ({
   handleCopyCode,
   handleLike,
   handleDislike, // 这里会传递 index
-  setHoveredCodeBlock,
   handleRetry,
-  togglePanel,
   assName,
-  expanded,
   userName,
 }) => {
-
-  // 管理出处的整体展开状态
-  const [expandedPanel, setExpandedPanel] = useState<string | null>(null);
-
   // 管理单个出处的展开状态
   const [expandedDocs, setExpandedDocs] = useState<Record<string, boolean>>({});
 
-  // 切换出处整体展开状态
-  const togglePanelExpansion = (key: string) => {
-    setExpandedPanel(expandedPanel === key ? null : key);
+  const [expandedDocsState, setExpandedDocsState] = useState<Record<number, boolean>>({});
+  const toggleDocItem = (docIndex: number) => {
+    setExpandedDocsState((prevState) => ({
+      ...prevState,
+      [docIndex]: !prevState[docIndex], // 切换当前状态
+    }));
   };
-
   // 切换单个出处展开状态
   const toggleDocExpansion = (messageIndex: number, docIndex: number) => {
     const key = `${messageIndex}-${docIndex}`;
@@ -67,6 +62,16 @@ const MessageListContainer: React.FC<MessageListContainerProps> = ({
       ...prev,
       [key]: !prev[key],
     }));
+  };
+
+  const [previewImage, setPreviewImage] = useState<string | null>(null);
+
+  const showImageModal = (src: string) => {
+    setPreviewImage(src);
+  };
+
+  const closeImageModal = () => {
+    setPreviewImage(null);
   };
 
   return (
@@ -113,35 +118,16 @@ const MessageListContainer: React.FC<MessageListContainerProps> = ({
                         backgroundColor: "#fff",
                         color: textColor,
                         maxWidth: "90%",
-                        position: "relative", // 使子元素可以定位
+                        position: "relative",
                       }}
                     >
                       <Markdown
                         remarkPlugins={[remarkGfm]}
                         components={{
                           code({ children, className, node, ...props }) {
-                            const match = /language-(\w+)/.exec(
-                              className || "",
-                            );
+                            const match = /language-(\w+)/.exec(className || "");
                             return match ? (
-                              <CodeBlockContainer
-                                onMouseEnter={() =>
-                                  setHoveredCodeBlock(index)
-                                }
-                                onMouseLeave={() =>
-                                  setHoveredCodeBlock(null)
-                                }
-                              >
-                                <CopyButton
-                                  onClick={() =>
-                                    handleCopyCode(
-                                      String(children).replace(/\n$/, ""),
-                                      index,
-                                    )
-                                  }
-                                >
-                                  <CopyOutlined style={{ color: "#fff" }} />
-                                </CopyButton>
+                              <CodeBlockContainer>
                                 <SyntaxHighlighter
                                   language={match[1]}
                                   PreTag="div"
@@ -162,7 +148,7 @@ const MessageListContainer: React.FC<MessageListContainerProps> = ({
                           },
                         }}
                       >
-                        {message.text == ""
+                        {message.text === ""
                           ? "Ohh，网络有问题，请稍后再试。"
                           : message.text}
                       </Markdown>
@@ -171,12 +157,14 @@ const MessageListContainer: React.FC<MessageListContainerProps> = ({
                           <Tooltip title="点赞">
                             <FeedbackButton
                               size={"small"}
-                              icon={
-                                <LikeOutlined style={{ color: message.liked ? "#C01920" : iconColor }} />
-                              }
-                              disabled={
-                                message.feedbackGiven && message.disliked
-                              }
+                              icon={(
+                                <LikeOutlined
+                                  style={{
+                                    color: message.liked ? "#C01920" : iconColor,
+                                  }}
+                                />
+                              )}
+                              disabled={message.feedbackGiven && message.disliked}
                               onClick={() => handleLike(message)}
                             />
                           </Tooltip>
@@ -186,29 +174,139 @@ const MessageListContainer: React.FC<MessageListContainerProps> = ({
                               disabled={message.feedbackGiven && message.liked}
                               icon={(
                                 <DislikeOutlined
-                                  style={{ color: message.disliked ? "#C01920" : iconColor }}
+                                  style={{
+                                    color: message.disliked ? "#C01920" : iconColor,
+                                  }}
                                 />
                               )}
-                              onClick={() => handleDislike(message, index)} // 在这里传递 index
+                              onClick={() => handleDislike(message, index)}
                             />
                           </Tooltip>
                           <Tooltip title="复制">
                             <FeedbackButton
                               size={"small"}
                               icon={copyIcons[index] || <CopyOutlined />}
-                              onClick={() =>
-                                handleCopyCode(message.text, index)
-                              }
+                              onClick={() => handleCopyCode(message.text, index)}
                             />
                           </Tooltip>
                           <Tooltip title="重试">
                             <FeedbackButton
                               size={"small"}
                               icon={<RedoOutlined />}
-                              onClick={() => handleRetry(message, index)} // 传递当前消息的 index
+                              onClick={() => handleRetry(message, index)}
                             />
                           </Tooltip>
                         </ButtonGroup>
+                      )}
+                      {/* 新增详细信息部分 */}
+                      {message.docs && message.docs.length > 0 && (
+                        <>
+                          {/* 提取图片和非图片文档 */}
+                          {(() => {
+                            const imageDocs = message.docs.filter(
+                              (doc) => doc.image_base64,
+                            );
+                            const textDocs = message.docs.filter(
+                              (doc) => !doc.image_base64,
+                            );
+
+                            return (
+                              <>
+                                {/* 显示相关图片 */}
+                                {imageDocs.length > 0 && (
+                                  <>
+                                    <DocHeader style={{
+                                      marginTop:"10px",
+                                      color:"#C01920",
+                                    }}
+                                    >相关图片</DocHeader>
+                                    <div
+                                      style={{
+                                        display: "flex",
+                                        gap: "10px",
+                                        flexWrap: "wrap",
+                                        marginTop: "10px",
+                                      }}
+                                    >
+                                      {imageDocs.map((imageDoc, imageIndex) => (
+                                        <img
+                                          key={imageIndex}
+                                          src={`data:image/jpeg;base64,${imageDoc.image_base64}`}
+                                          alt={`图片 ${imageIndex + 1}`}
+                                          style={{
+                                            width: "100px",
+                                            height: "100px",
+                                            objectFit: "cover",
+                                            cursor: "pointer",
+                                          }}
+                                          onClick={() =>
+                                            showImageModal(
+                                              `data:image/jpeg;base64,${imageDoc.image_base64}`,
+                                            )
+                                          }
+                                        />
+                                      ))}
+                                    </div>
+                                  </>
+                                )}
+
+                                {/* 显示其他文档 */}
+                                {textDocs.length > 0 && (
+                                  <>
+                                    <Button
+                                      type="link"
+                                      onClick={() => toggleDocExpansion(index, 0)}
+                                      style={{
+                                        marginTop: "10px",
+                                        padding: 0,
+                                      }}
+                                    >
+                                      {expandedDocs[index + "-0"] ? (
+                                        <>
+                                          收起详细信息 <UpOutlined />
+                                        </>
+                                      ) : (
+                                        <>
+                                          展开详细信息 <DownOutlined />
+                                        </>
+                                      )}
+                                    </Button>
+                                    {expandedDocs[index + "-0"] && (
+                                      <DocsContainer>
+                                        {textDocs.map((doc, docIndex) => (
+                                          <DocItem key={docIndex}>
+                                            {/* 文档标题，点击切换折叠状态 */}
+                                            <DocHeader
+                                              onClick={() =>
+                                                toggleDocItem(docIndex)}
+                                              style={{ cursor: "pointer" }}
+                                            >
+                                              <span>{doc.docName}</span>
+                                              {expandedDocsState[docIndex] ? (
+                                                <UpOutlined style={{ marginLeft: 8 }} />
+                                              ) : (
+                                                <DownOutlined style={{ marginLeft: 8 }} />
+                                              )}
+                                            </DocHeader>
+                                            {/* 根据状态决定是否显示内容 */}
+                                            {expandedDocsState[docIndex] && (
+                                              <DocContent>
+                                                <Markdown remarkPlugins={[remarkGfm]}>
+                                                  {doc.content_ltks?.includes("text content") ?
+                                                    doc.content_ltks.slice(14) : doc.content_ltks || "无内容"}
+                                                </Markdown>
+                                              </DocContent>
+                                            )}
+                                          </DocItem>
+                                        ))}
+                                      </DocsContainer>
+                                    )}
+                                  </>
+                                )}
+                              </>
+                            );
+                          })()}
+                        </>
                       )}
                     </MessageCard>
                   </>
@@ -257,71 +355,22 @@ const MessageListContainer: React.FC<MessageListContainerProps> = ({
                   </>
                 </div>
               )}
-            </ListItem>
-            {message.docs && message.docs.length > 0 && (
-              <>
-                <Button
-                  type="primary"
-                  onClick={() => togglePanelExpansion(`panel-${index}`)}
-                  style={{
-                    marginTop: "10px",
-                  }}
+
+              {previewImage && (
+                <Modal
+                  visible={!!previewImage}
+                  footer={null}
+                  onCancel={closeImageModal}
+                  centered
                 >
-                  {expandedPanel === `panel-${index}` ? (
-                    <>
-                      收起详细信息 <UpOutlined />
-                    </>
-                  ) : (
-                    <>
-                      展开详细信息 <DownOutlined />
-                    </>
-                  )}
-                </Button>
-                {expandedPanel === `panel-${index}` && (
-                  <DocsContainer>
-                    {message.docs.map((doc, docIndex) => {
-                      const key = `${index}-${docIndex}`;
-                      return (
-                        <DocItem key={docIndex}>
-                          <DocHeader>
-                            <span>出处 {docIndex + 1}</span>
-                            <Button
-                              type="link"
-                              onClick={() => toggleDocExpansion(index, docIndex)}
-                            >
-                              {expandedDocs[key] ? (
-                                <>
-                                  收起 <UpOutlined />
-                                </>
-                              ) : (
-                                <>
-                                  展开 <DownOutlined />
-                                </>
-                              )}
-                            </Button>
-                          </DocHeader>
-                          {expandedDocs[key] && (
-                            <DocContent>
-                              {doc.image_base64 ? (
-                                <img
-                                  src={`data:image/jpeg;base64,${doc.image_base64}`}
-                                  alt={`出处 ${docIndex + 1}`}
-                                  style={{ maxWidth: "100%", marginBottom: "10px" }}
-                                />
-                              ) : (
-                                <Markdown remarkPlugins={[remarkGfm]}>
-                                  {doc.content_ltks || "无内容"}
-                                </Markdown>
-                              )}
-                            </DocContent>
-                          )}
-                        </DocItem>
-                      );
-                    })}
-                  </DocsContainer>
-                )}
-              </>
-            )}
+                  <img
+                    src={previewImage}
+                    alt="大图"
+                    style={{ maxWidth: "100%", maxHeight: "80vh" }}
+                  />
+                </Modal>
+              )}
+            </ListItem>
           </div>
 
         )}
@@ -353,27 +402,20 @@ const MessageCard = styled(Card)`
   }
 `;
 
+const ImageWrapper = styled.img`
+  width: 100px;
+  height: 100px;
+  object-fit: cover;
+  cursor: pointer;
+`;
+
+
 const CodeBlockContainer = styled.div`
   background: #282c34; /* 设置背景颜色以匹配代码块样式 */
   border-radius: 5px;
   overflow-x: auto; /* 允许代码块水平滚动 */
   max-width: 100%; /* 最大宽度为父容器的 100% */
   word-break: break-word; /* 防止单词超出容器 */
-`;
-
-const CopyButton = styled(Button)`
-  position: absolute;
-  top: 0;
-  left: 100%;
-  transform: translate(-100%, 0);
-  z-index: 1;
-  color: black;
-  background: transparent !important;
-  border-radius: 0px;
-  border: none !important;
-  &:hover {
-    background: transparent;
-  }
 `;
 
 const ButtonGroup = styled.div`
@@ -406,16 +448,6 @@ const ListItem = styled(List.Item)`
   }
 `;
 
-const DocsContainer = styled.div`
-  margin-top: 5px;
-`;
-
-const DocItem = styled.div`
-  border: 1px solid #e8e8e8;
-  border-radius: 8px;
-  margin-bottom: 5px;
-  padding: 6px;
-`;
 
 const DocHeader = styled.div`
   display: flex;
@@ -423,8 +455,21 @@ const DocHeader = styled.div`
   align-items: center;
 `;
 
+const DocsContainer = styled.div`
+  margin-top: 12px;
+  padding: 8px;
+  border-top: 1px solid #f0f0f0;
+  background: #fafafa; /* 调整背景颜色 */
+`;
+
+const DocItem = styled.div`
+  margin-bottom: 10px;
+`;
+
 const DocContent = styled.div`
   margin-top: 8px;
+  color: #444; /* 文本颜色 */
 `;
+
 
 export default MessageListContainer;

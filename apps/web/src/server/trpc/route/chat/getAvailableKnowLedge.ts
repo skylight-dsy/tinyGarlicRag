@@ -32,7 +32,7 @@ export const getUserAccessibleKnowledgeBases = authProcedure
 
     relations.forEach((relation) => {
       const kb = relation.knowledgeBase;
-      if (!knowledgeBaseMap.has(kb.id)) {
+      if (kb.isPublished && !knowledgeBaseMap.has(kb.id)) {
         knowledgeBaseMap.set(kb.id, {
           id: kb.id,
           name: kb.name,
