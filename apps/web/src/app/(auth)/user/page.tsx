@@ -43,6 +43,14 @@ function Page() {
   const [isPaused, setIsPaused] = useState(false);
 
   const [rename,setRename] = useState("");
+  const renameRef = useRef<string>("");
+
+  // 在每次输入时更新 rename 和 ref
+  const handleRenameChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const newRename = e.target.value;
+    setRename(e.target.value);
+    renameRef.current = newRename; // 更新 ref
+  };
 
   const [messages, setMessages] = useState<Message[]>([]);
 
@@ -551,14 +559,14 @@ function Page() {
       title: "重命名对话",
       content: (
         <Input
+          onChange={handleRenameChange} // 监听输入变化
           placeholder="请输入新的对话名称"
-          onChange={(e) => setRename(e.target.value)} // 输入框改变时更新状态
         />
       ),
       okText: "确定",
       cancelText: "取消",
       onOk: async () => {
-        const newName = rename.trim(); // 获取最新的 `rename` 值
+        const newName = renameRef.current.trim(); // 使用 ref 获取最新值
         console.log(newName);
         if (!newName) {
           antMessage.error("对话名称不能为空");
@@ -596,8 +604,6 @@ function Page() {
       },
     });
   };
-
-
 
   return (
     <Layout style={{ marginLeft: isSidebarCollapsed ? "80px" : "250px" }}>

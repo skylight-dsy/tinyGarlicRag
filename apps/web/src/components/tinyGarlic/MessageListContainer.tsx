@@ -2,12 +2,14 @@ import {
   CopyOutlined,
   DislikeOutlined,
   DownOutlined,
+  LeftOutlined,
   LikeOutlined,
   RedoOutlined,
+  RightOutlined,
   UpOutlined,
 } from "@ant-design/icons";
 import { Avatar, Button, Card, List, Modal, Tooltip } from "antd";
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import Markdown from "react-markdown";
 import { Prism as SyntaxHighlighter } from "react-syntax-highlighter";
 import { vscDarkPlus } from "react-syntax-highlighter/dist/cjs/styles/prism";
@@ -15,7 +17,6 @@ import remarkGfm from "remark-gfm";
 import TinyGarlicIcon from "src/icons/tinyGarlicIcon";
 import { Message } from "src/models/message";
 import styled from "styled-components";
-
 
 interface MessageListContainerProps {
   messages: Message[];
@@ -25,7 +26,7 @@ interface MessageListContainerProps {
   copyIcons: Record<number, React.ReactNode>;
   handleCopyCode: (code: string, index: number | undefined) => void;
   handleLike: (message: Message) => void;
-  handleDislike: (message: Message,index: number) => void;
+  handleDislike: (message: Message, index: number) => void;
   setHoveredCodeBlock: (index: number | null) => void;
   handleRetry: (message: Message, index: number) => void;
   togglePanel: (key: string) => void;
@@ -45,16 +46,16 @@ const MessageListContainer: React.FC<MessageListContainerProps> = ({
   assName,
   userName,
 }) => {
-  // 管理单个出处的展开状态
   const [expandedDocs, setExpandedDocs] = useState<Record<string, boolean>>({});
-
   const [expandedDocsState, setExpandedDocsState] = useState<Record<number, boolean>>({});
+
   const toggleDocItem = (docIndex: number) => {
     setExpandedDocsState((prevState) => ({
       ...prevState,
       [docIndex]: !prevState[docIndex], // 切换当前状态
     }));
   };
+
   // 切换单个出处展开状态
   const toggleDocExpansion = (messageIndex: number, docIndex: number) => {
     const key = `${messageIndex}-${docIndex}`;
@@ -65,13 +66,58 @@ const MessageListContainer: React.FC<MessageListContainerProps> = ({
   };
 
   const [previewImage, setPreviewImage] = useState<string | null>(null);
+  const [currentImageIndex, setCurrentImageIndex] = useState<number | null>(null); // 新增状态，当前显示的图片索引
+  // 存储每个消息对应的图片文档
+  const [imageDocs, setImageDocs] = useState<Record<number, any[]>>({}); // 以消息的索引为 key 存储图片
+  const [currentMessageIndex, setCurrentMessageIndex] = useState<number | null>(null); // 当前显示的消息索引
 
-  const showImageModal = (src: string) => {
+
+  // 更新当前消息的图片列表
+  useEffect(() => {
+    const newImageDocs: Record<number, any[]> = {};
+    messages.forEach((message, index) => {
+      // 过滤出每条消息中的图片文档
+      newImageDocs[index] = message.docs?.filter((doc) => doc.image_base64) || [];
+    });
+    setImageDocs(newImageDocs); // 更新每条消息的图片
+  }, [messages]); // 当 messages 变化时更新图片文档
+
+
+  // 显示图片的 Modal
+  const showImageModal = (src: string, index: number, messageIndex: number) => {
+    console.log(messageIndex);
+    console.log(imageDocs);
     setPreviewImage(src);
+    setCurrentImageIndex(index); // 设置当前图片索引
+    setCurrentMessageIndex(messageIndex); // 设置当前显示的消息索引
   };
 
   const closeImageModal = () => {
     setPreviewImage(null);
+    setCurrentImageIndex(null); // 关闭时清空当前图片索引
+  };
+
+  const handleNextImage = () => {
+    if (currentImageIndex !== null && currentMessageIndex !== null) {
+      const nextImageIndex = currentImageIndex + 1;
+      const imageDocsForCurrentMessage = imageDocs[currentMessageIndex];
+      console.log(imageDocsForCurrentMessage);
+      if (nextImageIndex < imageDocsForCurrentMessage.length) {
+        setCurrentImageIndex(nextImageIndex); // 更新图片索引
+        setPreviewImage(`data:image/jpeg;base64,${imageDocsForCurrentMessage[nextImageIndex].image_base64}`); // 更新图片
+      }
+    }
+  };
+
+  const handlePrevImage = () => {
+    if (currentImageIndex !== null && currentMessageIndex !== null) {
+      const prevImageIndex = currentImageIndex - 1;
+      const imageDocsForCurrentMessage = imageDocs[currentMessageIndex];
+      if (prevImageIndex >= 0) {
+        setCurrentImageIndex(prevImageIndex); // 更新图片索引
+        setPreviewImage(`data:image/jpeg;base64,${imageDocsForCurrentMessage[prevImageIndex].image_base64}`); // 更新图片
+      }
+    }
   };
 
   return (
@@ -198,7 +244,7 @@ const MessageListContainer: React.FC<MessageListContainerProps> = ({
                           </Tooltip>
                         </ButtonGroup>
                       )}
-                      {/* 新增详细信息部分 */}
+                      {/* 显示相关图片 */}
                       {message.docs && message.docs.length > 0 && (
                         <>
                           {/* 提取图片和非图片文档 */}
@@ -209,17 +255,14 @@ const MessageListContainer: React.FC<MessageListContainerProps> = ({
                             const textDocs = message.docs.filter(
                               (doc) => !doc.image_base64,
                             );
-
                             return (
                               <>
                                 {/* 显示相关图片 */}
                                 {imageDocs.length > 0 && (
                                   <>
-                                    <DocHeader style={{
-                                      marginTop:"10px",
-                                      color:"#C01920",
-                                    }}
-                                    >相关图片</DocHeader>
+                                    <DocHeader style={{ marginTop: "10px", color: "#C01920" }}>
+                                      相关图片
+                                    </DocHeader>
                                     <div
                                       style={{
                                         display: "flex",
@@ -242,6 +285,8 @@ const MessageListContainer: React.FC<MessageListContainerProps> = ({
                                           onClick={() =>
                                             showImageModal(
                                               `data:image/jpeg;base64,${imageDoc.image_base64}`,
+                                              imageIndex,
+                                              index,
                                             )
                                           }
                                         />
@@ -259,27 +304,29 @@ const MessageListContainer: React.FC<MessageListContainerProps> = ({
                                       style={{
                                         marginTop: "10px",
                                         padding: 0,
+                                        marginBottom: "15px", // 增加按钮下方的间距
                                       }}
                                     >
                                       {expandedDocs[index + "-0"] ? (
-                                        <>
-                                          收起详细信息 <UpOutlined />
-                                        </>
+                                        <>收起详细信息 <UpOutlined /></>
                                       ) : (
-                                        <>
-                                          展开详细信息 <DownOutlined />
-                                        </>
+                                        <>展开详细信息 <DownOutlined /></>
                                       )}
                                     </Button>
                                     {expandedDocs[index + "-0"] && (
                                       <DocsContainer>
                                         {textDocs.map((doc, docIndex) => (
-                                          <DocItem key={docIndex}>
+                                          <DocItem key={docIndex} style={{ marginBottom: "20px" }}> {/* 增加文档项之间的间距 */}
                                             {/* 文档标题，点击切换折叠状态 */}
                                             <DocHeader
-                                              onClick={() =>
-                                                toggleDocItem(docIndex)}
-                                              style={{ cursor: "pointer" }}
+                                              onClick={() => toggleDocItem(docIndex)}
+                                              style={{
+                                                cursor: "pointer",
+                                                padding: "10px", // 给标题增加内边距，显得更大气
+                                                fontWeight: "bold", // 文档标题加粗
+                                                backgroundColor: "#f5f5f5", // 增加背景色
+                                                borderRadius: "5px", // 圆角
+                                              }}
                                             >
                                               <span>{doc.docName}</span>
                                               {expandedDocsState[docIndex] ? (
@@ -290,10 +337,19 @@ const MessageListContainer: React.FC<MessageListContainerProps> = ({
                                             </DocHeader>
                                             {/* 根据状态决定是否显示内容 */}
                                             {expandedDocsState[docIndex] && (
-                                              <DocContent>
+                                              <DocContent
+                                                style={{
+                                                  marginTop: "10px", // 内容与标题之间的间距
+                                                  padding: "10px", // 增加内边距
+                                                  backgroundColor: "#f9f9f9", // 内容区域背景色
+                                                  borderRadius: "5px", // 圆角
+                                                  border: "1px solid #ddd", // 添加边框
+                                                }}
+                                              >
                                                 <Markdown remarkPlugins={[remarkGfm]}>
-                                                  {doc.content_ltks?.includes("text content") ?
-                                                    doc.content_ltks.slice(14) : doc.content_ltks || "无内容"}
+                                                  {doc.content_ltks?.includes("text content")
+                                                    ? doc.content_ltks.slice(14)
+                                                    : doc.content_ltks || "无内容"}
                                                 </Markdown>
                                               </DocContent>
                                             )}
@@ -303,6 +359,7 @@ const MessageListContainer: React.FC<MessageListContainerProps> = ({
                                     )}
                                   </>
                                 )}
+
                               </>
                             );
                           })()}
@@ -312,6 +369,7 @@ const MessageListContainer: React.FC<MessageListContainerProps> = ({
                   </>
                 </div>
               )}
+              {/* 用户消息 */}
               {message.sender === "user" && (
                 <div
                   style={{
@@ -356,29 +414,70 @@ const MessageListContainer: React.FC<MessageListContainerProps> = ({
                 </div>
               )}
 
+              {/* 显示图片的Modal */}
               {previewImage && (
-                <Modal
-                  visible={!!previewImage}
-                  footer={null}
-                  onCancel={closeImageModal}
-                  centered
-                >
-                  <img
-                    src={previewImage}
-                    alt="大图"
-                    style={{ maxWidth: "100%", maxHeight: "80vh" }}
-                  />
+                <Modal visible={!!previewImage} footer={null} onCancel={closeImageModal} centered>
+                  <div style={{
+                    display: "flex",
+                    justifyContent: "space-between",
+                    alignItems: "center",
+                    padding: "10px",
+                    overflow: "hidden", // 确保内容不会超出容器
+                  }}
+                  >
+                    {/* 左侧按钮 */}
+                    <Button
+                      icon={<LeftOutlined />}
+                      onClick={handlePrevImage}
+                      disabled={currentImageIndex === 0}
+                      style={{ flex: "0 0 auto" }} // 确保按钮不会被压缩
+                    />
+                    {/* 图片居中显示并保证不会溢出 */}
+                    <div style={{
+                      flex: 1,
+                      display: "flex",
+                      justifyContent: "center", // 图片居中显示
+                      alignItems: "center",
+                      overflow: "hidden", // 防止溢出
+                    }}
+                    >
+                      <img
+                        src={previewImage}
+                        alt="大图"
+                        style={{
+                          maxWidth: "100%",
+                          maxHeight: "80vh", // 控制图片的最大高度
+                          objectFit: "contain", // 保持图片的宽高比
+                        }}
+                      />
+                    </div>
+                    {/* 右侧按钮 */}
+                    <Button
+                      icon={<RightOutlined />}
+                      onClick={handleNextImage}
+                      disabled={currentImageIndex !== null &&
+          currentImageIndex === (imageDocs[currentMessageIndex ?? index]?.length || 0) - 1}
+                      style={{ flex: "0 0 auto" }} // 确保按钮不会被压缩
+                    />
+                  </div>
+                  {/* 底部显示图片索引 */}
+                  <div style={{ textAlign: "center", marginTop: "10px" }}>
+                    {currentImageIndex !== null && (
+                      <span>
+                        {currentImageIndex + 1} / {imageDocs[currentMessageIndex ?? index]?.length || 0}
+                        {currentImageIndex === imageDocs[currentMessageIndex ?? index]?.length - 1 ? "没有更多图片了" : ""}
+                      </span>
+                    )}
+                  </div>
                 </Modal>
               )}
             </ListItem>
           </div>
-
         )}
       />
     </MessageContainer>
   );
 };
-
 
 // Styled Components
 const MessageContainer = styled.div`
@@ -388,8 +487,8 @@ const MessageContainer = styled.div`
   padding-bottom: 80px; /* 在底部留出空间，避免与输入框贴合 */
   border-radius: 4px;
   margin: 0 auto;
-  &>li.ant-list-item{
-    border:none !important;
+  & > li.ant-list-item {
+    border: none !important;
   }
 `;
 
@@ -401,14 +500,6 @@ const MessageCard = styled(Card)`
     }
   }
 `;
-
-const ImageWrapper = styled.img`
-  width: 100px;
-  height: 100px;
-  object-fit: cover;
-  cursor: pointer;
-`;
-
 
 const CodeBlockContainer = styled.div`
   background: #282c34; /* 设置背景颜色以匹配代码块样式 */
@@ -432,7 +523,7 @@ const FeedbackButton = styled(Button)`
   display: flex;
   align-items: center;
   justify-content: center;
-  background-color: rgba(249,251,248,0.5) !important; /* 设置按钮的背景颜色 */
+  background-color: rgba(249, 251, 248, 0.5) !important; /* 设置按钮的背景颜色 */
   width: 40px; /* 设置按钮的宽度 */
   height: 40px; /* 设置按钮的高度 */
   padding: 0;
@@ -443,11 +534,10 @@ const FeedbackButton = styled(Button)`
 `;
 
 const ListItem = styled(List.Item)`
-  &>.ant-list-item{
-  border:none
+  & > .ant-list-item {
+    border: none;
   }
 `;
-
 
 const DocHeader = styled.div`
   display: flex;
@@ -470,6 +560,5 @@ const DocContent = styled.div`
   margin-top: 8px;
   color: #444; /* 文本颜色 */
 `;
-
 
 export default MessageListContainer;

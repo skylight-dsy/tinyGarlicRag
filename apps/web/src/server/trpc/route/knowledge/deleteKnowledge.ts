@@ -27,20 +27,29 @@ export const deleteKnowledgeBase = authProcedure
   .mutation(async ({ input, ctx: { user } }) => {
     const em: EntityManager = await forkEntityManager();
 
-    // 1. 获取知识库和管理员关系
+    const foundUser = await em.findOne(User, { id: user?.id });
+    if (!foundUser) {
+      throw new TRPCError({ code: "NOT_FOUND", message: "用户未找到" });
+    }
+
     const knowledgeBase = await em.findOne(KnowledgeBase, { id: input.knowledgeBaseId });
     if (!knowledgeBase) {
       throw new TRPCError({ code: "NOT_FOUND", message: "知识库未找到" });
     }
 
-    const userRelation = await em.findOne(KnowledgeBaseUserRelation, {
-      knowledgeBase: knowledgeBase.id,
-      user: user?.id,
-      isAdmin: true,
-    });
-    if (!userRelation) {
-      throw new TRPCError({ code: "FORBIDDEN", message: "您没有权限删除此知识库" });
+    // 1. 获取知识库和管理员关系
+    if (foundUser.role !== "ADMIN") {
+      const userRelation = await em.findOne(KnowledgeBaseUserRelation, {
+        knowledgeBase: knowledgeBase.id,
+        user: user?.id,
+        isAdmin: true,
+      });
+      if (!userRelation) {
+        throw new TRPCError({ code: "FORBIDDEN", message: "您没有权限删除此知识库" });
+      }
     }
+
+
 
     // 2. 如果存在 knowledgeBaseId，则向远程后端发送删除知识库请求
     if (knowledgeBase.knowledgeBaseId) {
@@ -63,30 +72,6 @@ export const deleteKnowledgeBase = authProcedure
 
     // 3. 删除本地知识库及相关记录
     await em.removeAndFlush(knowledgeBase);
-
-    // 4. 检查当前用户是否还是其他知识库的管理员
-    const adminRelations = await em.find(KnowledgeBaseUserRelation, {
-      user: user?.id,
-      isAdmin: true,
-    });
-
-    // 如果该用户不再是任何知识库的管理员，则将其角色设置为 USER
-    if (adminRelations.length === 0) {
-      await em.nativeUpdate(User, { id: user?.id }, { role: Role.USER });
-    }
-
-    // 5. 更新其他管理员的角色为 USER（如果不再是任何知识库的管理员）
-    const allAdmins = await em.find(User, {});
-    for (const admin of allAdmins) {
-      const adminRoles = await em.find(KnowledgeBaseUserRelation, {
-        user: admin.id,
-        isAdmin: true,
-      });
-
-      if (adminRoles.length === 0) {
-        await em.nativeUpdate(User, { id: admin.id }, { role: Role.USER });
-      }
-    }
 
     return {
       status: "success",
