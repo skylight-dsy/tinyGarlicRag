@@ -141,12 +141,11 @@ function KnowledgeBasePage() {
                 cover={(
                   <div
                     style={{
-                      height: "120px",
-                      display: "flex",
-                      justifyContent: "center",
-                      alignItems: "center",
-                      background: "#f0f0f0", // 背景颜色
-                      overflow: "hidden", // 防止图片溢出
+                      margin: "0 10px",
+                      float: "left",
+                      width: "55%",
+                      height: "200px",
+                      background: kb.coverImage ? `url(${kb.coverImage}) center/cover` : "#f0f0f0",
                     }}
                   >
                     {kb.coverImage ? (
