@@ -432,6 +432,12 @@ const DashboardPage = () => {
                   axisLabel: {
                     rotate: 45, // 将文字旋转45度
                     interval: 0, // 每个刻度都显示
+                    formatter: function(value) {
+                      if (value.length > 6) {
+                        return `${value.slice(0, 6)}...`;
+                      }
+                      return value;
+                    },
                   },
                 },
                 yAxis: {
