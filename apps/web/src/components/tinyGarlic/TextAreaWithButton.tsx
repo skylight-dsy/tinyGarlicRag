@@ -1,4 +1,4 @@
-import { PauseCircleOutlined } from "@ant-design/icons";
+import { PauseCircleOutlined,SettingOutlined } from "@ant-design/icons";
 import React, { useEffect, useRef, useState } from "react";
 import SendIcon from "src/icons/send";
 import styled from "styled-components";
@@ -14,6 +14,7 @@ interface TextAreaWithButtonProps {
   isSending: boolean;
   isPaused: boolean; // 新增：判断是否暂停
   buttonColor: string;
+  onSettingsClick?: () => void;
 }
 
 const TextAreaWithButton: React.FC<TextAreaWithButtonProps> = ({
@@ -25,6 +26,7 @@ const TextAreaWithButton: React.FC<TextAreaWithButtonProps> = ({
   isSending,
   isPaused,
   buttonColor,
+  onSettingsClick,
 }) => {
   const [internalValue, setInternalValue] = useState(value);
   const textAreaRef = useRef<HTMLTextAreaElement>(null);
@@ -42,6 +44,11 @@ const TextAreaWithButton: React.FC<TextAreaWithButtonProps> = ({
 
   return (
     <Container>
+      {onSettingsClick && (
+        <SettingsButton onClick={onSettingsClick}>
+          <SettingOutlined />
+        </SettingsButton>
+      )}
       <StyledTextArea
         rows={1}
         ref={textAreaRef}
@@ -110,6 +117,20 @@ const SendButton = styled.button`
   &:disabled {
     background: #ccc;
     cursor: not-allowed;
+  }
+`;
+
+const SettingsButton = styled.button`
+  position: absolute;
+  top: -30px; /* 设置按钮在文本框上方 */
+  right: 15px;
+  background: transparent;
+  border: none;
+  cursor: pointer;
+  color: #555;
+  font-size: 18px;
+  &:hover {
+    color: #1890ff; /* 鼠标悬停时改变颜色 */
   }
 `;
 

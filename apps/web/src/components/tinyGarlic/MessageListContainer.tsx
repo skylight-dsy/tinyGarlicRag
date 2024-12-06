@@ -2,6 +2,7 @@ import {
   CopyOutlined,
   DislikeOutlined,
   DownOutlined,
+  FileAddOutlined,
   LeftOutlined,
   LikeOutlined,
   RedoOutlined,
@@ -16,6 +17,7 @@ import { vscDarkPlus } from "react-syntax-highlighter/dist/cjs/styles/prism";
 import remarkGfm from "remark-gfm";
 import TinyGarlicIcon from "src/icons/tinyGarlicIcon";
 import { Message } from "src/models/message";
+import { useUserStore } from "src/store/userStore";
 import styled from "styled-components";
 
 interface MessageListContainerProps {
@@ -32,6 +34,7 @@ interface MessageListContainerProps {
   togglePanel: (key: string) => void;
   expanded: string | null;
   userName: string | null;
+  handleAddAnswer: (message: Message, messageIndex: number) => void;
 }
 
 const MessageListContainer: React.FC<MessageListContainerProps> = ({
@@ -45,6 +48,7 @@ const MessageListContainer: React.FC<MessageListContainerProps> = ({
   handleRetry,
   assName,
   userName,
+  handleAddAnswer,
 }) => {
   const [expandedDocs, setExpandedDocs] = useState<Record<string, boolean>>({});
   const [expandedDocsState, setExpandedDocsState] = useState<Record<number, boolean>>({});
@@ -85,8 +89,6 @@ const MessageListContainer: React.FC<MessageListContainerProps> = ({
 
   // 显示图片的 Modal
   const showImageModal = (src: string, index: number, messageIndex: number) => {
-    console.log(messageIndex);
-    console.log(imageDocs);
     setPreviewImage(src);
     setCurrentImageIndex(index); // 设置当前图片索引
     setCurrentMessageIndex(messageIndex); // 设置当前显示的消息索引
@@ -107,6 +109,8 @@ const MessageListContainer: React.FC<MessageListContainerProps> = ({
         setPreviewImage(`data:image/jpeg;base64,${imageDocsForCurrentMessage[nextImageIndex].image_base64}`); // 更新图片
       }
     }
+
+
   };
 
   const handlePrevImage = () => {
@@ -118,6 +122,14 @@ const MessageListContainer: React.FC<MessageListContainerProps> = ({
         setPreviewImage(`data:image/jpeg;base64,${imageDocsForCurrentMessage[prevImageIndex].image_base64}`); // 更新图片
       }
     }
+  };
+
+  // 获取用户信息
+  const { role } = useUserStore();
+
+  const handleAnswerClick = (message: Message, index: number) => {
+    // 调用父组件传递下来的 handleAddAnswer 函数
+    handleAddAnswer(message, index);
   };
 
   return (
@@ -242,6 +254,16 @@ const MessageListContainer: React.FC<MessageListContainerProps> = ({
                               onClick={() => handleRetry(message, index)}
                             />
                           </Tooltip>
+                          {/* 只有ADMIN或知识库管理员角色才显示添加答案按钮 */}
+                          {(role === "ADMIN" || role === "LIBRARY_ADMIN") && (
+                            <Tooltip title="添加答案">
+                              <FeedbackButton
+                                size={"small"}
+                                icon={<FileAddOutlined />}
+                                onClick={() => handleAnswerClick(message, index)}
+                              />
+                            </Tooltip>
+                          )}
                         </ButtonGroup>
                       )}
                       {/* 显示相关图片 */}

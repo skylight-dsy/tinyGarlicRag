@@ -19,7 +19,7 @@ function NewConversationModal({ visible, onOk, onCancel }) {
         {knowledge}
         以上是知识库。`);
   const [prologue, setPrologue] = useState("您好，我是未名小蒜，请问有什么可以帮你的吗。");
-  const [llmId, setLlmId] = useState("qwen2.5");
+  const [llmId, setLlmId] = useState("Qwen2.5-72B-Instruct");
   const [temperature, setTemperature] = useState(0.1);
   const [topP, setTopP] = useState(0.3);
   const [presencePenalty, setPresencePenalty] = useState(0.4);
@@ -231,7 +231,7 @@ function NewConversationModal({ visible, onOk, onCancel }) {
               onChange={(value) => setLlmId(value)}
               style={{ width: "100%" }}
             >
-              <Option value="qwen2.5">qwen2.5</Option>
+              <Option value="Qwen2.5-72B-Instruct">Qwen2.5-72B-Instruct</Option>
               <Option value="gpt-4o">gpt-4o</Option>
             </Select>
           </div>

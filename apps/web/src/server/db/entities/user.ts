@@ -18,6 +18,7 @@ export class User {
   delete: boolean;
   createTime?: Date;
   updateTime?: Date;
+  department?: string;
 
   constructor(init: {
     name: string;
@@ -29,6 +30,7 @@ export class User {
     delete?: boolean;
     createTime?: Date;
     updateTime?: Date;
+    department?: string;
   }) {
     this.name = init.name;
     this.identity = init.identity;
@@ -37,6 +39,7 @@ export class User {
     this.email = init.email;
     this.password = init.password; // 初始化密码
     this.delete = init.delete || false;
+    this.department = init.department;
 
     if (init.createTime) {
       this.createTime = init.createTime;
@@ -65,3 +68,4 @@ roleEntitySchema.addProperty("delete", Boolean, { default: false });
 roleEntitySchema.addProperty("createTime", Date, { columnType: DATETIME_TYPE, defaultRaw: CURRENT_TIMESTAMP });
 roleEntitySchema.addProperty("updateTime", Date, {
   columnType: DATETIME_TYPE, defaultRaw: CURRENT_TIMESTAMP, onUpdate: () => new Date() });
+roleEntitySchema.addProperty("department", String, { nullable: true }); // 设置 department 为可选字段

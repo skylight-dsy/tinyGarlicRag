@@ -6,6 +6,7 @@ import { getChunkImage } from "./getChunkImage";
 import { getDocChunksWithImages } from "./getChunklist";
 import { removeChunksMethod } from "./removeChunk";
 import { renameDocument } from "./renameDocs";
+import { submitAnswerMethod } from "./setQAChunk";
 
 export const docs = router({
   renameDocument,
@@ -15,4 +16,5 @@ export const docs = router({
   editChunkContent,
   removeChunksMethod,
   enableChunksMethod,
+  submitAnswerMethod,
 });

@@ -10,6 +10,7 @@ export class ConversationList {
   createTime?: Date; // 对话的创建时间，自动设置为当前时间
   remoteConversationId?: string; // 远程返回的对话 ID
   apiKey?: string; // 记录远程后端返回的 API Key
+  dialogID?: string; // 字段 dialogID，用于表示对话的唯一标识符
 
   // 构造函数，用于初始化对话列表实例
   constructor(init: {
@@ -19,6 +20,7 @@ export class ConversationList {
     createTime?: Date;
     remoteConversationId?: string;
     apiKey?: string;
+    dialogID?: string;
   }) {
     this.knowledgeBaseId = init.knowledgeBaseId;
     this.conversationName = init.conversationName;
@@ -26,6 +28,7 @@ export class ConversationList {
     this.createTime = init.createTime || new Date();
     this.remoteConversationId = init.remoteConversationId;
     this.apiKey = init.apiKey;
+    this.dialogID = init.dialogID;
   }
 }
 
@@ -61,3 +64,6 @@ conversationListEntitySchema.addProperty("remoteConversationId", String);
 conversationListEntitySchema.addProperty("apiKey", String, {
   nullable: true, // 可为空
 });
+
+// 字段 dialogID，用于存储对话的唯一标识符
+conversationListEntitySchema.addProperty("dialogID", String, { nullable: true });

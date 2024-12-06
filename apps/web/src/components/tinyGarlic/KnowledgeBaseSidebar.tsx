@@ -101,46 +101,53 @@ const KnowledgeBaseSidebar: React.FC<KnowledgeBaseSidebarProps> = ({
           openKeys={openKeys} // 设置展开项
           onOpenChange={(keys) => setOpenKeys(keys)} // 更新展开的菜单
         >
-          {knowledgeBases.map((kb) => (
-            <Menu.SubMenu
-              key={`kb-${kb.id}`}
-              title={kb.name}
-              onTitleClick={() => handleKnowledgeBaseChange(kb.id)} // 切换知识库
-            >
-              {kb.conversations.map((conv) => {
-                const isSelected = selectedConversationId === conv.id; // 判断当前对话是否被选中
+          {knowledgeBases.map((kb) => {
+            const isSelected = selectedKnowledgeBase === kb.id; // 判断当前知识库是否被选中
 
-                return (
-                  <div style={{ display: "flex", alignItems: "center" }} key={conv.id}>
-                    <Menu.Item
-                      key={conv.id}
-                      onClick={() => onConversationChange(conv.id)} // 点击时更新选中的对话
-                      style={{
-                        backgroundColor: isSelected ? "rgba(150,0,0,0.3)" : "transparent", // 选中的背景色
-                        fontWeight: isSelected ? "bold" : "normal", // 选中时加粗文字
-                      }}
-                    >
-                      <span>{conv.name}</span>
-                    </Menu.Item>
-                    <Dropdown overlay={renderDropdownMenu(conv.id)} trigger={["click"]}>
-                      <Button
-                        type="text"
-                        icon={<MoreOutlined />}
-                        onClick={(e) => e.stopPropagation()} // 阻止事件冒泡
-                        style={{ marginLeft: "8px" }}
-                      />
-                    </Dropdown>
-                  </div>
-                );
-              })}
-              <Menu.Item
-                key={`new-conversation-${kb.id}`}
-                onClick={() => onNewConversation(kb.id)} // 新建对话
+            return (
+              <Menu.SubMenu
+                key={`kb-${kb.id}`}
+                title={kb.name}
+                onTitleClick={() => handleKnowledgeBaseChange(kb.id)} // 切换知识库
+                style={{
+                  fontWeight: isSelected ? "bold" : "normal", // 选中时加粗文字
+                }}
               >
-                <PlusOutlined /> 新建对话
-              </Menu.Item>
-            </Menu.SubMenu>
-          ))}
+                {kb.conversations.map((conv) => {
+                  const isConvSelected = selectedConversationId === conv.id; // 判断当前对话是否被选中
+
+                  return (
+                    <div style={{ display: "flex", alignItems: "center" }} key={conv.id}>
+                      <Menu.Item
+                        key={conv.id}
+                        onClick={() => onConversationChange(conv.id)} // 点击时更新选中的对话
+                        style={{
+                          backgroundColor: isConvSelected ? "rgba(150,0,0,0.3)" : "transparent", // 选中的背景色
+                          fontWeight: isConvSelected ? "bold" : "normal", // 选中时加粗文字
+                        }}
+                      >
+                        <span>{conv.name}</span>
+                      </Menu.Item>
+                      <Dropdown overlay={renderDropdownMenu(conv.id)} trigger={["click"]}>
+                        <Button
+                          type="text"
+                          icon={<MoreOutlined />}
+                          onClick={(e) => e.stopPropagation()} // 阻止事件冒泡
+                          style={{ marginLeft: "8px" }}
+                        />
+                      </Dropdown>
+                    </div>
+                  );
+                })}
+                <Menu.Item
+                  key={`new-conversation-${kb.id}`}
+                  onClick={() => onNewConversation(kb.id)} // 新建对话
+                >
+                  <PlusOutlined /> 新建对话
+                </Menu.Item>
+              </Menu.SubMenu>
+            );
+          })}
         </Menu>
       </Spin>
     </Sider>

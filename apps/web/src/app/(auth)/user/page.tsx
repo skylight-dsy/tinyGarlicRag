@@ -133,7 +133,7 @@ function Page() {
   // 滚动到最底部
   const scrollToBottom = () => {
     window.scrollTo({
-      top: document.body.scrollHeight + 100,
+      top: document.body.scrollHeight,
       behavior: "smooth",
     });
   };
@@ -438,6 +438,30 @@ function Page() {
     return () => window.removeEventListener("resize", updateBackgroundSize);
   }, []);
 
+  // 1. 存储用户选择的信息到 localStorage
+  useEffect(() => {
+    if (username && selectedKnowledgeBase !== null && selectedConversationId !== null) {
+      const userData = {
+        username,
+        selectedKnowledgeBase,
+        selectedConversationId,
+      };
+      localStorage.setItem(username, JSON.stringify(userData));
+    }
+  }, [username, selectedKnowledgeBase, selectedConversationId]);
+
+  // 2. 页面加载时检查 localStorage 并恢复状态
+  useEffect(() => {
+    if (username) {
+      const savedData = localStorage.getItem(username);
+      if (savedData) {
+        const { selectedKnowledgeBase, selectedConversationId } = JSON.parse(savedData);
+        setSelectedKnowledgeBase(selectedKnowledgeBase);
+        setSelectedConversationId(selectedConversationId);
+      }
+    }
+  }, [username]);
+
   // 新建对话
   const createConversation = trpc.chat.createConversation.useMutation();
 
@@ -466,8 +490,11 @@ function Page() {
     };
   }) => {
     try {
-      if (!dialogData.name || selectedKnowledgeBase === null) {
-        antMessage.error("请选择知识库并输入对话标题");
+      if (!dialogData.name) {
+        dialogData.name = "新的对话";
+      }
+      if (selectedKnowledgeBase === null) {
+        antMessage.error("您好像未选择知识库");
         return;
       }
 
@@ -504,8 +531,8 @@ function Page() {
       } else {
         antMessage.error("创建对话失败");
       }
-    } catch (error) {
-      antMessage.error("创建对话失败，请稍后再试。");
+    } catch (error: any) {
+      antMessage.error("创建对话失败" + ":" + error.message);
     }
   };
 
@@ -605,6 +632,25 @@ function Page() {
     });
   };
 
+  // 提交答案
+  const saveQA = trpc.docs.submitAnswerMethod.useMutation();
+  const handleSaveQA = async (message: Message, messageIndex: number) => {
+    const answer = conversationsMessages.get(selectedConversationId || "")?.[messageIndex - 1].text || "";
+    const question = message.text || "";
+
+    try {
+      await saveQA.mutateAsync({
+        question,
+        answer,
+        kbName: knowledgeBases.find((kb) => kb.id === selectedKnowledgeBase)?.name ?? "",
+      });
+      antMessage.success("答案已成功添加到知识库！");
+    } catch (error: any) {
+      antMessage.error("添加答案失败:" + error);
+    }
+
+  };
+
   return (
     <Layout style={{ marginLeft: isSidebarCollapsed ? "80px" : "250px" }}>
       <div style={{ height: "100%", background: backgroundColor,minHeight:"100vh",width:"100%" }}>
@@ -658,6 +704,7 @@ function Page() {
                 togglePanel={togglePanel}
                 expanded={expanded}
                 userName={username}
+                handleAddAnswer={handleSaveQA}
               />
 
               <StickyInputContainer isSidebarCollapsed={isSidebarCollapsed}>
@@ -688,7 +735,6 @@ function Page() {
         </Watermark>
       </div>
     </Layout>
-
   );
 }
 

@@ -41,6 +41,13 @@ export const removeChunksMethod = authProcedure
       throw new TRPCError({ code: "UNAUTHORIZED", message: "用户未登录" });
     }
 
+    console.log(1111111);
+    console.log(JSON.stringify({
+      chunk_ids: input.chunkIds,
+      doc_id: input.docId,
+    }));
+    console.log(1111111);
+
     // 调用远程后端的 POST 请求
     const remoteResponse = await fetch("http://10.129.227.177:7861/v1/chunk/rm", {
       method: "POST",
@@ -53,7 +60,7 @@ export const removeChunksMethod = authProcedure
       }),
     });
 
-    // 检查远程请求是否成功
+    // 检查远程请求是否成功;
     if (!remoteResponse.ok) {
       const errorText = await remoteResponse.text();
       throw new TRPCError({
@@ -62,10 +69,12 @@ export const removeChunksMethod = authProcedure
       });
     }
 
+
+
     const remoteData = (await remoteResponse.json()) as RemoveChunksResponse;
 
     // 检查返回的数据是否包含成功标识
-    if (remoteData.retcode !== 0 || !remoteData.success) {
+    if (remoteData.retcode !== 0) {
       throw new TRPCError({
         code: "INTERNAL_SERVER_ERROR",
         message: `移除 Chunk 失败: ${remoteData.message}`,

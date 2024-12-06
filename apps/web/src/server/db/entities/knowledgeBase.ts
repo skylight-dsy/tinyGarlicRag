@@ -10,8 +10,9 @@ export class KnowledgeBase {
   createTime?: Date; // 知识库的创建时间，自动设置为当前时间
   coverImage?: string; // 知识库封面图片，Base64格式
   updateTime?: Date; // 知识库的更新时间
-  isPublished: boolean = true; // 新增字段，标记是否已发布，默认值为 true
+  isPublished: boolean = true; // 标记是否已发布，默认值为 true
   knowledgeBaseId?: string; // 远程后端返回的知识库唯一ID
+  isPrivate: boolean = false; // 标记此知识库是否为私有
 
   // 构造函数，用于初始化知识库实例
   constructor(init: {
@@ -23,6 +24,7 @@ export class KnowledgeBase {
     updateTime?: Date;
     isPublished?: boolean;
     knowledgeBaseId?: string;
+    isPrivate?: boolean;
   }) {
     this.name = init.name;
     this.userId = init.userId;
@@ -32,6 +34,7 @@ export class KnowledgeBase {
     this.updateTime = init.updateTime || new Date();
     this.isPublished = init.isPublished ?? true; // 默认为 true
     this.knowledgeBaseId = init.knowledgeBaseId;
+    this.isPrivate = init.isPrivate ?? false;
   }
 }
 
@@ -76,4 +79,9 @@ knowledgeBaseEntitySchema.addProperty("updateTime", Date, {
 // 添加 isPublished 字段，类型为 Boolean，默认值为 true
 knowledgeBaseEntitySchema.addProperty("isPublished", Boolean, {
   default: true,
+});
+
+// 添加 isPrivate 字段，类型为 Boolean，默认值为 false
+knowledgeBaseEntitySchema.addProperty("isPrivate", Boolean, {
+  default: false,
 });

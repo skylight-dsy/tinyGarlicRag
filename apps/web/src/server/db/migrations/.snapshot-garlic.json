@@ -67,6 +67,15 @@
           "primary": false,
           "nullable": true,
           "mappedType": "string"
+        },
+        "dialog_id": {
+          "name": "dialog_id",
+          "type": "varchar(255)",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": true,
+          "mappedType": "string"
         }
       },
       "name": "conversation_list",
@@ -172,6 +181,16 @@
           "primary": false,
           "nullable": false,
           "default": "true",
+          "mappedType": "boolean"
+        },
+        "is_private": {
+          "name": "is_private",
+          "type": "tinyint(1)",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": false,
+          "default": "false",
           "mappedType": "boolean"
         }
       },
@@ -351,6 +370,15 @@
           "length": 6,
           "default": "current_timestamp(6)",
           "mappedType": "datetime"
+        },
+        "department": {
+          "name": "department",
+          "type": "varchar(255)",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": true,
+          "mappedType": "string"
         }
       },
       "name": "user",

@@ -9,13 +9,13 @@ import { useEffect, useState } from "react";
 import ChunkViewer from "src/components/knowledge/ChunkViewer";
 import ConfigForm from "src/components/knowledge/configForm";
 import KnowledgeDashboard from "src/components/knowledge/dashboard";
-import DocumentChunkViewer from "src/components/knowledge/DocumentChunkViewer";
 import MentionedQuestionsStatistics from "src/components/knowledge/mentionedQuestion";
 import UnansweredQuestionsStatistics from "src/components/knowledge/noAnswerQuestion";
 import ParserConfigModal, { ParserConfig } from "src/components/knowledge/ParserConfigModal";
 import SearchTestForm from "src/components/knowledge/searchTestForm";
 import UserSatisfactionStatistics from "src/components/knowledge/userSatisfactionStatistics";
 import { trpc } from "src/server/trpc/api";
+import { BOOK_PLACEHOLDER_BASE64 } from "src/utils/imgs";
 
 interface FileData {
   name: string;
@@ -114,8 +114,8 @@ const KnowledgeBaseEditPage = () => {
       message.success("文件重命名成功");
       setIsRenameModalVisible(false);
       handleRefresh(); // 重新获取文件列表
-    } catch (error) {
-      message.error("文件重命名失败，请重试");
+    } catch (error: any) {
+      message.error("文件重命名失败:" + error);
     }
   };
 
@@ -126,8 +126,8 @@ const KnowledgeBaseEditPage = () => {
         id: doc.id,
         enabled: doc.status === "1",
         status: doc.run === "1" ? "解析中" : "解析完成",
-        progress: Number(doc.progress.toFixed(2)) * 100,
-        thumbnail: doc.thumbnail,
+        progress: parseInt(doc.progress.toFixed(2)) * 100,
+        thumbnail: doc.thumbnail == null ? BOOK_PLACEHOLDER_BASE64 : doc.thumbnail,
         run: doc.run,
         processBeginAt: doc.process_begin_at,
         processDuration: doc.process_duation,
