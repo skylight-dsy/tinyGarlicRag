@@ -1,6 +1,8 @@
 import { EntityManager } from "@mikro-orm/core";
 import { TRPCError } from "@trpc/server";
 import bcrypt from "bcrypt";
+import { KnowledgeBase } from "src/server/db/entities/knowledgeBase";
+import { KnowledgeBaseUserRelation } from "src/server/db/entities/knowledgeBaseUserRelation";
 import { OperationLog } from "src/server/db/entities/operationLog"; // 引入操作日志相关的实体
 import { Role, User } from "src/server/db/entities/user";
 import { procedure, router } from "src/server/trpc/def";
@@ -64,6 +66,22 @@ export const authRouter = router({
       // 保存用户
       await em.persistAndFlush(newUser);
 
+      // 获取所有公开的知识库（isPrivate 为 false）
+      const publicKnowledgeBases = await em.find(KnowledgeBase, {
+        isPrivate: false,
+      });
+
+      // 创建用户与公开知识库的关系
+      const knowledgeBaseUserRelations = publicKnowledgeBases.map((kb) => new KnowledgeBaseUserRelation({
+        knowledgeBase: kb,
+        user: newUser,
+        isAdmin: false, // 假设新用户默认不是管理员
+        createTime: new Date(),
+      }));
+
+      // 保存用户和知识库的关系
+      await em.persistAndFlush(knowledgeBaseUserRelations);
+
       const durationMs = Date.now() - start;
       const ip = ctx.req.headers["x-forwarded-for"] || ctx.req.connection.remoteAddress;
       const operationLog = new OperationLog({
@@ -75,7 +93,7 @@ export const authRouter = router({
         status: "OK", // 注册成功，状态为OK
         ip: ip ? ip.toString() : "unknown", // 如果 IP 不存在，记录为 'unknown'
         timestamp: new Date(),
-        operator:newUser,
+        operator: newUser,
       });
 
       try {

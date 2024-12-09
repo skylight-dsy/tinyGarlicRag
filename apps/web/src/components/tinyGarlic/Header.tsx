@@ -132,7 +132,7 @@ const Header: React.FC = () => {
   ];
 
   // 根据角色决定渲染的菜单
-  const menuItems = role === "ADMIN" ? adminMenuItems : libraryAdminMenuItems;
+  const menuItems = role === "ADMIN" ? adminMenuItems : (role === "USER" ? [] : libraryAdminMenuItems);
 
   const dropDownItems: MenuProps = {
     items: [{
