@@ -50,7 +50,7 @@ export const withLoggerContext = middleware(async (opts) => {
     path: pathDescription,
     type: opts.type,
     input: JSON.stringify(translatedInput), // 使用转换后的中文描述的 input
-    output: result.ok ? "Success" : `Error: ${result.error?.message || "Unknown error"}`,
+    output: result.ok ? "Success" : "Error",
     durationMs,
     status: result.ok ? "OK" : "NON-OK",
     ip: ip ? ip.toString() : "unknown",

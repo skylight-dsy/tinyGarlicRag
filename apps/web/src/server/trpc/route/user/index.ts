@@ -1,4 +1,5 @@
 import { router } from "../../def";
+import { getUserKnowledgeBaseConfig } from "./getUserKnowledgeBaseConfig";
 import { checkAdminExists } from "./hasAdmin";
 import { logoutRouter } from "./logout";
 import { removeKnowledgeBaseAdmin } from "./removeUserAsKnowledgeAdmin";
@@ -13,4 +14,5 @@ export const user = router({
   checkAdminExists,
   setKnowledgeBaseAdmin,
   removeKnowledgeBaseAdmin,
+  getUserKnowledgeBaseConfig,
 });

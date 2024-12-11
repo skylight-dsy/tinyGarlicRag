@@ -2,7 +2,7 @@ import { EntityManager } from "@mikro-orm/core";
 import { TRPCError } from "@trpc/server";
 import { KnowledgeBase } from "src/server/db/entities/knowledgeBase";
 import { KnowledgeBaseUserRelation } from "src/server/db/entities/knowledgeBaseUserRelation";
-import { Role, User } from "src/server/db/entities/user";
+import { Role,User } from "src/server/db/entities/user";
 import { authProcedure } from "src/server/trpc/procedure/base";
 import { forkEntityManager } from "src/utils/get-orm";
 
@@ -25,27 +25,47 @@ export const getKnowledgeBases = authProcedure
       throw new TRPCError({ code: "NOT_FOUND", message: "用户未找到" });
     }
 
-    // 如果用户是 ADMIN，返回所有知识库
+    // 定义返回结果格式化函数
+    const formatKnowledgeBase = async (kb: KnowledgeBase) => {
+      const creator = await em.findOne(User, { id: kb.userId });
+      return {
+        id: kb.id,
+        name: kb.name,
+        description: kb.description || "无描述",
+        isPublished: kb.isPublished,
+        createTime: kb.createTime,
+        coverImage: kb.coverImage || null,
+        creator: {
+          name: creator?.name || "未知",
+          department: creator?.department || "未知",
+        },
+      };
+    };
+
+    // 如果用户是管理员，返回所有知识库
     if (foundUser.role === Role.ADMIN) {
       const allKnowledgeBases = await em.find(KnowledgeBase, {});
+      const result = await Promise.all(allKnowledgeBases.map(formatKnowledgeBase));
       return {
         status: "success",
-        data: allKnowledgeBases,
+        data: result,
       };
     }
 
-    // 如果用户是知识库管理员，返回用户管理的知识库，并加载关联的 KnowledgeBase
-    const managedKnowledgeBasesRelations = await em.find(
+    // 如果用户是普通用户，通过 KnowledgeBaseUserRelation 获取关联的知识库
+    const userRelations = await em.find(
       KnowledgeBaseUserRelation,
-      { user: foundUser.id, isAdmin: true },
-      { populate: ["knowledgeBase"]}, // 显式加载关联的 knowledgeBase
+      { user: foundUser.id }, // 根据用户 ID 过滤
+      { populate: ["knowledgeBase"]}, // 加载关联的 KnowledgeBase 实体
     );
 
-    // 提取完整的 KnowledgeBase 实体
-    const managedKnowledgeBases = managedKnowledgeBasesRelations.map((relation) => relation.knowledgeBase);
+    // 提取 KnowledgeBase 实体
+    const userKnowledgeBases = userRelations.map((relation) => relation.knowledgeBase);
+
+    const result = await Promise.all(userKnowledgeBases.map(formatKnowledgeBase));
 
     return {
       status: "success",
-      data: managedKnowledgeBases,
+      data: result,
     };
   });

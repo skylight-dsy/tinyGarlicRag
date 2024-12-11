@@ -29,6 +29,7 @@ import {
 import { handleDislike,handleLike } from "src/utils/chat/feedBackHandler";
 import { deleteMessagesFromDB, getAllMessages, saveMessagesToDB } from "src/utils/chat/indexedDBUtils";
 import { handleSend } from "src/utils/chatHandler";
+import { CONVERSATION_SET } from "src/utils/constants";
 import styled from "styled-components";
 
 interface History {
@@ -66,7 +67,8 @@ function Page() {
   // 记录选择的知识库
   const [selectedKnowledgeBase, setSelectedKnowledgeBase] = useState<number | null>(null);
   const [knowledgeBases, setKnowledgeBases] = useState<
-    { id: number; name: string; conversations: { id: string; name: string;apiKey: string }[] }[]
+    { id: number; name: string;
+      conversations: { id: string; name: string;apiKey: string;dialogID: string | undefined }[] }[]
   >([]);
   const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(false);
   const [isModalVisible, setIsModalVisible] = useState(false);
@@ -206,7 +208,8 @@ function Page() {
                   ...kb,
                   conversations: [
                     ...kb.conversations,
-                    { id: response.conversationId, name: conversationTitle, apiKey: response.token },
+                    { id: response.conversationId, name: conversationTitle,
+                      apiKey: response.token,dialogID:response.dialogID },
                   ],
                 }
                 : kb,
@@ -230,6 +233,22 @@ function Page() {
     const history: History[] = currentMessages
       .filter((msg) => msg.sender !== "loading")
       .map((msg) => ({ role: msg.sender === "user" ? "user" : "assistant", content: msg.text }));
+
+    if (currentMessages.length <= 2) {
+      const newConversationName = text.slice(0, 10);
+      await renameConversation.mutateAsync({
+        conversationId,
+        newName: newConversationName,
+      });
+      setKnowledgeBases((prev) =>
+        prev.map((kb) => ({
+          ...kb,
+          conversations: kb.conversations.map((conv) =>
+            conv.id === conversationId ? { ...conv, name: newConversationName } : conv,
+          ),
+        })),
+      );
+    }
 
     handleSend(
       text,
@@ -321,6 +340,7 @@ function Page() {
                 id: conv.id,
                 name: conv.name,
                 apiKey: conv.apiKey,
+                dialogID:conv.dialogId,
               })),
             }
             : kb,
@@ -388,9 +408,7 @@ function Page() {
     });
   };
 
-
   const putDislikeQuestion = trpc.knowledge.putDislikeQuestion.useMutation();
-
 
   // 复制
   const handleCopyCode = async (code: string, index: number | undefined = undefined) => {
@@ -404,7 +422,6 @@ function Page() {
       antMessage.error("浏览器不支持，请用HTTPS协议访问本网站！");
     }
   };
-
 
   const togglePanel = (key: string) => {
     setExpanded(expanded === key ? null : key);
@@ -466,49 +483,19 @@ function Page() {
   const createConversation = trpc.chat.createConversation.useMutation();
 
   // 新建对话
-  const handleNewConversation = async (dialogData: {
-    name: string;
-    top_n: number;
-    top_k: number;
-    similarity_threshold: number;
-    vector_similarity_weight: number;
-    prompt_config: {
-      quote: boolean;
-      self_rag: boolean;
-      system: string;
-      prologue: string;
-      parameters: { key: string; optional: boolean }[];
-      empty_response: string;
-    };
-    llm_id: string;
-    llm_setting: {
-      temperature: number;
-      top_p: number;
-      presence_penalty: number;
-      frequency_penalty: number;
-      max_tokens: number;
-    };
-  }) => {
+  const handleNewConversation = async () => {
     try {
-      if (!dialogData.name) {
-        dialogData.name = "新的对话";
-      }
       if (selectedKnowledgeBase === null) {
         antMessage.error("您好像未选择知识库");
         return;
       }
 
-      const response = await createConversation.mutateAsync({
-        conversationName: dialogData.name,
-        knowledgeBaseId: selectedKnowledgeBase,
-        top_n: dialogData.top_n,
-        top_k: dialogData.top_k,
-        similarity_threshold: dialogData.similarity_threshold,
-        vector_similarity_weight: dialogData.vector_similarity_weight,
-        prompt_config: dialogData.prompt_config,
-        llm_id: dialogData.llm_id,
-        llm_setting: dialogData.llm_setting,
-      });
+      const response = await createConversation.mutateAsync(
+        {
+          ...CONVERSATION_SET,
+          knowledgeBaseId: selectedKnowledgeBase,
+        },
+      );
 
       if (response.status === "success") {
         antMessage.success("对话创建成功");
@@ -522,12 +509,15 @@ function Page() {
                 ...kb,
                 conversations: [
                   ...kb.conversations,
-                  { id: response.conversationId, name: dialogData.name, apiKey: response.token },
+                  { id: response.conversationId, name: "新的对话",
+                    apiKey: response.token,dialogID:response.dialogID },
                 ],
               }
               : kb,
           ),
         );
+
+        setSelectedConversationId(response.conversationId); // 设置为新创建的对话 ID
       } else {
         antMessage.error("创建对话失败");
       }
@@ -632,6 +622,38 @@ function Page() {
     });
   };
 
+  const changeConversationSet = trpc.chat.changeDialogSet.useMutation();
+  // 改变对话参数
+  const handleChangeConversationSet = async (dialogSet) => {
+
+    const dialogId = knowledgeBases
+      .flatMap((kb) => kb.conversations) // 扁平化所有的对话
+      .find((conversation) => conversation.id === selectedConversationId)?.dialogID;
+
+    if (!dialogId) {
+      antMessage.error("此对话创建时早于数据库更新，不支持此方法!");
+      return;
+    }
+
+    if (!selectedKnowledgeBase) {
+      antMessage.error("未选择知识库!");
+      return;
+    }
+
+    try {
+      // 使用对象展开运算符直接传递 dialogSet
+      await changeConversationSet.mutateAsync({
+        ...dialogSet,
+        dialogId:dialogId,
+        knowledgeBaseId:selectedKnowledgeBase,
+      });
+      antMessage.success("对话参数已成功更新！");
+      setIsModalVisible(false); // 关闭模态框
+    } catch (error: any) {
+      antMessage.error("更新对话参数失败: " + (error.message || error));
+    }
+  };
+
   // 提交答案
   const saveQA = trpc.docs.submitAnswerMethod.useMutation();
   const handleSaveQA = async (message: Message, messageIndex: number) => {
@@ -650,6 +672,10 @@ function Page() {
     }
 
   };
+
+  // // 获取FAQ的封面图片
+  // const { isLoading:isGetUserKnowledgeBaseConfigLoading,data:knowledgeConfig }
+  //  = trpc.user.getUserKnowledgeBaseConfig.useQuery();
 
   return (
     <Layout style={{ marginLeft: isSidebarCollapsed ? "80px" : "250px" }}>
@@ -671,7 +697,7 @@ function Page() {
               onConversationChange={(id) => setSelectedConversationId(id)}
               onNewConversation={(kbId) => {
                 setSelectedKnowledgeBase(kbId);
-                setIsModalVisible(true);
+                handleNewConversation();
               }}
               onDeleteConversation={handleDeleteConversation}
               onRenameConversation={handleRenameConversation}
@@ -719,6 +745,7 @@ function Page() {
                   isSending={!isPaused && isProcessing}
                   isPaused={isPaused}
                   buttonColor={buttonColor}
+                  onSettingsClick={() => { setIsModalVisible(true); }}
                 />
               </StickyInputContainer>
               <StickyDisclaimerContainer isSidebarCollapsed={isSidebarCollapsed}>
@@ -727,7 +754,7 @@ function Page() {
             </ChatContainer>
             <NewConversationModal
               visible={isModalVisible}
-              onOk={handleNewConversation}
+              onOk={handleChangeConversationSet}
               onCancel={() => setIsModalVisible(false)}
             />
             <div ref={messagesEndRef} style={{ position:"absolute",bottom:"-50px" }} />

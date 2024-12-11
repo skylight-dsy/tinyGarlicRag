@@ -1,0 +1,127 @@
+import { EntityManager } from "@mikro-orm/core";
+import { TRPCError } from "@trpc/server";
+import fetch from "node-fetch";
+import { KnowledgeBase } from "src/server/db/entities/knowledgeBase";
+import { User } from "src/server/db/entities/user";
+import { authProcedure } from "src/server/trpc/procedure/base";
+import { forkEntityManager } from "src/utils/get-orm";
+import { z } from "zod";
+
+// 接受字段
+export const ChangeDialogSetSchema = z.object({
+  dialogId:z.string().min(1, "dialogId不能为空"),
+  knowledgeBaseId: z.number().min(1, "知识库ID不能为空"),
+  conversationName: z.string(),
+  top_n: z.number().default(6),
+  top_k: z.number().default(1024),
+  similarity_threshold: z.number().default(0.1),
+  vector_similarity_weight: z.number().default(0.3),
+  prompt_config: z.object({
+    quote: z.boolean(),
+    self_rag: z.boolean(),
+    system: z.string(),
+    prologue: z.string(),
+    parameters: z.array(z.object({
+      key: z.string(),
+      optional: z.boolean(),
+    })),
+    empty_response: z.string(),
+  }).optional(),
+  llm_id: z.string().default("qwen2.5"), // 默认模型
+  llm_setting: z.object({
+    temperature: z.number().default(0.1),
+    top_p: z.number().default(0.3),
+    presence_penalty: z.number().default(0.4),
+    frequency_penalty: z.number().default(0.7),
+    max_tokens: z.number().default(15000),
+  }).optional(),
+});
+
+
+// 定义响应模式
+export const ChangeDialogSetResponseSchema = z.object({
+  status: z.string(),
+  message: z.string(),
+});
+
+
+// 使用 authProcedure 创建会话的后端函数
+export const changeDialogSet = authProcedure
+  .meta({
+    openapi: {
+      method: "POST",
+      path: "/conversation/create",
+      tags: ["conversation"],
+      summary: "创建新的会话",
+    },
+  })
+  .input(ChangeDialogSetSchema)
+  .output(ChangeDialogSetResponseSchema)
+  .mutation(async ({ input, ctx: { user } }) => {
+    const em: EntityManager = await forkEntityManager();
+
+    // 验证用户是否存在
+    const foundUser = await em.findOne(User, { id: user?.id });
+    if (!foundUser) {
+      throw new TRPCError({ code: "NOT_FOUND", message: "用户未找到" });
+    }
+
+    // Step 0: 查找 knowledge_base 表以获取 kb_id
+    const knowledgeBase = await em.findOne(KnowledgeBase, { id: input.knowledgeBaseId });
+    if (!knowledgeBase) {
+      throw new TRPCError({ code: "NOT_FOUND", message: "知识库未找到" });
+    }
+
+    const kbId = knowledgeBase.knowledgeBaseId;
+
+    // Step 1: 调用远程服务获取 dialog_id
+    // 更新后的后端代码
+    const dialogUrl = "http://10.129.227.177:7861/v1/dialog/set";
+    const dialogPayload = {
+      dialogId:input.dialogId,
+      name: input.conversationName,
+      kb_ids: [kbId], // 使用知识库 ID
+      top_n: input.top_n,
+      top_k: input.top_k,
+      similarity_threshold: input.similarity_threshold,
+      vector_similarity_weight: input.vector_similarity_weight,
+      prompt_config: {
+        quote: input.prompt_config?.quote ?? true, // 是否返回引用
+        self_rag: input.prompt_config?.self_rag ?? false, // 是否使用 Self-RAG
+        system: input.prompt_config?.system || "{knowledge}", // 系统提示
+        prologue: input.prompt_config?.prologue || "您好，我是未名小蒜，请问有什么可以帮你的吗。", // 对话开始提示
+        parameters: input.prompt_config?.parameters || [{ key: "knowledge", optional: false }],
+        empty_response: input.prompt_config?.empty_response || "Sorry! 知识库中未找到相关内容！", // 知识库未找到时的回复
+      },
+      llm_id: input.llm_id || "qwen2.5", // 默认 LLM 模型为 qwen2.5
+      llm_setting: {
+        temperature: input.llm_setting?.temperature || 0.1,
+        top_p: input.llm_setting?.top_p || 0.3,
+        presence_penalty: input.llm_setting?.presence_penalty || 0.4,
+        frequency_penalty: input.llm_setting?.frequency_penalty || 0.7,
+        max_tokens: input.llm_setting?.max_tokens || 15000, // 默认最大 token 为 15000
+      },
+      rerank_id: "BAAI/bge-reranker-v2-m3", // 固定的 rerank_id
+    };
+
+    console.log("------");
+    console.dir(dialogPayload);
+
+    // 发送请求
+    const dialogResponse = await fetch(dialogUrl, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(dialogPayload),
+    });
+
+    if (!dialogResponse.ok) {
+      throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "获取或更新 Dialog 设置失败" });
+    }
+
+
+    // 返回结果
+    return {
+      status: "success",
+      message: "对话参数改变成功",
+    };
+  });

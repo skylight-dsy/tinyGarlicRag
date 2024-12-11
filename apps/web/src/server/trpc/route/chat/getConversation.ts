@@ -43,6 +43,7 @@ export const getUserConversationsInKnowledgeBase = authProcedure
         name: conversation.conversationName,
         createTime: conversation.createTime,
         apiKey: conversation.apiKey!, // 返回 API key
+        dialogId:conversation.dialogID, // 返回dialogId
       }));
 
     return {

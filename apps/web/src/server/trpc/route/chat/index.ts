@@ -1,4 +1,5 @@
 import { router } from "../../def";
+import { changeDialogSet } from "./changeDialogSet";
 import { createConversation } from "./createNewConversation";
 import { deleteConversation } from "./deleteConversation";
 import { sendFeedback } from "./feedback";
@@ -33,4 +34,5 @@ export const chat = router({
   deleteConversation,
   renameConversation,
   getLastReference,
+  changeDialogSet,
 });

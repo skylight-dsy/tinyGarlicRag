@@ -44,6 +44,7 @@ export const CreateConversationResponseSchema = z.object({
   message: z.string(),
   conversationId: z.string(),
   token: z.string(),
+  dialogID:z.string(),
 });
 
 // 定义远程 API 响应类型
@@ -204,6 +205,7 @@ export const createConversation = authProcedure
       createTime: new Date(),
       remoteConversationId: conversationId, // 保存对话 ID
       apiKey: apiKey, // 保存 API Key
+      dialogID:dialogId,
     });
 
     await em.persistAndFlush(newConversation);
@@ -213,6 +215,7 @@ export const createConversation = authProcedure
       status: "success",
       message: "会话创建成功",
       conversationId: conversationId,
+      dialogID:dialogId,
       token: apiKey,
     };
   });

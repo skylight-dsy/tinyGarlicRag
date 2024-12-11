@@ -6,7 +6,6 @@ const { Option } = Select;
 const { TabPane } = Tabs;
 
 function NewConversationModal({ visible, onOk, onCancel }) {
-  const [newConversationTitle, setNewConversationTitle] = useState("新的会话");
   const [topN, setTopN] = useState(6);
   const [topK, setTopK] = useState(1024);
   const [similarityThreshold, setSimilarityThreshold] = useState(0.1);
@@ -58,7 +57,7 @@ function NewConversationModal({ visible, onOk, onCancel }) {
 
   const handleOk = () => {
     onOk({
-      name: newConversationTitle, // 对话名称
+      conversationName: "新的对话", // 对话名称
       top_n: topN, // top_n 参数
       top_k: topK, // top_k 参数
       similarity_threshold: similarityThreshold, // 相似度阈值
@@ -80,30 +79,21 @@ function NewConversationModal({ visible, onOk, onCancel }) {
         max_tokens: maxTokens, // 最大 Token 数
       },
     });
-    setNewConversationTitle(""); // 重置对话标题
   };
 
 
   return (
     <Modal
-      title="新建对话"
+      title="对话高级设置"
       visible={visible}
       onOk={handleOk}
       onCancel={onCancel}
-      okText="创建"
+      okText="更新"
       cancelText="取消"
     >
       <Tabs defaultActiveKey="1" centered>
         {/* 基本设置 */}
         <TabPane tab="基本设置" key="1">
-          <div style={{ marginBottom: "10px" }}>
-            <label>对话标题</label>
-            <Input
-              placeholder="输入对话标题"
-              value={newConversationTitle}
-              onChange={(e) => setNewConversationTitle(e.target.value)}
-            />
-          </div>
 
           <div style={{ marginBottom: "10px" }}>
             <label>top_n (默认 6)</label>

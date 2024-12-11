@@ -1,4 +1,5 @@
 import { PauseCircleOutlined,SettingOutlined } from "@ant-design/icons";
+import { Button, Tooltip } from "antd";
 import React, { useEffect, useRef, useState } from "react";
 import SendIcon from "src/icons/send";
 import styled from "styled-components";
@@ -45,9 +46,11 @@ const TextAreaWithButton: React.FC<TextAreaWithButtonProps> = ({
   return (
     <Container>
       {onSettingsClick && (
-        <SettingsButton onClick={onSettingsClick}>
-          <SettingOutlined />
-        </SettingsButton>
+        <Tooltip title="设置对话高级参数">
+          <SettingsButton onClick={onSettingsClick} ghost={true}>
+            <SettingOutlined />
+          </SettingsButton>
+        </Tooltip>
       )}
       <StyledTextArea
         rows={1}
@@ -89,6 +92,8 @@ const Container = styled.div`
 `;
 
 const StyledTextArea = styled.textarea`
+  position:relative;
+  left:-40px;
   flex: 1;
   resize: none;
   border: none;
@@ -120,18 +125,16 @@ const SendButton = styled.button`
   }
 `;
 
-const SettingsButton = styled.button`
+const SettingsButton = styled(Button)`
   position: absolute;
-  top: -30px; /* 设置按钮在文本框上方 */
-  right: 15px;
+  top: -40px; /* 设置按钮在文本框上方 */
+  left:0px;
   background: transparent;
   border: none;
   cursor: pointer;
-  color: #555;
+  color: #555  !important;
   font-size: 18px;
-  &:hover {
-    color: #1890ff; /* 鼠标悬停时改变颜色 */
-  }
+  border: none !important;
 `;
 
 export default TextAreaWithButton;

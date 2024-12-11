@@ -1,16 +1,32 @@
 "use client";
 
-import { ContainerOutlined, EllipsisOutlined, PlusOutlined } from "@ant-design/icons";
-import { Avatar, Button, Card, Col, Dropdown, Menu, message, Modal, Row, Switch, Tabs } from "antd";
+import { EllipsisOutlined, PlusOutlined } from "@ant-design/icons";
+import { Button, Card, Col, Dropdown, Menu, message, Modal, Row, Switch, Tabs } from "antd";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
-import { KnowledgeBase } from "src/server/db/entities/knowledgeBase";
 import { trpc } from "src/server/trpc/api";
 import styled from "styled-components";
 
 const { Meta } = Card;
 const { TabPane } = Tabs;
 
+class KnowledgeBase {
+  id!: number;
+  name!: string;
+  description?: string;
+  createTime?: Date;
+  coverImage?: string | null;
+  updateTime?: Date;
+  knowledgeBaseId?: string;
+  creator?: {
+    name: string;
+    department: string;
+  }; // 新增发布者信息
+  isPublished: boolean | undefined;
+}
+
+
+// 样式组件
 const HeaderContainer = styled.div`
   display: flex;
   justify-content: space-between;
@@ -20,12 +36,36 @@ const HeaderContainer = styled.div`
   border-bottom: 1px solid #f0f0f0;
 `;
 
-const KnowledgeBaseCard = styled(Card)`
-  border-radius: 8px;
-  overflow: hidden;
-  box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
+const KnowledgeBaseCardLayout = styled.div`
+  display: flex;
+  align-items: center;
+  gap: 16px; /* 图片和文字之间的间距 */
 `;
 
+const CoverContainer = styled.div`
+  flex: 0 0 200px; /* 固定宽度为 200px */
+  height: 200px; /* 固定高度为 200px */
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  text-align: center;
+  border-radius: 8px;
+  overflow: hidden;
+`;
+
+const NoImageText = styled.div`
+  font-size: 16px;
+  color: #999;
+`;
+
+const TextContainer = styled.div`
+  flex: 1; /* 占据剩余宽度 */
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between; /* 上下均匀分布 */
+`;
+
+// 知识库页面组件
 function KnowledgeBasePage() {
   const router = useRouter();
   const [knowledgeBases, setKnowledgeBases] = useState<KnowledgeBase[]>([]);
@@ -57,7 +97,6 @@ function KnowledgeBasePage() {
   const handleStatistics = (id: number, name: string) => {
     router.push(`/knowledge/configureKnowledge?id=${id}&name=${encodeURIComponent(name)}&tab=dashboard`);
   };
-
 
   const handleDelete = async (id: number) => {
     Modal.confirm({
@@ -100,13 +139,32 @@ function KnowledgeBasePage() {
 
   const menu = (id: number, name: string) => (
     <Menu>
-      <Menu.Item key="statistics" onClick={() => handleStatistics(id, name)}>
+      <Menu.Item
+        key="statistics"
+        onClick={(e) => {
+          e.domEvent.stopPropagation();
+          handleStatistics(id, name);
+        }}
+      >
         数据统计
       </Menu.Item>
-      <Menu.Item key="edit" onClick={() => handleEdit(id, name)}>
+      <Menu.Item
+        key="edit"
+        onClick={(e) => {
+          e.domEvent.stopPropagation();
+          handleEdit(id, name);
+        }}
+      >
         编辑
       </Menu.Item>
-      <Menu.Item key="delete" onClick={() => handleDelete(id)} danger>
+      <Menu.Item
+        key="delete"
+        onClick={(e) => {
+          e.domEvent.stopPropagation();
+          handleDelete(id);
+        }}
+        danger
+      >
         删除
       </Menu.Item>
     </Menu>
@@ -135,34 +193,8 @@ function KnowledgeBasePage() {
         <Row gutter={[16, 16]}>
           {filteredKnowledgeBases.map((kb) => (
             <Col key={kb.id} xs={24} sm={12} md={8} lg={6}>
-              <KnowledgeBaseCard
+              <Card
                 hoverable
-                onClick={() => handleEdit(kb.id, kb.name)} // 点击卡片跳转到编辑界面
-                cover={(
-                  <div
-                    style={{
-                      margin: "0 10px",
-                      float: "left",
-                      width: "55%",
-                      height: "200px",
-                      background: kb.coverImage ? `url(${kb.coverImage}) center/cover` : "#f0f0f0",
-                    }}
-                  >
-                    {kb.coverImage ? (
-                      <img
-                        src={kb.coverImage}
-                        alt="cover"
-                        style={{
-                          maxHeight: "100%", // 防止图片高度超出容器
-                          maxWidth: "100%", // 防止图片宽度超出容器
-                          objectFit: "contain", // 保持图片比例
-                        }}
-                      />
-                    ) : (
-                      <Avatar icon={<ContainerOutlined />} size={48} />
-                    )}
-                  </div>
-                )}
                 actions={[
                   <Dropdown key="ellipsis" overlay={menu(kb.id, kb.name)} trigger={["click"]}>
                     <div onClick={(e) => e.stopPropagation()} style={{ display: "inline-block" }}>
@@ -170,23 +202,43 @@ function KnowledgeBasePage() {
                     </div>
                   </Dropdown>,
                 ]}
+                onClick={() => handleEdit(kb.id, kb.name)}
               >
-                <Meta title={kb.name} description={<p>{kb.description || "无描述"}</p>} />
-                <div style={{ marginTop: "10px" }}>
-                  <p>{kb.createTime ? new Date(kb.createTime).toLocaleDateString() : "未知日期"}</p>
-                  <p>
-                    发布:{" "}
-                    <Switch
-                      checked={kb.isPublished}
-                      onClick={(checked, event) => event.stopPropagation()}
-                      onChange={(checked) => handleTogglePublish(kb.id, checked)}
-                      checkedChildren="已发布"
-                      unCheckedChildren="未发布"
-                    />
-                  </p>
-                </div>
-              </KnowledgeBaseCard>
-
+                <KnowledgeBaseCardLayout>
+                  <CoverContainer>
+                    {kb.coverImage ? (
+                      <img
+                        src={kb.coverImage}
+                        alt="cover"
+                        style={{
+                          maxHeight: "100%",
+                          maxWidth: "100%",
+                          objectFit: "contain",
+                        }}
+                      />
+                    ) : (
+                      <NoImageText>无图片</NoImageText>
+                    )}
+                  </CoverContainer>
+                  <TextContainer>
+                    <Meta title={kb.name} description={kb.description || "无描述"} />
+                    <div>
+                      <p>{kb.createTime ? new Date(kb.createTime).toLocaleDateString() : "未知日期"}</p>
+                      <p>发布者: {kb.creator?.name || "未知"}</p>
+                      <p>部门: {kb.creator?.department || "未知"}</p>
+                      <p>
+                        <Switch
+                          checked={kb.isPublished}
+                          onClick={(checked, event) => event.stopPropagation()}
+                          onChange={(checked) => handleTogglePublish(kb.id, checked)}
+                          checkedChildren="已发布"
+                          unCheckedChildren="未发布"
+                        />
+                      </p>
+                    </div>
+                  </TextContainer>
+                </KnowledgeBaseCardLayout>
+              </Card>
             </Col>
           ))}
         </Row>
