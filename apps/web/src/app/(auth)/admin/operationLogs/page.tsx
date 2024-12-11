@@ -3,6 +3,7 @@
 import { Button, DatePicker, Input, Space, Table, Tag, Typography } from "antd";
 import dayjs from "dayjs"; // 替换为 dayjs
 import React, { useEffect, useState } from "react";
+import useResponsiveTable from "src/hooks/useResponsiveTable";
 import { trpc } from "src/server/trpc/api"; // 调用 trpc API
 import styled from "styled-components";
 
@@ -95,6 +96,8 @@ const OperationLogPage: React.FC = () => {
   const [endTime, setEndTime] = useState<string | undefined>(undefined); // 筛选的结束时间
   const [userName, setUserName] = useState<string | undefined>(undefined); // 筛选的操作者名字
 
+  const GlobalStyle = useResponsiveTable(setPageSize);
+
   // 使用 TRPC 获取日志数据，并根据 page, pageSize, startTime, endTime 和 userName 获取分页数据
   const { data, isLoading } = trpc.manage.getOperationLogs.useQuery({
     page,
@@ -137,6 +140,7 @@ const OperationLogPage: React.FC = () => {
 
   return (
     <LogPageContainer>
+      <GlobalStyle />
       <Title level={2}>操作日志</Title>
 
       {/* 快捷时间筛选和时间范围选择 */}

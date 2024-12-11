@@ -10,6 +10,7 @@ import { Button, Form, Input, message, Modal, Pagination, Select, Table } from "
 import { useRouter } from "next/navigation";
 import { parseCookies } from "nookies";
 import React, { useEffect, useState } from "react";
+import useResponsiveTable from "src/hooks/useResponsiveTable";
 import { trpc } from "src/server/trpc/api";
 
 const { Option } = Select;
@@ -35,6 +36,8 @@ const UserManagement: React.FC = () => {
   const [currentUser, setCurrentUser] = useState<User | null>(null);
   const [form] = Form.useForm();
   const router = useRouter();
+
+  const GlobalStyle = useResponsiveTable(setLimit);
 
   const verifyTokenMutation = trpc.user.verifyToken.verifyToken.useMutation();
   const updateUserRoleMutation = trpc.manage.updateUserRoleRouter.useMutation();
@@ -196,6 +199,7 @@ const UserManagement: React.FC = () => {
 
   return (
     <>
+      <GlobalStyle />
       <div style={{ padding: "20px", backgroundColor: "#fff" }}>
         <h2>用户管理</h2>
         <div style={{ display: "flex", marginBottom: "20px" }}>

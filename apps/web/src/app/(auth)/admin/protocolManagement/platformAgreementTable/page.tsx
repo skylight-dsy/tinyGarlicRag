@@ -5,6 +5,7 @@ import { ColumnsType } from "antd/es/table";
 import moment from "dayjs";
 import { useEffect, useState } from "react";
 import React from "react";
+import useResponsiveTable from "src/hooks/useResponsiveTable";
 import { trpc } from "src/server/trpc/api";
 import styled from "styled-components";
 
@@ -48,6 +49,8 @@ const UserAgreementTable = () => {
     endTime: null as Date | null,
     agreementName: "",
   });
+
+  const GlobalStyle = useResponsiveTable((x: number) => setPagination({ ...pagination, pageSize: x }));
 
   // 调用后端的查询用户协议签署情况的 API
   const getUserAgreementsQuery = trpc.agreement.getUserAgreements.useQuery(
@@ -139,6 +142,7 @@ const UserAgreementTable = () => {
 
   return (
     <Container>
+      <GlobalStyle />
       <h2>用户签订平台协议表：</h2>
       <StyledForm layout="inline">
         <Form.Item label="用户名或姓名">

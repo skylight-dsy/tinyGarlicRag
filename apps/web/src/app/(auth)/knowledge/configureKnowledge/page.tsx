@@ -14,6 +14,7 @@ import UnansweredQuestionsStatistics from "src/components/knowledge/noAnswerQues
 import ParserConfigModal, { ParserConfig } from "src/components/knowledge/ParserConfigModal";
 import SearchTestForm from "src/components/knowledge/searchTestForm";
 import UserSatisfactionStatistics from "src/components/knowledge/userSatisfactionStatistics";
+import useResponsiveTable from "src/hooks/useResponsiveTable";
 import { trpc } from "src/server/trpc/api";
 import { BOOK_PLACEHOLDER_BASE64 } from "src/utils/imgs";
 
@@ -57,6 +58,9 @@ const KnowledgeBaseEditPage = () => {
   const [pendingFiles, setPendingFiles] = useState<UploadFile[]>([]); // 用于存储待上传的文件列表
 
   const [openKeys, setOpenKeys] = useState<string[]>([]); // 控制 SubMenu 展开状态
+
+  const [pageSize, setPageSize] = useState(10);
+  const GlobalStyle = useResponsiveTable(setPageSize);
 
   useEffect(() => {
     // 根据初始 activeTab 的值设置默认展开的 SubMenu
@@ -401,6 +405,7 @@ const KnowledgeBaseEditPage = () => {
 
   return (
     <Layout style={{ minHeight: "100vh" }}>
+      <GlobalStyle />
       <ParserConfigModal
         visible={isParserModalVisible}
         onCancel={() => setIsParserModalVisible(false)}
@@ -484,7 +489,7 @@ const KnowledgeBaseEditPage = () => {
                   dataSource={filteredList}
                   columns={columns}
                   rowKey="name"
-                  pagination={false}
+                  pagination={{ pageSize }}
                 />
                 <Button
                   type="primary"
@@ -555,6 +560,7 @@ const KnowledgeBaseEditPage = () => {
                   onRow={(record) => ({
                     onClick: () => handleRowClick(record),
                   })}
+                  pagination={{ pageSize }}
                 />
               ) : (
               // ChunkViewer 视图

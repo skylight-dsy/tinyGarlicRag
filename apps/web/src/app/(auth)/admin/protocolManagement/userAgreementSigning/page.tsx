@@ -3,6 +3,7 @@
 import { Button, DatePicker, Input, message, Modal, Pagination, Select,Table, Tag } from "antd";
 import dayjs, { Dayjs } from "dayjs";
 import React, { useState } from "react";
+import useResponsiveTable from "src/hooks/useResponsiveTable";
 import { trpc } from "src/server/trpc/api"; // 引入 TRPC
 
 const { RangePicker } = DatePicker;
@@ -23,6 +24,8 @@ const PlatformAgreementTable: React.FC = () => {
     pageSize: 5,
     total: 0,
   });
+
+  const GlobalStyle = useResponsiveTable((x: number) => setPagination({ ...pagination, pageSize: x }));
 
   const [isModalVisible, setIsModalVisible] = useState(false); // 控制 Modal 的显示
   const [modalContent, setModalContent] = useState<string>(""); // 存储协议内容
@@ -179,6 +182,7 @@ const PlatformAgreementTable: React.FC = () => {
 
   return (
     <div style={{ padding: 24, background: "#fff" }}>
+      <GlobalStyle />
       <h2>平台协议管理</h2>
 
       <div style={{ marginBottom: 24, display: "flex", gap: "16px" }}>

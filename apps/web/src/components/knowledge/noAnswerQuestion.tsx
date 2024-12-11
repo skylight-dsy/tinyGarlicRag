@@ -1,5 +1,6 @@
 import { Button, Input, Layout, message, Pagination, Table, Typography } from "antd";
 import { useState } from "react";
+import useResponsiveTable from "src/hooks/useResponsiveTable";
 import { trpc } from "src/server/trpc/api"; // 确保trpc API的路径正确
 
 const { Content } = Layout;
@@ -14,6 +15,8 @@ const UnansweredQuestionsStatistics: React.FC<noAnswerQuestionProps> = ({ knowle
   const [processedQuestions, setProcessedQuestions] = useState(0); // 已处理的数量
   const [currentPage, setCurrentPage] = useState(1); // 当前页码
   const [pageSize, setPageSize] = useState(10); // 每页显示数量
+
+  const GlobalStyle = useResponsiveTable(setPageSize);
 
   // 调用 trpc hook 来获取数据
   const unansweredQuestionsQuery = trpc.chat.getUnansweredQuestions.useQuery(
@@ -85,6 +88,7 @@ const UnansweredQuestionsStatistics: React.FC<noAnswerQuestionProps> = ({ knowle
 
   return (
     <Content style={{ padding: "24px" }}>
+      <GlobalStyle />
       {/* 统计信息 */}
       <div style={{ marginBottom: "16px" }}>
         <Text strong>累计：</Text> <Text>{totalQuestions}</Text>

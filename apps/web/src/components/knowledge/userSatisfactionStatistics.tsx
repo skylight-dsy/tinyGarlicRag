@@ -1,5 +1,6 @@
 import { Button, DatePicker, Input, Layout, message, Pagination, Select, Space, Table, Typography } from "antd";
 import { useState } from "react";
+import useResponsiveTable from "src/hooks/useResponsiveTable";
 import { trpc } from "src/server/trpc/api";
 
 const { Content } = Layout;
@@ -33,6 +34,8 @@ const UserSatisfactionStatistics: React.FC<UserSatisfactionStatisticsProps> = ({
     startDate: undefined as Date | undefined,
     endDate: undefined as Date | undefined,
   });
+
+  const GlobalStyle = useResponsiveTable(setPageSize);
 
   // 使用 useQuery 来获取数据，并在 enabled 条件下控制它的调用
   const { data: responseData, error } = trpc.chat.getUserSatisfactionFeedback.useQuery(
@@ -115,6 +118,7 @@ const UserSatisfactionStatistics: React.FC<UserSatisfactionStatisticsProps> = ({
 
   return (
     <Content style={{ padding: "24px" }}>
+      <GlobalStyle />
       <div style={{ marginBottom: "16px" }}>
         <Text strong>累计：</Text> <Text>{totalFeedback}</Text>
         <Text style={{ marginLeft: "16px" }} strong>已处理：</Text> <Text>{processedFeedback}</Text>

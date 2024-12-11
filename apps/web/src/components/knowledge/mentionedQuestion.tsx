@@ -1,5 +1,6 @@
 import { Button, Input, Layout, message, Pagination, Table, Typography } from "antd";
 import { useState } from "react";
+import useResponsiveTable from "src/hooks/useResponsiveTable";
 import { trpc } from "src/server/trpc/api"; // 请确保路径正确
 
 const { Content } = Layout;
@@ -24,6 +25,8 @@ const MentionedQuestionsStatistics: React.FC<MentionedQuestionsStatisticsProps> 
   const [currentPage, setCurrentPage] = useState(1); // 当前页码
   const [pageSize, setPageSize] = useState(10); // 每页显示数量
   const [data, setData] = useState<MentionedQuestion[]>([]); // 表格数据
+
+  const GlobalStyle = useResponsiveTable(setPageSize);
 
   // 调用后端函数并传递参数
   const { data: responseData, isError } = trpc.chat.getMentionedQuestionsStatistics.useQuery(
@@ -100,6 +103,7 @@ const MentionedQuestionsStatistics: React.FC<MentionedQuestionsStatisticsProps> 
 
   return (
     <Content style={{ padding: "24px" }}>
+      <GlobalStyle />
       <div style={{ marginBottom: "16px" }}>
         <Text strong>累计：</Text> <Text>{totalQuestions}</Text>
         <Text style={{ marginLeft: "16px" }} strong>已处理：</Text> <Text>{processedQuestions}</Text>
