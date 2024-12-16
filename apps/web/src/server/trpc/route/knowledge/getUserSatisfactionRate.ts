@@ -1,7 +1,8 @@
 import { EntityManager } from "@mikro-orm/core";
 import { TRPCError } from "@trpc/server";
-import { eachDayOfInterval,format } from "date-fns";
+import { eachDayOfInterval, format } from "date-fns";
 import { UnsatisfactoryAnswer } from "src/server/db/entities/dislikeQuestion";
+import { KnowledgeBase } from "src/server/db/entities/knowledgeBase"; // 引入 KnowledgeBase 实体
 import { User } from "src/server/db/entities/user";
 import { UserConversation } from "src/server/db/entities/userConversations";
 import { authProcedure } from "src/server/trpc/procedure/base";
@@ -33,9 +34,17 @@ export const getUserSatisfaction = authProcedure
       throw new TRPCError({ code: "NOT_FOUND", message: "用户未找到" });
     }
 
+    // 根据 knowledgeBaseName 查找对应的 knowledgeBaseID
+    const knowledgeBase = await em.findOne(KnowledgeBase, { name: knowledgeBaseName });
+    if (!knowledgeBase) {
+      throw new TRPCError({ code: "NOT_FOUND", message: "知识库未找到" });
+    }
+
+    const knowledgeBaseID = knowledgeBase.id;
+
     // 获取指定时间范围内的所有提问数
     const conversations = await em.find(UserConversation, {
-      knowledgeBaseName: knowledgeBaseName,
+      knowledgeBaseID: knowledgeBaseID, // 使用 knowledgeBaseID 进行过滤
       createTime: { $gte: startDate, $lte: endDate },
     });
 
@@ -47,7 +56,7 @@ export const getUserSatisfaction = authProcedure
 
     // 获取指定时间范围内的所有不满意反馈
     const unsatisfactoryAnswers = await em.find(UnsatisfactoryAnswer, {
-      knowledgeBase: knowledgeBaseName,
+      knowledgeBase: knowledgeBaseName, // 使用 knowledgeBaseName 进行过滤
       feedbackTime: { $gte: startDate, $lte: endDate },
     });
 

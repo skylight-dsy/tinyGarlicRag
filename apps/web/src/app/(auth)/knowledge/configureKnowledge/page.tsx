@@ -12,6 +12,7 @@ import KnowledgeDashboard from "src/components/knowledge/dashboard";
 import MentionedQuestionsStatistics from "src/components/knowledge/mentionedQuestion";
 import UnansweredQuestionsStatistics from "src/components/knowledge/noAnswerQuestion";
 import ParserConfigModal, { ParserConfig } from "src/components/knowledge/ParserConfigModal";
+import PermissionManagementPage from "src/components/knowledge/PermissionMange";
 import SearchTestForm from "src/components/knowledge/searchTestForm";
 import UserSatisfactionStatistics from "src/components/knowledge/userSatisfactionStatistics";
 import useResponsiveTable from "src/hooks/useResponsiveTable";
@@ -59,6 +60,7 @@ const KnowledgeBaseEditPage = () => {
 
   const [openKeys, setOpenKeys] = useState<string[]>([]); // 控制 SubMenu 展开状态
 
+  const [currentPage, setCurrentPage] = useState(1); // 当前页码
   const [pageSize, setPageSize] = useState(10);
   const GlobalStyle = useResponsiveTable(setPageSize);
 
@@ -76,11 +78,16 @@ const KnowledgeBaseEditPage = () => {
   const parseDocumentMutation = trpc.knowledge.parseDocument.useMutation();
 
 
-  const { data, error, isLoading,refetch } = trpc.knowledge.getKnowledgeBaseDocuments.useQuery({
-    kb_name: name,
-    page: 1,
-    page_size: 15,
-  });
+  const { data, error, isLoading, refetch } = trpc.knowledge.getKnowledgeBaseDocuments.useQuery(
+    {
+      kb_name: name,
+      page: currentPage,
+      page_size: pageSize,
+    },
+    {
+      enabled: !!name, // 确保 `name` 存在时才会触发查询
+    },
+  );
 
   const handleRefresh = () => {
     refetch();
@@ -396,12 +403,24 @@ const KnowledgeBaseEditPage = () => {
       }
 
       setPendingFiles([]); // 全部上传成功后清空待上传文件
+
+      // 上传成功后刷新文件列表
+      refetch();
     } catch (error) {
       console.log(error);
 
       message.error("上传失败");
     }
   };
+
+  const totalPage = data?.total || 0;
+
+  const handlePaginationChange = (page: number, pageSize: number) => {
+    setCurrentPage(page); // 更新当前页码
+    setPageSize(pageSize); // 更新每页记录数
+    refetch(); // 手动触发重新获取数据
+  };
+
 
   return (
     <Layout style={{ minHeight: "100vh" }}>
@@ -436,6 +455,7 @@ const KnowledgeBaseEditPage = () => {
             <Menu.Item key="dataset" onClick={() => handleTabChange("dataset")}>数据集</Menu.Item>
             <Menu.Item key="searchTest" onClick={() => handleTabChange("searchTest")}>检索测试</Menu.Item>
             <Menu.Item key="config" onClick={() => handleTabChange("config")}>配置</Menu.Item>
+            <Menu.Item key="permission" onClick={() => handleTabChange("permission")}>权限管理</Menu.Item>
           </SubMenu>
         </Menu>
       </Sider>
@@ -504,6 +524,11 @@ const KnowledgeBaseEditPage = () => {
             <ConfigForm />
           ) : activeTab === "searchTest" ? (
             <SearchTestForm />
+          ) : activeTab === "permission" ? (
+            <PermissionManagementPage
+              knowledgeBaseId={Number(id)}
+              knowledgeBaseName={name}
+            />
           ) : (
             <div>
               {!isChunkViewVisible && (
@@ -554,13 +579,21 @@ const KnowledgeBaseEditPage = () => {
               {!isChunkViewVisible ? (
               // 文件列表表格视图
                 <Table
+                  loading={isLoading}
                   dataSource={fileList}
                   columns={columns}
                   rowKey="id"
                   onRow={(record) => ({
                     onClick: () => handleRowClick(record),
                   })}
-                  pagination={{ pageSize }}
+                  pagination={{
+                    current: currentPage, // 当前页码
+                    total: totalPage, // 总记录数
+                    pageSize: pageSize, // 每页记录数
+                    onChange: handlePaginationChange, // 分页变化时触发回调
+                    showSizeChanger: true, // 显示分页大小切换器
+                    pageSizeOptions: ["10", "15", "20", "50"], // 每页记录数的选项
+                  }}
                 />
               ) : (
               // ChunkViewer 视图

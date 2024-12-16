@@ -21,6 +21,7 @@ interface User {
   role: string;
   email?: string;
   phone?: string;
+  department?: string;
 }
 
 const UserManagement: React.FC = () => {
@@ -30,9 +31,8 @@ const UserManagement: React.FC = () => {
   const [limit, setLimit] = useState(10);
   const [search, setSearch] = useState<string>(""); // 搜索框的值
   const [isModalVisible, setIsModalVisible] = useState(false);
-  const [modalType, setModalType] = useState<"editRole" | "changePassword" | "addUser" | null>(
-    null,
-  );
+  const [modalType, setModalType] =
+  useState<"editRole" | "changePassword" | "addUser" | "changeDepartment" | null>(null);
   const [currentUser, setCurrentUser] = useState<User | null>(null);
   const [form] = Form.useForm();
   const router = useRouter();
@@ -84,6 +84,7 @@ const UserManagement: React.FC = () => {
     setIsModalVisible(true);
   };
 
+  // 在模态框确认操作中添加处理逻辑
   const handleOk = () => {
     form.validateFields().then(async (values) => {
       if (modalType === "editRole" && currentUser) {
@@ -98,8 +99,8 @@ const UserManagement: React.FC = () => {
               user.id === currentUser.id ? { ...user, role: response.role } : user,
             ),
           );
-        } catch (error) {
-          message.error("更新权限失败，请重试");
+        } catch (error: any) {
+          message.error("更新权限失败:" + error.message);
         }
       } else if (modalType === "changePassword" && currentUser) {
         if (values.password !== values.confirmPassword) {
@@ -112,8 +113,8 @@ const UserManagement: React.FC = () => {
             newPassword: values.password,
           });
           message.success("密码已修改");
-        } catch (error) {
-          message.error("修改密码失败，请重试");
+        } catch (error: any) {
+          message.error("修改密码失败，请重试:" + error.message);
         }
       } else if (modalType === "addUser") {
         try {
@@ -123,24 +124,46 @@ const UserManagement: React.FC = () => {
             email: values.email,
             role: values.role,
             phone: values.phone,
+            department:values.department,
           });
 
           if (response.status === "success") {
             message.success(response.message);
             setUsers([...users, { id: users.length + 1, ...values }]);
           }
-        } catch (error) {
-          message.error("用户注册失败，请重试");
+        } catch (error: any) {
+          message.error("用户注册失败:" + error.message);
+        }
+      } else if (modalType === "changeDepartment" && currentUser) {
+        try {
+        // 调用API更改部门
+          await updateDepartmentMutation.mutateAsync({
+            userId: currentUser.id,
+            department: values.department,
+          });
+          message.success("部门已更新");
+
+          // 更新用户列表中的部门
+          setUsers((prevUsers) =>
+            prevUsers.map((user) =>
+              user.id === currentUser.id ? { ...user, department: values.department } : user,
+            ),
+          );
+        } catch (error: any) {
+          message.error("更新部门失败，请重试:" + error.message);
         }
       }
       setIsModalVisible(false);
     });
   };
 
+  const updateDepartmentMutation = trpc.user.updateUserDepartment.useMutation();
+
   const columns = [
     { title: "用户ID", dataIndex: "id", key: "id" },
     { title: "用户名", dataIndex: "identity", key: "identity" },
     { title: "角色", dataIndex: "role", key: "role" },
+    { title: "部门", dataIndex: "department", key: "department" },
     { title: "邮箱", dataIndex: "email", key: "email" },
     { title: "电话", dataIndex: "phone", key: "phone" },
     {
@@ -161,6 +184,13 @@ const UserManagement: React.FC = () => {
             onClick={() => showChangePasswordModal(record)}
           >
             修改密码
+          </Button>
+          <Button
+            type="link"
+            icon={<UserSwitchOutlined />}
+            onClick={() => showChangeDepartmentModal(record)} // 更改部门的按钮
+          >
+            更改部门
           </Button>
         </>
       ),
@@ -188,14 +218,22 @@ const UserManagement: React.FC = () => {
           message.error("无权访问此页面");
           router.push("/login");
         }
-      } catch (error) {
-        message.error("鉴权失败，请重新登录");
+      } catch (error: any) {
+        message.error("鉴权失败" + error.message);
         router.push("/login");
       }
     };
 
     verifyUserToken();
   }, []);
+
+  // 显示更改部门的模态框
+  const showChangeDepartmentModal = (user: User) => {
+    setCurrentUser(user);
+    form.resetFields();
+    setModalType("changeDepartment");
+    setIsModalVisible(true);
+  };
 
   return (
     <>
@@ -244,7 +282,9 @@ const UserManagement: React.FC = () => {
               ? "更改用户权限"
               : modalType === "changePassword"
                 ? "修改密码"
-                : "添加用户"
+                : modalType === "changeDepartment"
+                  ? "更改部门" // 变更部门时显示标题
+                  : "添加用户"
           }
           open={isModalVisible}
           onOk={handleOk}
@@ -270,6 +310,7 @@ const UserManagement: React.FC = () => {
                 </Select>
               </Form.Item>
             )}
+
             {modalType === "changePassword" && (
               <>
                 <Form.Item
@@ -288,19 +329,36 @@ const UserManagement: React.FC = () => {
                 </Form.Item>
               </>
             )}
+
+            {modalType === "changeDepartment" && ( // 更改部门表单项
+              <Form.Item
+                name="department"
+                label="部门"
+                rules={[{ required: true, message: "请输入部门名称" }]}
+              >
+                <Input />
+              </Form.Item>
+            )}
+
             {modalType === "addUser" && (
               <>
                 <Form.Item
                   name="identity"
                   label="用户名"
-                  rules={[{ required: true, message: "请输入用户名" }]}
+                  rules={[
+                    { required: true, message: "请输入用户名" },
+                    { min: 3, message: "用户名长度不能小于 3 个字符" },
+                  ]}
                 >
                   <Input />
                 </Form.Item>
                 <Form.Item
                   name="password"
                   label="密码"
-                  rules={[{ required: true, message: "请输入密码" }]}
+                  rules={[
+                    { required: true, message: "请输入密码" },
+                    { min: 6, message: "密码长度不能小于 6 个字符" },
+                  ]}
                 >
                   <Input.Password />
                 </Form.Item>
@@ -310,8 +368,9 @@ const UserManagement: React.FC = () => {
                   rules={[{ required: true, message: "请选择角色" }]}
                 >
                   <Select>
-                    <Option value="user">普通用户</Option>
-                    <Option value="admin">管理员</Option>
+                    <Option value="USER">普通用户</Option>
+                    <Option value="LIBRARY_ADMIN">知识库管理员</Option>
+                    <Option value="ADMIN">管理员</Option>
                   </Select>
                 </Form.Item>
                 <Form.Item
@@ -321,13 +380,24 @@ const UserManagement: React.FC = () => {
                 >
                   <Input />
                 </Form.Item>
-                <Form.Item name="phone" label="电话" rules={[{ message: "请输入有效的电话号码" }]}>
+                <Form.Item
+                  name="phone"
+                  label="电话"
+                  rules={[{ message: "请输入有效的电话号码" }]}
+                >
+                  <Input />
+                </Form.Item>
+                <Form.Item
+                  name="department" // 部门字段，不是必填项
+                  label="部门"
+                >
                   <Input />
                 </Form.Item>
               </>
             )}
           </Form>
         </Modal>
+
       </div>
     </>
   );

@@ -1,5 +1,6 @@
 import { EntityManager } from "@mikro-orm/core";
 import { TRPCError } from "@trpc/server";
+import { KnowledgeBase } from "src/server/db/entities/knowledgeBase"; // 引入 KnowledgeBase 实体
 import { User } from "src/server/db/entities/user";
 import { UserConversation } from "src/server/db/entities/userConversations";
 import { authProcedure } from "src/server/trpc/procedure/base";
@@ -56,13 +57,16 @@ export const getKnowledgeBaseQuestions = authProcedure
 
     const { knowledgeBaseName, startTime, endTime, page, limit } = input;
 
+    // 根据 knowledgeBaseName 查找对应的 knowledgeBaseID
+    if (knowledgeBaseName) {
+      const knowledgeBase = await em.findOne(KnowledgeBase, { name: knowledgeBaseName });
+      if (!knowledgeBase) {
+        throw new TRPCError({ code: "NOT_FOUND", message: "知识库未找到" });
+      }
+    }
+
     // 构建查询条件
     const where: any = {};
-
-    // 根据 knowledgeBaseName 过滤
-    if (knowledgeBaseName) {
-      where.knowledgeBaseName = knowledgeBaseName;
-    }
 
     // 根据时间范围过滤
     if (startTime) {

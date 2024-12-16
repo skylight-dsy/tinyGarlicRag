@@ -16,6 +16,7 @@ interface TextAreaWithButtonProps {
   isPaused: boolean; // 新增：判断是否暂停
   buttonColor: string;
   onSettingsClick?: () => void;
+  isSettingDisPlay: boolean
 }
 
 const TextAreaWithButton: React.FC<TextAreaWithButtonProps> = ({
@@ -28,6 +29,7 @@ const TextAreaWithButton: React.FC<TextAreaWithButtonProps> = ({
   isPaused,
   buttonColor,
   onSettingsClick,
+  isSettingDisPlay,
 }) => {
   const [internalValue, setInternalValue] = useState(value);
   const textAreaRef = useRef<HTMLTextAreaElement>(null);
@@ -45,7 +47,7 @@ const TextAreaWithButton: React.FC<TextAreaWithButtonProps> = ({
 
   return (
     <Container>
-      {onSettingsClick && (
+      {(onSettingsClick && isSettingDisPlay) && (
         <Tooltip title="设置对话高级参数">
           <SettingsButton onClick={onSettingsClick} ghost={true}>
             <SettingOutlined />

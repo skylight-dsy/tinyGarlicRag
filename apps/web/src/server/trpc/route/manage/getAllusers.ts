@@ -23,6 +23,7 @@ export const QueryUsersResponseSchema = z.object({
       updateTime: z.optional(z.date()),
       email: z.optional(z.string()),
       phone: z.optional(z.string()),
+      department:z.optional(z.string()),
     }),
   ),
   total: z.number(), // 总用户数
@@ -92,6 +93,7 @@ export const userRouter = authProcedure
           updateTime: user.updateTime,
           email: user.email,
           phone: user.phone,
+          department:user.department,
         })),
         total,
         page,

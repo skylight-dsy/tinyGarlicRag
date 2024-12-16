@@ -1,5 +1,5 @@
 import { DeleteOutlined, EditOutlined, MenuFoldOutlined, MenuUnfoldOutlined
-  , MoreOutlined, PlusOutlined } from "@ant-design/icons";
+  , MessageOutlined, MoreOutlined, PlusOutlined } from "@ant-design/icons";
 import { Button, Dropdown, Menu, Spin } from "antd";
 import { Layout } from "antd";
 import React, { useState } from "react";
@@ -107,7 +107,12 @@ const KnowledgeBaseSidebar: React.FC<KnowledgeBaseSidebarProps> = ({
             return (
               <Menu.SubMenu
                 key={`kb-${kb.id}`}
-                title={kb.name}
+                title={(
+                  <>
+                    {isSelected && <MessageOutlined style={{ marginRight:"5px" }} />}
+                    {kb.name}
+                  </>
+                )}
                 onTitleClick={() => handleKnowledgeBaseChange(kb.id)} // 切换知识库
                 style={{
                   fontWeight: isSelected ? "bold" : "normal", // 选中时加粗文字

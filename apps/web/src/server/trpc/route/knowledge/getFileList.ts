@@ -83,6 +83,8 @@ export const getKnowledgeBaseDocuments = authProcedure
     const url = new URL(API_URL);
     url.searchParams.append("kb_id", knowledgeBaseID);
     url.searchParams.append("user_id", foundUser.id.toString());
+    url.searchParams.append("page",`${input.page}`);
+    url.searchParams.append("page_size",input.page_size.toString());
 
     // 调用远程 API 获取文件列表
     try {
@@ -109,6 +111,7 @@ export const getKnowledgeBaseDocuments = authProcedure
           code: "INTERNAL_SERVER_ERROR",
           message: `获取知识库文件列表失败: ${data.retmsg}`,
         });
+
       }
 
       return {

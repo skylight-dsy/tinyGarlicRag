@@ -1,4 +1,4 @@
-import { Button, Input, Layout, message, Pagination, Table, Typography } from "antd";
+import { Button, Input, Layout, message, Modal, Pagination, Table, Typography } from "antd";
 import { useState } from "react";
 import useResponsiveTable from "src/hooks/useResponsiveTable";
 import { trpc } from "src/server/trpc/api"; // 确保trpc API的路径正确
@@ -15,6 +15,10 @@ const UnansweredQuestionsStatistics: React.FC<noAnswerQuestionProps> = ({ knowle
   const [processedQuestions, setProcessedQuestions] = useState(0); // 已处理的数量
   const [currentPage, setCurrentPage] = useState(1); // 当前页码
   const [pageSize, setPageSize] = useState(10); // 每页显示数量
+  const [visible, setVisible] = useState(false); // 控制编辑答案的模态框显示
+  const [currentQuestion, setCurrentQuestion] = useState<any>(null); // 当前编辑的未回答问题
+  const [answer, setAnswer] = useState(""); // 用户输入的答案
+
 
   const GlobalStyle = useResponsiveTable(setPageSize);
 
@@ -51,6 +55,30 @@ const UnansweredQuestionsStatistics: React.FC<noAnswerQuestionProps> = ({ knowle
     if (pageSize) setPageSize(pageSize);
   };
 
+  const submitAnswerMethod = trpc.docs.submitAnswerMethod.useMutation();
+
+  // 提交答案的函数
+  const submitAnswer = async () => {
+    try {
+      await submitAnswerMethod.mutateAsync({
+        question: currentQuestion?.question,
+        answer,
+        kbName: knowledgeBaseName,
+      });
+      message.success("添加对话成功");
+      setVisible(false); // 关闭编辑框
+      setAnswer(""); // 清空答案输入框
+    } catch (error: any) {
+      message.error("提交答案失败:" + error.message);
+    }
+  };
+
+  // 编辑答案操作
+  const handleEditAnswer = (record: any) => {
+    setCurrentQuestion(record); // 设置当前编辑的未回答问题
+    setVisible(true); // 显示模态框
+  };
+
   const columns = [
     {
       title: "序号",
@@ -78,8 +106,8 @@ const UnansweredQuestionsStatistics: React.FC<noAnswerQuestionProps> = ({ knowle
     {
       title: "操作",
       key: "action",
-      render: () => (
-        <Button type="link" style={{ color: "red" }}>
+      render: (record: string) => (
+        <Button type="link" style={{ color: "red" }} onClick={() => handleEditAnswer(record)}>
           编辑答案
         </Button>
       ),
@@ -130,6 +158,30 @@ const UnansweredQuestionsStatistics: React.FC<noAnswerQuestionProps> = ({ knowle
           onShowSizeChange={handlePageChange}
         />
       </div>
+
+      {/* 编辑答案模态框 */}
+      <Modal
+        title="编辑答案"
+        visible={visible}
+        onCancel={() => setVisible(false)}
+        onOk={submitAnswer}
+        okText="提交"
+        cancelText="取消"
+      >
+        <div>
+          <Text strong>问题：</Text>
+          <Text>{currentQuestion?.question}</Text>
+        </div>
+        <div style={{ marginTop: "16px" }}>
+          <Text strong>答案：</Text>
+          <Input.TextArea
+            value={answer}
+            onChange={(e) => setAnswer(e.target.value)}
+            rows={4}
+            placeholder="请输入答案"
+          />
+        </div>
+      </Modal>
     </Content>
   );
 };

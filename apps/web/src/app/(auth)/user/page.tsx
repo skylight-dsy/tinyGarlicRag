@@ -314,7 +314,11 @@ function Page() {
         conversations: [], // 初始时没有对话
       }));
       setKnowledgeBases(knowledgeBaseList);
-      setSelectedKnowledgeBase(knowledgeBaseList[0]?.id || null);
+
+      if (!selectedKnowledgeBase) {
+        setSelectedKnowledgeBase(knowledgeBaseList[0]?.id || null);
+      }
+
       setHasFetchedKnowledgeBases(true); // 确保不会再次触发
     } else if (knowledgeBaseStatus === "error") {
       antMessage.error("加载知识库失败");
@@ -746,6 +750,7 @@ function Page() {
                   isPaused={isPaused}
                   buttonColor={buttonColor}
                   onSettingsClick={() => { setIsModalVisible(true); }}
+                  isSettingDisPlay={selectedConversationId ? true : false}
                 />
               </StickyInputContainer>
               <StickyDisclaimerContainer isSidebarCollapsed={isSidebarCollapsed}>

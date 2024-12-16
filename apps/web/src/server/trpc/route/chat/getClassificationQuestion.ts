@@ -1,5 +1,6 @@
 import { EntityManager } from "@mikro-orm/core";
 import dayjs from "dayjs";
+import { KnowledgeBase } from "src/server/db/entities/knowledgeBase";
 import { UnansweredQuestion } from "src/server/db/entities/noAnswerQuestion";
 import { UserConversation } from "src/server/db/entities/userConversations";
 import { authProcedure } from "src/server/trpc/procedure/base";
@@ -27,9 +28,21 @@ export const getKnowledgeBaseStatistics = authProcedure
     const startDate = new Date(input.startDate);
     const endDate = new Date(input.endDate);
 
+    // 获取对应的知识库ID
+    const knowledgeBase = await em.findOne(KnowledgeBase, {
+      name: input.knowledgeBaseName,
+    });
+
+    if (!knowledgeBase) {
+      throw new Error("知识库未找到");
+    }
+
+    const knowledgeBaseID = knowledgeBase.id; // 获取知识库ID
+
     // 查询 UserConversation 表中已回答和未回答的问题数
     const conversations = await em.find(UserConversation, {
       knowledgeBaseName: input.knowledgeBaseName,
+      knowledgeBaseID:knowledgeBaseID,
       createTime: { $gte: startDate, $lte: endDate },
     });
 

@@ -2,25 +2,20 @@ import {
   PlusOutlined,
 } from "@ant-design/icons";
 import {
-  Button,
-  Form,
-  Input,
-  InputNumber,
   message,
   Modal,
   Radio,
-  Select,
-  Slider,
-  Switch,
-  Tooltip,
   Upload,
   UploadFile,
 } from "antd";
+import { Button, Collapse, Form, Input, InputNumber, Select, Slider, Switch, Tooltip } from "antd";
 import { useSearchParams } from "next/navigation";
 import { useState } from "react";
 import { trpc } from "src/server/trpc/api";
 
+const { Panel } = Collapse;
 const { Option } = Select;
+
 
 const ConfigForm = () => {
   const searchParams = useSearchParams();
@@ -178,156 +173,166 @@ const ConfigForm = () => {
         </Form.Item>
 
         <Form.Item
-          label="语言"
-          name="language"
-          rules={[{ required: true, message: "请选择语言" }]}
-        >
-          <Select style={{ width: "100%" }}>
-            <Option value="英文">英文</Option>
-            <Option value="中文">中文</Option>
-          </Select>
-        </Form.Item>
-
-        <Form.Item
           label="权限"
           name="permission"
           rules={[{ required: true, message: "请选择权限" }]}
         >
           <Radio.Group>
-            <Radio value="me">私有</Radio>
+            <Radio value="me">公开</Radio>
             <Radio value="team">团队</Radio>
           </Radio.Group>
         </Form.Item>
 
-        <Form.Item
-          label="嵌入模型"
-          name="embedModel"
-          rules={[{ required: true, message: "请选择嵌入模型" }]}
-        >
-          <Select style={{ width: "100%" }}>
-            {/* FastEmbed 组 */}
-            <Select.OptGroup label="FastEmbed">
-              <Option value="BAAI/bge-base-en-v1.5">BAAI/bge-base-en-v1.5</Option>
-              <Option value="BAAI/bge-large-en-v1.5">BAAI/bge-large-en-v1.5</Option>
-              <Option value="BAAI/bge-small-en-v1.5">BAAI/bge-small-en-v1.5</Option>
-              <Option value="BAAI/bge-small-zh-v1.5">BAAI/bge-small-zh-v1.5</Option>
-              <Option value="jinaai/jina-embeddings-v2-base-en">jinaai/jina-embeddings-v2-base-en</Option>
-              <Option value="jinaai/jina-embeddings-v2-small-en">jinaai/jina-embeddings-v2-small-en</Option>
-              <Option value="nomic-ai/nomic-embed-text-v1.5">nomic-ai/nomic-embed-text-v1.5</Option>
-              <Option value="sentence-transformers/all-MiniLM-L6-v2">sentence-transformers/all-MiniLM-L6-v2</Option>
-            </Select.OptGroup>
 
-            {/* OpenAI 组 */}
-            <Select.OptGroup label="OpenAI">
-              <Option value="text-embedding-3-large">text-embedding-3-large</Option>
-              <Option value="text-embedding-3-small">text-embedding-3-small</Option>
-              <Option value="text-embedding-ada-002">text-embedding-ada-002</Option>
-            </Select.OptGroup>
-
-            {/* Tongyi-Qianwen 组 */}
-            <Select.OptGroup label="Tongyi-Qianwen">
-              <Option value="text-embedding-v2">text-embedding-v2</Option>
-              <Option value="text-embedding-v3">text-embedding-v3</Option>
-            </Select.OptGroup>
-
-            {/* Youdao 组 */}
-            <Select.OptGroup label="Youdao">
-              <Option value="maidalu1020/bce-embedding-base_v1">maidalu1020/bce-embedding-base_v1</Option>
-            </Select.OptGroup>
-          </Select>
-        </Form.Item>
-
-        <Tooltip title="选择解析文本的方式。">
-          <Form.Item
-            label="解析方法"
-            name="parser_id"
-            rules={[{ required: true, message: "请选择解析方法" }]}
-          >
-            <Select style={{ width: "100%" }}>
-              <Option value="naive">Naive</Option>
-              <Option value="qa">QA</Option>
-              <Option value="resume">Resume</Option>
-            </Select>
-          </Form.Item>
-        </Tooltip>
-
-        <Form.Item label="块token数">
-          <Form.Item name="chunk_token_num" noStyle>
-            <Slider min={0} max={2048} value={chunkToken} onChange={setChunkToken} />
-          </Form.Item>
-          <InputNumber
-            min={0}
-            max={2048}
-            value={chunkToken}
-            onChange={(value) => setChunkToken(value ?? 0)}
-            style={{ marginLeft: "16px" }}
-          />
-        </Form.Item>
-
-        <Form.Item label="布隆过滤器" name="layout_recognize">
-          <Switch defaultChecked />
-        </Form.Item>
-
-        <Form.Item label="使用召回增强RAPTOR策略">
-          <Switch onChange={handleRaptorSwitch} />
-        </Form.Item>
-
-        {useRaptor && (
-          <div style={{ paddingLeft: "20px", marginTop: "16px" }}>
+        <Collapse>
+          {/* 折叠的面板 */}
+          <Panel header="模型设置" key="1">
             <Form.Item
-              label="提示词"
-              name="raptorPrompt"
-              rules={[{ required: true, message: "请填写提示词" }]}
+              label="语言"
+              name="language"
+              rules={[{ required: true, message: "请选择语言" }]}
             >
-              <Input.TextArea rows={4} />
+              <Select style={{ width: "100%" }}>
+                <Option value="英文">英文</Option>
+                <Option value="中文">中文</Option>
+              </Select>
             </Form.Item>
 
-            <Form.Item label="最大token数">
-              <Form.Item name="max_token" noStyle>
-                <Slider min={0} max={2048} value={maxToken} onChange={setMaxToken} />
+            <Form.Item
+              label="嵌入模型"
+              name="embedModel"
+              rules={[{ required: true, message: "请选择嵌入模型" }]}
+            >
+              <Select style={{ width: "100%" }}>
+                {/* FastEmbed 组 */}
+                <Select.OptGroup label="FastEmbed">
+                  <Option value="BAAI/bge-base-en-v1.5">BAAI/bge-base-en-v1.5</Option>
+                  <Option value="BAAI/bge-large-en-v1.5">BAAI/bge-large-en-v1.5</Option>
+                  <Option value="BAAI/bge-small-en-v1.5">BAAI/bge-small-en-v1.5</Option>
+                  <Option value="BAAI/bge-small-zh-v1.5">BAAI/bge-small-zh-v1.5</Option>
+                  <Option value="jinaai/jina-embeddings-v2-base-en">jinaai/jina-embeddings-v2-base-en</Option>
+                  <Option value="jinaai/jina-embeddings-v2-small-en">jinaai/jina-embeddings-v2-small-en</Option>
+                  <Option value="nomic-ai/nomic-embed-text-v1.5">nomic-ai/nomic-embed-text-v1.5</Option>
+                  <Option value="sentence-transformers/all-MiniLM-L6-v2">sentence-transformers/all-MiniLM-L6-v2</Option>
+                </Select.OptGroup>
+
+                {/* OpenAI 组 */}
+                <Select.OptGroup label="OpenAI">
+                  <Option value="text-embedding-3-large">text-embedding-3-large</Option>
+                  <Option value="text-embedding-3-small">text-embedding-3-small</Option>
+                  <Option value="text-embedding-ada-002">text-embedding-ada-002</Option>
+                </Select.OptGroup>
+
+                {/* Tongyi-Qianwen 组 */}
+                <Select.OptGroup label="Tongyi-Qianwen">
+                  <Option value="text-embedding-v2">text-embedding-v2</Option>
+                  <Option value="text-embedding-v3">text-embedding-v3</Option>
+                </Select.OptGroup>
+
+                {/* Youdao 组 */}
+                <Select.OptGroup label="Youdao">
+                  <Option value="maidalu1020/bce-embedding-base_v1">maidalu1020/bce-embedding-base_v1</Option>
+                </Select.OptGroup>
+              </Select>
+            </Form.Item>
+
+            <Tooltip title="选择解析文本的方式。">
+              <Form.Item
+                label="解析方法"
+                name="parser_id"
+                rules={[{ required: true, message: "请选择解析方法" }]}
+              >
+                <Select style={{ width: "100%" }}>
+                  <Option value="naive">Naive</Option>
+                  <Option value="qa">QA</Option>
+                  <Option value="resume">Resume</Option>
+                </Select>
+              </Form.Item>
+            </Tooltip>
+          </Panel>
+
+          {/* 高级配置折叠面板 */}
+          <Panel header="高级配置" key="2">
+            <Form.Item label="块token数">
+              <Form.Item name="chunk_token_num" noStyle>
+                <Slider min={0} max={2048} value={chunkToken} onChange={setChunkToken} />
               </Form.Item>
               <InputNumber
                 min={0}
                 max={2048}
-                value={maxToken}
-                onChange={(value) => setMaxToken(value ?? 0)}
+                value={chunkToken}
+                onChange={(value) => setChunkToken(value ?? 0)}
                 style={{ marginLeft: "16px" }}
               />
             </Form.Item>
 
-            <Form.Item label="阈值">
-              <Form.Item name="threshold" noStyle>
-                <Slider min={0} max={1} step={0.01} value={threshold} onChange={setThreshold} />
-              </Form.Item>
-              <InputNumber
-                min={0}
-                max={1}
-                step={0.01}
-                value={threshold}
-                onChange={(value) => setThreshold(value ?? 0)}
-                style={{ marginLeft: "16px" }}
-              />
+            <Form.Item label="布隆过滤器" name="layout_recognize">
+              <Switch defaultChecked />
             </Form.Item>
 
-            <Form.Item label="最大聚类数">
-              <Form.Item name="max_cluster" noStyle>
-                <Slider min={1} max={1024} value={maxCluster} onChange={setMaxCluster} />
-              </Form.Item>
-              <InputNumber
-                min={1}
-                max={1024}
-                value={maxCluster}
-                onChange={(value) => setMaxCluster(value ?? 0)}
-                style={{ marginLeft: "16px" }}
-              />
+            <Form.Item label="使用召回增强RAPTOR策略">
+              <Switch onChange={handleRaptorSwitch} />
             </Form.Item>
 
-            <Form.Item label="随机种子">
-              <InputNumber min={0} max={9999} value={randomSeed} readOnly />
-              <Button type="primary" onClick={generateRandomSeed} style={{ marginLeft: "16px" }}>生成</Button>
-            </Form.Item>
-          </div>
-        )}
+            {useRaptor && (
+              <div style={{ paddingLeft: "20px", marginTop: "16px" }}>
+                <Form.Item
+                  label="提示词"
+                  name="raptorPrompt"
+                  rules={[{ required: true, message: "请填写提示词" }]}
+                >
+                  <Input.TextArea rows={4} />
+                </Form.Item>
+
+                <Form.Item label="最大token数">
+                  <Form.Item name="max_token" noStyle>
+                    <Slider min={0} max={2048} value={maxToken} onChange={setMaxToken} />
+                  </Form.Item>
+                  <InputNumber
+                    min={0}
+                    max={2048}
+                    value={maxToken}
+                    onChange={(value) => setMaxToken(value ?? 0)}
+                    style={{ marginLeft: "16px" }}
+                  />
+                </Form.Item>
+
+                <Form.Item label="阈值">
+                  <Form.Item name="threshold" noStyle>
+                    <Slider min={0} max={1} step={0.01} value={threshold} onChange={setThreshold} />
+                  </Form.Item>
+                  <InputNumber
+                    min={0}
+                    max={1}
+                    step={0.01}
+                    value={threshold}
+                    onChange={(value) => setThreshold(value ?? 0)}
+                    style={{ marginLeft: "16px" }}
+                  />
+                </Form.Item>
+
+                <Form.Item label="最大聚类数">
+                  <Form.Item name="max_cluster" noStyle>
+                    <Slider min={1} max={1024} value={maxCluster} onChange={setMaxCluster} />
+                  </Form.Item>
+                  <InputNumber
+                    min={1}
+                    max={1024}
+                    value={maxCluster}
+                    onChange={(value) => setMaxCluster(value ?? 0)}
+                    style={{ marginLeft: "16px" }}
+                  />
+                </Form.Item>
+
+                <Form.Item label="随机种子">
+                  <InputNumber min={0} max={9999} value={randomSeed} readOnly />
+                  <Button type="primary" onClick={generateRandomSeed} style={{ marginLeft: "16px" }}>生成</Button>
+                </Form.Item>
+              </div>
+            )}
+          </Panel>
+        </Collapse>
+
 
         {/* 保存按钮 */}
         <Form.Item>

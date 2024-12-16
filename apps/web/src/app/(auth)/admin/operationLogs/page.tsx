@@ -1,7 +1,7 @@
 "use client";
 
-import { Button, DatePicker, Input, Space, Table, Tag, Typography } from "antd";
-import dayjs from "dayjs"; // 替换为 dayjs
+import { DatePicker, Input, Space, Table, Tag, Typography } from "antd";
+import dayjs from "dayjs"; // 使用 dayjs
 import React, { useEffect, useState } from "react";
 import useResponsiveTable from "src/hooks/useResponsiveTable";
 import { trpc } from "src/server/trpc/api"; // 调用 trpc API
@@ -95,16 +95,18 @@ const OperationLogPage: React.FC = () => {
   const [startTime, setStartTime] = useState<string | undefined>(undefined); // 筛选的开始时间
   const [endTime, setEndTime] = useState<string | undefined>(undefined); // 筛选的结束时间
   const [userName, setUserName] = useState<string | undefined>(undefined); // 筛选的操作者名字
+  const [path, setPath] = useState<string | undefined>(undefined); // 筛选的请求路径
 
   const GlobalStyle = useResponsiveTable(setPageSize);
 
-  // 使用 TRPC 获取日志数据，并根据 page, pageSize, startTime, endTime 和 userName 获取分页数据
+  // 使用 TRPC 获取日志数据，并根据 page, pageSize, startTime, endTime, userName 和 pathSearch 获取分页数据
   const { data, isLoading } = trpc.manage.getOperationLogs.useQuery({
     page,
     pageSize,
     startTime,
     endTime,
-    userName, // 新增：传递 userName 参数
+    userName,
+    path, // 传递 pathSearch 参数
   });
 
   useEffect(() => {
@@ -125,17 +127,14 @@ const OperationLogPage: React.FC = () => {
     setEndTime(dateStrings[1] || undefined); // 确保为 undefined 而不是 null
   };
 
-  // 快捷筛选按钮功能
-  const handleQuickSelect = (days: number) => {
-    const start = dayjs().subtract(days, "day").startOf("day").toISOString();
-    const end = dayjs().endOf("day").toISOString();
-    setStartTime(start);
-    setEndTime(end);
-  };
-
   // 处理搜索框输入变化
   const handleSearchChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     setUserName(e.target.value || undefined); // 更新 userName 状态
+  };
+
+  // 处理请求路径的搜索框输入变化
+  const handlePathSearchChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    setPath(e.target.value || undefined); // 更新 pathSearch 状态
   };
 
   return (
@@ -144,7 +143,7 @@ const OperationLogPage: React.FC = () => {
       <Title level={2}>操作日志</Title>
 
       {/* 快捷时间筛选和时间范围选择 */}
-      <Space style={{ marginBottom: 16 }} direction='horizontal' size="middle">
+      <Space style={{ marginBottom: 16 }} direction="horizontal" size="middle">
         {/* 用户名搜索框 */}
         <Input.Search
           placeholder="搜索操作员名字"
@@ -153,11 +152,33 @@ const OperationLogPage: React.FC = () => {
           style={{ width: 200 }}
         />
 
+        {/* 请求路径搜索框 */}
+        <Input.Search
+          placeholder="搜索请求路径"
+          onChange={handlePathSearchChange}
+          allowClear
+          style={{ width: 200 }}
+        />
+
         <Space>
-          <Button onClick={() => handleQuickSelect(1)}>最近一天</Button>
-          <Button onClick={() => handleQuickSelect(7)}>最近7天</Button>
-          <Button onClick={() => handleQuickSelect(30)}>最近1个月</Button>
-          <RangePicker showTime onChange={handleDateChange} />
+          <RangePicker
+            showTime
+            onChange={handleDateChange}
+            presets={[
+              {
+                label: "最近1天",
+                value: [dayjs().subtract(1, "day"), dayjs()],
+              },
+              {
+                label: "最近7天",
+                value: [dayjs().subtract(7, "day"), dayjs()],
+              },
+              {
+                label: "最近1个月",
+                value: [dayjs().subtract(30, "day"), dayjs()],
+              },
+            ]}
+          />
         </Space>
       </Space>
 

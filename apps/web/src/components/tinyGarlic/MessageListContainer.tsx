@@ -9,7 +9,7 @@ import {
   RightOutlined,
   UpOutlined,
 } from "@ant-design/icons";
-import { Avatar, Button, Card, List, Modal, Tooltip } from "antd";
+import { Avatar, Button, Card, Image,List, Modal, Tooltip } from "antd";
 import React, { useEffect, useState } from "react";
 import Markdown from "react-markdown";
 import { Prism as SyntaxHighlighter } from "react-syntax-highlighter";
@@ -67,61 +67,6 @@ const MessageListContainer: React.FC<MessageListContainerProps> = ({
       ...prev,
       [key]: !prev[key],
     }));
-  };
-
-  const [previewImage, setPreviewImage] = useState<string | null>(null);
-  const [currentImageIndex, setCurrentImageIndex] = useState<number | null>(null); // 新增状态，当前显示的图片索引
-  // 存储每个消息对应的图片文档
-  const [imageDocs, setImageDocs] = useState<Record<number, any[]>>({}); // 以消息的索引为 key 存储图片
-  const [currentMessageIndex, setCurrentMessageIndex] = useState<number | null>(null); // 当前显示的消息索引
-
-
-  // 更新当前消息的图片列表
-  useEffect(() => {
-    const newImageDocs: Record<number, any[]> = {};
-    messages.forEach((message, index) => {
-      // 过滤出每条消息中的图片文档
-      newImageDocs[index] = message.docs?.filter((doc) => doc.image_base64) || [];
-    });
-    setImageDocs(newImageDocs); // 更新每条消息的图片
-  }, [messages]); // 当 messages 变化时更新图片文档
-
-
-  // 显示图片的 Modal
-  const showImageModal = (src: string, index: number, messageIndex: number) => {
-    setPreviewImage(src);
-    setCurrentImageIndex(index); // 设置当前图片索引
-    setCurrentMessageIndex(messageIndex); // 设置当前显示的消息索引
-  };
-
-  const closeImageModal = () => {
-    setPreviewImage(null);
-    setCurrentImageIndex(null); // 关闭时清空当前图片索引
-  };
-
-  const handleNextImage = () => {
-    if (currentImageIndex !== null && currentMessageIndex !== null) {
-      const nextImageIndex = currentImageIndex + 1;
-      const imageDocsForCurrentMessage = imageDocs[currentMessageIndex];
-      console.log(imageDocsForCurrentMessage);
-      if (nextImageIndex < imageDocsForCurrentMessage.length) {
-        setCurrentImageIndex(nextImageIndex); // 更新图片索引
-        setPreviewImage(`data:image/jpeg;base64,${imageDocsForCurrentMessage[nextImageIndex].image_base64}`); // 更新图片
-      }
-    }
-
-
-  };
-
-  const handlePrevImage = () => {
-    if (currentImageIndex !== null && currentMessageIndex !== null) {
-      const prevImageIndex = currentImageIndex - 1;
-      const imageDocsForCurrentMessage = imageDocs[currentMessageIndex];
-      if (prevImageIndex >= 0) {
-        setCurrentImageIndex(prevImageIndex); // 更新图片索引
-        setPreviewImage(`data:image/jpeg;base64,${imageDocsForCurrentMessage[prevImageIndex].image_base64}`); // 更新图片
-      }
-    }
   };
 
   // 获取用户信息
@@ -293,26 +238,21 @@ const MessageListContainer: React.FC<MessageListContainerProps> = ({
                                         marginTop: "10px",
                                       }}
                                     >
-                                      {imageDocs.map((imageDoc, imageIndex) => (
-                                        <img
-                                          key={imageIndex}
-                                          src={`data:image/jpeg;base64,${imageDoc.image_base64}`}
-                                          alt={`图片 ${imageIndex + 1}`}
-                                          style={{
-                                            width: "100px",
-                                            height: "100px",
-                                            objectFit: "cover",
-                                            cursor: "pointer",
-                                          }}
-                                          onClick={() =>
-                                            showImageModal(
-                                              `data:image/jpeg;base64,${imageDoc.image_base64}`,
-                                              imageIndex,
-                                              index,
-                                            )
-                                          }
-                                        />
-                                      ))}
+                                      <Image.PreviewGroup>
+                                        {imageDocs.map((imageDoc, imageIndex) => (
+                                          <Image
+                                            key={imageIndex}
+                                            src={`data:image/jpeg;base64,${imageDoc.image_base64}`}
+                                            alt={`图片 ${imageIndex + 1}`}
+                                            width={100}
+                                            height={100}
+                                            style={{
+                                              objectFit: "cover",
+                                              cursor: "pointer",
+                                            }}
+                                          />
+                                        ))}
+                                      </Image.PreviewGroup>
                                     </div>
                                   </>
                                 )}
@@ -434,64 +374,6 @@ const MessageListContainer: React.FC<MessageListContainerProps> = ({
                     </div>
                   </>
                 </div>
-              )}
-
-              {/* 显示图片的Modal */}
-              {previewImage && (
-                <Modal visible={!!previewImage} footer={null} onCancel={closeImageModal} centered>
-                  <div style={{
-                    display: "flex",
-                    justifyContent: "space-between",
-                    alignItems: "center",
-                    padding: "10px",
-                    overflow: "hidden", // 确保内容不会超出容器
-                  }}
-                  >
-                    {/* 左侧按钮 */}
-                    <Button
-                      icon={<LeftOutlined />}
-                      onClick={handlePrevImage}
-                      disabled={currentImageIndex === 0}
-                      style={{ flex: "0 0 auto" }} // 确保按钮不会被压缩
-                    />
-                    {/* 图片居中显示并保证不会溢出 */}
-                    <div style={{
-                      flex: 1,
-                      display: "flex",
-                      justifyContent: "center", // 图片居中显示
-                      alignItems: "center",
-                      overflow: "hidden", // 防止溢出
-                    }}
-                    >
-                      <img
-                        src={previewImage}
-                        alt="大图"
-                        style={{
-                          maxWidth: "100%",
-                          maxHeight: "80vh", // 控制图片的最大高度
-                          objectFit: "contain", // 保持图片的宽高比
-                        }}
-                      />
-                    </div>
-                    {/* 右侧按钮 */}
-                    <Button
-                      icon={<RightOutlined />}
-                      onClick={handleNextImage}
-                      disabled={currentImageIndex !== null &&
-          currentImageIndex === (imageDocs[currentMessageIndex ?? index]?.length || 0) - 1}
-                      style={{ flex: "0 0 auto" }} // 确保按钮不会被压缩
-                    />
-                  </div>
-                  {/* 底部显示图片索引 */}
-                  <div style={{ textAlign: "center", marginTop: "10px" }}>
-                    {currentImageIndex !== null && (
-                      <span>
-                        {currentImageIndex + 1} / {imageDocs[currentMessageIndex ?? index]?.length || 0}
-                        {currentImageIndex === imageDocs[currentMessageIndex ?? index]?.length - 1 ? "没有更多图片了" : ""}
-                      </span>
-                    )}
-                  </div>
-                </Modal>
               )}
             </ListItem>
           </div>

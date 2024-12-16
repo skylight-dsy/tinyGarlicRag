@@ -3,7 +3,6 @@
 import { ExportOutlined, SearchOutlined } from "@ant-design/icons";
 import { Button, Input, Layout, message, Pagination, Radio, Space, Table } from "antd";
 import React, { useEffect, useState } from "react";
-import { KnowledgeBase } from "src/server/db/entities/knowledgeBase";
 import { trpc } from "src/server/trpc/api";
 
 const { Sider, Content } = Layout;
@@ -11,7 +10,7 @@ const { Sider, Content } = Layout;
 const PermissionManagementPage = () => {
   const [selectedTab, setSelectedTab] = useState<string>("public");
   const [searchQuery, setSearchQuery] = useState<string>("");
-  const [knowledgeBases, setKnowledgeBases] = useState<KnowledgeBase[]>([]);
+  const [knowledgeBases, setKnowledgeBases] = useState<any[]>([]);
   const [data, setData] = useState<{ id: string; name: string; role: string; isAdmin: boolean }[]>([]);
   const [currentPage, setCurrentPage] = useState<number>(1);
   const [totalItems, setTotalItems] = useState<number>(0);

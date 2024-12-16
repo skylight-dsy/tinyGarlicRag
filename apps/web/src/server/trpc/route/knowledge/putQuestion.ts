@@ -1,5 +1,6 @@
 import { EntityManager } from "@mikro-orm/core";
 import { TRPCError } from "@trpc/server";
+import { KnowledgeBase } from "src/server/db/entities/knowledgeBase"; // 引入 KnowledgeBase 实体
 import { User } from "src/server/db/entities/user"; // 引入相关实体
 import { UserConversation } from "src/server/db/entities/userConversations";
 import { authProcedure } from "src/server/trpc/procedure/base";
@@ -40,10 +41,17 @@ export const saveUserConversation = authProcedure
       throw new TRPCError({ code: "NOT_FOUND", message: "用户未找到" });
     }
 
+    // 验证知识库是否存在
+    const knowledgeBase = await em.findOne(KnowledgeBase, { name: input.knowledgeBaseName });
+    if (!knowledgeBase) {
+      throw new TRPCError({ code: "NOT_FOUND", message: "知识库未找到" });
+    }
+
     // 创建 UserConversation 实例
     const newConversation = new UserConversation({
       user: foundUser,
       knowledgeBaseName: input.knowledgeBaseName,
+      knowledgeBaseID: knowledgeBase.id, // 添加 knowledgeBaseID
       question: input.question,
       answer: input.answer,
     });

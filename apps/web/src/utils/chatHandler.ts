@@ -48,7 +48,7 @@ export const handleSend = async (
   const url = "/api/sendQuery";
   abortControllerRef.current = new AbortController();
   const startTime = performance.now();
-  const tokenCount = 0;
+  let tokenCount: number;
 
   try {
     const response = await fetch(url, {
@@ -148,9 +148,11 @@ export const handleSend = async (
     setIsProcessing(false);
     setIsPaused(false);
 
+    tokenCount = allAnswer.length;
+    
     const endTime = performance.now();
     const elapsedTime = (endTime - startTime) / 1000;
-    const tokenGenerationSpeed = tokenCount / elapsedTime / 3;
+    const tokenGenerationSpeed = tokenCount / elapsedTime;
 
     await putSpeed.mutateAsync({
       knowledgeBaseName,

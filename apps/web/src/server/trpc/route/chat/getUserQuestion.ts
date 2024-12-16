@@ -1,4 +1,5 @@
 import { EntityManager } from "@mikro-orm/core";
+import { KnowledgeBase } from "src/server/db/entities/knowledgeBase";
 import { UserConversation } from "src/server/db/entities/userConversations";
 import { authProcedure } from "src/server/trpc/procedure/base";
 import { forkEntityManager } from "src/utils/get-orm";
@@ -16,10 +17,19 @@ export const getMentionedQuestionsStatistics = authProcedure
     const em: EntityManager = await forkEntityManager();
     const { knowledgeBaseName, page, pageSize } = input;
 
-    // 获取指定知识库中的问题数据，按问题分组计数
+    // 根据 knowledgeBaseName 查找 knowledgeBaseID
+    const knowledgeBase = await em.findOne(KnowledgeBase, { name: knowledgeBaseName });
+
+    if (!knowledgeBase) {
+      throw new Error("知识库未找到");
+    }
+
+    const knowledgeBaseID = knowledgeBase.id;
+
+    // 获取指定知识库ID中的问题数据，按问题分组计数
     const [questions, total] = await em.findAndCount(
       UserConversation,
-      { knowledgeBaseName },
+      { knowledgeBaseID }, // 使用 knowledgeBaseID 查询
       {
         limit: pageSize,
         offset: (page - 1) * pageSize,

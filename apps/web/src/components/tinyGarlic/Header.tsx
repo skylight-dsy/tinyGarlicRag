@@ -86,40 +86,40 @@ const Header: React.FC = () => {
       icon: <FileTextOutlined />,
       onClick: () => router.push("/admin/operationLogs"),
     },
-    {
-      key: "protocolManagement",
-      label: "协议管理",
-      icon: <BookOutlined />,
-      children: [
-        {
-          key: "platformAgreementTable",
-          label: "用户协议签署情况",
-          onClick: () => router.push("/admin/protocolManagement/platformAgreementTable"),
-        },
-        {
-          key: "platformAgreementManagement",
-          label: "平台协议管理",
-          onClick: () => router.push("/admin/protocolManagement"),
-        },
-        {
-          key: "userAgreementSigning",
-          label: "平台协议表",
-          onClick: () => router.push("/admin/protocolManagement/userAgreementSigning"),
-        },
-      ],
-    },
+    // {
+    //   key: "protocolManagement",
+    //   label: "协议管理",
+    //   icon: <BookOutlined />,
+    //   children: [
+    //     {
+    //       key: "platformAgreementTable",
+    //       label: "用户协议签署情况",
+    //       onClick: () => router.push("/admin/protocolManagement/platformAgreementTable"),
+    //     },
+    //     {
+    //       key: "platformAgreementManagement",
+    //       label: "平台协议管理",
+    //       onClick: () => router.push("/admin/protocolManagement"),
+    //     },
+    //     {
+    //       key: "userAgreementSigning",
+    //       label: "平台协议表",
+    //       onClick: () => router.push("/admin/protocolManagement/userAgreementSigning"),
+    //     },
+    //   ],
+    // },
     {
       key: "knowledgeBaseManagement",
       label: "知识库管理",
       icon: <BookOutlined />,
       onClick: () => router.push("/admin"),
     },
-    {
-      key: "permissionManagement",
-      label: "权限管理",
-      icon: <SettingOutlined />,
-      onClick: () => router.push("/permissionsManagement"),
-    },
+    // {
+    //   key: "permissionManagement",
+    //   label: "权限管理",
+    //   icon: <SettingOutlined />,
+    //   onClick: () => router.push("/permissionsManagement"),
+    // },
   ];
 
   const libraryAdminMenuItems = [

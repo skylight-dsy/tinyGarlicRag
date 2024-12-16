@@ -90,6 +90,11 @@ export const submitAnswerMethod = authProcedure
 
     // 检查返回的数据
     if (uploadData.retcode !== 0) {
+
+      console.log("-----");
+      console.log(uploadData);
+      console.log("-----");
+
       throw new TRPCError({
         code: "INTERNAL_SERVER_ERROR",
         message: `文件上传失败: ${uploadData.retmsg}`,

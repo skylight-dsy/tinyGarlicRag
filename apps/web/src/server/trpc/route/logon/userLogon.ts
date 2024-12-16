@@ -13,9 +13,10 @@ import { z } from "zod";
 export const RegisterInput = z.object({
   username: z.string().min(3, "用户名至少包含 3 个字符"),
   password: z.string().min(6, "密码至少包含 6 个字符"),
-  email: z.string().email("无效的电子邮件地址"),
+  email: z.string().optional(),
   phone: z.string().optional(),
   role: z.string().optional(),
+  department: z.string().optional(), // 新增部门字段，非必填
 });
 
 // 定义注册响应模式
@@ -54,9 +55,10 @@ export const authRouter = router({
       const newUser = new User({
         name: input.username,
         identity: input.username, // 用户名作为身份标识
-        role: input.role == "admin" ? Role.ADMIN : Role.USER,
-        email: input.email,
-        phone: input.phone,
+        role: input.role == "ADMIN" ? Role.ADMIN : input.role == "LIBRARY_ADMIN" ? Role.LIBRARY_ADMIN : Role.USER,
+        email: input.email || "", // 如果没有提供邮箱，则默认为空字符串
+        phone: input.phone || "",
+        department: input.department || "", // 如果没有提供部门，则默认为空字符串
         password: hashedPassword, // 保存哈希后的密码
         delete: false, // 新用户默认未删除
         createTime: new Date(),

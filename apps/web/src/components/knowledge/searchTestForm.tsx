@@ -177,7 +177,7 @@ const SearchTestForm = () => {
               ))}
             </>
           ) : (
-            <p>暂无检索结果。</p>
+            <p>{loading ? "" : "暂无检索结果。"}</p>
           )}
         </Spin>
       </div>

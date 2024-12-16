@@ -1,7 +1,8 @@
-import { Button, Col, DatePicker, Layout, message,Row, Typography } from "antd";
+import { Button, Col, DatePicker, Layout, message, Row, Typography } from "antd";
 import dayjs, { Dayjs } from "dayjs";
+import * as echarts from "echarts"; // 导入 echarts 类型
 import ReactECharts from "echarts-for-react";
-import { useState } from "react";
+import { useEffect, useRef,useState } from "react";
 import { trpc } from "src/server/trpc/api";
 
 const { Content } = Layout;
@@ -19,7 +20,6 @@ const KnowledgeDashboard: React.FC<KnowledgeDashboardProps> = ({ knowledgeBaseNa
   const defaultStartDate = dayjs().subtract(7, "days").startOf("day");
   const defaultEndDate = dayjs().endOf("day");
 
-
   const [dateRange, setDateRange] = useState<[Dayjs, Dayjs]>([defaultStartDate, defaultEndDate]);
   const [startDate, setStartDate] = useState<string>(defaultStartDate.toISOString());
   const [endDate, setEndDate] = useState<string>(defaultEndDate.toISOString());
@@ -28,11 +28,12 @@ const KnowledgeDashboard: React.FC<KnowledgeDashboardProps> = ({ knowledgeBaseNa
   const [tokenSpeedData, setTokenSpeedData] = useState<{ date: string; value: number }[]>([]);
   const [averageTokenSpeed, setAverageTokenSpeed] = useState(0);
   const [dailyQuestionData, setDailyQuestionData] =
-   useState<{ date: string; total: number; answered: number; unanswered: number }[]>([]);
+    useState<{ date: string; total: number; answered: number; unanswered: number }[]>([]);
   const [overallStats, setOverallStats] =
-   useState<{ total: number; answered: number; unanswered: number }>({ total: 0, answered: 0, unanswered: 0 });
+    useState<{ total: number; answered: number; unanswered: number }>({ total: 0, answered: 0, unanswered: 0 });
 
-
+  // 手动指定 ref 类型为 any 或 EChartsReact
+  const echartRef = useRef<any>(null); // 类型断言为 any，避免类型不匹配
 
   // 当日期选择器变更时更新日期范围
   const handleDateChange = (dates) => {
@@ -127,13 +128,50 @@ const KnowledgeDashboard: React.FC<KnowledgeDashboardProps> = ({ knowledgeBaseNa
     },
   );
 
+  // 在图表加载时显示动画
+  const handleChartReady = () => {
+    if (echartRef.current) {
+      const chartInstance = echartRef.current.getEchartsInstance(); // 获取 ECharts 实例
+      if (chartInstance) {
+        chartInstance.showLoading(); // 显示加载动画
+      }
+    }
+  };
+
+  // 当图表数据加载完毕时隐藏动画
+  useEffect(() => {
+    if (echartRef.current && satisfactionData.length > 0) {
+      const chartInstance = echartRef.current.getEchartsInstance();
+      if (chartInstance) {
+        chartInstance.hideLoading(); // 隐藏加载动画
+      }
+    }
+  }, [satisfactionData]);
+
   return (
     <Layout style={{ padding: "24px" }}>
       <Content>
         {/* 日期选择器和查询按钮 */}
         <Row gutter={16} style={{ marginBottom: "24px" }}>
           <Col>
-            <RangePicker value={dateRange} onChange={handleDateChange} />
+            <RangePicker
+              value={dateRange}
+              onChange={handleDateChange}
+              presets={[
+                {
+                  label: "最近1天",
+                  value: [dayjs().subtract(1, "day"), dayjs()],
+                },
+                {
+                  label: "最近7天",
+                  value: [dayjs().subtract(7, "day"), dayjs()],
+                },
+                {
+                  label: "最近1个月",
+                  value: [dayjs().subtract(1, "month"), dayjs()],
+                },
+              ]}
+            />
           </Col>
           <Col>
             <Button type="primary" onClick={handleSearch}>
@@ -147,8 +185,11 @@ const KnowledgeDashboard: React.FC<KnowledgeDashboardProps> = ({ knowledgeBaseNa
           <Col span={12}>
             <div>
               <Text>用户满意度</Text>
-              <Text style={{ fontSize: "24px", fontWeight: "bold",marginLeft:"10px" }}>均值：{averageSatisfaction}%</Text>
+              <Text style={{ fontSize: "24px", fontWeight: "bold", marginLeft: "10px" }}>
+                均值：{averageSatisfaction}%
+              </Text>
               <ReactECharts
+                ref={echartRef}
                 option={{
                   tooltip: { trigger: "axis" },
                   toolbox: {
@@ -161,32 +202,28 @@ const KnowledgeDashboard: React.FC<KnowledgeDashboardProps> = ({ knowledgeBaseNa
                   },
                   xAxis: { type: "category", data: satisfactionData.map((d) => d.date) },
                   yAxis: { type: "value" },
-                  series: [{ data: satisfactionData, type: "line" ,
-                    lineStyle: {
-                      normal: {
-                        color: "green",
-                        width: 4,
-                      },
-                    } }],
+                  series: [{ data: satisfactionData,
+                    type: "line", lineStyle: { normal: { color: "green", width: 4 } } }],
                 }}
-                style={{ height: 200 }}
+                onChartReady={handleChartReady}
+                style={{ height: 350 }}
               />
             </div>
           </Col>
           <Col span={12}>
             <div>
               <Text>Token 输出速度</Text>
-              <Text style={{ fontSize: "24px", fontWeight: "bold",marginLeft:"10px" }}>
+              <Text style={{ fontSize: "24px", fontWeight: "bold", marginLeft: "10px" }}>
                 均值：{averageTokenSpeed} Token/秒
               </Text>
               <ReactECharts
                 option={{
                   tooltip: { trigger: "axis" },
-                  xAxis: { type: "category", data: ["10-14", "10-15", "10-16", "10-17", "10-18", "10-19", "10-20"]},
+                  xAxis: { type: "category", data: tokenSpeedData.map((item) => item.date) },
                   yAxis: { type: "value" },
                   series: [{ data: tokenSpeedData, type: "line" }],
                 }}
-                style={{ height: 200 }}
+                style={{ height: 350 }}
               />
             </div>
           </Col>
@@ -209,7 +246,7 @@ const KnowledgeDashboard: React.FC<KnowledgeDashboardProps> = ({ knowledgeBaseNa
                     { name: "未回答", type: "bar", data: dailyQuestionData.map((d) => d.unanswered) },
                   ],
                 }}
-                style={{ height: 200 }}
+                style={{ height: 350 }}
               />
             </div>
           </Col>
@@ -232,8 +269,13 @@ const KnowledgeDashboard: React.FC<KnowledgeDashboardProps> = ({ knowledgeBaseNa
                       ],
                     },
                   ],
+                  legend: {
+                    orient: "vertical", // 图例垂直排列
+                    left: "right", // 图例左对齐
+                    data: ["已回答", "未回答"], // 图例的名称，与饼图的数据项名称一致
+                  },
                 }}
-                style={{ height: 200 }}
+                style={{ height: 350 }}
               />
             </div>
           </Col>
