@@ -50,8 +50,7 @@ export const saveUserConversation = authProcedure
     // 创建 UserConversation 实例
     const newConversation = new UserConversation({
       user: foundUser,
-      knowledgeBaseName: input.knowledgeBaseName,
-      knowledgeBaseID: knowledgeBase.id, // 添加 knowledgeBaseID
+      knowledgeBase: knowledgeBase,
       question: input.question,
       answer: input.answer,
     });
