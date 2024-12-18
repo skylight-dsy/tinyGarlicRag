@@ -1,5 +1,6 @@
 import { EntityManager } from "@mikro-orm/core";
 import dayjs from "dayjs";
+import { KnowledgeBase } from "src/server/db/entities/knowledgeBase"; // 引入 KnowledgeBase 实体
 import { UnansweredQuestion } from "src/server/db/entities/noAnswerQuestion";
 import { authProcedure } from "src/server/trpc/procedure/base";
 import { forkEntityManager } from "src/utils/get-orm";
@@ -24,9 +25,15 @@ export const getUnansweredQuestionsInRange = authProcedure
   .query(async ({ input }) => {
     const em: EntityManager = await forkEntityManager();
 
+    // 根据知识库名称查询出对应的 KnowledgeBase 实体
+    const knowledgeBase = await em.findOne(KnowledgeBase, { name: input.knowledgeBaseName });
+    if (!knowledgeBase) {
+      throw new Error("知识库未找到");
+    }
+
     // 查询指定时间段内的未回答问题
     const unansweredQuestions = await em.find(UnansweredQuestion, {
-      knowledgeBase: input.knowledgeBaseName,
+      knowledgeBase: knowledgeBase, // 使用实体作为查询条件
       createdAt: {
         $gte: new Date(input.startDate),
         $lte: new Date(input.endDate),
