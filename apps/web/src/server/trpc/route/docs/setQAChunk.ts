@@ -1,9 +1,14 @@
+import { EntityManager } from "@mikro-orm/core";
 import { TRPCError } from "@trpc/server";
 import FormData from "form-data";
 import fs from "fs";
 import fetch from "node-fetch";
 import path from "path";
+import { KnowledgeBase } from "src/server/db/entities/knowledgeBase";
+import { UnansweredQuestion } from "src/server/db/entities/noAnswerQuestion";
+import { UserConversation } from "src/server/db/entities/userConversations";
 import { authProcedure } from "src/server/trpc/procedure/base";
+import { forkEntityManager } from "src/utils/get-orm";
 import { z } from "zod";
 
 // 定义输入模式
@@ -11,6 +16,7 @@ export const SubmitAnswerSchema = z.object({
   question: z.string().min(1, "问题不能为空"),
   answer: z.string().min(1, "答案不能为空"),
   kbName: z.string().min(1, "知识库名称不能为空"),
+  source: z.string().optional(),
 });
 
 // 定义返回数据类型
@@ -43,6 +49,8 @@ export const submitAnswerMethod = authProcedure
   .input(SubmitAnswerSchema)
   .output(SubmitAnswerResponseSchema)
   .mutation(async ({ input, ctx: { user } }) => {
+    const em: EntityManager = await forkEntityManager();
+
     // 验证用户是否存在
     if (!user) {
       throw new TRPCError({ code: "UNAUTHORIZED", message: "用户未登录" });
@@ -69,14 +77,13 @@ export const submitAnswerMethod = authProcedure
 
     // 创建 FormData 实例
     const formData = new FormData();
-    // 将 Buffer 数据添加到 formData 中
     formData.append("file", fileBuffer, answerFileName);
-    formData.append("kb_name",input.kbName);
+    formData.append("kb_name", input.kbName);
 
     // 设置上传接口的请求头
     const headers = {
-      "Authorization": "Bearer ragflow-BiMzk3N2UyN2VlMjExZWY4MDI5MzQ3Mz",
-      ...formData.getHeaders(), // 获取 form-data 库需要的头部
+      Authorization: "Bearer ragflow-BiMzk3N2UyN2VlMjExZWY4MDI5MzQ3Mz",
+      ...formData.getHeaders(),
     };
 
     // 调用远程后端的上传文件接口
@@ -90,15 +97,61 @@ export const submitAnswerMethod = authProcedure
 
     // 检查返回的数据
     if (uploadData.retcode !== 0) {
-
-      console.log("-----");
-      console.log(uploadData);
-      console.log("-----");
-
       throw new TRPCError({
         code: "INTERNAL_SERVER_ERROR",
         message: `文件上传失败: ${uploadData.retmsg}`,
       });
+    }
+
+    // 异步更新数据库
+    if (input.source === "noAnswer" || input.source === "mentionedQuestion") {
+      (async () => {
+        try {
+          // 查找知识库实体
+          const knowledgeBase = await em.findOne(KnowledgeBase, { name: input.kbName });
+          if (!knowledgeBase) {
+            console.warn("未找到对应的知识库，无法更新状态");
+            return;
+          }
+
+          if (input.source === "noAnswer") {
+            // 更新 `UnansweredQuestion` 表的 `isProcessed` 状态
+            const unansweredQuestion = await em.findOne(UnansweredQuestion, {
+              question: input.question,
+              knowledgeBase: knowledgeBase,
+              isProcessed: false,
+            });
+
+            if (unansweredQuestion) {
+              unansweredQuestion.isProcessed = true; // 标记为已处理
+              await em.persistAndFlush(unansweredQuestion);
+              console.log("成功更新 `UnansweredQuestion` 的 isProcessed 状态");
+            } else {
+              console.warn("未找到匹配的未处理问题记录");
+            }
+          }
+
+          if (input.source === "mentionedQuestion") {
+            // 更新 `UserConversation` 表的 `isProcessed` 状态及答案
+            const userConversation = await em.findOne(UserConversation, {
+              question: input.question,
+              knowledgeBase: knowledgeBase,
+              isProcessed: false, // 仅处理未处理的记录
+            });
+
+            if (userConversation) {
+              userConversation.isProcessed = true; // 标记为已处理
+              userConversation.answer = input.answer; // 更新答案
+              await em.persistAndFlush(userConversation);
+              console.log("成功更新 `UserConversation` 的 isProcessed 状态及答案");
+            } else {
+              console.warn("未找到匹配的 `UserConversation` 记录");
+            }
+          }
+        } catch (err) {
+          console.error("更新问题状态时出错:", err);
+        }
+      })();
     }
 
     // 返回成功响应

@@ -18,7 +18,7 @@ const UnansweredQuestionsStatistics: React.FC<noAnswerQuestionProps> = ({ knowle
   const [visible, setVisible] = useState(false); // 控制编辑答案的模态框显示
   const [currentQuestion, setCurrentQuestion] = useState<any>(null); // 当前编辑的未回答问题
   const [answer, setAnswer] = useState(""); // 用户输入的答案
-
+  const [loading, setLoading] = useState(false); // 加载状态
 
   const GlobalStyle = useResponsiveTable(setPageSize);
 
@@ -33,24 +33,31 @@ const UnansweredQuestionsStatistics: React.FC<noAnswerQuestionProps> = ({ knowle
       onSuccess(data) {
         setTotalQuestions(data.pagination.total);
         setProcessedQuestions(data.data.filter((item) => item.isProcessed).length);
+        setLoading(false); // 加载完成
       },
       onError() {
         message.error("加载未回答问题失败，请稍后再试");
+        setLoading(false); // 加载完成
+      },
+      onSettled() {
+        setLoading(false); // 确保加载状态结束
       },
     },
   );
 
   // 处理数据的映射
-  const data = unansweredQuestionsQuery.data?.data.map((item, index) => ({
-    key: item.id,
-    index: index + 1 + (currentPage - 1) * pageSize, // 动态序号
-    question: item.question,
-    count: 1, // 默认次数为1
-    status: item.isProcessed ? "已处理" : "未处理",
-  })) || [];
+  const data =
+    unansweredQuestionsQuery.data?.data.map((item, index) => ({
+      key: item.id,
+      index: index + 1 + (currentPage - 1) * pageSize, // 动态序号
+      question: item.question,
+      count: 1, // 默认次数为1
+      status: item.isProcessed ? "已处理" : "未处理",
+    })) || [];
 
   // 处理分页更改
   const handlePageChange = (page: number, pageSize?: number) => {
+    setLoading(true); // 设置加载状态
     setCurrentPage(page);
     if (pageSize) setPageSize(pageSize);
   };
@@ -64,12 +71,21 @@ const UnansweredQuestionsStatistics: React.FC<noAnswerQuestionProps> = ({ knowle
         question: currentQuestion?.question,
         answer,
         kbName: knowledgeBaseName,
+        source: "noAnswer",
       });
-      message.success("添加对话成功");
-      setVisible(false); // 关闭编辑框
+
+      message.success("处理成功");
+
+      // 更新当前问题的状态为“已处理”
+      setLoading(true); // 设置加载状态
+      await unansweredQuestionsQuery.refetch();
+      setLoading(false); // 加载完成
+
+      setVisible(false); // 关闭模态框
       setAnswer(""); // 清空答案输入框
     } catch (error: any) {
       message.error("提交答案失败:" + error.message);
+      setLoading(false); // 确保加载完成
     }
   };
 
@@ -129,6 +145,7 @@ const UnansweredQuestionsStatistics: React.FC<noAnswerQuestionProps> = ({ knowle
         columns={columns}
         pagination={false}
         rowKey="key"
+        loading={loading} // 设置表格加载状态
       />
 
       {/* 分页控制 */}

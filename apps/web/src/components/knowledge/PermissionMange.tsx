@@ -14,7 +14,6 @@ interface PermissionManagementPageProps {
 
 const PermissionManagementPage: React.FC<PermissionManagementPageProps> = ({ knowledgeBaseId }) => {
   const [searchQuery, setSearchQuery] = useState<string>("");
-  const [knowledgeBases, setKnowledgeBases] = useState<any[]>([]);
   const [data, setData] = useState<{ id: string; name: string; role: string; isAdmin: boolean }[]>([]); // 主表格数据
   const [modalData, setModalData] =
   useState<{ id: string; name: string; role: string; isAdmin: boolean }[]>([]); // 模态框数据
@@ -24,6 +23,7 @@ const PermissionManagementPage: React.FC<PermissionManagementPageProps> = ({ kno
   const [isModalVisible, setIsModalVisible] = useState(false); // 控制弹框显示
   const [selectedUsers, setSelectedUsers] = useState<any[]>([]); // 选择的用户
   const [modalPage, setModalPage] = useState<number>(1); // 模态框表格的分页
+  const [loading, setLoading] = useState<boolean>(false);
 
   const columns = [
     {
@@ -70,18 +70,14 @@ const PermissionManagementPage: React.FC<PermissionManagementPageProps> = ({ kno
       onSuccess: (response) => {
         setData(response.data); // 更新成员数据
         setTotalItems(response.totalCount); // 更新总数
+        setLoading(false); // 关闭加载动画
       },
       onError: (error) => {
         message.error("获取成员失败: " + error.message);
+        setLoading(false); // 关闭加载动画
       },
     },
   );
-
-  // 切换知识库时重置成员数据
-  useEffect(() => {
-    setData([]);
-  }, [knowledgeBaseId, currentPage]);
-
 
   const handleSearch = () => {
     message.info(`查询用户：${searchQuery}`);
@@ -121,9 +117,6 @@ const PermissionManagementPage: React.FC<PermissionManagementPageProps> = ({ kno
     }
   };
 
-  // 获取知识库数据
-  const fetchKnowledgeBases = trpc.knowledge.getKnowledgeBases.useQuery();
-
   // 获取平台用户列表
   const fetchUsers = trpc.manage.userRouter.useQuery(
     {
@@ -147,12 +140,6 @@ const PermissionManagementPage: React.FC<PermissionManagementPageProps> = ({ kno
       },
     },
   );
-
-  useEffect(() => {
-    if (fetchKnowledgeBases.data) {
-      setKnowledgeBases(fetchKnowledgeBases.data.data);
-    }
-  }, [fetchKnowledgeBases.data]);
 
   // 关闭模态框
   const handleCancel = () => {
@@ -286,6 +273,7 @@ const PermissionManagementPage: React.FC<PermissionManagementPageProps> = ({ kno
               pageSize: itemsPerPage,
               onChange: handleModalPageChange, // 更新模态框分页
             }}
+            loading={loading}
           />
         </Modal>
       </Content>

@@ -1,4 +1,5 @@
 import { EntitySchema } from "@mikro-orm/core";
+import { KnowledgeBase } from "src/server/db/entities/knowledgeBase"; // 引用 KnowledgeBase 实体
 import { User } from "src/server/db/entities/user"; // 引用 User 实体
 import { CURRENT_TIMESTAMP, DATETIME_TYPE } from "src/utils/orm";
 
@@ -7,7 +8,7 @@ export class SatisfactoryQuestion {
   user!: User; // 关联的用户
   question: string; // 满意的问题
   satisfactoryAnswer: string; // 满意的回答
-  knowledgeBase: string; // 知识库
+  knowledgeBase!: KnowledgeBase; // 关联的知识库
   feedbackTime: Date; // 提交反馈的时间
   isProcessed: boolean; // 是否已处理
 
@@ -15,7 +16,7 @@ export class SatisfactoryQuestion {
     user: User;
     question: string;
     satisfactoryAnswer: string;
-    knowledgeBase: string;
+    knowledgeBase: KnowledgeBase;
     feedbackTime?: Date;
     isProcessed?: boolean;
   }) {
@@ -43,11 +44,11 @@ satisfactoryQuestionEntitySchema.addManyToOne("user", "User", { nullable: false 
 // 添加问题字段
 satisfactoryQuestionEntitySchema.addProperty("question", String);
 
-// 添加满意回答字段，将类型设置为 text
+// 添加满意回答字段，设置类型为 text
 satisfactoryQuestionEntitySchema.addProperty("satisfactoryAnswer", "text");
 
-// 添加知识库字段
-satisfactoryQuestionEntitySchema.addProperty("knowledgeBase", String);
+// 添加与 KnowledgeBase 实体的关联关系
+satisfactoryQuestionEntitySchema.addManyToOne("knowledgeBase", "KnowledgeBase", { nullable: false });
 
 // 添加反馈时间字段，设置默认值为当前时间
 satisfactoryQuestionEntitySchema.addProperty("feedbackTime", Date, {

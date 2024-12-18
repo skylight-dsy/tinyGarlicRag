@@ -1,4 +1,5 @@
 import { EntitySchema } from "@mikro-orm/core";
+import { KnowledgeBase } from "src/server/db/entities/knowledgeBase"; // 引用 KnowledgeBase 实体
 import { User } from "src/server/db/entities/user"; // 引用 User 实体
 import { CURRENT_TIMESTAMP, DATETIME_TYPE } from "src/utils/orm";
 
@@ -7,14 +8,14 @@ export class UnansweredQuestion {
   id!: number; // 唯一标识符
   user!: User; // 关联用户
   question: string; // 问题内容
-  knowledgeBase: string; // 知识库名称
+  knowledgeBase!: KnowledgeBase; // 关联知识库（使用 KnowledgeBase 实体）
   createdAt: Date; // 问题创建时间
   isProcessed: boolean; // 标记是否被处理
 
   constructor(init: {
     user: User;
     question: string;
-    knowledgeBase: string;
+    knowledgeBase: KnowledgeBase; // 修改为关联 KnowledgeBase 实体
     createdAt?: Date;
     isProcessed?: boolean;
   }) {
@@ -42,8 +43,8 @@ unansweredQuestionEntitySchema.addManyToOne("user", "User", { nullable: false })
 // 添加问题字段
 unansweredQuestionEntitySchema.addProperty("question", String);
 
-// 添加知识库字段
-unansweredQuestionEntitySchema.addProperty("knowledgeBase", String);
+// 修改为关联知识库（使用 KnowledgeBase 实体）
+unansweredQuestionEntitySchema.addManyToOne("knowledgeBase", "KnowledgeBase", { nullable: false });
 
 // 添加创建时间字段，使用 DATETIME_TYPE 格式，默认值为当前时间
 unansweredQuestionEntitySchema.addProperty("createdAt", Date, {

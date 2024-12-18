@@ -1,4 +1,5 @@
 import { EntitySchema } from "@mikro-orm/core";
+import { KnowledgeBase } from "src/server/db/entities/knowledgeBase"; // 引用 KnowledgeBase 实体
 import { User } from "src/server/db/entities/user"; // 引用 User 实体
 import { CURRENT_TIMESTAMP, DATETIME_TYPE } from "src/utils/orm";
 
@@ -7,7 +8,7 @@ export class UnsatisfactoryAnswer {
   user!: User; // 关联的用户
   question: string; // 不满意的问题
   unsatisfactoryAnswer: string; // 不满意的回答
-  knowledgeBase: string; // 知识库
+  knowledgeBase!: KnowledgeBase; // 关联的知识库
   feedbackTime: Date; // 提交反馈的时间
   isProcessed: boolean; // 是否已处理
   originalAnswer?: string; // 原答案
@@ -17,7 +18,7 @@ export class UnsatisfactoryAnswer {
     user: User;
     question: string;
     unsatisfactoryAnswer: string;
-    knowledgeBase: string;
+    knowledgeBase: KnowledgeBase;
     feedbackTime?: Date;
     isProcessed?: boolean;
     originalAnswer?: string;
@@ -44,7 +45,8 @@ unsatisfactoryAnswerEntitySchema.addPrimaryKey("id", Number);
 unsatisfactoryAnswerEntitySchema.addManyToOne("user", "User", { nullable: false });
 unsatisfactoryAnswerEntitySchema.addProperty("question", String);
 unsatisfactoryAnswerEntitySchema.addProperty("unsatisfactoryAnswer", "text"); // 将 unsatisfactoryAnswer 字段的类型改为 text
-unsatisfactoryAnswerEntitySchema.addProperty("knowledgeBase", String);
+unsatisfactoryAnswerEntitySchema.addManyToOne("knowledgeBase", "KnowledgeBase",
+  { nullable: false }); // 关联 KnowledgeBase 实体
 unsatisfactoryAnswerEntitySchema.addProperty("feedbackTime", Date, {
   columnType: DATETIME_TYPE,
   defaultRaw: CURRENT_TIMESTAMP,

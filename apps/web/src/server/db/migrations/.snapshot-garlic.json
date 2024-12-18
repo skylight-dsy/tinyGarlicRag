@@ -436,14 +436,14 @@
           "nullable": false,
           "mappedType": "text"
         },
-        "knowledge_base": {
-          "name": "knowledge_base",
-          "type": "varchar(255)",
-          "unsigned": false,
+        "knowledge_base_id": {
+          "name": "knowledge_base_id",
+          "type": "int",
+          "unsigned": true,
           "autoincrement": false,
           "primary": false,
           "nullable": false,
-          "mappedType": "string"
+          "mappedType": "integer"
         },
         "feedback_time": {
           "name": "feedback_time",
@@ -498,6 +498,16 @@
           "unique": false
         },
         {
+          "columnNames": [
+            "knowledge_base_id"
+          ],
+          "composite": false,
+          "keyName": "unsatisfactory_answer_knowledge_base_id_index",
+          "constraint": false,
+          "primary": false,
+          "unique": false
+        },
+        {
           "keyName": "PRIMARY",
           "columnNames": [
             "id"
@@ -520,6 +530,18 @@
             "id"
           ],
           "referencedTableName": "user",
+          "updateRule": "cascade"
+        },
+        "unsatisfactory_answer_knowledge_base_id_foreign": {
+          "constraintName": "unsatisfactory_answer_knowledge_base_id_foreign",
+          "columnNames": [
+            "knowledge_base_id"
+          ],
+          "localTableName": "unsatisfactory_answer",
+          "referencedColumnNames": [
+            "id"
+          ],
+          "referencedTableName": "knowledge_base",
           "updateRule": "cascade"
         }
       },
@@ -554,14 +576,14 @@
           "nullable": false,
           "mappedType": "string"
         },
-        "knowledge_base": {
-          "name": "knowledge_base",
-          "type": "varchar(255)",
-          "unsigned": false,
+        "knowledge_base_id": {
+          "name": "knowledge_base_id",
+          "type": "int",
+          "unsigned": true,
           "autoincrement": false,
           "primary": false,
           "nullable": false,
-          "mappedType": "string"
+          "mappedType": "integer"
         },
         "created_at": {
           "name": "created_at",
@@ -598,6 +620,16 @@
           "unique": false
         },
         {
+          "columnNames": [
+            "knowledge_base_id"
+          ],
+          "composite": false,
+          "keyName": "unanswered_question_knowledge_base_id_index",
+          "constraint": false,
+          "primary": false,
+          "unique": false
+        },
+        {
           "keyName": "PRIMARY",
           "columnNames": [
             "id"
@@ -620,6 +652,18 @@
             "id"
           ],
           "referencedTableName": "user",
+          "updateRule": "cascade"
+        },
+        "unanswered_question_knowledge_base_id_foreign": {
+          "constraintName": "unanswered_question_knowledge_base_id_foreign",
+          "columnNames": [
+            "knowledge_base_id"
+          ],
+          "localTableName": "unanswered_question",
+          "referencedColumnNames": [
+            "id"
+          ],
+          "referencedTableName": "knowledge_base",
           "updateRule": "cascade"
         }
       },
@@ -663,14 +707,14 @@
           "nullable": false,
           "mappedType": "text"
         },
-        "knowledge_base": {
-          "name": "knowledge_base",
-          "type": "varchar(255)",
-          "unsigned": false,
+        "knowledge_base_id": {
+          "name": "knowledge_base_id",
+          "type": "int",
+          "unsigned": true,
           "autoincrement": false,
           "primary": false,
           "nullable": false,
-          "mappedType": "string"
+          "mappedType": "integer"
         },
         "feedback_time": {
           "name": "feedback_time",
@@ -707,6 +751,16 @@
           "unique": false
         },
         {
+          "columnNames": [
+            "knowledge_base_id"
+          ],
+          "composite": false,
+          "keyName": "satisfactory_question_knowledge_base_id_index",
+          "constraint": false,
+          "primary": false,
+          "unique": false
+        },
+        {
           "keyName": "PRIMARY",
           "columnNames": [
             "id"
@@ -729,6 +783,18 @@
             "id"
           ],
           "referencedTableName": "user",
+          "updateRule": "cascade"
+        },
+        "satisfactory_question_knowledge_base_id_foreign": {
+          "constraintName": "satisfactory_question_knowledge_base_id_foreign",
+          "columnNames": [
+            "knowledge_base_id"
+          ],
+          "localTableName": "satisfactory_question",
+          "referencedColumnNames": [
+            "id"
+          ],
+          "referencedTableName": "knowledge_base",
           "updateRule": "cascade"
         }
       },
@@ -1227,20 +1293,11 @@
         "knowledge_base_id": {
           "name": "knowledge_base_id",
           "type": "int",
-          "unsigned": false,
+          "unsigned": true,
           "autoincrement": false,
           "primary": false,
           "nullable": false,
           "mappedType": "integer"
-        },
-        "knowledge_base_name": {
-          "name": "knowledge_base_name",
-          "type": "varchar(255)",
-          "unsigned": false,
-          "autoincrement": false,
-          "primary": false,
-          "nullable": false,
-          "mappedType": "string"
         },
         "question": {
           "name": "question",
@@ -1259,6 +1316,16 @@
           "primary": false,
           "nullable": false,
           "mappedType": "text"
+        },
+        "is_processed": {
+          "name": "is_processed",
+          "type": "tinyint(1)",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": false,
+          "default": "false",
+          "mappedType": "boolean"
         },
         "create_time": {
           "name": "create_time",
@@ -1280,6 +1347,16 @@
           ],
           "composite": false,
           "keyName": "user_conversations_user_id_index",
+          "constraint": false,
+          "primary": false,
+          "unique": false
+        },
+        {
+          "columnNames": [
+            "knowledge_base_id"
+          ],
+          "composite": false,
+          "keyName": "user_conversations_knowledge_base_id_index",
           "constraint": false,
           "primary": false,
           "unique": false
@@ -1307,6 +1384,18 @@
             "id"
           ],
           "referencedTableName": "user",
+          "updateRule": "cascade"
+        },
+        "user_conversations_knowledge_base_id_foreign": {
+          "constraintName": "user_conversations_knowledge_base_id_foreign",
+          "columnNames": [
+            "knowledge_base_id"
+          ],
+          "localTableName": "user_conversations",
+          "referencedColumnNames": [
+            "id"
+          ],
+          "referencedTableName": "knowledge_base",
           "updateRule": "cascade"
         }
       },

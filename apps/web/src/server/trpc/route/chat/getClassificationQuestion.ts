@@ -28,7 +28,7 @@ export const getKnowledgeBaseStatistics = authProcedure
     const startDate = new Date(input.startDate);
     const endDate = new Date(input.endDate);
 
-    // 获取对应的知识库ID
+    // 根据 knowledgeBaseName 查找 KnowledgeBase 实体
     const knowledgeBase = await em.findOne(KnowledgeBase, {
       name: input.knowledgeBaseName,
     });
@@ -37,12 +37,9 @@ export const getKnowledgeBaseStatistics = authProcedure
       throw new Error("知识库未找到");
     }
 
-    const knowledgeBaseID = knowledgeBase.id; // 获取知识库ID
-
-    // 查询 UserConversation 表中已回答和未回答的问题数
+    // 查询 UserConversation 表中的数据
     const conversations = await em.find(UserConversation, {
-      knowledgeBaseName: input.knowledgeBaseName,
-      knowledgeBaseID:knowledgeBaseID,
+      knowledgeBase, // 使用关联实体
       createTime: { $gte: startDate, $lte: endDate },
     });
 
@@ -63,9 +60,9 @@ export const getKnowledgeBaseStatistics = authProcedure
       }
     }
 
-    // 查询 UnansweredQuestion 表中的未回答问题数
+    // 查询 UnansweredQuestion 表中的数据
     const unansweredQuestions = await em.find(UnansweredQuestion, {
-      knowledgeBase: input.knowledgeBaseName,
+      knowledgeBase, // 使用关联实体
       createdAt: { $gte: startDate, $lte: endDate },
     });
 

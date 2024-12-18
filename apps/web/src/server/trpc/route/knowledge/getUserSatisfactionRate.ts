@@ -34,17 +34,15 @@ export const getUserSatisfaction = authProcedure
       throw new TRPCError({ code: "NOT_FOUND", message: "用户未找到" });
     }
 
-    // 根据 knowledgeBaseName 查找对应的 knowledgeBaseID
+    // 根据 knowledgeBaseName 查找对应的 knowledgeBase 实体
     const knowledgeBase = await em.findOne(KnowledgeBase, { name: knowledgeBaseName });
     if (!knowledgeBase) {
       throw new TRPCError({ code: "NOT_FOUND", message: "知识库未找到" });
     }
 
-    const knowledgeBaseID = knowledgeBase.id;
-
     // 获取指定时间范围内的所有提问数
     const conversations = await em.find(UserConversation, {
-      knowledgeBaseID: knowledgeBaseID, // 使用 knowledgeBaseID 进行过滤
+      knowledgeBase, // 使用关联的 knowledgeBase 实体
       createTime: { $gte: startDate, $lte: endDate },
     });
 
@@ -56,13 +54,14 @@ export const getUserSatisfaction = authProcedure
 
     // 获取指定时间范围内的所有不满意反馈
     const unsatisfactoryAnswers = await em.find(UnsatisfactoryAnswer, {
-      knowledgeBase: knowledgeBaseName, // 使用 knowledgeBaseName 进行过滤
+      knowledgeBase, // 使用关联的 knowledgeBase 实体
       feedbackTime: { $gte: startDate, $lte: endDate },
     });
 
     const unsatisfactoryByDate: Record<string, number> = {};
     unsatisfactoryAnswers.forEach((feedback) => {
-      const date = feedback.feedbackTime ? format(feedback.feedbackTime, "yyyy-MM-dd")
+      const date = feedback.feedbackTime
+        ? format(feedback.feedbackTime, "yyyy-MM-dd")
         : format(new Date(), "yyyy-MM-dd");
       unsatisfactoryByDate[date] = (unsatisfactoryByDate[date] || 0) + 1;
     });

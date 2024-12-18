@@ -1,5 +1,10 @@
+import { EntityManager } from "@mikro-orm/core";
 import { TRPCError } from "@trpc/server";
+import { KnowledgeBase } from "src/server/db/entities/knowledgeBase"; // 引用 KnowledgeBase 实体
+import { SatisfactoryQuestion } from "src/server/db/entities/satisfactoryQuestion"; // 引用 SatisfactoryQuestion 实体
+import { User } from "src/server/db/entities/user"; // 引用 User 实体
 import { authProcedure } from "src/server/trpc/procedure/base";
+import { forkEntityManager } from "src/utils/get-orm"; // 获取 EntityManager
 import { z } from "zod";
 
 // 定义反馈输入模式
@@ -8,7 +13,7 @@ export const FeedbackInput = z.object({
   answer: z.string(),
   feedback: z.number(),
   username: z.string().optional().default("admin"),
-  knowledge_base_name: z.string(),
+  knowledgeBaseID: z.number(),
 });
 
 // 定义反馈响应模式
@@ -29,12 +34,47 @@ export const sendFeedback = authProcedure
   })
   .input(FeedbackInput)
   .output(FeedbackResponseSchema)
-  .mutation(async ({ input }) => {
-    const { query, answer, feedback, username, knowledge_base_name } = input;
-    const url = new URL("http://10.129.227.177:7861/chat/gather_feedback");
+  .mutation(async ({ input, ctx: { user } }) => {
+    const { query, answer, feedback, username, knowledgeBaseID } = input;
+
+    // 获取 EntityManager
+    const em: EntityManager = await forkEntityManager();
 
     try {
-      // 向外部后端发送 POST 请求
+      // 获取知识库信息
+      const knowledgeBase = await em.findOne(KnowledgeBase, { id: knowledgeBaseID });
+      if (!knowledgeBase) {
+        throw new TRPCError({
+          message: "知识库不存在",
+          code: "BAD_REQUEST",
+        });
+      }
+
+      // 获取用户信息
+      const foundUser = await em.findOne(User, { name: username });
+      if (!foundUser) {
+        throw new TRPCError({
+          message: "用户未找到",
+          code: "BAD_REQUEST",
+        });
+      }
+
+      // 保存满意的问题反馈
+      const satisfactoryQuestion = new SatisfactoryQuestion({
+        user: foundUser,
+        question: query,
+        satisfactoryAnswer: answer,
+        knowledgeBase: knowledgeBase,
+        feedbackTime: new Date(),
+        isProcessed: false, // 反馈未处理
+      });
+
+      // 将反馈保存到数据库
+      await em.persistAndFlush(satisfactoryQuestion);
+
+      // 调用外部接口，发送反馈
+      const url = new URL("http://10.129.227.177:7861/chat/gather_feedback");
+
       const response = await fetch(url.toString(), {
         method: "POST",
         headers: {
@@ -45,7 +85,7 @@ export const sendFeedback = authProcedure
           answer,
           feedback,
           username,
-          knowledge_base_name,
+          knowledge_base_name: knowledgeBase.name, // 假设使用 KnowledgeBase 实体的 `name` 字段
         }),
       });
 

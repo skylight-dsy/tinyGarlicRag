@@ -47,32 +47,50 @@ const ConfigForm = () => {
 
   const handleUpdateKnowledgeBase = async () => {
     try {
+    // 获取表单的字段值，并为每个字段设置默认值
       const values = await form.validateFields();
-      console.log("Form values:", values);
+
+      // 设置默认值，如果值为空则使用默认值
+      const kbId = isNaN(Number(knowledgeBaseId)) ? 0 : Number(knowledgeBaseId);
+      const name = values.name || "默认知识库名称";
+      const description = values.description || "";
+      const avatar = fileList[0]?.thumbUrl || ""; // 默认值为空字符串
+      const language = values.language || "中文"; // 默认语言为中文
+      const permission = values.permission || "team"; // 默认权限为团队
+      const embedModel = values.embedModel || "BAAI/bge-large-zh-v1.5"; // 默认嵌入模型
+      const parserId = values.parser_id || "naive"; // 默认解析方法
+      const chunkTokenNum = values.chunk_token_num || 256; // 默认块token数
+      const delimiter = values.delimiter || "\n"; // 默认分隔符
+      const layoutRecognize = values.layout_recognize || false; // 默认不开启布隆过滤器
+      const raptorPrompt = values.raptorPrompt || "请总结以下段落。小心数字，不要编造。"; // 默认提示词
+
+      const parserConfig = {
+        chunk_token_num: chunkTokenNum,
+        delimiter: delimiter,
+        layout_recognize: layoutRecognize,
+        raptor: useRaptor
+          ? {
+            use_raptor: true,
+            prompt: raptorPrompt,
+            max_token: maxToken || 1000, // 默认最大token数
+            threshold: threshold || 0.5, // 默认阈值
+            max_cluster: maxCluster || 10, // 默认最大聚类数
+            random_seed: randomSeed || 1234, // 默认随机种子
+          }
+          : undefined,
+      };
+
+      // 调用 TRPC 更新知识库
       await updateKnowledgeBase.mutateAsync({
-        kb_id: isNaN(Number(knowledgeBaseId)) ? 0 : Number(knowledgeBaseId),
-        name: values.name,
-        description: values.description,
-        avatar: fileList[0]?.thumbUrl ?? "",
-        language: values.language,
-        permission: values.permission,
-        embedModel: values.embedModel,
-        parser_id: values.parser_id,
-        parser_config: {
-          chunk_token_num: values.chunk_token_num,
-          delimiter: values.delimiter,
-          layout_recognize: values.layout_recognize,
-          raptor: useRaptor
-            ? {
-              use_raptor: true,
-              prompt: values.raptorPrompt,
-              max_token: maxToken,
-              threshold: threshold,
-              max_cluster: maxCluster,
-              random_seed: randomSeed,
-            }
-            : undefined,
-        },
+        kb_id: kbId,
+        name: name,
+        description: description,
+        avatar: avatar,
+        language: language,
+        permission: permission,
+        embedModel: embedModel,
+        parser_id: parserId,
+        parser_config: parserConfig,
       });
 
       message.success("知识库更新成功");
@@ -178,8 +196,8 @@ const ConfigForm = () => {
           rules={[{ required: true, message: "请选择权限" }]}
         >
           <Radio.Group>
-            <Radio value="me">公开</Radio>
-            <Radio value="team">团队</Radio>
+            <Radio value="me">团队</Radio>
+            <Radio value="team">公开</Radio>
           </Radio.Group>
         </Form.Item>
 

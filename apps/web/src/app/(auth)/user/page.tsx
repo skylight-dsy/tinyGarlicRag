@@ -384,10 +384,11 @@ function Page() {
 
   const handleFeedback = async (query: string, answer: string, feedback: number) => {
     try {
-      sendFeedback.mutate({ query, answer, feedback, username: username ?? "", knowledge_base_name: "PKU0523" });
+      sendFeedback.mutate({ query, answer, feedback, username: username ?? ""
+        ,knowledgeBaseID:selectedKnowledgeBase ?? 0 });
       antMessage.success("反馈成功");
-    } catch (error) {
-      antMessage.error("反馈失败，请稍后再试。");
+    } catch (error: any) {
+      antMessage.error("反馈失败:" + error.message);
     }
   };
 
@@ -723,10 +724,11 @@ function Page() {
                 iconColor={iconColor}
                 copyIcons={copyIcons}
                 handleCopyCode={handleCopyCode}
-                handleLike={(message) => handleLike(message, handleFeedback, updateMessageFeedback)}
+                handleLike={(message) => handleLike(message, handleFeedback,
+                  updateMessageFeedback,selectedKnowledgeBase ?? 0)}
                 handleDislike={(message, index) =>
                   handleDislike(message, index, conversationsMessages.get(selectedConversationId || "")
-                   || [], handleFeedback, updateMessageFeedback, putDislikeQuestion)
+                   || [], handleFeedback, updateMessageFeedback, putDislikeQuestion,selectedKnowledgeBase ?? 0)
                 }
                 setHoveredCodeBlock={setHoveredCodeBlock}
                 assName={assName}

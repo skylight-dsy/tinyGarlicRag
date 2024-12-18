@@ -390,7 +390,7 @@ const KnowledgeBaseEditPage = () => {
         formData.append("run", "1");
         formData.append("parser_id", "naive");
 
-        const response = await fetch("http://10.129.227.177:7861/v1/api/document/upload", {
+        const response = await fetch("http://115.27.162.65:8080/api/document/upload", {
           method: "POST",
           body: formData,
           headers: {

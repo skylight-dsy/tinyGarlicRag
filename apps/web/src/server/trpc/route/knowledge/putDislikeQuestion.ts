@@ -1,16 +1,17 @@
 import { EntityManager } from "@mikro-orm/core";
 import { TRPCError } from "@trpc/server";
-import { UnsatisfactoryAnswer } from "src/server/db/entities/dislikeQuestion";
-import { User } from "src/server/db/entities/user";
+import { UnsatisfactoryAnswer } from "src/server/db/entities/dislikeQuestion"; // 引用 UnsatisfactoryAnswer 实体
+import { KnowledgeBase } from "src/server/db/entities/knowledgeBase"; // 引用 KnowledgeBase 实体
+import { User } from "src/server/db/entities/user"; // 引用 User 实体
 import { authProcedure } from "src/server/trpc/procedure/base";
 import { forkEntityManager } from "src/utils/get-orm";
 import { z } from "zod";
 
 // 定义输入模式
 export const PutDislikeQuestionSchema = z.object({
-  question: z.string(), // 用户对问题的反馈
-  unsatisfactoryAnswer: z.string(), // 用户不满意的回答
-  knowledgeBase: z.string(), // 知识库名称
+  question: z.string(),
+  unsatisfactoryAnswer: z.string(),
+  knowledgeBaseID: z.number(),
 });
 
 // 定义响应模式
@@ -19,7 +20,7 @@ export const PutDislikeQuestionResponseSchema = z.object({
   message: z.string(),
 });
 
-// 使用 authProcedure 创建路由
+// 创建路由
 export const putDislikeQuestion = authProcedure
   .meta({
     openapi: {
@@ -34,21 +35,27 @@ export const putDislikeQuestion = authProcedure
   .mutation(async ({ input, ctx: { user } }) => {
     const em: EntityManager = await forkEntityManager();
 
-    // 验证用户是否存在
+    // 验证用户
     const foundUser = await em.findOne(User, { id: user?.id });
     if (!foundUser) {
       throw new TRPCError({ code: "NOT_FOUND", message: "用户未找到" });
     }
 
-    // 创建 UnsatisfactoryAnswer 实例
+    // 验证 KnowledgeBase
+    const foundKnowledgeBase = await em.findOne(KnowledgeBase, { id: input.knowledgeBaseID });
+    if (!foundKnowledgeBase) {
+      throw new TRPCError({ code: "NOT_FOUND", message: "知识库未找到" });
+    }
+
+    // 创建新的反馈
     const newFeedback = new UnsatisfactoryAnswer({
       user: foundUser,
       question: input.question,
       unsatisfactoryAnswer: input.unsatisfactoryAnswer,
-      knowledgeBase: input.knowledgeBase,
+      knowledgeBase: foundKnowledgeBase, // 关联 KnowledgeBase 实体
     });
 
-    // 将反馈保存到数据库
+    // 保存反馈
     await em.persistAndFlush(newFeedback);
 
     return {

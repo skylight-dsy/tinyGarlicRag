@@ -17,19 +17,17 @@ export const getMentionedQuestionsStatistics = authProcedure
     const em: EntityManager = await forkEntityManager();
     const { knowledgeBaseName, page, pageSize } = input;
 
-    // 根据 knowledgeBaseName 查找 knowledgeBaseID
+    // 根据 knowledgeBaseName 查找 KnowledgeBase 实体
     const knowledgeBase = await em.findOne(KnowledgeBase, { name: knowledgeBaseName });
 
     if (!knowledgeBase) {
       throw new Error("知识库未找到");
     }
 
-    const knowledgeBaseID = knowledgeBase.id;
-
-    // 获取指定知识库ID中的问题数据，按问题分组计数
+    // 通过 KnowledgeBase 关联查询 UserConversation 表
     const [questions, total] = await em.findAndCount(
       UserConversation,
-      { knowledgeBaseID }, // 使用 knowledgeBaseID 查询
+      { knowledgeBase }, // 使用关联实体查询
       {
         limit: pageSize,
         offset: (page - 1) * pageSize,
@@ -42,21 +40,21 @@ export const getMentionedQuestionsStatistics = authProcedure
       key: question.id,
       index: index + 1 + (page - 1) * pageSize, // 动态序号
       question: question.question,
-      count: 1, // 默认次数为1，可以根据具体逻辑调整
-      status: question.answer ? "已处理" : "未处理",
-      answer:question.answer,
+      count: 1, // 默认次数为 1，可以根据具体逻辑调整
+      status: question.isProcessed ? "已处理" : "未处理", // 使用 isProcessed 字段判断状态
+      answer: question.answer, // 返回答案内容
     }));
 
     // 统计已处理的问题数量
-    const processedCount = questions.filter((q) => q.answer).length;
+    const processedCount = questions.filter((q) => q.isProcessed).length;
 
     return {
       data,
       pagination: {
-        total,
-        page,
-        pageSize,
+        total, // 总记录数
+        page, // 当前页码
+        pageSize, // 每页数量
       },
-      processedCount,
+      processedCount, // 已处理数量
     };
   });

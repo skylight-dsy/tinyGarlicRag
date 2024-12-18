@@ -1,4 +1,5 @@
 import { EntityManager } from "@mikro-orm/core";
+import { KnowledgeBase } from "src/server/db/entities/knowledgeBase"; // 引入 KnowledgeBase 实体
 import { UnansweredQuestion } from "src/server/db/entities/noAnswerQuestion";
 import { authProcedure } from "src/server/trpc/procedure/base";
 import { forkEntityManager } from "src/utils/get-orm";
@@ -23,13 +24,19 @@ export const getUnansweredQuestions = authProcedure
   .query(async ({ input }) => {
     const em: EntityManager = await forkEntityManager();
 
+    // 根据知识库名称查找对应的 KnowledgeBase 实体
+    const knowledgeBase = await em.findOne(KnowledgeBase, { name: input.knowledgeBase });
+    if (!knowledgeBase) {
+      throw new Error("KnowledgeBase not found");
+    }
+
     // 计算分页偏移量
     const offset = (input.page - 1) * input.pageSize;
 
     // 查询指定知识库的未回答问题，按 isProcessed 排序
     const [unansweredQuestions, totalCount] = await em.findAndCount(
       UnansweredQuestion,
-      { knowledgeBase: input.knowledgeBase },
+      { knowledgeBase: knowledgeBase.id }, // 使用 KnowledgeBase 的 id 进行查询
       {
         orderBy: { isProcessed: "ASC", createdAt: "DESC" }, // 未处理的排前面，按创建时间降序排列
         offset,

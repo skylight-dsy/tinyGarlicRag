@@ -3,14 +3,12 @@ import {
   DislikeOutlined,
   DownOutlined,
   FileAddOutlined,
-  LeftOutlined,
   LikeOutlined,
   RedoOutlined,
-  RightOutlined,
   UpOutlined,
 } from "@ant-design/icons";
-import { Avatar, Button, Card, Image,List, Modal, Tooltip } from "antd";
-import React, { useEffect, useState } from "react";
+import { Avatar, Button, Card, Image,List, Tooltip } from "antd";
+import React, { useState } from "react";
 import Markdown from "react-markdown";
 import { Prism as SyntaxHighlighter } from "react-syntax-highlighter";
 import { vscDarkPlus } from "react-syntax-highlighter/dist/cjs/styles/prism";
