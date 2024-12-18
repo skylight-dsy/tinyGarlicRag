@@ -3,7 +3,7 @@ import { BookOutlined, DashboardOutlined, FileTextOutlined, LogoutOutlined,
 import { Avatar, Button, Dropdown, Menu, MenuProps, message, Typography } from "antd";
 import { usePathname, useRouter } from "next/navigation";
 import { parseCookies } from "nookies";
-import React from "react";
+import React, { useState } from "react";
 import TinyGarlicIcon from "src/icons/tinyGarlicIcon";
 import { trpc } from "src/server/trpc/api";
 import { useUserStore } from "src/store/userStore";
@@ -152,6 +152,13 @@ const Header: React.FC = () => {
     },
   ];
 
+  const [selectedKey, setSelectedKey] = useState("permissionManagement");
+
+  const handleMenuClick = (e) => {
+    console.log("handleMenuClick", e, e.key);
+    setSelectedKey(e.key);
+  };
+
   return (
     <HeaderContainer>
       <LeftSection>
@@ -159,11 +166,11 @@ const Header: React.FC = () => {
         <Title level={4} style={{ margin: "0 16px" }} className="header-title">
           未名小蒜
         </Title>
-        <Menu mode="horizontal" items={menuItems} />
+        <Menu onClick={handleMenuClick} selectedKeys={[selectedKey]} mode="horizontal" items={menuItems} />
       </LeftSection>
       <RightSection>
         {(role === "ADMIN" || role === "LIBRARY_ADMIN") && (
-          <Menu mode="horizontal" items={rightItems} />
+          <Menu onClick={handleMenuClick} selectedKeys={[selectedKey]} mode="horizontal" items={rightItems} />
         )}
         <Dropdown
           menu={dropDownItems}
