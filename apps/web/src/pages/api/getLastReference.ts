@@ -62,6 +62,10 @@ export default async function handler(req, res) {
       const lastReference = references[references.length - 1];
       const chunks = lastReference?.chunks;
 
+      console.log("-----");
+      console.log(lastReference);
+      console.log("-----");
+
       if (!Array.isArray(chunks) || chunks.length === 0) {
         res.status(500).json({ error: "引用中没有chunks数据" });
         return;

@@ -52,6 +52,7 @@ export const getLastReference = authProcedure
 
       // 检查返回数据格式
       const references = data?.data?.reference;
+
       if (!Array.isArray(references) || references.length === 0) {
         throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "远程数据格式不正确或没有引用数据" });
       }

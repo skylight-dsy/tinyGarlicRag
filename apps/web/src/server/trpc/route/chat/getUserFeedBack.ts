@@ -1,5 +1,6 @@
 import { EntityManager } from "@mikro-orm/core";
 import { UnsatisfactoryAnswer } from "src/server/db/entities/dislikeQuestion";
+import { KnowledgeBase } from "src/server/db/entities/knowledgeBase";
 import { SatisfactoryQuestion } from "src/server/db/entities/satisfactoryQuestion";
 import { authProcedure } from "src/server/trpc/procedure/base";
 import { forkEntityManager } from "src/utils/get-orm";
@@ -22,8 +23,13 @@ export const getUserSatisfactionFeedback = authProcedure
     const em: EntityManager = await forkEntityManager();
 
     // 构造基础查询条件
+    const knowledgeBase = await em.findOne(KnowledgeBase, { name: input.knowledgeBase });
+    if (!knowledgeBase) {
+      throw new Error("KnowledgeBase not found.");
+    }
+
     const filters: any = {
-      knowledgeBase: input.knowledgeBase,
+      knowledgeBase: knowledgeBase,
     };
 
     // 用户模糊搜索
@@ -56,6 +62,7 @@ export const getUserSatisfactionFeedback = authProcedure
         limit: input.pageSize,
         populate: ["user"],
       });
+
       const [unsatisfiedResults, unsatisfiedTotal] = await em.findAndCount(UnsatisfactoryAnswer, filters, {
         offset: (input.page - 1) * input.pageSize,
         limit: input.pageSize,
@@ -77,12 +84,16 @@ export const getUserSatisfactionFeedback = authProcedure
 
     // 格式化返回数据
     const data = results.map((item) => ({
+      question:item.question,
       key: item.id,
       username: item.user.id,
       asker: item.user.name,
       date: item.feedbackTime.toISOString(),
       feedback: item instanceof SatisfactoryQuestion ? "满意" : "不满意",
       status: item.isProcessed ? "已处理" : "未处理",
+      answer: item instanceof SatisfactoryQuestion
+        ? item.satisfactoryAnswer // SatisfactoryQuestion 使用 satisfactoryAnswer
+        : item.unsatisfactoryAnswer, // UnsatisfactoryAnswer 使用 unsatisfactoryAnswer
     }));
 
     return {

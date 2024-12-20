@@ -691,21 +691,21 @@
         },
         "question": {
           "name": "question",
-          "type": "varchar(255)",
+          "type": "longtext",
           "unsigned": false,
           "autoincrement": false,
           "primary": false,
           "nullable": false,
-          "mappedType": "string"
+          "mappedType": "unknown"
         },
         "satisfactory_answer": {
           "name": "satisfactory_answer",
-          "type": "text",
+          "type": "longtext",
           "unsigned": false,
           "autoincrement": false,
           "primary": false,
           "nullable": false,
-          "mappedType": "text"
+          "mappedType": "unknown"
         },
         "knowledge_base_id": {
           "name": "knowledge_base_id",

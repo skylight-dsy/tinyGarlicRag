@@ -4,8 +4,10 @@ import FormData from "form-data";
 import fs from "fs";
 import fetch from "node-fetch";
 import path from "path";
+import { UnsatisfactoryAnswer } from "src/server/db/entities/dislikeQuestion";
 import { KnowledgeBase } from "src/server/db/entities/knowledgeBase";
 import { UnansweredQuestion } from "src/server/db/entities/noAnswerQuestion";
+import { SatisfactoryQuestion } from "src/server/db/entities/satisfactoryQuestion";
 import { UserConversation } from "src/server/db/entities/userConversations";
 import { authProcedure } from "src/server/trpc/procedure/base";
 import { forkEntityManager } from "src/utils/get-orm";
@@ -104,7 +106,10 @@ export const submitAnswerMethod = authProcedure
     }
 
     // 异步更新数据库
-    if (input.source === "noAnswer" || input.source === "mentionedQuestion") {
+
+    // 异步更新数据库
+    if (input.source === "noAnswer" || input.source === "mentionedQuestion" ||
+      input.source === "userSatisfaction" || input.source === "userDissatisfaction") {
       (async () => {
         try {
           // 查找知识库实体
@@ -119,7 +124,7 @@ export const submitAnswerMethod = authProcedure
             const unansweredQuestion = await em.findOne(UnansweredQuestion, {
               question: input.question,
               knowledgeBase: knowledgeBase,
-              isProcessed: false,
+              isProcessed: false, // 仅处理未处理的记录
             });
 
             if (unansweredQuestion) {
@@ -146,6 +151,43 @@ export const submitAnswerMethod = authProcedure
               console.log("成功更新 `UserConversation` 的 isProcessed 状态及答案");
             } else {
               console.warn("未找到匹配的 `UserConversation` 记录");
+            }
+          }
+
+          // 新增逻辑：根据 source 更新满意和不满意表
+          if (input.source === "userSatisfaction") {
+            // 查找是否存在未处理的满意问题记录
+            const satisfactoryQuestion = await em.findOne(SatisfactoryQuestion, {
+              question: input.question,
+              knowledgeBase: knowledgeBase,
+              isProcessed: false, // 仅处理未处理的记录
+            });
+
+            if (satisfactoryQuestion) {
+              satisfactoryQuestion.isProcessed = true; // 标记为已处理
+              satisfactoryQuestion.satisfactoryAnswer = input.answer; // 更新满意的答案
+              await em.persistAndFlush(satisfactoryQuestion);
+              console.log("成功更新 `SatisfactoryQuestion` 的 isProcessed 状态及满意答案");
+            } else {
+              console.warn("未找到匹配的未处理满意问题记录");
+            }
+          }
+
+          if (input.source === "userDissatisfaction") {
+            // 查找是否存在未处理的不满意问题记录
+            const unsatisfactoryAnswer = await em.findOne(UnsatisfactoryAnswer, {
+              question: input.question,
+              knowledgeBase: knowledgeBase,
+              isProcessed: false, // 仅处理未处理的记录
+            });
+
+            if (unsatisfactoryAnswer) {
+              unsatisfactoryAnswer.isProcessed = true; // 标记为已处理
+              unsatisfactoryAnswer.unsatisfactoryAnswer = input.answer; // 更新不满意的答案
+              await em.persistAndFlush(unsatisfactoryAnswer);
+              console.log("成功更新 `UnsatisfactoryAnswer` 的 isProcessed 状态及不满意答案");
+            } else {
+              console.warn("未找到匹配的未处理不满意问题记录");
             }
           }
         } catch (err) {

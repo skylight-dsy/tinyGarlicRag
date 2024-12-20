@@ -1,7 +1,10 @@
-import { Button, DatePicker, Input, Layout, message, Pagination, Select, Space, Table, Typography } from "antd";
+import { Button, DatePicker, Drawer, Input, Layout, message, Modal,
+  Pagination, Select, Space, Table, Tooltip,Typography } from "antd";
+import dayjs from "dayjs";
 import { useState } from "react";
+import ReactMarkdown from "react-markdown";
 import useResponsiveTable from "src/hooks/useResponsiveTable";
-import { trpc } from "src/server/trpc/api";
+import { trpc } from "src/server/trpc/api"; // 请确保路径正确
 
 const { Content } = Layout;
 const { Text } = Typography;
@@ -15,6 +18,8 @@ interface FeedbackData {
   date: any;
   feedback: string;
   status: string;
+  answer: string;
+  question: string;
 }
 
 interface UserSatisfactionStatisticsProps {
@@ -34,11 +39,16 @@ const UserSatisfactionStatistics: React.FC<UserSatisfactionStatisticsProps> = ({
     startDate: undefined as Date | undefined,
     endDate: undefined as Date | undefined,
   });
+  const [drawerVisible, setDrawerVisible] = useState(false); // 控制答案详情的显示
+  const [modalVisible, setModalVisible] = useState(false); // 控制 Modal 显示
+  const [currentAnswer, setCurrentAnswer] = useState<string>(""); // 当前显示的完整答案
+  const [currentFeedback, setCurrentFeedback] = useState<FeedbackData | null>(null); // 当前修改的反馈
+  const [newAnswer, setNewAnswer] = useState<string>(""); // 修改的答案
 
   const GlobalStyle = useResponsiveTable(setPageSize);
 
-  // 使用 useQuery 来获取数据，并在 enabled 条件下控制它的调用
-  const { data: responseData, error } = trpc.chat.getUserSatisfactionFeedback.useQuery(
+  // 使用 useQuery 来获取数据
+  const { data: responseData, error, refetch } = trpc.chat.getUserSatisfactionFeedback.useQuery(
     {
       knowledgeBase: knowledgeBaseName,
       userSearch: filters.userSearch,
@@ -56,12 +66,14 @@ const UserSatisfactionStatistics: React.FC<UserSatisfactionStatisticsProps> = ({
           const { data: items, pagination } = responseData;
           setData(
             items.map((item) => ({
+              question: item.question,
               key: item.key,
               username: item.username,
               asker: item.asker,
               date: item.date,
               feedback: item.feedback,
               status: item.status,
+              answer: item.answer, // 将答案包含到数据中
             })),
           );
           setTotalFeedback(pagination.total);
@@ -80,15 +92,97 @@ const UserSatisfactionStatistics: React.FC<UserSatisfactionStatisticsProps> = ({
     setPageSize(pageSize);
   };
 
+  const handleDateChange = (dates: any) => {
+    setFilters({
+      ...filters,
+      startDate: dates ? dates[0]?.toDate() : undefined,
+      endDate: dates ? dates[1]?.toDate() : undefined,
+    });
+  };
+
   // 更新筛选条件并重置页码
   const handleFilterChange = () => {
     setCurrentPage(1);
   };
 
+  // 打开 Drawer 查看答案详情
+  const showFullAnswer = (answer: string) => {
+    setCurrentAnswer(answer);
+    setDrawerVisible(true);
+  };
+
+  // 关闭答案详情 Drawer
+  const closeDrawer = () => {
+    setDrawerVisible(false);
+    setCurrentAnswer("");
+  };
+
+  // 打开 Modal 修改答案
+  const openEditModal = (record: FeedbackData) => {
+    setCurrentFeedback(record);
+    setNewAnswer(record.answer); // 设置初始值为当前答案
+    setModalVisible(true);
+  };
+
+  const submitAnswerMethod = trpc.docs.submitAnswerMethod.useMutation();
+
+  // 提交修改答案
+  const submitNewAnswer = async () => {
+    if (!currentFeedback) return;
+
+    const source = currentFeedback.feedback === "满意"
+      ? "userSatisfaction"
+      : "userDissatisfaction";
+
+    try {
+      await submitAnswerMethod.mutateAsync({
+        question: currentFeedback.question,
+        answer: newAnswer,
+        kbName: knowledgeBaseName,
+        source: source,
+      });
+
+      message.success("答案修改成功");
+      setModalVisible(false); // 关闭 Modal
+      setNewAnswer(""); // 清空输入框
+
+      // 重新加载数据
+      await refetch();
+    } catch (error: any) {
+      message.error(`修改答案失败: ${error.message}`);
+    }
+  };
+
   const columns = [
-    { title: "用户名", dataIndex: "username", key: "username" },
-    { title: "提问者姓名", dataIndex: "asker", key: "asker" },
+    { title: "提问者", dataIndex: "asker", key: "asker" },
     { title: "时间", dataIndex: "date", key: "date" },
+    {
+      title: "问题",
+      dataIndex: "question",
+      key: "question",
+      render: (text: string) => (
+        <Tooltip title={text}>
+          <Text style={{ display: "inline-block", maxWidth: 300,
+            whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}
+          >
+            {text}
+          </Text>
+        </Tooltip>
+      ),
+    },
+    {
+      title: "答案",
+      dataIndex: "answer",
+      key: "answer",
+      render: (answer: string) => (
+        <>
+          {answer.length > 30 ? `${answer.slice(0, 30)}...` : answer}{" "}
+          <Button type="link" onClick={() => showFullAnswer(answer)}>
+            查看详情
+          </Button>
+        </>
+      ),
+    },
     {
       title: "反馈结果",
       dataIndex: "feedback",
@@ -108,10 +202,12 @@ const UserSatisfactionStatistics: React.FC<UserSatisfactionStatisticsProps> = ({
     {
       title: "操作",
       key: "action",
-      render: () => (
-        <Button type="link" style={{ color: "red" }}>
-          操作
-        </Button>
+      render: (_: any, record: FeedbackData) => (
+        <>
+          <Button type="link" onClick={() => openEditModal(record)}>
+            修改答案
+          </Button>
+        </>
       ),
     },
   ];
@@ -152,13 +248,25 @@ const UserSatisfactionStatistics: React.FC<UserSatisfactionStatisticsProps> = ({
           <Option value={false}>未处理</Option>
         </Select>
         <RangePicker
-          onChange={(dates) =>
-            setFilters({
-              ...filters,
-              startDate: dates ? dates[0]?.toDate() : undefined,
-              endDate: dates ? dates[1]?.toDate() : undefined,
-            })
-          }
+          onChange={handleDateChange}
+          presets={[
+            {
+              label: "最近1天",
+              value: [dayjs().subtract(1, "day"), dayjs()],
+            },
+            {
+              label: "最近7天",
+              value: [dayjs().subtract(7, "day"), dayjs()],
+            },
+            {
+              label: "最近1个月",
+              value: [dayjs().subtract(1, "month"), dayjs()],
+            },
+            {
+              label: "最近3个月",
+              value: [dayjs().subtract(3, "month"), dayjs()],
+            },
+          ]}
         />
         <Button type="primary" onClick={handleFilterChange}>
           查询
@@ -193,6 +301,39 @@ const UserSatisfactionStatistics: React.FC<UserSatisfactionStatisticsProps> = ({
           onShowSizeChange={handlePageChange}
         />
       </div>
+
+      {/* 答案详情 Drawer */}
+      <Drawer
+        title="答案详情"
+        placement="right"
+        width={600}
+        onClose={closeDrawer}
+        visible={drawerVisible}
+      >
+        <ReactMarkdown>{currentAnswer}</ReactMarkdown>
+      </Drawer>
+
+      {/* 修改答案 Modal */}
+      <Modal
+        title="修改答案"
+        visible={modalVisible}
+        onCancel={() => setModalVisible(false)}
+        onOk={submitNewAnswer}
+        okText="提交"
+        cancelText="取消"
+      >
+        <Text strong>问题：</Text>
+        <Text>{currentFeedback?.question}</Text>
+        <div style={{ marginTop: "16px" }}>
+          <Text strong>新答案：</Text>
+          <Input.TextArea
+            rows={4}
+            value={newAnswer}
+            onChange={(e) => setNewAnswer(e.target.value)}
+            placeholder="请输入新答案"
+          />
+        </div>
+      </Modal>
     </Content>
   );
 };
