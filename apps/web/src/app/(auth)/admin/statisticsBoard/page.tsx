@@ -301,7 +301,7 @@ const DashboardPage = () => {
         </Button>
       </Col>
 
-      <Row gutter={16}>
+      <Row gutter={16} justify="space-around">
         {summaryData.map((item, index) => (
           <Col md={4} xs={10} key={index}>
             <Tooltip
@@ -317,18 +317,27 @@ const DashboardPage = () => {
                 <div style={{ display: "flex", alignItems: "center", width: "100%", justifyContent: "space-between" }}>
                   <IconWrapper>{item.icon}</IconWrapper>
                   <Statistic
-                    title={<span style={{ fontSize: "14px" }}>{item.title}</span>}
+                    style={{ flex: 2 }}
+                    // title={<span style={{ fontSize: "14px" }}>{item.title}</span>}
                     value={item.value}
                     valueStyle={{ color: "rgb(222,111,0)", fontSize: "24px", fontWeight: 500 }}
                     formatter={(value) => (
-                      <span>
-                        {value}
-                        {item.total !== undefined && (
-                          <span style={{ fontSize: "12px", marginLeft: "5px", color: "#8c8c8c" }}>
-                            {`总${item.title.replace("新增", "")}: ${item.total}`}
+                      <>
+                        <div style={{ marginLeft: "20px" }}>
+                          <span style={{ fontSize: "14px", marginLeft: "5px", color: "#8c8c8c" }}>
+                            {item.title + ": "}
                           </span>
-                        )}
-                      </span>
+                          {value === "加载中..." ? <div>{value}</div> : value}
+                        </div>
+                        <div style={{ marginLeft: "20px" }}>
+                          {item.total !== undefined && (
+                            <span style={{ fontSize: "14px", marginLeft: "5px", color: "#8c8c8c" }}>
+                              {`总${item.title.replace("新增", "")}: `}
+                            </span>
+                          )}
+                          {item.total}
+                        </div>
+                      </>
                     )}
                   />
                 </div>
