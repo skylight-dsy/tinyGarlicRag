@@ -303,7 +303,7 @@ const DashboardPage = () => {
 
       <Row gutter={16} justify="space-around">
         {summaryData.map((item, index) => (
-          <Col md={4} xs={10} key={index}>
+          <Col md={4} xs={24} key={index} s={12}>
             <Tooltip
               title={
                 item.title === "用户留存率"
@@ -314,7 +314,9 @@ const DashboardPage = () => {
               <Card style={{ cursor: item.title === "用户留存率" ? "pointer"
                 : "default", borderRadius: "8px", boxShadow: "0 1px 3px rgba(0, 0, 0, 0.1)" }}
               >
-                <div style={{ display: "flex", alignItems: "center", width: "100%", justifyContent: "space-between" }}>
+                <div style={{ display: "flex", alignItems: "center",
+                  width: "100%", justifyContent: "space-between" }}
+                >
                   <IconWrapper>{item.icon}</IconWrapper>
                   <Statistic
                     style={{ flex: 2 }}
@@ -323,13 +325,13 @@ const DashboardPage = () => {
                     valueStyle={{ color: "rgb(222,111,0)", fontSize: "24px", fontWeight: 500 }}
                     formatter={(value) => (
                       <>
-                        <div style={{ marginLeft: "20px" }}>
+                        <div>
                           <span style={{ fontSize: "14px", marginLeft: "5px", color: "#8c8c8c" }}>
                             {item.title + ": "}
                           </span>
                           {value === "加载中..." ? <div>{value}</div> : value}
                         </div>
-                        <div style={{ marginLeft: "20px" }}>
+                        <div>
                           {item.total !== undefined && (
                             <span style={{ fontSize: "14px", marginLeft: "5px", color: "#8c8c8c" }}>
                               {`总${item.title.replace("新增", "")}: `}
