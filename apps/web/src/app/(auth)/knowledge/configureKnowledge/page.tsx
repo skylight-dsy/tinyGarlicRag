@@ -58,20 +58,13 @@ const KnowledgeBaseEditPage = () => {
 
   const [pendingFiles, setPendingFiles] = useState<UploadFile[]>([]); // 用于存储待上传的文件列表
 
-  const [openKeys, setOpenKeys] = useState<string[]>([]); // 控制 SubMenu 展开状态
+  // 初始设置 openKeys 使其默认展开
+  const [openKeys, setOpenKeys] = useState<string[]>(["1", "2"]);
 
   const [currentPage, setCurrentPage] = useState(1); // 当前页码
   const [pageSize, setPageSize] = useState(10);
   const GlobalStyle = useResponsiveTable(setPageSize);
 
-  useEffect(() => {
-    // 根据初始 activeTab 的值设置默认展开的 SubMenu
-    if (["dashboard", "unanswered", "mentioned", "satisfaction"].includes(initialTab)) {
-      setOpenKeys(["1"]); // 默认展开 "数据统计"
-    } else if (["dataset", "searchTest", "config"].includes(initialTab)) {
-      setOpenKeys(["2"]); // 默认展开 "知识库配置"
-    }
-  }, [initialTab]);
 
   const deleteDocumentMutation = trpc.knowledge.deleteKnowledgeBaseDocument.useMutation();
   const changeDocumentStatusMutation = trpc.knowledge.changeDocumentStatus.useMutation();

@@ -2,9 +2,11 @@ import { EntityManager } from "@mikro-orm/core";
 import { TRPCError } from "@trpc/server";
 import { KnowledgeBase } from "src/server/db/entities/knowledgeBase";
 import { KnowledgeBaseUserRelation } from "src/server/db/entities/knowledgeBaseUserRelation";
-import { Role,User } from "src/server/db/entities/user";
+import { Role, User } from "src/server/db/entities/user";
 import { authProcedure } from "src/server/trpc/procedure/base";
 import { forkEntityManager } from "src/utils/get-orm";
+import { z } from "zod"; // 确保从 zod 库中导入 z
+
 
 // 定义函数来获取知识库
 export const getKnowledgeBases = authProcedure
@@ -16,7 +18,8 @@ export const getKnowledgeBases = authProcedure
       summary: "获取现有知识库",
     },
   })
-  .query(async ({ ctx: { user } }) => {
+  .input(z.number().optional())
+  .query(async ({ ctx: { user }, input }) => {
     const em: EntityManager = await forkEntityManager();
 
     // 验证用户是否存在
@@ -41,6 +44,23 @@ export const getKnowledgeBases = authProcedure
         },
       };
     };
+
+    // 如果提供了知识库ID，返回对应的知识库
+    if (input) {
+      const knowledgeBase = await em.findOne(KnowledgeBase, { id: input });
+      if (knowledgeBase) {
+        const result = await formatKnowledgeBase(knowledgeBase);
+        return {
+          status: "success",
+          data: [result],
+        };
+      } else {
+        return {
+          status: "success",
+          data: [],
+        };
+      }
+    }
 
     // 如果用户是管理员，返回所有知识库
     if (foundUser.role === Role.ADMIN) {

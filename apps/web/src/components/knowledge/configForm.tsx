@@ -10,7 +10,7 @@ import {
 } from "antd";
 import { Button, Collapse, Form, Input, InputNumber, Select, Slider, Switch, Tooltip } from "antd";
 import { useSearchParams } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { trpc } from "src/server/trpc/api";
 
 const { Panel } = Collapse;
@@ -100,6 +100,37 @@ const ConfigForm = () => {
     }
   };
 
+  // 请求知识库数据
+  const { refetch } = trpc.knowledge.getKnowledgeBases.useQuery(
+    Number(knowledgeBaseId),
+    {
+      enabled: false,
+      onSuccess: (data) => {
+        if (data?.data?.[0]?.coverImage) {
+          setFileList([
+            {
+              thumbUrl: data.data[0].coverImage,
+              status: "done",
+              uid: `${Date.now()}`, // 使用时间戳生成唯一 uid
+              name: "知识库图片",
+            },
+          ]);
+        }
+
+        if (data?.data?.[0]?.description) {
+          form.setFieldValue("description", data?.data?.[0]?.description);
+        }
+      },
+    },
+  );
+
+  // 仅在组件挂载时触发一次
+  useEffect(() => {
+    if (knowledgeBaseId) {
+      refetch();
+    }
+  }, [knowledgeBaseId]);
+
   const handleCoverUpload = (info: any) => {
     setFileList(info.fileList.slice(-1)); // 限制只保留一个文件
 
@@ -161,6 +192,14 @@ const ConfigForm = () => {
           rules={[{ required: true, message: "请填写知识库名称" }]}
         >
           <Input />
+        </Form.Item>
+
+        <Form.Item
+          label="知识库描述"
+          name="description"
+          rules={[{ required: true, message: "请填写知识库描述" }]}
+        >
+          <Input.TextArea placeholder="请输入知识库描述" rows={4} />
         </Form.Item>
 
         <Form.Item label="知识库封面：">

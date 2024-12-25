@@ -30,7 +30,6 @@ export const handleDislike = async (
   message: Message,
   index: number,
   messages: Message[],
-  handleFeedback: HandleFeedbackType,
   updateMessageFeedback: UpdateMessageFeedbackType,
   putDislikeQuestion: any,
   knowledgeBaseId: number, // 新增的参数
@@ -40,7 +39,6 @@ export const handleDislike = async (
     if (message.sender === "assistant") {
       const userQuery = messages[index - 1];
       if (userQuery && userQuery.sender === "user") {
-        handleFeedback(userQuery.text, message.text, 2, knowledgeBaseId); // 传入知识库 ID
         updateMessageFeedback(message.text, true, false, true);
 
         try {
@@ -54,16 +52,14 @@ export const handleDislike = async (
           } else {
             antMessage.error("提交反馈失败，请稍后再试");
           }
-        } catch (error) {
-          console.error("提交反馈时出错:", error);
-          antMessage.error("提交反馈时出错，请稍后再试");
+        } catch (error: any) {
+          antMessage.error("提交反馈时出错，请稍后再试" + error.message);
         }
       }
     }
   } else if (message.disliked) {
     const userQuery = messages[index - 1];
     if (userQuery && userQuery.sender === "user") {
-      handleFeedback(userQuery.text, message.text, 3, knowledgeBaseId); // 传入知识库 ID
       updateMessageFeedback(message.text, false, false, false);
     }
   }

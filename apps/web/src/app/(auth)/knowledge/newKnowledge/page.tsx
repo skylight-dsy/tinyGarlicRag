@@ -78,9 +78,8 @@ const KnowledgeBaseForm = () => {
       const { knowledgeBaseId } = response;
       router.push(`/knowledge/configureKnowledge?id=${knowledgeBaseId}&name=${values.name}`);
 
-    } catch (error) {
-      console.error(error);
-      message.error("知识库创建失败，请重试");
+    } catch (error: any) {
+      message.error("知识库创建失败" + error.message);
     }
   };
 
@@ -134,7 +133,11 @@ const KnowledgeBaseForm = () => {
           </Upload>
         </Form.Item>
 
-        <Form.Item label="知识库描述：" name="description">
+        <Form.Item
+          label="知识库描述："
+          name="description"
+          rules={[{ required: true, message: "请输入知识库描述" }]}
+        >
           <TextArea rows={3} placeholder="请输入知识库描述" />
         </Form.Item>
 

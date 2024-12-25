@@ -728,7 +728,7 @@ function Page() {
                   updateMessageFeedback,selectedKnowledgeBase ?? 0)}
                 handleDislike={(message, index) =>
                   handleDislike(message, index, conversationsMessages.get(selectedConversationId || "")
-                   || [], handleFeedback, updateMessageFeedback, putDislikeQuestion,selectedKnowledgeBase ?? 0)
+                   || [], updateMessageFeedback, putDislikeQuestion,selectedKnowledgeBase ?? 0)
                 }
                 setHoveredCodeBlock={setHoveredCodeBlock}
                 assName={assName}
