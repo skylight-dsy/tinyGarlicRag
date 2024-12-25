@@ -1,13 +1,31 @@
-import { Button, Col, DatePicker, Layout, message, Row, Typography } from "antd";
+import { FontSizeOutlined, QuestionCircleOutlined, WindowsFilled } from "@ant-design/icons";
+import { Button, Card, Col, DatePicker, Layout, message, Row, Tooltip, Typography } from "antd";
 import dayjs, { Dayjs } from "dayjs";
 import * as echarts from "echarts"; // 导入 echarts 类型
 import ReactECharts from "echarts-for-react";
 import { useEffect, useRef,useState } from "react";
 import { trpc } from "src/server/trpc/api";
+import styled, { createGlobalStyle } from "styled-components";
 
 const { Content } = Layout;
 const { RangePicker } = DatePicker;
 const { Text } = Typography;
+
+const StyledText = styled(Text)`
+  display: block;
+`;
+
+const GlobalStyle = createGlobalStyle`
+  html {
+    font-size: 14px;
+  }
+
+  @media (min-width: 2400px) {
+    html {
+      font-size: 22px;
+    }
+  }
+`;
 
 interface KnowledgeDashboardProps {
   knowledgeBaseName: string;
@@ -150,6 +168,7 @@ const KnowledgeDashboard: React.FC<KnowledgeDashboardProps> = ({ knowledgeBaseNa
 
   return (
     <Layout style={{ padding: "24px" }}>
+      <GlobalStyle />
       <Content>
         {/* 日期选择器和查询按钮 */}
         <Row gutter={16} style={{ marginBottom: "24px" }}>
@@ -183,11 +202,18 @@ const KnowledgeDashboard: React.FC<KnowledgeDashboardProps> = ({ knowledgeBaseNa
         {/* 用户满意度和 Token 输出速度 */}
         <Row gutter={16} style={{ marginBottom: "24px" }}>
           <Col span={12}>
-            <div>
-              <Text>用户满意度</Text>
-              <Text style={{ fontSize: "24px", fontWeight: "bold", marginLeft: "10px" }}>
+            <Card>
+              <Text style={{ fontSize: "1rem" }}>用户满意度 </Text>
+              <Tooltip
+                title={
+                  ""
+                }
+              >
+                <QuestionCircleOutlined />
+              </Tooltip>
+              <StyledText style={{ fontSize: "2rem", fontWeight: "bold" }}>
                 均值：{averageSatisfaction}%
-              </Text>
+              </StyledText>
               <ReactECharts
                 ref={echartRef}
                 option={{
@@ -200,61 +226,105 @@ const KnowledgeDashboard: React.FC<KnowledgeDashboardProps> = ({ knowledgeBaseNa
                       },
                     },
                   },
-                  xAxis: { type: "category", data: satisfactionData.map((d) => d.date) },
-                  yAxis: { type: "value" },
+                  xAxis: {
+                    type: "category",
+                    data: satisfactionData.map((d) => d.date),
+                    axisLabel: { fontSize: "1rem", interval: 1 },
+                  },
+                  yAxis: {
+                    type: "value",
+                    axisLabel: { fontSize: "1rem" },
+                  },
                   series: [{ data: satisfactionData,
                     type: "line", lineStyle: { normal: { color: "green", width: 4 } } }],
                 }}
                 onChartReady={handleChartReady}
-                style={{ height: 350 }}
+                style={{ height: "25rem" }}
               />
-            </div>
+            </Card>
           </Col>
           <Col span={12}>
-            <div>
-              <Text>Token 输出速度</Text>
-              <Text style={{ fontSize: "24px", fontWeight: "bold", marginLeft: "10px" }}>
+            <Card>
+              <Text style={{ fontSize: "1rem" }}>Token 输出速度 </Text>
+              <Tooltip
+                title={
+                  ""
+                }
+              >
+                <QuestionCircleOutlined />
+              </Tooltip>
+              <StyledText style={{ fontSize: "2rem", fontWeight: "bold" }}>
                 均值：{averageTokenSpeed} Token/秒
-              </Text>
+              </StyledText>
               <ReactECharts
                 option={{
                   tooltip: { trigger: "axis" },
-                  xAxis: { type: "category", data: tokenSpeedData.map((item) => item.date) },
-                  yAxis: { type: "value" },
+                  xAxis: {
+                    type: "category",
+                    data: tokenSpeedData.map((item) => item.date),
+                    axisLabel: { fontSize: "1rem", interval: 1 },
+                  },
+                  yAxis: {
+                    type: "value",
+                    axisLabel: { fontSize: "1rem" },
+                  },
                   series: [{ data: tokenSpeedData, type: "line" }],
                 }}
-                style={{ height: 350 }}
+                style={{ height: "25rem" }}
               />
-            </div>
+            </Card>
           </Col>
         </Row>
 
         {/* 每日问答统计 */}
-        <Row gutter={16} style={{ marginBottom: "24px" }}>
-          <Col span={12}>
-            <div>
-              <Text>该知识库每日问答数据</Text>
+        <Card>
+          <Row gutter={16} style={{ marginBottom: "24px" }}>
+            <Col span={12}>
+              <Text style={{ fontSize: "1rem" }}>该知识库每日问答数据 </Text>
+              <Tooltip
+                title={
+                  ""
+                }
+              >
+                <QuestionCircleOutlined />
+              </Tooltip>
               <ReactECharts
                 option={{
                   tooltip: { trigger: "axis" },
-                  legend: { data: ["总计", "已回答", "未回答"]},
-                  xAxis: { type: "category", data: dailyQuestionData.map((d) => d.date) },
-                  yAxis: { type: "value" },
+                  legend: {
+                    data: ["总计", "已回答", "未回答"],
+                    textStyle: { fontSize: "1rem" },
+                    itemGap: 40,
+                  },
+                  xAxis: {
+                    type: "category",
+                    data: dailyQuestionData.map((d) => d.date),
+                    axisLabel: { fontSize: "1rem" },
+                  },
+                  yAxis: {
+                    type: "value",
+                    axisLabel: { fontSize: "1rem" },
+                  },
                   series: [
                     { name: "总计", type: "bar", data: dailyQuestionData.map((d) => d.total) },
                     { name: "已回答", type: "bar", data: dailyQuestionData.map((d) => d.answered) },
                     { name: "未回答", type: "bar", data: dailyQuestionData.map((d) => d.unanswered) },
                   ],
                 }}
-                style={{ height: 350 }}
+                style={{ height: "25rem" }}
               />
-            </div>
-          </Col>
+            </Col>
 
-          {/* 整体统计饼图 */}
-          <Col span={12}>
-            <div>
-              <Text>该时间段内整体统计</Text>
+            {/* 整体统计饼图 */}
+            <Col span={12}>
+              <Text style={{ fontSize: "1rem" }}>该时间段内整体统计 </Text>
+              <Tooltip
+                title={
+                  ""
+                }
+              >
+                <QuestionCircleOutlined />
+              </Tooltip>
               <ReactECharts
                 option={{
                   tooltip: { trigger: "item" },
@@ -262,7 +332,7 @@ const KnowledgeDashboard: React.FC<KnowledgeDashboardProps> = ({ knowledgeBaseNa
                     {
                       name: "统计",
                       type: "pie",
-                      radius: "50%",
+                      radius: "60%",
                       data: [
                         { value: overallStats.answered, name: "已回答" },
                         { value: overallStats.unanswered, name: "未回答" },
@@ -273,13 +343,14 @@ const KnowledgeDashboard: React.FC<KnowledgeDashboardProps> = ({ knowledgeBaseNa
                     orient: "vertical", // 图例垂直排列
                     left: "right", // 图例左对齐
                     data: ["已回答", "未回答"], // 图例的名称，与饼图的数据项名称一致
+                    textStyle: { fontSize: "1rem" },
                   },
                 }}
-                style={{ height: 350 }}
+                style={{ height: "25rem" }}
               />
-            </div>
-          </Col>
-        </Row>
+            </Col>
+          </Row>
+        </Card>
       </Content>
     </Layout>
   );

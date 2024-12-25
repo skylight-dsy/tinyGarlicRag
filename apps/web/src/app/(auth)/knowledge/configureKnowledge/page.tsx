@@ -417,7 +417,7 @@ const KnowledgeBaseEditPage = () => {
 
   return (
     <Layout style={{ minHeight: "100vh" }}>
-      <GlobalStyle />
+      {/* <GlobalStyle /> */}
       <ParserConfigModal
         visible={isParserModalVisible}
         onCancel={() => setIsParserModalVisible(false)}
