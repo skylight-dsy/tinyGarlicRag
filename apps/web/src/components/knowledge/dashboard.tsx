@@ -1,7 +1,6 @@
-import { FontSizeOutlined, QuestionCircleOutlined, WindowsFilled } from "@ant-design/icons";
+import { QuestionCircleOutlined } from "@ant-design/icons";
 import { Button, Card, Col, DatePicker, Layout, message, Row, Tooltip, Typography } from "antd";
 import dayjs, { Dayjs } from "dayjs";
-import * as echarts from "echarts"; // 导入 echarts 类型
 import ReactECharts from "echarts-for-react";
 import { useEffect, useRef,useState } from "react";
 import { trpc } from "src/server/trpc/api";

@@ -27,6 +27,7 @@ class KnowledgeBase {
 
 
 // 样式组件
+// 样式组件
 const HeaderContainer = styled.div`
   display: flex;
   justify-content: space-between;
@@ -64,6 +65,17 @@ const TextContainer = styled.div`
   flex-direction: column;
   justify-content: space-between; /* 上下均匀分布 */
 `;
+
+const Description = styled.div`
+  display: -webkit-box;
+  -webkit-line-clamp: 3; /* 限制最多显示 3 行 */
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-size: 14px;
+  color: #666;
+`;
+
 
 // 知识库页面组件
 function KnowledgeBasePage() {
@@ -221,7 +233,14 @@ function KnowledgeBasePage() {
                     )}
                   </CoverContainer>
                   <TextContainer>
-                    <Meta title={kb.name} description={kb.description || "无描述"} />
+                    <Meta
+                      title={(
+                        <span style={{ fontSize: kb.name.length > 6 ? "12px" : "16px",
+                          whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}
+                        >{kb.name}</span>
+                      )}
+                      description={<Description>{kb.description || "无描述"}</Description>}
+                    />
                     <div>
                       <p>{kb.createTime ? new Date(kb.createTime).toLocaleDateString() : "未知日期"}</p>
                       <p>发布者: {kb.creator?.name || "未知"}</p>

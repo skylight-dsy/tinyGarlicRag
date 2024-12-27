@@ -4,6 +4,7 @@ import { roleEntitySchema } from "src/server/db/entities//user";
 import { conversationEntitySchema } from "src/server/db/entities//userConversations";
 import { conversationListEntitySchema } from "src/server/db/entities/conversationList";
 import { unsatisfactoryAnswerEntitySchema } from "src/server/db/entities/dislikeQuestion";
+import { knowledgeBaseLLMEntitySchema } from "src/server/db/entities/knowledgeBaseLLM";
 import { knowledgeBaseUserRelationEntitySchema } from "src/server/db/entities/knowledgeBaseUserRelation";
 import { unansweredQuestionEntitySchema } from "src/server/db/entities/noAnswerQuestion";
 import { agreementEntitySchema } from "src/server/db/entities/protocol";
@@ -27,6 +28,7 @@ export const entities = [
   tokenSpeedEntitySchema,
   unansweredQuestionEntitySchema,
   conversationListEntitySchema,
+  knowledgeBaseLLMEntitySchema,
 ];
 
 

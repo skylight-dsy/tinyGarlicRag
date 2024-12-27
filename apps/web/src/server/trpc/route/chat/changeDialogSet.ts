@@ -2,6 +2,7 @@ import { EntityManager } from "@mikro-orm/core";
 import { TRPCError } from "@trpc/server";
 import fetch from "node-fetch";
 import { KnowledgeBase } from "src/server/db/entities/knowledgeBase";
+import { KnowledgeBaseLLM } from "src/server/db/entities/knowledgeBaseLLM";
 import { User } from "src/server/db/entities/user";
 import { authProcedure } from "src/server/trpc/procedure/base";
 import { forkEntityManager } from "src/utils/get-orm";
@@ -27,14 +28,6 @@ export const ChangeDialogSetSchema = z.object({
     })),
     empty_response: z.string(),
   }).optional(),
-  llm_id: z.string().default("qwen2.5"), // 默认模型
-  llm_setting: z.object({
-    temperature: z.number().default(0.1),
-    top_p: z.number().default(0.3),
-    presence_penalty: z.number().default(0.4),
-    frequency_penalty: z.number().default(0.7),
-    max_tokens: z.number().default(15000),
-  }).optional(),
 });
 
 
@@ -44,8 +37,6 @@ export const ChangeDialogSetResponseSchema = z.object({
   message: z.string(),
 });
 
-
-// 使用 authProcedure 创建会话的后端函数
 export const changeDialogSet = authProcedure
   .meta({
     openapi: {
@@ -74,11 +65,36 @@ export const changeDialogSet = authProcedure
 
     const kbId = knowledgeBase.knowledgeBaseId;
 
-    // Step 1: 调用远程服务获取 dialog_id
-    // 更新后的后端代码
-    const dialogUrl = "http://10.129.227.177:7861/v1/dialog/set";
+    // Step 1: 查找与知识库关联的 LLM 配置
+    const knowledgeBaseLLM = await em.findOne(KnowledgeBaseLLM, { knowledgeBase: knowledgeBase });
+    let llmConfig = {
+      llmId: "Qwen2.5-72B-Instruct-72B-Instruct", // 默认 LLM 模型
+      llmSetting: {
+        temperature: 0.1,
+        top_p: 0.3,
+        presence_penalty: 0.4,
+        frequency_penalty: 0.7,
+        max_tokens: 15000, // 默认最大 token 为 15000
+      },
+    };
+
+    if (knowledgeBaseLLM) {
+      // 如果找到对应的 LLM 配置，从数据库中获取配置
+      llmConfig = {
+        llmId: knowledgeBaseLLM.llmId || "Qwen2.5-72B-Instruct-72B-Instruct",
+        llmSetting: {
+          temperature: knowledgeBaseLLM.llmSetting?.temperature || 0.1,
+          top_p: knowledgeBaseLLM.llmSetting?.top_p || 0.3,
+          presence_penalty: knowledgeBaseLLM.llmSetting?.presence_penalty || 0.4,
+          frequency_penalty: knowledgeBaseLLM.llmSetting?.frequency_penalty || 0.7,
+          max_tokens: knowledgeBaseLLM.llmSetting?.max_tokens || 15000,
+        },
+      };
+    }
+
+    // Step 2: 使用传入的参数覆盖数据库中的 LLM 配置（如果有的话）
     const dialogPayload = {
-      dialogId:input.dialogId,
+      dialogId: input.dialogId,
       name: input.conversationName,
       kb_ids: [kbId], // 使用知识库 ID
       top_n: input.top_n,
@@ -93,21 +109,19 @@ export const changeDialogSet = authProcedure
         parameters: input.prompt_config?.parameters || [{ key: "knowledge", optional: false }],
         empty_response: input.prompt_config?.empty_response || "Sorry! 知识库中未找到相关内容！", // 知识库未找到时的回复
       },
-      llm_id: input.llm_id || "qwen2.5", // 默认 LLM 模型为 qwen2.5
+      llm_id:  llmConfig.llmId, // 使用数据库中的 LLM 名称或传入的名称
       llm_setting: {
-        temperature: input.llm_setting?.temperature || 0.1,
-        top_p: input.llm_setting?.top_p || 0.3,
-        presence_penalty: input.llm_setting?.presence_penalty || 0.4,
-        frequency_penalty: input.llm_setting?.frequency_penalty || 0.7,
-        max_tokens: input.llm_setting?.max_tokens || 15000, // 默认最大 token 为 15000
+        temperature:  llmConfig.llmSetting.temperature,
+        top_p: llmConfig.llmSetting.top_p,
+        presence_penalty:  llmConfig.llmSetting.presence_penalty,
+        frequency_penalty: llmConfig.llmSetting.frequency_penalty,
+        max_tokens:  llmConfig.llmSetting.max_tokens,
       },
       rerank_id: "BAAI/bge-reranker-v2-m3", // 固定的 rerank_id
     };
 
-    console.log("------");
-    console.dir(dialogPayload);
-
-    // 发送请求
+    // Step 3: 调用远程服务获取 dialog_id
+    const dialogUrl = "http://10.129.227.177:7861/v1/dialog/set";
     const dialogResponse = await fetch(dialogUrl, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
@@ -117,7 +131,6 @@ export const changeDialogSet = authProcedure
     if (!dialogResponse.ok) {
       throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "获取或更新 Dialog 设置失败" });
     }
-
 
     // 返回结果
     return {

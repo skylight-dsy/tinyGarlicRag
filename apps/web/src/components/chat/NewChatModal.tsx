@@ -2,7 +2,6 @@ import { DeleteOutlined } from "@ant-design/icons";
 import { Button, Input, Modal, Select, Slider, Space, Switch, Tabs } from "antd";
 import { useState } from "react";
 
-const { Option } = Select;
 const { TabPane } = Tabs;
 
 function NewConversationModal({ visible, onOk, onCancel }) {
@@ -18,12 +17,6 @@ function NewConversationModal({ visible, onOk, onCancel }) {
         {knowledge}
         以上是知识库。`);
   const [prologue, setPrologue] = useState("您好，我是未名小蒜，请问有什么可以帮你的吗。");
-  const [llmId, setLlmId] = useState("Qwen2.5-72B-Instruct");
-  const [temperature, setTemperature] = useState(0.1);
-  const [topP, setTopP] = useState(0.3);
-  const [presencePenalty, setPresencePenalty] = useState(0.4);
-  const [frequencyPenalty, setFrequencyPenalty] = useState(0.7);
-  const [maxTokens, setMaxTokens] = useState(15000);
   const [emptyResponse, setEmptyResponse] = useState("Sorry! 知识库中未找到相关内容！");
   const [parameters, setParameters] = useState([{ key: "knowledge", optional: false }]);
 
@@ -69,14 +62,6 @@ function NewConversationModal({ visible, onOk, onCancel }) {
         prologue: prologue, // 对话开始提示
         parameters: parameters,// 关键词
         empty_response: emptyResponse, // 空响应内容
-      },
-      llm_id: llmId, // LLM 模型
-      llm_setting: {
-        temperature: temperature, // 温度
-        top_p: topP, // Top P
-        presence_penalty: presencePenalty, // Presence Penalty
-        frequency_penalty: frequencyPenalty, // Frequency Penalty
-        max_tokens: maxTokens, // 最大 Token 数
       },
     });
   };
@@ -212,79 +197,6 @@ function NewConversationModal({ visible, onOk, onCancel }) {
           </div>
         </TabPane>
 
-        {/* 模型设置 */}
-        <TabPane tab="模型设置" key="3">
-          <div style={{ marginBottom: "10px" }}>
-            <label>LLM 模型</label>
-            <Select
-              value={llmId}
-              onChange={(value) => setLlmId(value)}
-              style={{ width: "100%" }}
-            >
-              <Option value="Qwen2.5-72B-Instruct">Qwen2.5-72B-Instruct</Option>
-              <Option value="gpt-4o">gpt-4o</Option>
-            </Select>
-          </div>
-
-          <div style={{ marginBottom: "10px" }}>
-            <label>温度 (默认 0.1)</label>
-            <Slider
-              min={0}
-              max={1}
-              step={0.01}
-              defaultValue={0.1}
-              onChange={(value) => setTemperature(value)}
-              tooltip={{ formatter: (value) => `温度: ${value}` }}
-            />
-          </div>
-
-          <div style={{ marginBottom: "10px" }}>
-            <label>Top P (默认 0.3)</label>
-            <Slider
-              min={0}
-              max={1}
-              step={0.01}
-              defaultValue={0.3}
-              onChange={(value) => setTopP(value)}
-              tooltip={{ formatter: (value) => `Top P: ${value}` }}
-            />
-          </div>
-
-          <div style={{ marginBottom: "10px" }}>
-            <label>Presence Penalty (默认 0.4)</label>
-            <Slider
-              min={0}
-              max={2}
-              step={0.1}
-              defaultValue={0.4}
-              onChange={(value) => setPresencePenalty(value)}
-              tooltip={{ formatter: (value) => `Presence Penalty: ${value}` }}
-            />
-          </div>
-
-          <div style={{ marginBottom: "10px" }}>
-            <label>Frequency Penalty (默认 0.7)</label>
-            <Slider
-              min={0}
-              max={2}
-              step={0.1}
-              defaultValue={0.7}
-              onChange={(value) => setFrequencyPenalty(value)}
-              tooltip={{ formatter: (value) => `Frequency Penalty: ${value}` }}
-            />
-          </div>
-
-          <div style={{ marginBottom: "10px" }}>
-            <label>最大 Tokens (默认 15000)</label>
-            <Slider
-              min={1000}
-              max={80000}
-              defaultValue={15000}
-              onChange={(value) => setMaxTokens(value)}
-              tooltip={{ formatter: (value) => `最大 Tokens: ${value}` }}
-            />
-          </div>
-        </TabPane>
       </Tabs>
     </Modal>
   );

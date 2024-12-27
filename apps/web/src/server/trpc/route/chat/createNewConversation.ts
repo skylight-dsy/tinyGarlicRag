@@ -27,7 +27,7 @@ export const CreateConversationSchema = z.object({
     })),
     empty_response: z.string(),
   }).optional(),
-  llm_id: z.string().default("qwen2.5"), // 默认模型
+  llm_id: z.string().default("Qwen2.5-72B-Instruct"), // 默认模型
   llm_setting: z.object({
     temperature: z.number().default(0.1),
     top_p: z.number().default(0.3),
@@ -113,7 +113,7 @@ export const createConversation = authProcedure
         parameters: input.prompt_config?.parameters || [{ key: "knowledge", optional: false }],
         empty_response: input.prompt_config?.empty_response || "Sorry! 知识库中未找到相关内容！", // 知识库未找到时的回复
       },
-      llm_id: input.llm_id || "qwen2.5", // 默认 LLM 模型为 qwen2.5
+      llm_id: input.llm_id || "Qwen2.5-72B-Instruct", // 默认 LLM 模型为 Qwen2.5-72B-Instruct
       llm_setting: {
         temperature: input.llm_setting?.temperature || 0.1,
         top_p: input.llm_setting?.top_p || 0.3,

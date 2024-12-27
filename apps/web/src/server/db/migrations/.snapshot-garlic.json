@@ -222,6 +222,108 @@
           "nullable": false,
           "mappedType": "integer"
         },
+        "llm_id": {
+          "name": "llm_id",
+          "type": "varchar(255)",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": false,
+          "default": "'Qwen2.5-72B-Instruct'",
+          "mappedType": "string"
+        },
+        "llm_setting": {
+          "name": "llm_setting",
+          "type": "json",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": true,
+          "mappedType": "json"
+        },
+        "knowledge_base_id": {
+          "name": "knowledge_base_id",
+          "type": "int",
+          "unsigned": true,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": false,
+          "mappedType": "integer"
+        },
+        "create_time": {
+          "name": "create_time",
+          "type": "DATETIME(6)",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": false,
+          "length": 6,
+          "default": "current_timestamp(6)",
+          "mappedType": "datetime"
+        },
+        "update_time": {
+          "name": "update_time",
+          "type": "DATETIME(6)",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": false,
+          "length": 6,
+          "default": "current_timestamp(6)",
+          "mappedType": "datetime"
+        }
+      },
+      "name": "knowledge_base_llm",
+      "indexes": [
+        {
+          "columnNames": [
+            "knowledge_base_id"
+          ],
+          "composite": false,
+          "keyName": "knowledge_base_llm_knowledge_base_id_unique",
+          "constraint": true,
+          "primary": false,
+          "unique": true
+        },
+        {
+          "keyName": "PRIMARY",
+          "columnNames": [
+            "id"
+          ],
+          "composite": false,
+          "constraint": true,
+          "primary": true,
+          "unique": true
+        }
+      ],
+      "checks": [],
+      "foreignKeys": {
+        "knowledge_base_llm_knowledge_base_id_foreign": {
+          "constraintName": "knowledge_base_llm_knowledge_base_id_foreign",
+          "columnNames": [
+            "knowledge_base_id"
+          ],
+          "localTableName": "knowledge_base_llm",
+          "referencedColumnNames": [
+            "id"
+          ],
+          "referencedTableName": "knowledge_base",
+          "updateRule": "cascade"
+        }
+      },
+      "nativeEnums": {}
+    },
+    {
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "int",
+          "unsigned": true,
+          "autoincrement": true,
+          "primary": true,
+          "nullable": false,
+          "mappedType": "integer"
+        },
         "knowledge_base_id": {
           "name": "knowledge_base_id",
           "type": "int",

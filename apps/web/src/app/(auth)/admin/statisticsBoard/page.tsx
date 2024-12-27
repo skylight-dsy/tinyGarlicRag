@@ -303,7 +303,7 @@ const DashboardPage = () => {
 
       <Row gutter={16} justify="space-around">
         {summaryData.map((item, index) => (
-          <Col md={4} xs={24} key={index} s={12}>
+          <Col md={4} xs={24} key={index}>
             <Tooltip
               title={
                 item.title === "用户留存率"

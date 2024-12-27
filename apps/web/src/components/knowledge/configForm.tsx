@@ -44,13 +44,13 @@ const ConfigForm = () => {
   };
 
   const updateKnowledgeBase = trpc.knowledge.updateKnowledgeBase.useMutation();
+  const createOrUpdateLLM = trpc.knowledge.createOrUpdateLLM.useMutation();
 
   const handleUpdateKnowledgeBase = async () => {
     try {
-    // 获取表单的字段值，并为每个字段设置默认值
+      // 获取表单的字段值
       const values = await form.validateFields();
 
-      // 设置默认值，如果值为空则使用默认值
       const kbId = isNaN(Number(knowledgeBaseId)) ? 0 : Number(knowledgeBaseId);
       const name = values.name || "默认知识库名称";
       const description = values.description || "";
@@ -80,6 +80,20 @@ const ConfigForm = () => {
           : undefined,
       };
 
+
+      // 更新 LLM 配置
+      await createOrUpdateLLM.mutateAsync({
+        knowledgeBaseId: kbId,
+        llmId: values.llmId || "gpt-4o", // 获取 LLM 名称
+        llmSetting: values.llmSetting || {
+          temperature: 0.1,
+          top_p: 0.3,
+          presence_penalty: 0.4,
+          frequency_penalty: 0.7,
+          max_tokens: 15000,
+        }, // 获取 LLM 设置
+      });
+
       // 调用 TRPC 更新知识库
       await updateKnowledgeBase.mutateAsync({
         kb_id: kbId,
@@ -93,10 +107,10 @@ const ConfigForm = () => {
         parser_config: parserConfig,
       });
 
+
       message.success("知识库更新成功");
-    } catch (error) {
-      console.log(error);
-      message.error("知识库更新失败");
+    } catch (error: any) {
+      message.error("知识库更新失败" + error.message);
     }
   };
 
@@ -183,9 +197,19 @@ const ConfigForm = () => {
           chunk_token_num: 256,
           delimiter: "\n",
           layout_recognize: false,
+          description:"",
           raptorPrompt: "请总结以下段落。小心数字，不要编造。",
+          llmId: "gpt-4o", // 设置 LLM 名称的默认值
+          llmSetting: {
+            temperature: 0.1, // 默认温度
+            top_p: 0.3, // 默认 Top P
+            presence_penalty: 0.4, // 默认 Presence Penalty
+            frequency_penalty: 0.7, // 默认 Frequency Penalty
+            max_tokens: 15000, // 默认最大 Token 数
+          },
         }}
       >
+
         <Form.Item
           label="知识库名称"
           name="name"
@@ -388,8 +412,87 @@ const ConfigForm = () => {
               </div>
             )}
           </Panel>
-        </Collapse>
 
+          {/* LLM设置 */}
+          <Panel header="LLM 设置" key="3">
+            <Form.Item
+              label="LLM 名称"
+              name="llmId"
+              rules={[{ required: true, message: "请选择 LLM 名称" }]}
+            >
+              <Select placeholder="请选择 LLM 名称" defaultValue="gpt-4o">
+                <Option value="Qwen2.5-72B-Instruct-72B-Instruct">Qwen2.5-72B-Instruct-72B</Option>
+                <Option value="gpt-4o">gpt-4o</Option>
+              </Select>
+            </Form.Item>
+
+            <Form.Item
+              label="温度（Temperature）"
+              name={["llmSetting", "temperature"]}
+              rules={[{ required: true, message: "请填写温度值" }]}
+            >
+              <Slider
+                min={0}
+                max={1}
+                step={0.01}
+                defaultValue={0.1}
+              />
+            </Form.Item>
+
+            <Form.Item
+              label="Top P"
+              name={["llmSetting", "top_p"]}
+              rules={[{ required: true, message: "请填写 Top P 值" }]}
+            >
+              <Slider
+                min={0}
+                max={1}
+                step={0.01}
+                defaultValue={0.3}
+              />
+            </Form.Item>
+
+            <Form.Item
+              label="Presence Penalty"
+              name={["llmSetting", "presence_penalty"]}
+              rules={[{ required: true, message: "请填写 Presence Penalty 值" }]}
+            >
+              <Slider
+                min={0}
+                max={2}
+                step={0.01}
+                defaultValue={0.4}
+              />
+            </Form.Item>
+
+            <Form.Item
+              label="Frequency Penalty"
+              name={["llmSetting", "frequency_penalty"]}
+              rules={[{ required: true, message: "请填写 Frequency Penalty 值" }]}
+            >
+              <Slider
+                min={0}
+                max={2}
+                step={0.01}
+                defaultValue={0.7}
+              />
+            </Form.Item>
+
+            <Form.Item
+              label="最大Token数"
+              name={["llmSetting", "max_tokens"]}
+              rules={[{ required: true, message: "请填写最大Token数" }]}
+            >
+              <Slider
+                min={0}
+                max={80000}
+                step={100}
+                defaultValue={15000}
+              />
+            </Form.Item>
+          </Panel>
+
+        </Collapse>
 
         {/* 保存按钮 */}
         <Form.Item>

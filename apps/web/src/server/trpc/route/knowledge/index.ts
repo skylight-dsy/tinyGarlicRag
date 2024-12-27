@@ -1,5 +1,6 @@
 import { router } from "../../def";
 import { changeDocumentStatus } from "./changeFileStatus";
+import { createOrUpdateLLM } from "./changeKnowledgeDialogSet";
 import { createKnowledgeBase } from "./createKnowledge";
 import { deleteKnowledgeBase } from "./deleteKnowledge";
 import { downloadKnowledgeBaseDocument } from "./downloadFile";
@@ -32,5 +33,6 @@ export const knowledge = router({
   getUserSatisfaction,
   changeDocumentStatus,
   parseDocument,
+  createOrUpdateLLM,
   retrievalTest,
 });
