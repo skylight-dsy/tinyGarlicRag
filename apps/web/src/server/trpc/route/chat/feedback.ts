@@ -5,6 +5,7 @@ import { SatisfactoryQuestion } from "src/server/db/entities/satisfactoryQuestio
 import { User } from "src/server/db/entities/user"; // 引用 User 实体
 import { authProcedure } from "src/server/trpc/procedure/base";
 import { forkEntityManager } from "src/utils/get-orm"; // 获取 EntityManager
+import { REMOTE_URL } from "src/utils/processEnv";
 import { z } from "zod";
 
 // 定义反馈输入模式
@@ -73,7 +74,7 @@ export const sendFeedback = authProcedure
       await em.persistAndFlush(satisfactoryQuestion);
 
       // 调用外部接口，发送反馈
-      const url = new URL("http://10.129.227.177:7861/chat/gather_feedback");
+      const url = new URL(REMOTE_URL + "/chat/gather_feedback");
 
       const response = await fetch(url.toString(), {
         method: "POST",

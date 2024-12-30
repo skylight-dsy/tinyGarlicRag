@@ -70,7 +70,7 @@ export const getConversationHistory = authProcedure
       userId: foundUser.id,
     });
 
-    const api_key = "ragflow-BiMzk3N2UyN2VlMjExZWY4MDI5MzQ3Mz";
+    const api_key = "ragflow-NlYWJiYzk2YzY4NDExZWY4NjNhMDA1MD";
     const url = `http://10.129.227.177:7861/v1/api/conversation/${input.conversationId}`;
 
     // 请求远程 API

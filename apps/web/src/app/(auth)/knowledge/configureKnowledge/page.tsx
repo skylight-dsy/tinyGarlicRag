@@ -387,7 +387,7 @@ const KnowledgeBaseEditPage = () => {
           method: "POST",
           body: formData,
           headers: {
-            Authorization: "Bearer ragflow-BiMzk3N2UyN2VlMjExZWY4MDI5MzQ3Mz",
+            Authorization: "Bearer ragflow-NlYWJiYzk2YzY4NDExZWY4NjNhMDA1MD",
           },
         });
 

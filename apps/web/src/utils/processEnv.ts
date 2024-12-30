@@ -14,3 +14,4 @@ export const REDIS_PORT = 6379;
 export const REDIS_PASSWORD = "usaveh!";
 export const REDIS_DB = 0;
 export const JWT_SECRET: string = "3x@mpl3!s3cR3tK3y!F0rJWTt0ken$";
+export const REMOTE_URL: string = "http://115.27.162.64:7861";

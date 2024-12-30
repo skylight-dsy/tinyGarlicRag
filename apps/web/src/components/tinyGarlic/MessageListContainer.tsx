@@ -7,7 +7,7 @@ import {
   RedoOutlined,
   UpOutlined,
 } from "@ant-design/icons";
-import { Avatar, Button, Card, Image,List, Tooltip } from "antd";
+import { Avatar, Button, Card, Image,List, Tag, Tooltip } from "antd";
 import React, { useState } from "react";
 import Markdown from "react-markdown";
 import { Prism as SyntaxHighlighter } from "react-syntax-highlighter";
@@ -289,6 +289,10 @@ const MessageListContainer: React.FC<MessageListContainerProps> = ({
                                               }}
                                             >
                                               <span>{doc.docName}</span>
+
+                                              <Tag color="blue" style={{ marginRight: "10px" }}>
+                                                {doc.kb_name}
+                                              </Tag>
                                               {expandedDocsState[docIndex] ? (
                                                 <UpOutlined style={{ marginLeft: 8 }} />
                                               ) : (

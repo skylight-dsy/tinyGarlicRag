@@ -4,6 +4,7 @@ import fetch from "node-fetch"; // 使用 fetch 发送 HTTP 请求
 import { Role, User } from "src/server/db/entities/user";
 import { authProcedure } from "src/server/trpc/procedure/base";
 import { forkEntityManager } from "src/utils/get-orm";
+import { REMOTE_URL } from "src/utils/processEnv";
 import { z } from "zod";
 
 // 定义输入模式，包括 doc_id 和 status 字段
@@ -53,7 +54,7 @@ export const changeDocumentStatus = authProcedure
     }
 
     // 调用远程后端 API 更改文档状态
-    const remoteResponse = await fetch("http://10.129.227.177:7861/v1/document/change_status", {
+    const remoteResponse = await fetch(REMOTE_URL + "/v1/document/change_status", {
       method: "POST",
       headers: {
         "Content-Type": "application/json",

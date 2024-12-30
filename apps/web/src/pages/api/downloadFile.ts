@@ -1,8 +1,9 @@
 
 import fetch from "node-fetch";
+import { REMOTE_URL } from "src/utils/processEnv";
 
-const DOWNLOAD_API_URL = "http://10.129.227.177:7861/v1/document/get";
-const API_KEY = "ragflow-BiMzk3N2UyN2VlMjExZWY4MDI5MzQ3Mz";
+const DOWNLOAD_API_URL = REMOTE_URL + "/v1/document/get";
+const API_KEY = "ragflow-NlYWJiYzk2YzY4NDExZWY4NjNhMDA1MD";
 
 export default async function handler(req, res) {
   if (req.method !== "GET") {

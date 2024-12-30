@@ -5,10 +5,11 @@ import { KnowledgeBase } from "src/server/db/entities/knowledgeBase"; // 引入 
 import { User } from "src/server/db/entities/user";
 import { authProcedure } from "src/server/trpc/procedure/base";
 import { forkEntityManager } from "src/utils/get-orm";
+import { REMOTE_URL } from "src/utils/processEnv";
 import { z } from "zod";
 
-const API_URL = "http://10.129.227.177:7861/v1/document/list";
-const API_KEY = "ragflow-BiMzk3N2UyN2VlMjExZWY4MDI5MzQ3Mz";
+const API_URL = REMOTE_URL + "/v1/document/list";
+const API_KEY = "ragflow-NlYWJiYzk2YzY4NDExZWY4NjNhMDA1MD";
 
 interface Document {
   chunk_num: number;

@@ -421,7 +421,7 @@ const ConfigForm = () => {
               rules={[{ required: true, message: "请选择 LLM 名称" }]}
             >
               <Select placeholder="请选择 LLM 名称" defaultValue="gpt-4o">
-                <Option value="Qwen2.5-72B-Instruct-72B-Instruct">Qwen2.5-72B-Instruct-72B</Option>
+                <Option value="Qwen2.5-72B-Instruct">Qwen2.5-72B-Instruct</Option>
                 <Option value="gpt-4o">gpt-4o</Option>
               </Select>
             </Form.Item>

@@ -1,10 +1,18 @@
 import fetch from "node-fetch";
+import { REMOTE_URL } from "src/utils/processEnv";
 
 interface Chunk {
   content_ltks: string | null;
   img_id: string | null;
   image_base64: string | null;
   chunk_id: string
+}
+
+interface Agg {
+  count: number;
+  doc_id: string;
+  doc_name: string;
+  kb_name: string;
 }
 
 interface ChunkDetailResponse {
@@ -15,14 +23,18 @@ interface ChunkDetailResponse {
   retmsg: string;
 }
 
-
 interface ApiResponse {
   data: {
     reference: {
       chunks: Chunk[];
+      doc_aggs: Agg[];
     }[];
   };
 }
+
+const removeFileExtension = (filename: string): string => {
+  return filename.replace(/\.[^/.]+$/, "");
+};
 
 export default async function handler(req, res) {
   if (req.method === "GET") {
@@ -36,7 +48,7 @@ export default async function handler(req, res) {
     try {
       // 请求对话引用来源数据
       const response = await fetch(
-        `http://10.129.227.177:7861/v1/conversation/get?conversation_id=${encodeURIComponent(conversationId)}`,
+        `${REMOTE_URL}/v1/conversation/get?conversation_id=${encodeURIComponent(conversationId)}`,
         {
           method: "GET",
         },
@@ -62,9 +74,10 @@ export default async function handler(req, res) {
       const lastReference = references[references.length - 1];
       const chunks = lastReference?.chunks;
 
-      console.log("-----");
+      const kb_name = lastReference.doc_aggs[0].kb_name;
+
+
       console.log(lastReference);
-      console.log("-----");
 
       if (!Array.isArray(chunks) || chunks.length === 0) {
         res.status(500).json({ error: "引用中没有chunks数据" });
@@ -81,7 +94,7 @@ export default async function handler(req, res) {
 
           let imageBase64: null | string = null;
           if (imgId) {
-            const imageUrl = `http://10.129.227.177:7861/v1/document/image/${imgId}`;
+            const imageUrl = `${REMOTE_URL}/v1/document/image/${imgId}`;
             const imageResponse = await fetch(imageUrl, { method: "GET" });
 
             if (!imageResponse.ok) {
@@ -99,7 +112,7 @@ export default async function handler(req, res) {
           }
 
           try {
-            const chunkDetailUrl = `http://10.129.227.177:7861/v1/chunk/get?chunk_id=${chunkId}`;
+            const chunkDetailUrl = `${REMOTE_URL}/v1/chunk/get?chunk_id=${chunkId}`;
             const chunkResponse = await fetch(chunkDetailUrl, { method: "GET" });
 
             if (!chunkResponse.ok) {
@@ -109,11 +122,14 @@ export default async function handler(req, res) {
 
             const chunkData = (await chunkResponse.json()) as ChunkDetailResponse;
             docName = chunkData?.data?.docnm_kwd || "";
+            // 去除文件扩展名
+            docName = removeFileExtension(docName);
           } catch (error: any) {
             console.error(`chunk_id ${chunkId} 的数据请求失败: ${error.message}`);
           }
 
-          return { content_ltks: contentLtks, img_id: imgId, image_base64: imageBase64,docName: docName };
+          return { content_ltks: contentLtks, img_id: imgId,
+            image_base64: imageBase64,docName: docName,chunk_name:"chunk名",kb_name:kb_name };
         }),
       );
 

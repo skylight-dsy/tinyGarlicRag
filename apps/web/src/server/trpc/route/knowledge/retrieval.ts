@@ -4,6 +4,7 @@ import fetch from "node-fetch";
 import { KnowledgeBase } from "src/server/db/entities/knowledgeBase";
 import { authProcedure } from "src/server/trpc/procedure/base";
 import { forkEntityManager } from "src/utils/get-orm";
+import { REMOTE_URL } from "src/utils/processEnv";
 import { z } from "zod";
 
 interface RemoteData {
@@ -116,7 +117,7 @@ export const retrievalTest = authProcedure
     const remoteKnowledgeBaseId = knowledgeBase.knowledgeBaseId;
 
     // Step 2: 调用检索测试的远程服务
-    const remoteResponse = await fetch("http://10.129.227.177:7861/v1/chunk/retrieval_test", {
+    const remoteResponse = await fetch(REMOTE_URL + "/v1/chunk/retrieval_test", {
       method: "POST",
       headers: {
         "Content-Type": "application/json",

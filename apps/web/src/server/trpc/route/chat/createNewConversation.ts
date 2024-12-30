@@ -3,9 +3,11 @@ import { TRPCError } from "@trpc/server";
 import fetch from "node-fetch";
 import { ConversationList } from "src/server/db/entities/conversationList";
 import { KnowledgeBase } from "src/server/db/entities/knowledgeBase";
+import { KnowledgeBaseLLM } from "src/server/db/entities/knowledgeBaseLLM";
 import { User } from "src/server/db/entities/user";
 import { authProcedure } from "src/server/trpc/procedure/base";
 import { forkEntityManager } from "src/utils/get-orm";
+import { REMOTE_URL } from "src/utils/processEnv";
 import { z } from "zod";
 
 // 接受字段
@@ -93,11 +95,24 @@ export const createConversation = authProcedure
       throw new TRPCError({ code: "NOT_FOUND", message: "知识库未找到" });
     }
 
+    const knowledgeBaseLLM = await em.findOne(KnowledgeBaseLLM, { knowledgeBase: knowledgeBase });
+
+    // 获取 LLM 配置，如果没有配置，则使用默认值
+    const llmSetting = knowledgeBaseLLM
+      ? knowledgeBaseLLM.llmSetting
+      : {
+        temperature: 0.1,
+        top_p: 0.3,
+        presence_penalty: 0.4,
+        frequency_penalty: 0.7,
+        max_tokens: 15000,
+      };
+
     const kbId = knowledgeBase.knowledgeBaseId;
 
     // Step 1: 调用远程服务获取 dialog_id
     // 更新后的后端代码
-    const dialogUrl = "http://10.129.227.177:7861/v1/dialog/set";
+    const dialogUrl = REMOTE_URL + "/v1/dialog/set";
     const dialogPayload = {
       name: input.conversationName,
       kb_ids: [kbId], // 使用知识库 ID
@@ -113,14 +128,8 @@ export const createConversation = authProcedure
         parameters: input.prompt_config?.parameters || [{ key: "knowledge", optional: false }],
         empty_response: input.prompt_config?.empty_response || "Sorry! 知识库中未找到相关内容！", // 知识库未找到时的回复
       },
-      llm_id: input.llm_id || "Qwen2.5-72B-Instruct", // 默认 LLM 模型为 Qwen2.5-72B-Instruct
-      llm_setting: {
-        temperature: input.llm_setting?.temperature || 0.1,
-        top_p: input.llm_setting?.top_p || 0.3,
-        presence_penalty: input.llm_setting?.presence_penalty || 0.4,
-        frequency_penalty: input.llm_setting?.frequency_penalty || 0.7,
-        max_tokens: input.llm_setting?.max_tokens || 15000, // 默认最大 token 为 15000
-      },
+      llm_id:knowledgeBaseLLM?.llmId || "Qwen2.5-72B-Instruct", // 默认 LLM 模型为 Qwen2.5-72B-Instruct
+      llm_setting:llmSetting,
       rerank_id: "BAAI/bge-reranker-v2-m3", // 固定的 rerank_id
     };
 
@@ -145,7 +154,7 @@ export const createConversation = authProcedure
 
 
     // Step 2: 使用 dialog_id 获取 API-KEY
-    const tokenUrl = "http://10.129.227.177:7861/v1/api/new_token";
+    const tokenUrl = REMOTE_URL + "/v1/api/new_token";
     const tokenPayload = { dialog_id: dialogId };
 
     const tokenResponse = await fetch(tokenUrl, {
@@ -166,7 +175,7 @@ export const createConversation = authProcedure
     }
 
     // Step 3: 使用 API Key 创建对话
-    // const conversationUrl = "http://10.129.227.177:7861/v1/api/new_conversation";
+    // const conversationUrl = REMOTE_URL+"/v1/api/new_conversation";
     // const conversationResponse = await fetch(conversationUrl, {
     //   method: "GET",
     //   headers: {
@@ -175,7 +184,7 @@ export const createConversation = authProcedure
     // });
 
     // Step 3: 使用 API Key 创建对话
-    const conversationUrl = "http://10.129.227.177:7861/v1/conversation/set";
+    const conversationUrl = REMOTE_URL + "/v1/conversation/set";
     const conversationResponse = await fetch(conversationUrl, {
       method: "POST",
       headers: {

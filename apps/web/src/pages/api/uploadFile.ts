@@ -1,6 +1,7 @@
 import { busboy } from "busboy";
 import FormData from "form-data";
 import fetch from "node-fetch";
+import { REMOTE_URL } from "src/utils/processEnv";
 
 export const config = {
   api: {
@@ -28,12 +29,12 @@ export default async function handler(req, res) {
 
   busboy.on("finish", async () => {
     try {
-      const remoteResponse = await fetch("http://10.129.227.177:7861/v1/api/document/upload", {
+      const remoteResponse = await fetch(REMOTE_URL + "/v1/api/document/upload", {
         method: "POST",
         body: formData,
         headers: {
           ...formData.getHeaders(),
-          "Authorization": "Bearer ragflow-BiMzk3N2UyN2VlMjExZWY4MDI5MzQ3Mz",
+          "Authorization": "Bearer ragflow-NlYWJiYzk2YzY4NDExZWY4NjNhMDA1MD",
         },
       });
 

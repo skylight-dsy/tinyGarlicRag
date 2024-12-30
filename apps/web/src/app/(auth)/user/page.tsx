@@ -589,7 +589,6 @@ function Page() {
       cancelText: "取消",
       onOk: async () => {
         const newName = renameRef.current.trim(); // 使用 ref 获取最新值
-        console.log(newName);
         if (!newName) {
           antMessage.error("对话名称不能为空");
           return;

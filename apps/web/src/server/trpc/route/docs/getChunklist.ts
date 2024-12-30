@@ -1,6 +1,7 @@
 import { TRPCError } from "@trpc/server";
 import fetch from "node-fetch";
 import { authProcedure } from "src/server/trpc/procedure/base";
+import { REMOTE_URL } from "src/utils/processEnv";
 import { z } from "zod";
 
 interface RemoteData {
@@ -70,7 +71,7 @@ export const getDocChunksWithImages = authProcedure
     const { docId } = input;
 
     // Step 1: 获取 chunk 列表
-    const chunkListUrl = "http://10.129.227.177:7861/v1/chunk/list";
+    const chunkListUrl = REMOTE_URL + "/v1/chunk/list";
     const chunkListResponse = await fetch(chunkListUrl, {
       method: "POST",
       headers: {

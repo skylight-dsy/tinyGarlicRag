@@ -1,6 +1,7 @@
 import { TRPCError } from "@trpc/server";
 import fetch from "node-fetch";
 import { authProcedure } from "src/server/trpc/procedure/base";
+import { REMOTE_URL } from "src/utils/processEnv";
 import { z } from "zod";
 
 // 定义输入模式
@@ -41,7 +42,7 @@ export const renameDocument = authProcedure
     }
 
     // 调用远程后端的 POST 请求，传递 doc_id 和新名称
-    const remoteResponse = await fetch("http://10.129.227.177:7861/v1/document/rename", {
+    const remoteResponse = await fetch(REMOTE_URL + "/v1/document/rename", {
       method: "POST",
       headers: {
         "Content-Type": "application/json",

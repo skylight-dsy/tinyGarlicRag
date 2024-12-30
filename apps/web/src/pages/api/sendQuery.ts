@@ -1,11 +1,13 @@
 // pages/api/proxyCompletion.js
 
+import { REMOTE_URL } from "src/utils/processEnv";
+
 export default async function handler(req, res) {
   if (req.method === "POST") {
     const { conversation_id, messages, api_key } = req.body;
 
     try {
-      const response = await fetch("http://10.129.227.177:7861/v1/conversation/completion", {
+      const response = await fetch(REMOTE_URL + "/v1/conversation/completion", {
         method: "POST",
         headers: {
           "Content-Type": "application/json",

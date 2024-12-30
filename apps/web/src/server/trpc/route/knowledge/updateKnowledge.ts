@@ -6,6 +6,7 @@ import { KnowledgeBaseUserRelation } from "src/server/db/entities/knowledgeBaseU
 import { Role, User } from "src/server/db/entities/user";
 import { authProcedure } from "src/server/trpc/procedure/base";
 import { forkEntityManager } from "src/utils/get-orm";
+import { REMOTE_URL } from "src/utils/processEnv";
 import { z } from "zod";
 
 // 定义更新知识库的输入模式
@@ -146,7 +147,7 @@ export const updateKnowledgeBase = authProcedure
     };
 
     // 调用远程接口更新知识库
-    const remoteResponse = await fetch("http://10.129.227.177:7861/v1/kb/update", {
+    const remoteResponse = await fetch(REMOTE_URL + "/v1/kb/update", {
       method: "POST",
       headers: {
         "Content-Type": "application/json",

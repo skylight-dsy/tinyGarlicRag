@@ -6,6 +6,7 @@ import { KnowledgeBaseLLM } from "src/server/db/entities/knowledgeBaseLLM";
 import { User } from "src/server/db/entities/user";
 import { authProcedure } from "src/server/trpc/procedure/base";
 import { forkEntityManager } from "src/utils/get-orm";
+import { REMOTE_URL } from "src/utils/processEnv";
 import { z } from "zod";
 
 // 接受字段
@@ -68,7 +69,7 @@ export const changeDialogSet = authProcedure
     // Step 1: 查找与知识库关联的 LLM 配置
     const knowledgeBaseLLM = await em.findOne(KnowledgeBaseLLM, { knowledgeBase: knowledgeBase });
     let llmConfig = {
-      llmId: "Qwen2.5-72B-Instruct-72B-Instruct", // 默认 LLM 模型
+      llmId: "Qwen2.5-72B-Instruct", // 默认 LLM 模型
       llmSetting: {
         temperature: 0.1,
         top_p: 0.3,
@@ -81,7 +82,7 @@ export const changeDialogSet = authProcedure
     if (knowledgeBaseLLM) {
       // 如果找到对应的 LLM 配置，从数据库中获取配置
       llmConfig = {
-        llmId: knowledgeBaseLLM.llmId || "Qwen2.5-72B-Instruct-72B-Instruct",
+        llmId: knowledgeBaseLLM.llmId || "Qwen2.5-72B-Instruct",
         llmSetting: {
           temperature: knowledgeBaseLLM.llmSetting?.temperature || 0.1,
           top_p: knowledgeBaseLLM.llmSetting?.top_p || 0.3,
@@ -91,6 +92,9 @@ export const changeDialogSet = authProcedure
         },
       };
     }
+
+    console.log("====");
+    console.log(llmConfig.llmId);
 
     // Step 2: 使用传入的参数覆盖数据库中的 LLM 配置（如果有的话）
     const dialogPayload = {
@@ -121,12 +125,14 @@ export const changeDialogSet = authProcedure
     };
 
     // Step 3: 调用远程服务获取 dialog_id
-    const dialogUrl = "http://10.129.227.177:7861/v1/dialog/set";
+    const dialogUrl = REMOTE_URL + "/v1/dialog/set";
     const dialogResponse = await fetch(dialogUrl, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(dialogPayload),
     });
+
+    console.log(dialogResponse);
 
     if (!dialogResponse.ok) {
       throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "获取或更新 Dialog 设置失败" });

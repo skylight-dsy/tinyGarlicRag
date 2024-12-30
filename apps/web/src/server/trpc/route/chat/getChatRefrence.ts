@@ -1,5 +1,6 @@
 import { TRPCError } from "@trpc/server";
 import { authProcedure } from "src/server/trpc/procedure/base";
+import { REMOTE_URL } from "src/utils/processEnv";
 import { z } from "zod";
 
 // 定义输入模式
@@ -35,7 +36,7 @@ export const getLastReference = authProcedure
 
     try {
       const response = await fetch(
-        `http://10.129.227.177:7861/v1/conversation/get?conversation_id=${encodeURIComponent(input.conversationId)}`,
+        `${REMOTE_URL}/conversation/get?conversation_id=${encodeURIComponent(input.conversationId)}`,
         {
           method: "GET",
         },
@@ -74,7 +75,7 @@ export const getLastReference = authProcedure
 
           let imageBase64: string | null = null;
           if (imgId) {
-            const imageUrl = `http://10.129.227.177:7861/v1/document/image/${imgId}`;
+            const imageUrl = `${REMOTE_URL}/v1/document/image/${imgId}`;
             const imageResponse = await fetch(imageUrl, { method: "GET" });
 
             if (!imageResponse.ok) {

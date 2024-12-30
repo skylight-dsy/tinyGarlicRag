@@ -19,12 +19,4 @@ export const CONVERSATION_SET = {
     parameters:[{ key: "knowledge", optional: false }],
     empty_response:"Sorry! 知识库中未找到相关内容！",
   },
-  llm_id: "Qwen2.5-72B-Instruct-72B-Instruct",
-  llm_setting: {
-    temperature: 0.1,
-    top_p: 0.3,
-    presence_penalty: 0.4,
-    frequency_penalty: 0.7,
-    max_tokens: 15000,
-  },
 };
