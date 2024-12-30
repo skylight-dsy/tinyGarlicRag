@@ -62,7 +62,6 @@ export const migrations =
     Migration20240929060118,
     Migration20241028025131,
     Migration20241030033700,
-    Migration20241227071143,
     Migration20241030063854,
     Migration20241030084008,
     Migration20241104024739,
@@ -85,5 +84,6 @@ export const migrations =
     Migration20241218072044,
     Migration20241219083729,
     Migration20241227070312,
+    Migration20241227071143,
   ].map((x) => ({ name: x.name, class: x }));
 
