@@ -5,7 +5,7 @@ import {
 } from "@ant-design/icons";
 import { Button, Card, Input, message, Modal, Slider, Spin, Tooltip } from "antd";
 import { useSearchParams } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { trpc } from "src/server/trpc/api";
 
 const { TextArea } = Input;
@@ -26,9 +26,9 @@ const SearchTestForm = () => {
   const searchParams = useSearchParams();
   const knowledgeBaseId = searchParams?.get("id");
 
-  const [similarityThreshold, setSimilarityThreshold] = useState(50);
-  const [vectorSimilarityWeight, setVectorSimilarityWeight] = useState(50);
-  const [topK, setTopK] = useState(1024); // 新增 Top-K 参数
+  const [similarityThreshold, setSimilarityThreshold] = useState<number | null>(null);
+  const [vectorSimilarityWeight, setVectorSimilarityWeight] = useState<number | null>(null);
+  const [topK, setTopK] = useState<number | null>(null); // 新增 Top-K 参数
   const [testText, setTestText] = useState("");
   const [searchResults, setSearchResults] = useState<Chunk[]>([]);
   const [visibleImage, setVisibleImage] = useState<string | null>(null);
@@ -43,9 +43,9 @@ const SearchTestForm = () => {
       const response = await retrievalTest.mutateAsync({
         knowledgeBaseId: Number(knowledgeBaseId), // 使用知识库ID
         question: testText,
-        similarity_threshold: similarityThreshold / 100, // 转换为小数
-        vector_similarity_weight: vectorSimilarityWeight / 100, // 转换为小数
-        top_k: topK, // 添加 Top-K 参数
+        similarity_threshold: similarityThreshold! / 100, // 转换为小数
+        vector_similarity_weight: vectorSimilarityWeight! / 100, // 转换为小数
+        top_k: topK!, // 添加 Top-K 参数
       });
 
       if (response.status === "success") {
@@ -78,6 +78,33 @@ const SearchTestForm = () => {
     }
   };
 
+  // localStorage存储
+  useEffect(() => {
+    const searchSetting = localStorage.getItem("searchSetting");
+    if (searchSetting) {
+      const { similarityThreshold, vectorSimilarityWeight, topK } = JSON.parse(searchSetting);
+      setSimilarityThreshold(similarityThreshold);
+      setVectorSimilarityWeight(vectorSimilarityWeight);
+      setTopK(topK);
+    }
+    else {
+      setSimilarityThreshold(50);
+      setVectorSimilarityWeight(50);
+      setTopK(1024);
+    }
+  }, []);
+
+  useEffect(() => {
+    if (similarityThreshold !== null && vectorSimilarityWeight !== null && topK !== null) {
+      const searchSetting = {
+        similarityThreshold,
+        vectorSimilarityWeight,
+        topK,
+      };
+      localStorage.setItem("searchSetting", JSON.stringify(searchSetting));
+    }
+  }, [similarityThreshold, vectorSimilarityWeight, topK]);
+
   return (
     <div style={{ display: "flex", gap: "16px", padding: "16px" }}>
       {/* 左侧配置项 */}
@@ -96,7 +123,7 @@ const SearchTestForm = () => {
               <QuestionCircleOutlined />
             </Tooltip>
           </label>
-          <Slider min={0} max={100} value={similarityThreshold} onChange={setSimilarityThreshold} />
+          <Slider min={0} max={100} value={similarityThreshold!} onChange={setSimilarityThreshold} />
         </div>
 
         <div style={{ marginBottom: "16px" }}>
@@ -110,7 +137,7 @@ const SearchTestForm = () => {
               <QuestionCircleOutlined />
             </Tooltip>
           </label>
-          <Slider min={0} max={100} value={vectorSimilarityWeight} onChange={setVectorSimilarityWeight} />
+          <Slider min={0} max={100} value={vectorSimilarityWeight!} onChange={setVectorSimilarityWeight} />
         </div>
 
         <div style={{ marginBottom: "16px" }}>
@@ -126,7 +153,7 @@ const SearchTestForm = () => {
             min={1}
             max={2048}
             step={1}
-            value={topK}
+            value={topK!}
             onChange={setTopK}
           />
         </div>
@@ -148,7 +175,7 @@ const SearchTestForm = () => {
 
       {/* 右侧检索结果 */}
       <div style={{ flex: "2", overflowY: "auto", maxHeight: "calc(100vh - 32px)" }}>
-        <Spin spinning={loading} tip="检索中...">
+        <Spin style={{ marginTop: "10px" }} spinning={loading} tip="检索中...">
           {searchResults.length > 0 ? (
             <>
               <h3>检索结果</h3>
