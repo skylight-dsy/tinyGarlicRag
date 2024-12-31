@@ -229,7 +229,7 @@
           "autoincrement": false,
           "primary": false,
           "nullable": false,
-          "default": "'Qwen2.5-72B-Instruct'",
+          "default": "'gpt-4o'",
           "mappedType": "string"
         },
         "llm_setting": {

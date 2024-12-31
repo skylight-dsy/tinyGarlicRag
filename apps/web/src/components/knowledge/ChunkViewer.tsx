@@ -194,7 +194,7 @@ const ChunkViewer: React.FC<ChunkViewerProps> = ({ fileId, fileName }) => {
                         }}
                       />
                     ) : (
-                      <div className="placeholder">无图片</div>
+                      <div className="placeholder"></div>
                     )}
                   </div>
                 </Tooltip>

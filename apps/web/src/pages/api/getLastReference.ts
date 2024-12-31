@@ -36,6 +36,16 @@ const removeFileExtension = (filename: string): string => {
   return filename.replace(/\.[^/.]+$/, "");
 };
 
+const extractQuestionAndAnswer = (docName: string): string | null => {
+  // 正则表达式匹配 "问题***的答案" 结构
+  const match = /问题(\d+)(.*)的答案/.exec(docName);
+  if (match) {
+    const questionNumber = match[1];
+    return `问题${questionNumber}的答案`.trim();
+  }
+  return docName;
+};
+
 export default async function handler(req, res) {
   if (req.method === "GET") {
     const { conversationId } = req.query;
@@ -124,6 +134,12 @@ export default async function handler(req, res) {
             docName = chunkData?.data?.docnm_kwd || "";
             // 去除文件扩展名
             docName = removeFileExtension(docName);
+
+            const extractedName = extractQuestionAndAnswer(docName);
+            if (extractedName) {
+              docName = extractedName;
+            }
+
           } catch (error: any) {
             console.error(`chunk_id ${chunkId} 的数据请求失败: ${error.message}`);
           }

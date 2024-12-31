@@ -661,13 +661,13 @@ function Page() {
   // 提交答案
   const saveQA = trpc.docs.submitAnswerMethod.useMutation();
   const handleSaveQA = async (message: Message, messageIndex: number) => {
-    const answer = conversationsMessages.get(selectedConversationId || "")?.[messageIndex - 1].text || "";
-    const question = message.text || "";
+    const question = conversationsMessages.get(selectedConversationId || "")?.[messageIndex - 1].text || "";
+    const answer = message.text || "";
 
     try {
       await saveQA.mutateAsync({
-        question,
         answer,
+        question,
         kbName: knowledgeBases.find((kb) => kb.id === selectedKnowledgeBase)?.name ?? "",
       });
       antMessage.success("答案已成功添加到知识库！");
@@ -723,7 +723,8 @@ function Page() {
                 iconColor={iconColor}
                 copyIcons={copyIcons}
                 handleCopyCode={handleCopyCode}
-                handleLike={(message) => handleLike(message, handleFeedback,
+                handleLike={(message,index) => handleLike(message,handleFeedback, index,
+                  conversationsMessages.get(selectedConversationId || "") || [],
                   updateMessageFeedback,selectedKnowledgeBase ?? 0)}
                 handleDislike={(message, index) =>
                   handleDislike(message, index, conversationsMessages.get(selectedConversationId || "")

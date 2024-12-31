@@ -60,7 +60,7 @@ export const submitAnswerMethod = authProcedure
     }
 
     // 将问题和答案生成 .txt 文件
-    const answerFileName = `${input.kbName}-${Date.now()}.txt`;
+    const answerFileName = `问题: ${input.question}的答案-${input.kbName}-${Date.now()}.txt`;
     const answerFilePath = path.join("/tmp", answerFileName);
     const fileContent = `问题: ${input.question}\n\n答案: ${input.answer}`;
 
@@ -82,6 +82,7 @@ export const submitAnswerMethod = authProcedure
     const formData = new FormData();
     formData.append("file", fileBuffer, answerFileName);
     formData.append("kb_name", input.kbName);
+    formData.append("run", 1);
 
     // 设置上传接口的请求头
     const headers = {
@@ -105,8 +106,6 @@ export const submitAnswerMethod = authProcedure
         message: `文件上传失败: ${uploadData.retmsg}`,
       });
     }
-
-    // 异步更新数据库
 
     // 异步更新数据库
     if (input.source === "noAnswer" || input.source === "mentionedQuestion" ||

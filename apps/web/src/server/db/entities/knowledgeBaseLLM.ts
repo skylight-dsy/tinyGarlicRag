@@ -34,7 +34,7 @@ export class KnowledgeBaseLLM {
     createTime?: Date;
     updateTime?: Date;
   }) {
-    this.llmId = init.llmId || "Qwen2.5-72B-Instruct"; // 默认值 "Qwen2.5-72B-Instruct"
+    this.llmId = init.llmId || "gpt-4o"; // 默认值 ""
     this.llmSetting = {
       temperature: init.llmSetting?.temperature || 0.1,
       top_p: init.llmSetting?.top_p || 0.3,
@@ -60,7 +60,7 @@ knowledgeBaseLLMEntitySchema.addPrimaryKey("id", Number);
 
 // 添加 llmId 字段，类型为 String
 knowledgeBaseLLMEntitySchema.addProperty("llmId", String, {
-  default: "Qwen2.5-72B-Instruct", // 默认值为 Qwen2.5-72B-Instruct
+  default: "gpt-4o", // 默认值为 Qwen2.5-72B-Instruct
 });
 
 // 使用 `json` 类型来存储 `llmSetting` 配置

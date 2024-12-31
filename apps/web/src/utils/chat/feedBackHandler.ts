@@ -12,13 +12,18 @@ type UpdateMessageFeedbackType = (
 export const handleLike = (
   message: Message,
   handleFeedback: HandleFeedbackType,
+  index: number,
+  messages: Message[],
   updateMessageFeedback: UpdateMessageFeedbackType,
   knowledgeBaseId: number, // 新增的参数
 ) => {
   if (!message.feedbackGiven) {
     if (message.sender === "assistant") {
-      handleFeedback(message.text, message.text, 1, knowledgeBaseId); // 传入知识库 ID
-      updateMessageFeedback(message.text, true, true, false);
+      const userQuery = messages[index - 1];
+      if (userQuery && userQuery.sender === "user") {
+        handleFeedback(userQuery.text, message.text, 1, knowledgeBaseId); // 传入知识库 ID
+        updateMessageFeedback(message.text, true, true, false);
+      }
     }
   } else if (message.liked) {
     handleFeedback(message.text, message.text, 3, knowledgeBaseId); // 传入知识库 ID

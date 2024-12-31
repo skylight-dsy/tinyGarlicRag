@@ -25,7 +25,7 @@ interface MessageListContainerProps {
   assName: string;
   copyIcons: Record<number, React.ReactNode>;
   handleCopyCode: (code: string, index: number | undefined) => void;
-  handleLike: (message: Message) => void;
+  handleLike: (message: Message,index: number) => void;
   handleDislike: (message: Message, index: number) => void;
   setHoveredCodeBlock: (index: number | null) => void;
   handleRetry: (message: Message, index: number) => void;
@@ -166,7 +166,7 @@ const MessageListContainer: React.FC<MessageListContainerProps> = ({
                                 />
                               )}
                               disabled={message.feedbackGiven && message.disliked}
-                              onClick={() => handleLike(message)}
+                              onClick={() => handleLike(message,index)}
                             />
                           </Tooltip>
                           <Tooltip title="不满意">

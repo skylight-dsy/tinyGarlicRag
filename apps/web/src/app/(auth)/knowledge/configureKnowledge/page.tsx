@@ -254,18 +254,25 @@ const KnowledgeBaseEditPage = () => {
       title: "名称",
       dataIndex: "name",
       key: "name",
-      render: (name: string, record: FileData) => (
-        <div style={{ display: "flex", alignItems: "center" }}>
-          <Image
-            src={record.thumbnail} // 缩略图链接
-            width={30}
-            height={30}
-            preview={false} // 禁用预览功能
-            style={{ marginRight: 8 }} // 添加右边距
-          />
-          <span>{name}</span>
-        </div>
-      ),
+      render: (name: string, record: FileData) => {
+        const handleImageError = (e: React.SyntheticEvent<HTMLImageElement, Event>) => {
+          e.currentTarget.src = BOOK_PLACEHOLDER_BASE64; // 当图片加载失败时，将 src 设置为空
+        };
+
+        return (
+          <div style={{ display: "flex", alignItems: "center" }}>
+            <Image
+              src={record.thumbnail ?? BOOK_PLACEHOLDER_BASE64} // 使用 base64 或默认占位图
+              width={30}
+              height={30}
+              preview={false}
+              style={{ marginRight: 8 }}
+              onError={handleImageError} // 图片加载失败时触发
+            />
+            <span>{name}</span>
+          </div>
+        );
+      },
     },
     {
       title: "启用",

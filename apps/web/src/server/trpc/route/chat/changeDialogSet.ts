@@ -69,7 +69,7 @@ export const changeDialogSet = authProcedure
     // Step 1: 查找与知识库关联的 LLM 配置
     const knowledgeBaseLLM = await em.findOne(KnowledgeBaseLLM, { knowledgeBase: knowledgeBase });
     let llmConfig = {
-      llmId: "Qwen2.5-72B-Instruct", // 默认 LLM 模型
+      llmId: "gpt-4o", // 默认 LLM 模型
       llmSetting: {
         temperature: 0.1,
         top_p: 0.3,
@@ -82,7 +82,7 @@ export const changeDialogSet = authProcedure
     if (knowledgeBaseLLM) {
       // 如果找到对应的 LLM 配置，从数据库中获取配置
       llmConfig = {
-        llmId: knowledgeBaseLLM.llmId || "Qwen2.5-72B-Instruct",
+        llmId: knowledgeBaseLLM.llmId || "gpt-4o",
         llmSetting: {
           temperature: knowledgeBaseLLM.llmSetting?.temperature || 0.1,
           top_p: knowledgeBaseLLM.llmSetting?.top_p || 0.3,
@@ -92,9 +92,6 @@ export const changeDialogSet = authProcedure
         },
       };
     }
-
-    console.log("====");
-    console.log(llmConfig.llmId);
 
     // Step 2: 使用传入的参数覆盖数据库中的 LLM 配置（如果有的话）
     const dialogPayload = {
