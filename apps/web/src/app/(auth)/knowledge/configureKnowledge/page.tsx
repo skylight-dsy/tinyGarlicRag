@@ -130,7 +130,7 @@ const KnowledgeBaseEditPage = () => {
         id: doc.id,
         enabled: doc.status === "1",
         status: doc.run === "1" ? "解析中" : "解析完成",
-        progress: parseInt(doc.progress.toFixed(2)) * 100,
+        progress: Math.round(Number(doc.progress.toFixed(2)) * 100),
         thumbnail: doc.thumbnail == null ? BOOK_PLACEHOLDER_BASE64 : doc.thumbnail,
         run: doc.run,
         processBeginAt: doc.process_begin_at,

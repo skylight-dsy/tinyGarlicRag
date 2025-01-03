@@ -123,101 +123,12 @@ const Description = styled.p`
   color: #666;
 `;
 
-
-const ImageWrapper = styled.div`
-  position: relative;
-  width: 100%;
-  height: 100%;
-`;
-
-const TextOverlay = styled.div`
-  position: absolute;
-  bottom: 10px;
-  left: 50%;
-  transform: translateX(-50%);
-  background: rgba(255, 255, 255, 0.8);
-  padding: 5px 10px;
-  border-radius: 5px;
-  font-size: 16px;
-`;
-
-const FaqCard = styled(Card)`
-  height: auto;
-  background-color: rgb(250, 250, 250) !important; /* 设置背景颜色 */
-  padding: 0px;
-  & > .ant-card-body {
-    padding: 8px !important;
-    padding-bottom: 5px !important;
-  }
-`;
-
-const Header = styled.div`
-  display: flex;
-  justify-content: space-between;
-`;
-
-const MainTitle = styled.div`
-  font-weight: 700;
-  font-size: 15px;
-  margin-top:8px;
-`;
-
-const MoreQuestions = styled.div`
-  text-align: right;
-  margin-top:8px;
-`;
-
-const QuestionSection = styled.div`
-  padding-top: 12px;
-`;
-
-const Category = styled.div`
-  margin-bottom: 12px;
-  cursor: pointer;
-`;
-
-const CategoryHeader = styled.div`
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  background-color: #e8f5e9;
-  padding: 6px;
-  border-radius: 4px;
-`;
-
-const CategoryTitle = styled.div`
-  font-weight: bold;
-`;
-
-const Triangle = styled.div`
-  width: 0;
-  height: 0;
-  border-left: 8px solid #50875b;
-  border-top: 5px solid transparent;
-  border-bottom: 5px solid transparent;
-`;
-
 const Dot = styled.div`
   width: 8px;
   height: 8px;
   border-radius: 50%;
   display: inline-block;
   margin-right: 8px;
-`;
-
-const ListItem = styled.li`
-  display: flex;
-  align-items: center;
-  margin-bottom: 8px;
-  margin-top:8px;
-`;
-
-const StyledUl = styled.ul`
-  background-color: rgb(245, 245, 245);
-  border-radius: 10px;
-  padding: 8px;
-  list-style: none;
-  margin: 0;
 `;
 
 const DetailContainer = styled.div`
@@ -239,13 +150,6 @@ const QuestionItem = styled.li`
   border-radius: 4px;
   min-width: 180px;
   text-align: left;
-`;
-
-const Divider = styled.div`
-  height: 90%;
-  width: 1px;
-  background-color: #e8e8e8;
-  margin: 0 auto;
 `;
 
 const MessageCard = styled(Card)`

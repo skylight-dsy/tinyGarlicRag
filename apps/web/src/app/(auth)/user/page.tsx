@@ -790,7 +790,6 @@ const ChatContainer = styled.div`
   max-width: 1200px;
 `;
 
-
 const StickyInputContainer = styled.div<{ isSidebarCollapsed: boolean }>`
   position: fixed;
   bottom: 20px;
