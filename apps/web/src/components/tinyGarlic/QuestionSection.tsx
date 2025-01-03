@@ -19,14 +19,6 @@ const FaqSection: React.FC<FaqSectionProps> = ({ categories, handleLinkClick, ti
   const [selectedCategory, setSelectedCategory] = useState<string | null>(null);
   const [imageSuffix, setImageSuffix] = useState("");
 
-  const handleCategoryClick = (title: string) => {
-    setSelectedCategory(title);
-  };
-
-  const handleBackClick = () => {
-    setSelectedCategory(null);
-  };
-
   // 自适应手机图片
   useEffect(() => {
     const handleResize = () => {
@@ -54,91 +46,10 @@ const FaqSection: React.FC<FaqSectionProps> = ({ categories, handleLinkClick, ti
           <HeaderContainer>
             <Title>Hi! 我是
               <span style={{ color:fontColor, fontFamily:"源柔ゴシック-Bold", fontWeight:"bold" }}>未名小蒜</span>
-              <span style={{ position:"relative", top:"35px", left:"-28px" }}><GarlicLogo /></span>
+              <span style={{ position:"relative", top:"50px", left:"65px" }}><GarlicLogo /></span>
             </Title>
-            <Description>我是党建小助手，请向我提问吧！</Description>
+            <Description>我是您的小助手，请向我提问吧！</Description>
           </HeaderContainer>
-          <Row gutter={16}>
-            <Col span={6} xs={24} sm={24} md={6}>
-              <ImageWrapper>
-                <img
-                  src={`/校园助手${imageSuffix}.png`}
-                  alt="校园助手"
-                  style={{ width: "100%", height: "100%" }}
-                />
-                <TextOverlay style={{ color:fontColor }}>智能提问</TextOverlay>
-              </ImageWrapper>
-              {/* <ImageWrapper>
-                  <img src={`/校园助手${imageSuffix}.png`} alt="校园助手" style={{ width: "100%", height: "100%" }} />
-                  <TextOverlay style={{ color:fontColor }}>校园助手</TextOverlay>
-                </ImageWrapper>
-                <ImageWrapper>
-                  <img src={`/信息服务${imageSuffix}.png`} alt="信息服务" style={{ width: "100%", height: "100%" }} />
-                  <TextOverlay style={{ color:fontColor }}>信息服务</TextOverlay>
-                </ImageWrapper> */}
-            </Col>
-            <Col span={18} xs={24} sm={24} md={18}>
-              <FaqCard>
-                <Header>
-                  <MainTitle>常见问题</MainTitle>
-                  <MoreQuestions>
-                    更多问题可<span style={{ color: fontColor }}>点击主题</span>查询哦！
-                  </MoreQuestions>
-                </Header>
-                <QuestionSection>
-                  <Row gutter={16}>
-                    <Col span={11}>
-                      {[categories[0],categories[1]].map((category, index) => (
-                        <Category key={index} onClick={() => handleCategoryClick(category.title)}>
-                          <CategoryHeader style={{ background:titleColor, color:fontColor }}>
-                            <CategoryTitle>{category.title}</CategoryTitle>
-                            <Triangle style={{ borderLeft: `8px solid ${fontColor}` }} />
-                          </CategoryHeader>
-                          <StyledUl>
-                            {category.items.map((item, itemIdx) => (
-                              itemIdx < 2 && (
-                                <ListItem key={itemIdx}>
-                                  <Dot style={{ background:fontColor }} />
-                                  <a href="#question" onClick={handleLinkClick} style={{ color:"rgb(38,39,67)" }}>
-                                    {item}
-                                  </a>
-                                </ListItem>
-                              )
-                            ))}
-                          </StyledUl>
-                        </Category>
-                      ))}
-                    </Col>
-                    <Col span={1}>
-                      <Divider />
-                    </Col>
-                    <Col span={11}>
-                      {[categories[2],categories[3]].map((category, index) => (
-                        <Category key={index} onClick={() => handleCategoryClick(category.title)}>
-                          <CategoryHeader style={{ background:titleColor, color:fontColor }}>
-                            <CategoryTitle>{category.title}</CategoryTitle>
-                            <Triangle style={{ borderLeft: `8px solid ${fontColor}` }} />
-                          </CategoryHeader>
-                          <StyledUl>
-                            {category.items.map((item, itemIdx) => (
-                              itemIdx < 2 && (
-                                <ListItem key={itemIdx}>
-                                  <Dot style={{ background:fontColor }} />
-                                  <a href="#question" onClick={handleLinkClick} style={{ color:"rgb(38,39,67)" }}>
-                                    {item}
-                                  </a>
-                                </ListItem>
-                              )
-                            ))}
-                          </StyledUl>
-                        </Category>
-                      ))}
-                    </Col>
-                  </Row>
-                </QuestionSection>
-              </FaqCard>
-            </Col>
-          </Row>
         </>
       ) : (
         <DetailContainer>
