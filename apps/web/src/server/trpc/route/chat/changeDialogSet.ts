@@ -129,8 +129,6 @@ export const changeDialogSet = authProcedure
       body: JSON.stringify(dialogPayload),
     });
 
-    console.log(dialogResponse);
-
     if (!dialogResponse.ok) {
       throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "获取或更新 Dialog 设置失败" });
     }

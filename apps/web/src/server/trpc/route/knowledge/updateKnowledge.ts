@@ -163,7 +163,6 @@ export const updateKnowledgeBase = authProcedure
 
     const remoteData = await remoteResponse.json();
 
-    console.log("-----");
     console.log(remoteData);
 
     // 返回更新成功的消息

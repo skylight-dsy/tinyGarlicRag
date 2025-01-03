@@ -30,6 +30,6 @@ export const CONVERSATION_SET = {
  以上是知识库。 这些知识文件中可能存在一些问答记录，如果问答记录中的问题与用户的问题完全匹配，请你首要按照问答记录来回答，如果其他文档也能佐证，请再在下文加上你的思考。`,
     prologue:"您好，我是未名小蒜，请问有什么可以帮你的吗?",
     parameters:[{ key: "knowledge", optional: false }],
-    empty_response:"Sorry! 知识库中未找到相关内容！ 如果需要进一步的帮助或具体指导，建议联系党委组织部党建工作室:电话:010-627611820 邮箱:bddj@pku.edu.cn",
+    empty_response:"Sorry! 知识库中未找到相关内容！",
   },
 };

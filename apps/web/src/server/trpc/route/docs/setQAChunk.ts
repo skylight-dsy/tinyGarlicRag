@@ -32,6 +32,14 @@ interface UploadFileResponse {
   retmsg: string; // 返回消息
 }
 
+const getBeijingTimeFileName = (question) => {
+  const utcDate = new Date(); // 获取当前UTC时间
+  const beijingDate = new Date(utcDate.getTime() + 8 * 60 * 60 * 1000); // 添加8小时转换为北京时间
+  const timeString = beijingDate.toISOString().replace(/[:-]|\.\d{3}|[TZ]/g, ""); // 格式化时间字符串，去除不适合文件名的字符，包括 'T' 和 'Z'
+  const answerFileName = `${question}-${timeString}.txt`;
+  return answerFileName;
+};
+
 // 定义响应模式
 export const SubmitAnswerResponseSchema = z.object({
   status: z.string(),
@@ -59,10 +67,13 @@ export const submitAnswerMethod = authProcedure
       throw new TRPCError({ code: "UNAUTHORIZED", message: "用户未登录" });
     }
 
+
     // 将问题和答案生成 .txt 文件
-    const answerFileName = `问题: ${input.question}的答案-${input.kbName}-${Date.now()}.txt`;
+    const answerFileName = getBeijingTimeFileName(input.question);
     const answerFilePath = path.join("/tmp", answerFileName);
     const fileContent = `问题: ${input.question}\n\n答案: ${input.answer}`;
+
+    console.log(fileContent);
 
     try {
       // 写入文件

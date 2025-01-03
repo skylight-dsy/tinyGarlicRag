@@ -752,7 +752,7 @@ function Page() {
                   isPaused={isPaused}
                   buttonColor={buttonColor}
                   onSettingsClick={() => { setIsModalVisible(true); }}
-                  isSettingDisPlay={selectedConversationId ? true : false}
+                  isSettingDisPlay={false}
                 />
               </StickyInputContainer>
               <StickyDisclaimerContainer isSidebarCollapsed={isSidebarCollapsed}>

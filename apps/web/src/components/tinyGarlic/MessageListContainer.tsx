@@ -353,10 +353,10 @@ const MessageListContainer: React.FC<MessageListContainerProps> = ({
                         color: textColor,
                       }}
                     >
-                      {message.text.split("\n").map((line, index) => (
+                      {message.text.split("\n").map((line, index,lines) => (
                         <React.Fragment key={index}>
                           {line}
-                          <br />
+                          {index < lines.length - 1 && <br />}
                         </React.Fragment>
                       ))}
                     </MessageCard>

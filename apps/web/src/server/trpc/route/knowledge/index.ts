@@ -6,6 +6,7 @@ import { deleteKnowledgeBase } from "./deleteKnowledge";
 import { downloadKnowledgeBaseDocument } from "./downloadFile";
 import { getKnowledgeBaseDocuments } from "./getFileList";
 import { getKnowledgeBases } from "./getKnowledge";
+import { getLLMSettings } from "./getKnowledgeLmmset";
 import { getKnowledgeBaseQuestions } from "./getUserQuestion";
 import { getUserSatisfaction } from "./getUserSatisfactionRate";
 import { togglePublishKnowledgeBase } from "./publishKnowledge";
@@ -35,4 +36,5 @@ export const knowledge = router({
   parseDocument,
   createOrUpdateLLM,
   retrievalTest,
+  getLLMSettings,
 });

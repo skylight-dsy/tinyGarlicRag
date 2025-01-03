@@ -29,7 +29,7 @@ export const CreateConversationSchema = z.object({
     })),
     empty_response: z.string(),
   }).optional(),
-  llm_id: z.string().default("gpt-4o"), // 默认模型
+  llm_id: z.string().default("Qwen2.5-72B-Instruct"), // 默认模型
   llm_setting: z.object({
     temperature: z.number().default(0.1),
     top_p: z.number().default(0.3),

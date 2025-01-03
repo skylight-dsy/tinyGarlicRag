@@ -1,10 +1,12 @@
 import {
+  DeleteOutlined,
   PlusOutlined,
 } from "@ant-design/icons";
 import {
   message,
   Modal,
   Radio,
+  Space,
   Upload,
   UploadFile,
 } from "antd";
@@ -15,6 +17,32 @@ import { trpc } from "src/server/trpc/api";
 
 const { Panel } = Collapse;
 const { Option } = Select;
+
+
+interface ILLMSettings {
+  id: number;
+  createTime: Date;
+  updateTime: Date;
+  knowledgeBaseId: number;
+  llmId: string;
+  llmSetting: {
+    temperature: number;
+    top_p: number;
+    presence_penalty: number;
+    frequency_penalty: number;
+    max_tokens: number;
+  };
+  quote?: boolean;
+  selfRag?: boolean;
+  systemPrompt?: string;
+  prologue?: string;
+  emptyResponse?: string;
+  parameters?: { key: string; optional: boolean }[];
+  topN?: number;
+  topK?: number;
+  similarityThreshold?: number;
+  vectorSimilarityWeight?: number;
+}
 
 
 const ConfigForm = () => {
@@ -32,6 +60,8 @@ const ConfigForm = () => {
   const [previewVisible, setPreviewVisible] = useState(false); // 控制预览窗口
   const [previewImage, setPreviewImage] = useState(""); //
 
+
+
   const [form] = Form.useForm();
 
   const handleRaptorSwitch = (checked) => {
@@ -45,6 +75,15 @@ const ConfigForm = () => {
 
   const updateKnowledgeBase = trpc.knowledge.updateKnowledgeBase.useMutation();
   const createOrUpdateLLM = trpc.knowledge.createOrUpdateLLM.useMutation();
+
+  trpc.knowledge.getLLMSettings.useQuery({
+    knowledgeBaseId: Number(knowledgeBaseId),
+  }, {
+    enabled: !!knowledgeBaseId,
+    onSuccess: (data) => {
+      form.setFieldsValue(data);
+    },
+  });
 
   const handleUpdateKnowledgeBase = async () => {
     try {
@@ -63,6 +102,17 @@ const ConfigForm = () => {
       const delimiter = values.delimiter || "\n"; // 默认分隔符
       const layoutRecognize = values.layout_recognize || false; // 默认不开启布隆过滤器
       const raptorPrompt = values.raptorPrompt || "请总结以下段落。小心数字，不要编造。"; // 默认提示词
+
+      const quote = values.quote ?? true; // 是否返回引用
+      const selfRag = values.selfRag ?? false; // 是否使用 Self-RAG
+      const systemPrompt = values.systemPrompt || ""; // 系统提示
+      const prologue = values.prologue || ""; // 对话开始提示
+      const emptyResponse = values.emptyResponse || "Sorry! 知识库中未找到相关内容！"; // 空响应内容
+      const parameters = values.parameters || []; // 参数列表
+      const topN = values.topN ?? 6; // top_n 设置
+      const topK = values.topK ?? 1024; // top_k 设置
+      const similarityThreshold = values.similarityThreshold ?? 0.1; // 相似度阈值
+      const vectorSimilarityWeight = values.vectorSimilarityWeight ?? 0.3; // 矢量相似性权重
 
       const parserConfig = {
         chunk_token_num: chunkTokenNum,
@@ -92,6 +142,16 @@ const ConfigForm = () => {
           frequency_penalty: 0.7,
           max_tokens: 15000,
         }, // 获取 LLM 设置
+        quote,
+        selfRag,
+        systemPrompt,
+        prologue,
+        emptyResponse,
+        parameters,
+        topN,
+        topK,
+        similarityThreshold,
+        vectorSimilarityWeight,
       });
 
       // 调用 TRPC 更新知识库
@@ -207,6 +267,7 @@ const ConfigForm = () => {
             frequency_penalty: 0.7, // 默认 Frequency Penalty
             max_tokens: 15000, // 默认最大 Token 数
           },
+          parameters: [{ key: "knowledge", optional: false }],
         }}
       >
 
@@ -264,21 +325,9 @@ const ConfigForm = () => {
           </Radio.Group>
         </Form.Item>
 
-
         <Collapse>
           {/* 折叠的面板 */}
           <Panel header="模型设置" key="1">
-            <Form.Item
-              label="语言"
-              name="language"
-              rules={[{ required: true, message: "请选择语言" }]}
-            >
-              <Select style={{ width: "100%" }}>
-                <Option value="英文">英文</Option>
-                <Option value="中文">中文</Option>
-              </Select>
-            </Form.Item>
-
             <Form.Item
               label="嵌入模型"
               name="embedModel"
@@ -419,6 +468,7 @@ const ConfigForm = () => {
               label="LLM 名称"
               name="llmId"
               rules={[{ required: true, message: "请选择 LLM 名称" }]}
+              tooltip="选择要使用的 LLM 模型，例如 GPT-4 或 Qwen2.5-72B-Instruct。"
             >
               <Select placeholder="请选择 LLM 名称" defaultValue="gpt-4o">
                 <Option value="Qwen2.5-72B-Instruct">Qwen2.5-72B-Instruct</Option>
@@ -430,6 +480,7 @@ const ConfigForm = () => {
               label="温度（Temperature）"
               name={["llmSetting", "temperature"]}
               rules={[{ required: true, message: "请填写温度值" }]}
+              tooltip="控制生成文本的随机性，较高的温度（接近 1）生成的文本更加多样化和创意，较低的温度（接近 0）则生成更确定性和一致性的文本。"
             >
               <Slider
                 min={0}
@@ -443,6 +494,7 @@ const ConfigForm = () => {
               label="Top P"
               name={["llmSetting", "top_p"]}
               rules={[{ required: true, message: "请填写 Top P 值" }]}
+              tooltip="Top P 是另一种控制文本生成的随机性的方法，它通过限制可能的候选单词的累计概率来生成输出。较低的值会导致生成的文本更加确定，较高的值会增加多样性。"
             >
               <Slider
                 min={0}
@@ -456,6 +508,7 @@ const ConfigForm = () => {
               label="Presence Penalty"
               name={["llmSetting", "presence_penalty"]}
               rules={[{ required: true, message: "请填写 Presence Penalty 值" }]}
+              tooltip="Presence Penalty 用于惩罚模型生成重复内容，较高的值将使模型更倾向于引入新信息，避免重复。"
             >
               <Slider
                 min={0}
@@ -469,6 +522,7 @@ const ConfigForm = () => {
               label="Frequency Penalty"
               name={["llmSetting", "frequency_penalty"]}
               rules={[{ required: true, message: "请填写 Frequency Penalty 值" }]}
+              tooltip="Frequency Penalty 控制模型生成重复单词的频率，较高的值会减少模型重复使用相同的词汇，从而增加文本的多样性。"
             >
               <Slider
                 min={0}
@@ -482,12 +536,151 @@ const ConfigForm = () => {
               label="最大Token数"
               name={["llmSetting", "max_tokens"]}
               rules={[{ required: true, message: "请填写最大Token数" }]}
+              tooltip="控制生成的最大 Token 数量。Token 是模型在生成文本时使用的最小单位，通常一个词可以由多个 Token 组成。"
             >
               <Slider
                 min={0}
                 max={80000}
                 step={100}
                 defaultValue={15000}
+              />
+            </Form.Item>
+          </Panel>
+
+          {/* 提示设置 */}
+          <Panel header="提示设置" key="4">
+            <Form.Item
+              name="quote"
+              label="是否返回引用"
+              valuePropName="checked"
+              initialValue={true}
+            >
+              <Switch />
+            </Form.Item>
+
+            <Form.Item
+              name="selfRag"
+              label="是否使用 Self-RAG"
+              valuePropName="checked"
+            >
+              <Switch />
+            </Form.Item>
+
+            <Form.Item
+              name="systemPrompt"
+              label="系统提示"
+              initialValue={`你是一个智能助手，请总结知识库的内容来回答问题，请列举知识库中的数据详细回答。
+    当所有知识库内容都与问题无关时，你的回答必须包括“知识库中未找到您要的答案！”这句话。回答需要考虑聊天历史。
+        以下是知识库：
+        {knowledge}
+        以上是知识库。`}
+            >
+              <Input.TextArea rows={4} />
+            </Form.Item>
+
+            <Form.Item
+              name="prologue"
+              label="对话开始提示"
+            >
+              <Input />
+            </Form.Item>
+
+            <Form.Item
+              name="emptyResponse"
+              label="空响应内容"
+              initialValue={"Sorry! 知识库中未找到相关内容！"}
+            >
+              <Input.TextArea rows={4} placeholder="设置知识库未找到相关内容时的回复" />
+            </Form.Item>
+
+            <Form.List
+              name="parameters"
+            >
+              {(fields, { add, remove }) => (
+                <>
+                  {fields.map(({ key, name, fieldKey, ...restField }) => (
+                    <Space key={key} style={{ display: "flex", marginBottom: 8 }} align="baseline">
+                      {/* 参数名 */}
+                      <Form.Item
+                        {...restField}
+                        name={[name, "key"]}
+                        fieldKey={[fieldKey ?? key, "key"]} // 确保 fieldKey 不为 undefined
+                        rules={[{ required: true, message: "请输入参数名" }]}
+                      >
+                        <Input placeholder="参数名" /> {/* 禁用第一个项 */}
+                      </Form.Item>
+
+                      {/* 可选性开关 */}
+                      <Form.Item
+                        {...restField}
+                        name={[name, "optional"]}
+                        fieldKey={[fieldKey ?? key, "optional"]} // 确保 fieldKey 不为 undefined
+                        valuePropName="checked"
+                      >
+                        <Switch checkedChildren="可选" unCheckedChildren="必需" /> {/* 禁用第一个项 */}
+                      </Form.Item>
+
+                      {/* 删除按钮 */}
+                      {name !== 0 && ( // 禁用第一个项的删除按钮
+                        <DeleteOutlined
+                          onClick={() => remove(name)}
+                          style={{ color: "red", cursor: "pointer" }}
+                        />
+                      )}
+                    </Space>
+                  ))}
+
+                  {/* 添加新的参数 */}
+                  <Button type="dashed" onClick={() => add()} style={{ width: "100%" }}>
+                    <PlusOutlined /> 添加参数
+                  </Button>
+                </>
+              )}
+            </Form.List>
+
+          </Panel>
+
+          {/* 搜索设置 */}
+          <Panel header="搜索设置" key="5">
+            <Form.Item label="top_n (默认 6)" tooltip="决定搜索结果返回的前 N 个最相关项目的数量。">
+              <Slider
+                min={1}
+                max={20}
+                defaultValue={6}
+                onChange={(value) => form.setFieldValue("topN", value)}
+                tooltip={{ formatter: (value) => `top_n: ${value}` }}
+              />
+            </Form.Item>
+
+            <Form.Item label="top_k (默认 1024)" tooltip="限制在评估相似度前考虑的候选项目数目。">
+              <Slider
+                min={100}
+                max={5000}
+                defaultValue={1024}
+                onChange={(value) => form.setFieldValue("topK", value)}
+                tooltip={{ formatter: (value) => `top_k: ${value}` }}
+              />
+            </Form.Item>
+
+            <Form.Item label="相似度阈值 (默认 0.1)" tooltip="设置决定项目被视为相关的最低相似度分数阈值。">
+              <Slider
+                min={0}
+                max={1}
+                step={0.01}
+                defaultValue={0.1}
+                onChange={(value) => form.setFieldValue("similarityThreshold", value)}
+                tooltip={{ formatter: (value) => `相似度阈值: ${value}` }}
+              />
+            </Form.Item>
+
+            <Form.Item label="矢量相似性权重 (默认 0.3)" tooltip="决定在最终排序中矢量相似性分数的影响程度。">
+              <Slider
+                min={0}
+                max={1}
+                step={0.01}
+                defaultValue={0.3}
+                onChange={(value) => form.setFieldValue("vectorSimilarityWeight", value)}
+                tooltip={{ formatter: (value) => `矢量相似性权重: ${value}` }}
               />
             </Form.Item>
           </Panel>

@@ -122,7 +122,7 @@ const UserManagement: React.FC = () => {
             username: values.identity,
             password: values.password,
             email: values.email,
-            role: values.role,
+            role: values.role == "普通用户" ? "USER" : values.role,
             phone: values.phone,
             department:values.department,
           });
@@ -295,7 +295,7 @@ const UserManagement: React.FC = () => {
           <Form
             form={form}
             layout="vertical"
-            initialValues={modalType === "addUser" ? { role: "user" } : undefined}
+            initialValues={modalType === "addUser" ? { role: "普通用户" } : undefined}
           >
             {modalType === "editRole" && (
               <Form.Item
@@ -358,6 +358,25 @@ const UserManagement: React.FC = () => {
                   rules={[
                     { required: true, message: "请输入密码" },
                     { min: 6, message: "密码长度不能小于 6 个字符" },
+                  ]}
+                >
+                  <Input.Password />
+                </Form.Item>
+
+                <Form.Item
+                  name="confirmPassword"
+                  label="确认密码"
+                  dependencies={["password"]} // 依赖 password 字段
+                  rules={[
+                    { required: true, message: "请确认密码" },
+                    ({ getFieldValue }) => ({
+                      validator(_, value) {
+                        if (!value || getFieldValue("password") === value) {
+                          return Promise.resolve();
+                        }
+                        return Promise.reject(new Error("两次输入的密码不一致!"));
+                      },
+                    }),
                   ]}
                 >
                   <Input.Password />
