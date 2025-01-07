@@ -60,8 +60,6 @@ const ConfigForm = () => {
   const [previewVisible, setPreviewVisible] = useState(false); // 控制预览窗口
   const [previewImage, setPreviewImage] = useState(""); //
 
-
-
   const [form] = Form.useForm();
 
   const handleRaptorSwitch = (checked) => {
@@ -105,7 +103,11 @@ const ConfigForm = () => {
 
       const quote = values.quote ?? true; // 是否返回引用
       const selfRag = values.selfRag ?? false; // 是否使用 Self-RAG
-      const systemPrompt = values.systemPrompt || ""; // 系统提示
+      const systemPrompt = values.systemPrompt || `你是一个智能助手，请总结知识库的内容来回答问题，请列举知识库中的数据详细回答。
+    当所有知识库内容都与问题无关时，你的回答必须包括“知识库中未找到您要的答案！”这句话。回答需要考虑聊天历史。
+        以下是知识库：
+        {knowledge}
+        以上是知识库`; // 系统提示
       const prologue = values.prologue || ""; // 对话开始提示
       const emptyResponse = values.emptyResponse || "Sorry! 知识库中未找到相关内容！"; // 空响应内容
       const parameters = values.parameters || []; // 参数列表
@@ -396,10 +398,6 @@ const ConfigForm = () => {
               />
             </Form.Item>
 
-            <Form.Item label="布隆过滤器" name="layout_recognize">
-              <Switch defaultChecked />
-            </Form.Item>
-
             <Form.Item label="使用召回增强RAPTOR策略">
               <Switch onChange={handleRaptorSwitch} />
             </Form.Item>
@@ -487,48 +485,6 @@ const ConfigForm = () => {
                 max={1}
                 step={0.01}
                 defaultValue={0.1}
-              />
-            </Form.Item>
-
-            <Form.Item
-              label="Top P"
-              name={["llmSetting", "top_p"]}
-              rules={[{ required: true, message: "请填写 Top P 值" }]}
-              tooltip="Top P 是另一种控制文本生成的随机性的方法，它通过限制可能的候选单词的累计概率来生成输出。较低的值会导致生成的文本更加确定，较高的值会增加多样性。"
-            >
-              <Slider
-                min={0}
-                max={1}
-                step={0.01}
-                defaultValue={0.3}
-              />
-            </Form.Item>
-
-            <Form.Item
-              label="Presence Penalty"
-              name={["llmSetting", "presence_penalty"]}
-              rules={[{ required: true, message: "请填写 Presence Penalty 值" }]}
-              tooltip="Presence Penalty 用于惩罚模型生成重复内容，较高的值将使模型更倾向于引入新信息，避免重复。"
-            >
-              <Slider
-                min={0}
-                max={2}
-                step={0.01}
-                defaultValue={0.4}
-              />
-            </Form.Item>
-
-            <Form.Item
-              label="Frequency Penalty"
-              name={["llmSetting", "frequency_penalty"]}
-              rules={[{ required: true, message: "请填写 Frequency Penalty 值" }]}
-              tooltip="Frequency Penalty 控制模型生成重复单词的频率，较高的值会减少模型重复使用相同的词汇，从而增加文本的多样性。"
-            >
-              <Slider
-                min={0}
-                max={2}
-                step={0.01}
-                defaultValue={0.7}
               />
             </Form.Item>
 

@@ -149,7 +149,7 @@ export const handleSend = async (
     setIsPaused(false);
 
     tokenCount = allAnswer.length;
-    
+
     const endTime = performance.now();
     const elapsedTime = (endTime - startTime) / 1000;
     const tokenGenerationSpeed = tokenCount / elapsedTime;
