@@ -44,8 +44,7 @@ const KnowledgeBaseCardLayout = styled.div`
 `;
 
 const CoverContainer = styled.div`
-  flex: 0 0 200px; /* 固定宽度为 200px */
-  height: 200px; /* 固定高度为 200px */
+  flex: 1 1 70px;
   display: flex;
   justify-content: center;
   align-items: center;
@@ -60,7 +59,7 @@ const NoImageText = styled.div`
 `;
 
 const TextContainer = styled.div`
-  flex: 1; /* 占据剩余宽度 */
+  flex: 1 1 30px;
   display: flex;
   flex-direction: column;
   justify-content: space-between; /* 上下均匀分布 */
@@ -204,7 +203,7 @@ function KnowledgeBasePage() {
 
         <Row gutter={[16, 16]}>
           {filteredKnowledgeBases.map((kb) => (
-            <Col key={kb.id} xs={24} sm={12} md={8} lg={6}>
+            <Col key={kb.id} xs={24} sm={24} md={12} lg={8} xl={6}>
               <Card
                 hoverable
                 actions={[
@@ -239,7 +238,7 @@ function KnowledgeBasePage() {
                           whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}
                         >{kb.name}</span>
                       )}
-                      description={<Description>{kb.description || "无描述"}</Description>}
+                      description={<Description style={{ height: "66px" }}>{kb.description || "无描述"}</Description>}
                     />
                     <div>
                       <p>{kb.createTime ? new Date(kb.createTime).toLocaleDateString() : "未知日期"}</p>

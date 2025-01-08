@@ -162,8 +162,8 @@ const Header: React.FC = () => {
   return (
     <HeaderContainer>
       <LeftSection>
-        <Avatar icon={<TinyGarlicIcon />} style={{ background: "#DAE24A" }} />
-        <Title level={4} style={{ margin: "0 16px" }} className="header-title">
+        <Avatar icon={<TinyGarlicIcon />} style={{ background: "#DAE24A", flex: "0 0 auto" }} />
+        <Title level={4} style={{ margin: "0 16px", flex: "1 0 auto" }} className="header-title">
           未名小蒜
         </Title>
         <Menu onClick={handleMenuClick} selectedKeys={[selectedKey]} mode="horizontal" items={menuItems} />
