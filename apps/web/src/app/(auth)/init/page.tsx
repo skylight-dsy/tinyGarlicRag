@@ -73,7 +73,8 @@ export default function InitPage() {
   const onFinish = async (values: any) => {
     try {
       const response = await initMutation.mutateAsync({
-        username: values.username,
+        name: values.username,
+        identity:values.username,
         password: values.password,
         email: values.email,
         phone: values.phone,

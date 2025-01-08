@@ -76,7 +76,8 @@ export default function RegisterPage() {
   const onFinish = async (values: any) => {
     try {
       const response = await registerMutation.mutateAsync({
-        username: values.username,
+        name: values.username,
+        identity:values.username,
         password: values.password,
         phone: values.phone,
         email: values.email,
