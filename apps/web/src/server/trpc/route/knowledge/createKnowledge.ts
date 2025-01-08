@@ -3,18 +3,17 @@ import { TRPCError } from "@trpc/server";
 import fetch from "node-fetch"; // 使用 fetch 发送 HTTP 请求
 import { KnowledgeBase } from "src/server/db/entities/knowledgeBase";
 import { KnowledgeBaseUserRelation } from "src/server/db/entities/knowledgeBaseUserRelation";
-import { Role, User } from "src/server/db/entities/user";
+import { User } from "src/server/db/entities/user";
 import { authProcedure } from "src/server/trpc/procedure/base";
 import { forkEntityManager } from "src/utils/get-orm";
 import { REMOTE_URL } from "src/utils/processEnv";
 import { z } from "zod";
 
-// 定义输入模式，新增 vector_store_type 和 embed_model
+// 定义输入模式（移除了 admins 字段）
 export const CreateKnowledgeBaseSchema = z.object({
   name: z.string().min(1, "知识库名称不能为空"), // 知识库名称
   description: z.string().optional(), // 可选的知识库描述
   coverImage: z.string().optional(), // 可选的封面图片
-  admins: z.array(z.number()).nonempty("必须至少有一位管理员"), // 多个管理员的用户ID
 });
 
 // 定义响应模式
@@ -48,13 +47,9 @@ export const createKnowledgeBase = authProcedure
 
     // 验证用户是否存在
     const foundUser = await em.findOne(User, { id: user?.id });
+
     if (!foundUser) {
       throw new TRPCError({ code: "NOT_FOUND", message: "用户未找到" });
-    }
-
-    // 验证用户是否有 ADMIN 权限
-    if (foundUser.role !== Role.ADMIN) {
-      throw new TRPCError({ code: "FORBIDDEN", message: "权限不足，无法创建知识库" });
     }
 
     // 调用远程后端的 POST 请求，传递 name 字段
@@ -101,15 +96,7 @@ export const createKnowledgeBase = authProcedure
     await em.persistAndFlush(newKnowledgeBase);
     await em.persistAndFlush(newKnowledgeBaseUserRelation);
 
-    // 更新管理员角色，排除已是 ADMIN 的用户
-    await em.nativeUpdate(User,
-      {
-        id: { $in: input.admins },
-        role: { $ne: Role.ADMIN }, // 仅更新非 ADMIN 角色
-      },
-      { role: Role.LIBRARY_ADMIN },
-    );
-
+    // 返回结果
     return {
       status: "success",
       message: "知识库创建成功",
