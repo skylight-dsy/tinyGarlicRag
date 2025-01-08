@@ -8,6 +8,7 @@ export const pathMap = new Map<string, string>([
   ["knowledge.getKnowledgeBaseQuestions","获取对应知识库提问"],
   ["agreement.getUserAgreementsStatus","获取用户签署平台协议情况"],
   ["manage.getTotalUsersSum","获取用户总数"],
+  ["manage.getKnowledgeBaseMembers","获取可访问知识库的成员"],
   ["statistics.getNewConversationsCount","获取新增对话数"],
   ["statistics.getActiveUsersCountByDay","按日期获取每日活跃用户数"],
   ["statistics.getOnlineUsersCount","获取当前在线用户"],
@@ -23,12 +24,14 @@ export const pathMap = new Map<string, string>([
   ["knowledge.getKnowledgeBaseDocuments","获取知识库对应文档"],
   ["knowledge.updateKnowledgeBase","知识库更新"],
   ["knowledge.getUserSatisfaction","知识库数据统计"],
+  ["knowledge.getLLMSettings","获取知识库LLM配置"],
   ["chat.getKnowledgeBaseStatistics","知识库统计"],
   ["chat.getTokenSpeedInRange","获取token生成速度"],
   ["chat.getUserAccessibleKnowledgeBases","获取用户可用知识库"],
   ["chat.getUserConversationsInKnowledgeBase","获取用户对话"],
   ["user.deleteUser","删除用户"],
   ["user.checkUserIdentityUnique","校验用户ID是否唯一"],
+  ["docs.getDocChunksWithImages","获取文档的chunk"],
 ]);
 
 // 定义每个路径的 input 字段映射，用于生成中文描述
