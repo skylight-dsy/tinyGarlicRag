@@ -44,8 +44,14 @@ export const authRouter = router({
       // 根据用户的身份标识（用户名、邮箱或其他身份字段）查找用户
       const user = await em.findOne(User, { identity: input.identity });
 
+      // 如果用户不存在
       if (!user) {
         throw new TRPCError({ code: "NOT_FOUND", message: "用户未找到" });
+      }
+
+      // 如果用户已被逻辑删除
+      if (user.delete) {
+        throw new TRPCError({ code: "FORBIDDEN", message: "该用户已被删除，请咨询系统管理员" });
       }
 
       // 验证密码
@@ -64,7 +70,7 @@ export const authRouter = router({
         `session:${user.id}`,
         JSON.stringify({ token, role: user.role }), // 将 role 信息一起存储
         "EX",
-        36000,
+        36000, // 设置 10 小时过期时间
       );
 
       // 记录操作日志

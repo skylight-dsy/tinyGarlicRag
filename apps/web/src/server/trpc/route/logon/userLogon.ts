@@ -11,7 +11,8 @@ import { z } from "zod";
 
 // 定义注册输入模式
 export const RegisterInput = z.object({
-  username: z.string().min(3, "用户名至少包含 3 个字符"),
+  name: z.string(),
+  identity: z.string().min(3, "用户 ID 至少包含 3 个字符"), // identity 字段
   password: z.string().min(6, "密码至少包含 6 个字符"),
   email: z.string().optional(),
   phone: z.string().optional(),
@@ -42,20 +43,25 @@ export const authRouter = router({
       const em: EntityManager = await forkEntityManager();
       const start = Date.now();
 
-      // 检查用户名是否已存在
-      const existingUser = await em.findOne(User, { name: input.username });
-      if (existingUser) {
-        throw new TRPCError({ code: "CONFLICT", message: "用户名已存在" });
+      // 检查 identity 是否唯一
+      const existingUserByIdentity = await em.findOne(User, { identity: input.identity });
+      if (existingUserByIdentity) {
+        throw new TRPCError({ code: "CONFLICT", message: "用户 ID 已存在" });
       }
 
       // 对密码进行哈希处理
-      const hashedPassword = await bcrypt.hash(input.password, 10);
+      const hashedPassword = await bcrypt.hash(input.password, 10); 
 
       // 创建新用户并保存到数据库
       const newUser = new User({
-        name: input.username,
-        identity: input.username, // 用户名作为身份标识
-        role: input.role == "ADMIN" ? Role.ADMIN : input.role == "LIBRARY_ADMIN" ? Role.LIBRARY_ADMIN : Role.USER,
+        name: input.name,
+        identity: input.identity, // 使用 identity 字段
+        role:
+          input.role == "ADMIN"
+            ? Role.ADMIN
+            : input.role == "LIBRARY_ADMIN"
+              ? Role.LIBRARY_ADMIN
+              : Role.USER,
         email: input.email || "", // 如果没有提供邮箱，则默认为空字符串
         phone: input.phone || "",
         department: input.department || "", // 如果没有提供部门，则默认为空字符串
@@ -74,23 +80,27 @@ export const authRouter = router({
       });
 
       // 创建用户与公开知识库的关系
-      const knowledgeBaseUserRelations = publicKnowledgeBases.map((kb) => new KnowledgeBaseUserRelation({
-        knowledgeBase: kb,
-        user: newUser,
-        isAdmin: false, // 假设新用户默认不是管理员
-        createTime: new Date(),
-      }));
+      const knowledgeBaseUserRelations = publicKnowledgeBases.map(
+        (kb) =>
+          new KnowledgeBaseUserRelation({
+            knowledgeBase: kb,
+            user: newUser,
+            isAdmin: false, // 假设新用户默认不是管理员
+            createTime: new Date(),
+          }),
+      );
 
       // 保存用户和知识库的关系
       await em.persistAndFlush(knowledgeBaseUserRelations);
 
       const durationMs = Date.now() - start;
-      const ip = ctx.req.headers["x-forwarded-for"] || ctx.req.connection.remoteAddress;
+      const ip =
+        ctx.req.headers["x-forwarded-for"] || ctx.req.connection.remoteAddress;
       const operationLog = new OperationLog({
         path: "用户注册",
         type: "mutation",
-        input: `新用户${newUser.name}注册`, // 序列化输入
-        output: `新用户${newUser.name}注册成功`, // 序列化输出
+        input: `新用户 ${newUser.name} 注册`, // 序列化输入
+        output: `新用户 ${newUser.name} 注册成功`, // 序列化输出
         durationMs,
         status: "OK", // 注册成功，状态为OK
         ip: ip ? ip.toString() : "unknown", // 如果 IP 不存在，记录为 'unknown'

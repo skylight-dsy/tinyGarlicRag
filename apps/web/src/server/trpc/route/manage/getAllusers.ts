@@ -18,12 +18,13 @@ export const QueryUsersResponseSchema = z.object({
     z.object({
       id: z.number(),
       identity: z.string(),
+      name: z.string(),
       role: z.string(),
       createTime: z.optional(z.date()),
       updateTime: z.optional(z.date()),
       email: z.optional(z.string()),
       phone: z.optional(z.string()),
-      department:z.optional(z.string()),
+      department: z.optional(z.string()),
     }),
   ),
   total: z.number(), // 总用户数
@@ -61,10 +62,10 @@ export const userRouter = authProcedure
     const { page, limit, search } = input;
 
     try {
-      // 构造查询条件
+      // 构造查询条件，添加 delete: false 过滤条件
       const whereClause = search
-        ? { identity: { $like: `%${search}%` } } // 使用 $like 进行模糊匹配
-        : {};
+        ? { identity: { $like: `%${search}%` }, delete: false }
+        : { delete: false }; // 确保只查询未被标记为删除的用户
 
       // 计算符合条件的总用户数
       const total = await em.count(User, whereClause);
@@ -87,13 +88,14 @@ export const userRouter = authProcedure
       return {
         data: users.map((user) => ({
           id: user.id,
+          name: user.name,
           identity: user.identity,
           role: user.role,
           createTime: user.createTime,
           updateTime: user.updateTime,
           email: user.email,
           phone: user.phone,
-          department:user.department,
+          department: user.department,
         })),
         total,
         page,

@@ -1,6 +1,7 @@
 "use client";
 
 import {
+  DeleteOutlined,
   KeyOutlined,
   PlusOutlined,
   SearchOutlined,
@@ -18,6 +19,7 @@ const { Option } = Select;
 interface User {
   id: number;
   identity: string;
+  name: string;
   role: string;
   email?: string;
   phone?: string;
@@ -119,7 +121,8 @@ const UserManagement: React.FC = () => {
       } else if (modalType === "addUser") {
         try {
           const response = await logon.mutateAsync({
-            username: values.identity,
+            name: values.name,
+            identity:values.identity,
             password: values.password,
             email: values.email,
             role: values.role == "普通用户" ? "USER" : values.role,
@@ -158,10 +161,12 @@ const UserManagement: React.FC = () => {
   };
 
   const updateDepartmentMutation = trpc.user.updateUserDepartment.useMutation();
+  const checkIdentityUnique = trpc.user.checkUserIdentityUnique.useMutation();
+  const deleteUserMutation = trpc.user.deleteUser.useMutation();
 
   const columns = [
-    { title: "用户ID", dataIndex: "id", key: "id" },
-    { title: "用户名", dataIndex: "identity", key: "identity" },
+    { title: "用户ID", dataIndex: "identity", key: "identity" },
+    { title: "用户名", dataIndex: "name", key: "name" },
     { title: "角色", dataIndex: "role", key: "role" },
     { title: "部门", dataIndex: "department", key: "department" },
     { title: "邮箱", dataIndex: "email", key: "email" },
@@ -191,6 +196,14 @@ const UserManagement: React.FC = () => {
             onClick={() => showChangeDepartmentModal(record)} // 更改部门的按钮
           >
             更改部门
+          </Button>
+          <Button
+            type="link"
+            icon={<DeleteOutlined />}
+            danger
+            onClick={() => showDeleteConfirmModal(record)} // 调用删除确认对话框
+          >
+            删除
           </Button>
         </>
       ),
@@ -233,6 +246,29 @@ const UserManagement: React.FC = () => {
     form.resetFields();
     setModalType("changeDepartment");
     setIsModalVisible(true);
+  };
+
+  // 删除用户
+  const showDeleteConfirmModal = (user: User) => {
+    Modal.confirm({
+      title: `确认删除用户 ${user.name} 吗？`,
+      content: "此操作将标记该用户为已删除，无法恢复。",
+      okText: "确认",
+      cancelText: "取消",
+      onOk: async () => {
+        try {
+          // 调用后端删除用户接口
+          const response = await deleteUserMutation.mutateAsync({ userId: user.id });
+          if (response.success) {
+            message.success(response.message);
+            // 从前端列表中移除用户
+            setUsers((prevUsers) => prevUsers.filter((u) => u.id !== user.id));
+          }
+        } catch (error: any) {
+          message.error("删除用户失败：" + error.message);
+        }
+      },
+    });
   };
 
   return (
@@ -344,10 +380,33 @@ const UserManagement: React.FC = () => {
               <>
                 <Form.Item
                   name="identity"
+                  label="用户ID"
+                  rules={[
+                    { required: true, message: "请输入用户 ID" },
+                    { min: 3, message: "用户 ID 至少 3 个字符" },
+                    {
+                      // 自定义异步校验
+                      validator: async (_, value) => {
+                        try {
+                          // 调用后端的检测接口
+                          const response = await checkIdentityUnique.mutateAsync({ identity: value });
+                          if (response.code === "ERROR") {
+                            return Promise.reject(new Error("用户 ID 已存在"));
+                          }
+                        } catch (error: any) {
+                          return Promise.reject(new Error("检测用户 ID 失败，请稍后重试"));
+                        }
+                      },
+                    },
+                  ]}
+                >
+                  <Input />
+                </Form.Item>
+                <Form.Item
+                  name="name"
                   label="用户名"
                   rules={[
                     { required: true, message: "请输入用户名" },
-                    { min: 3, message: "用户名长度不能小于 3 个字符" },
                   ]}
                 >
                   <Input />

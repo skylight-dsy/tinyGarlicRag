@@ -174,7 +174,7 @@ export default function LoginPage() {
       } else if (error.data?.code === "UNAUTHORIZED") {
         message.error("密码错误，请重试。");
       } else {
-        message.error("登录失败，请稍后再试。");
+        message.error(error.message);
       }
     }
   };
