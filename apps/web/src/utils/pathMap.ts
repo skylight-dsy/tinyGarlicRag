@@ -19,11 +19,16 @@ export const pathMap = new Map<string, string>([
   ["statistics.getTopOperationsByCount","获取前十操作"],
   ["statistics.getUserRetentionRate","获取用户粘性"],
   ["statistics.getTopUsersByQuestionsCount","获取前十位提问最多的用户"],
+  ["statistics.getDailyUserRetentionRate","查看仪表盘"],
   ["knowledge.getKnowledgeBaseDocuments","获取知识库对应文档"],
   ["knowledge.updateKnowledgeBase","知识库更新"],
   ["knowledge.getUserSatisfaction","知识库数据统计"],
   ["chat.getKnowledgeBaseStatistics","知识库统计"],
   ["chat.getTokenSpeedInRange","获取token生成速度"],
+  ["chat.getUserAccessibleKnowledgeBases","获取用户可用知识库"],
+  ["chat.getUserConversationsInKnowledgeBase","获取用户对话"],
+  ["user.deleteUser","删除用户"],
+  ["user.checkUserIdentityUnique","校验用户ID是否唯一"],
 ]);
 
 // 定义每个路径的 input 字段映射，用于生成中文描述
