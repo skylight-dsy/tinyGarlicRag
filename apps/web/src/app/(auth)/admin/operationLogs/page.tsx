@@ -41,26 +41,26 @@ const columns = [
     dataIndex: "path",
     key: "path",
   },
-  {
-    title: "请求类型",
-    dataIndex: "type",
-    key: "type",
-    render: (type: string) => (
-      <Tag color={type === "query" ? "blue" : "green"}>{type.toUpperCase()}</Tag>
-    ),
-  },
-  {
-    title: "输入",
-    dataIndex: "input",
-    key: "input",
-    ellipsis: true,
-  },
-  {
-    title: "输出",
-    dataIndex: "output",
-    key: "output",
-    ellipsis: true,
-  },
+  // {
+  //   title: "请求类型",
+  //   dataIndex: "type",
+  //   key: "type",
+  //   render: (type: string) => (
+  //     <Tag color={type === "query" ? "blue" : "green"}>{type.toUpperCase()}</Tag>
+  //   ),
+  // },
+  // {
+  //   title: "输入",
+  //   dataIndex: "input",
+  //   key: "input",
+  //   ellipsis: true,
+  // },
+  // {
+  //   title: "输出",
+  //   dataIndex: "output",
+  //   key: "output",
+  //   ellipsis: true,
+  // },
   {
     title: "耗时 (ms)",
     dataIndex: "durationMs",
