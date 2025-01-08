@@ -289,7 +289,7 @@ const DashboardPage = () => {
           当前在线人数: {onlineUsersData?.onlineCount || 0}
         </OnlineBadge>
       </h2>
-      <Col md={12} style={{ marginBottom: "20px" }}>
+      <div style={{ marginBottom: "20px" }}>
         <span style={{ fontSize: "18px", fontWeight: "500", marginRight: "12px" }}>按时间段查询</span>
         <RangePicker
           value={selectedDateRange}
@@ -299,11 +299,11 @@ const DashboardPage = () => {
         <Button type="primary" style={{ marginLeft: "10px", background: "rgb(222, 111, 0)" }}>
           查看
         </Button>
-      </Col>
+      </div>
 
-      <Row gutter={16} justify="space-around">
+      <Row gutter={[{ sm: 64, md: 32, lg: 128, xl: 16 }, 16]} justify="space-around">
         {summaryData.map((item, index) => (
-          <Col md={4} xs={24} key={index}>
+          <Col xs={24} sm={12} md={8} lg={8} xl={{ flex: "20%" }} key={index}>
             <Tooltip
               title={
                 item.title === "用户留存率"
@@ -311,11 +311,13 @@ const DashboardPage = () => {
                   : ""
               }
             >
-              <Card style={{ cursor: item.title === "用户留存率" ? "pointer"
-                : "default", borderRadius: "8px", boxShadow: "0 1px 3px rgba(0, 0, 0, 0.1)" }}
+              <Card
+                size={"small"}
+                style={{ cursor: item.title === "用户留存率" ? "pointer"
+                  : "default", borderRadius: "8px", boxShadow: "0 1px 3px rgba(0, 0, 0, 0.1)" }}
               >
                 <div style={{ display: "flex", alignItems: "center",
-                  width: "100%", justifyContent: "space-between" }}
+                  width: "100%", justifyContent: "space-between", gap: "15px" }}
                 >
                   <IconWrapper>{item.icon}</IconWrapper>
                   <Statistic
@@ -329,7 +331,7 @@ const DashboardPage = () => {
                           <span style={{ fontSize: "14px", marginLeft: "5px", color: "#8c8c8c" }}>
                             {item.title + ": "}
                           </span>
-                          {value === "加载中..." ? <div>{value}</div> : value}
+                          {item.title === "用户留存率" ? <div>{value}</div> : value}
                         </div>
                         <div>
                           {item.total !== undefined && (
@@ -396,7 +398,7 @@ const DashboardPage = () => {
           </h3>
           {topUserQuestionsData.length === 0 ? (
             <div style={{ height: 300, display: "flex",
-              alignItems: "center", justifyContent: "center", color: "#999" }}
+              alignItems: "center", justifyContent: "center", color: "#999", gap: "15px" }}
             >
               这段时间内暂时没有用户提问
             </div>
