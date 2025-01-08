@@ -123,7 +123,7 @@ export const updateKnowledgeBase = authProcedure
 
     // 准备远程更新请求的 payload
     const remotePayload = {
-      kb_id: input.kb_id,
+      kb_id: knowledgeBase.knowledgeBaseId,
       name: input.name,
       avatar: input.avatar || "",
       description: input.description || null,
@@ -145,6 +145,8 @@ export const updateKnowledgeBase = authProcedure
         layout_recognize: input.parser_config?.layout_recognize || true,
       },
     };
+
+    console.log(remotePayload);
 
     // 调用远程接口更新知识库
     const remoteResponse = await fetch(REMOTE_URL + "/v1/kb/update", {
