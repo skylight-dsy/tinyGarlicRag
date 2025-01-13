@@ -1,4 +1,4 @@
-import { EntitySchema } from "@mikro-orm/core";
+import { Cascade, EntitySchema } from "@mikro-orm/core";
 import { KnowledgeBase } from "src/server/db/entities/knowledgeBase";
 import { User } from "src/server/db/entities/user";
 import { CURRENT_TIMESTAMP, DATETIME_TYPE } from "src/utils/orm";
@@ -48,6 +48,7 @@ conversationEntitySchema.addManyToOne("user", "User", {
 conversationEntitySchema.addManyToOne("knowledgeBase", "KnowledgeBase", {
   fieldName: "knowledge_base_id", // 数据库中的字段名
   nullable: false, // 外键不能为空
+  cascade: [Cascade.PERSIST, Cascade.REMOVE],
 });
 
 // 其他字段

@@ -1,4 +1,4 @@
-import { EntitySchema } from "@mikro-orm/core";
+import { Cascade, EntitySchema } from "@mikro-orm/core";
 import { KnowledgeBase } from "src/server/db/entities/knowledgeBase"; // 引用 KnowledgeBase 实体
 import { User } from "src/server/db/entities/user"; // 引用 User 实体
 import { CURRENT_TIMESTAMP, DATETIME_TYPE } from "src/utils/orm";
@@ -44,7 +44,11 @@ unansweredQuestionEntitySchema.addManyToOne("user", "User", { nullable: false })
 unansweredQuestionEntitySchema.addProperty("question", String);
 
 // 修改为关联知识库（使用 KnowledgeBase 实体）
-unansweredQuestionEntitySchema.addManyToOne("knowledgeBase", "KnowledgeBase", { nullable: false });
+unansweredQuestionEntitySchema.addManyToOne("knowledgeBase", "KnowledgeBase",
+  {
+    nullable: false,
+    cascade: [Cascade.PERSIST, Cascade.REMOVE],
+  });
 
 // 添加创建时间字段，使用 DATETIME_TYPE 格式，默认值为当前时间
 unansweredQuestionEntitySchema.addProperty("createdAt", Date, {

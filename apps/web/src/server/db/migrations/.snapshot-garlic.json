@@ -481,6 +481,7 @@
             "id"
           ],
           "referencedTableName": "knowledge_base",
+          "deleteRule": "cascade",
           "updateRule": "cascade"
         }
       },
@@ -817,6 +818,7 @@
             "id"
           ],
           "referencedTableName": "knowledge_base",
+          "deleteRule": "cascade",
           "updateRule": "cascade"
         }
       },
@@ -939,6 +941,7 @@
             "id"
           ],
           "referencedTableName": "knowledge_base",
+          "deleteRule": "cascade",
           "updateRule": "cascade"
         }
       },
@@ -1070,6 +1073,7 @@
             "id"
           ],
           "referencedTableName": "knowledge_base",
+          "deleteRule": "cascade",
           "updateRule": "cascade"
         }
       },
@@ -1305,6 +1309,7 @@
             "id"
           ],
           "referencedTableName": "knowledge_base",
+          "deleteRule": "cascade",
           "updateRule": "cascade"
         },
         "knowledge_base_user_relation_user_id_foreign": {
@@ -1671,6 +1676,7 @@
             "id"
           ],
           "referencedTableName": "knowledge_base",
+          "deleteRule": "cascade",
           "updateRule": "cascade"
         }
       },

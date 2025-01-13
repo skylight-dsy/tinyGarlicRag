@@ -1,4 +1,4 @@
-import { EntitySchema } from "@mikro-orm/core";
+import { Cascade, EntitySchema } from "@mikro-orm/core";
 import { KnowledgeBase } from "src/server/db/entities/knowledgeBase"; // 引用 KnowledgeBase 实体
 import { User } from "src/server/db/entities/user"; // 引用 User 实体
 import { CURRENT_TIMESTAMP, DATETIME_TYPE } from "src/utils/orm";
@@ -46,7 +46,10 @@ unsatisfactoryAnswerEntitySchema.addManyToOne("user", "User", { nullable: false 
 unsatisfactoryAnswerEntitySchema.addProperty("question", String);
 unsatisfactoryAnswerEntitySchema.addProperty("unsatisfactoryAnswer", "text"); // 将 unsatisfactoryAnswer 字段的类型改为 text
 unsatisfactoryAnswerEntitySchema.addManyToOne("knowledgeBase", "KnowledgeBase",
-  { nullable: false }); // 关联 KnowledgeBase 实体
+  {
+    nullable: false,
+    cascade: [Cascade.PERSIST, Cascade.REMOVE],
+  }); // 关联 KnowledgeBase 实体
 unsatisfactoryAnswerEntitySchema.addProperty("feedbackTime", Date, {
   columnType: DATETIME_TYPE,
   defaultRaw: CURRENT_TIMESTAMP,

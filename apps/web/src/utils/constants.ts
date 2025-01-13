@@ -41,7 +41,7 @@ export const DEFAULT_FORM_VALUES = {
     max_tokens: 15000,
   },
   embedModel: "BAAI/bge-large-zh-v1.5",
-  parser_id: "naive",
+  parserId: "naive",
   chunk_token_num: 256,
   useRaptor: false,
   prompt: "默认提示词",
@@ -59,5 +59,6 @@ export const DEFAULT_FORM_VALUES = {
   topK: 1024,
   similarityThreshold: 0.1,
   vectorSimilarityWeight: 0.3,
+  permission:"team",
 };
 

@@ -6,6 +6,13 @@ import { authProcedure } from "src/server/trpc/procedure/base";
 import { forkEntityManager } from "src/utils/get-orm";
 import { z } from "zod";
 
+// Helper 函数：将日期转换为东八区时间
+const toEastEight = (date: Date): string => {
+  const offset = 8 * 60; // 东八区偏移分钟
+  const localTime = new Date(date.getTime() + offset * 60 * 1000);
+  return localTime.toISOString().replace("T", " ").substring(0, 19); // 转换为 YYYY-MM-DD HH:mm:ss 格式
+};
+
 export const getUserSatisfactionFeedback = authProcedure
   .input(
     z.object({
@@ -68,6 +75,7 @@ export const getUserSatisfactionFeedback = authProcedure
         limit: input.pageSize,
         populate: ["user"],
       });
+
       results = [...satisfiedResults, ...unsatisfiedResults];
       total = satisfiedTotal + unsatisfiedTotal;
     } else {
@@ -78,17 +86,18 @@ export const getUserSatisfactionFeedback = authProcedure
         limit: input.pageSize,
         populate: ["user"],
       });
+
       results = entityResults;
       total = entityTotal;
     }
 
     // 格式化返回数据
     const data = results.map((item) => ({
-      question:item.question,
+      question: item.question,
       key: item.id,
       username: item.user.id,
       asker: item.user.name,
-      date: item.feedbackTime.toISOString(),
+      date: toEastEight(item.feedbackTime), // 调用转换为东八区时间
       feedback: item instanceof SatisfactoryQuestion ? "满意" : "不满意",
       status: item.isProcessed ? "已处理" : "未处理",
       answer: item instanceof SatisfactoryQuestion

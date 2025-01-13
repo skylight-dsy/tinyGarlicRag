@@ -1,4 +1,4 @@
-import { EntitySchema } from "@mikro-orm/core";
+import { Cascade, EntitySchema } from "@mikro-orm/core";
 import { KnowledgeBase } from "src/server/db/entities/knowledgeBase"; // 引用 KnowledgeBase 实体
 import { User } from "src/server/db/entities/user"; // 引用 User 实体
 import { CURRENT_TIMESTAMP, DATETIME_TYPE } from "src/utils/orm";
@@ -60,7 +60,10 @@ satisfactoryQuestionEntitySchema.addProperty("satisfactoryAnswer", "longtext", {
 });
 
 // 添加与 KnowledgeBase 实体的关联关系
-satisfactoryQuestionEntitySchema.addManyToOne("knowledgeBase", "KnowledgeBase", { nullable: false });
+satisfactoryQuestionEntitySchema.addManyToOne("knowledgeBase", "KnowledgeBase", {
+  nullable: false,
+  cascade: [Cascade.PERSIST, Cascade.REMOVE],
+});
 
 // 添加反馈时间字段，设置默认值为当前时间
 satisfactoryQuestionEntitySchema.addProperty("feedbackTime", Date, {

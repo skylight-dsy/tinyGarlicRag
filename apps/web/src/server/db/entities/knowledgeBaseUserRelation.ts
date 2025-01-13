@@ -49,7 +49,7 @@ knowledgeBaseUserRelationEntitySchema.addPrimaryKey("id", Number);
 // 添加多对一关系到 KnowledgeBase
 knowledgeBaseUserRelationEntitySchema.addManyToOne("knowledgeBase", "KnowledgeBase", {
   nullable: false, // 不允许为空
-  cascade: [Cascade.PERSIST], // 仅级联持久化，不进行级联删除
+  cascade: [Cascade.PERSIST, Cascade.REMOVE], // 级联操作，支持删除
 });
 
 // 添加多对一关系到 User

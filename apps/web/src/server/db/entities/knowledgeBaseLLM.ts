@@ -180,8 +180,9 @@ knowledgeBaseLLMEntitySchema.addProperty("parserId", String, { nullable: true })
 // 添加一对一关系到 KnowledgeBase 实体
 knowledgeBaseLLMEntitySchema.addOneToOne("knowledgeBase", "KnowledgeBase", {
   nullable: false, // 不允许为空
-  cascade: [Cascade.PERSIST], // 级联持久化
-  unique: true, // 唯一约束，确保每个 KnowledgeBase 只能有一个对应的 KnowledgeBaseLLM
+  cascade: [Cascade.PERSIST, Cascade.REMOVE], // 级联操作，支持删除
+  orphanRemoval: true, // 删除孤立的关联记录
+  unique: true, // 确保唯一性
 });
 
 // 添加 createTime 字段，类型为 Date，默认值为当前时间
