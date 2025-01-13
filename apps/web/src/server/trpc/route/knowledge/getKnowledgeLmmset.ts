@@ -39,6 +39,15 @@ export const LLMSettingsSchema = z.object({
   knowledgeBaseId: z.number(),
   createTime: z.date(),
   updateTime: z.date(),
+  useRaptor: z.boolean().optional(),
+  prompt: z.string().optional(),
+  maxToken: z.number().optional(),
+  threshold: z.number().optional(),
+  maxCluster: z.number().optional(),
+  randomSeed: z.number().optional(),
+  embedModel: z.string().optional(),
+  parserId: z.string().optional(),
+  permission:z.string().optional(),
 });
 
 // 定义 TRPC 端点
@@ -90,5 +99,14 @@ export const getLLMSettings = authProcedure
       knowledgeBaseId: input.knowledgeBaseId,
       createTime: llmSettings.createTime, // 保证是 `Date` 类型
       updateTime: llmSettings.updateTime, // 保证是 `Date` 类型
+      useRaptor: llmSettings.useRaptor,
+      prompt: llmSettings.prompt,
+      maxToken: llmSettings.maxToken,
+      threshold: llmSettings.threshold,
+      maxCluster: llmSettings.maxCluster,
+      randomSeed: llmSettings.randomSeed,
+      embedModel: llmSettings.embedModel,
+      parserId: llmSettings.parserId,
+      permission: llmSettings.permission,
     };
   });

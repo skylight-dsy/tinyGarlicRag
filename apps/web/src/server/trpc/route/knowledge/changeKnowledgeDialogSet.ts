@@ -153,13 +153,11 @@ export const createOrUpdateLLM = authProcedure
       };
 
       try {
-        const data = await fetch(REMOTE_URL + "/v1/dialog/set", {
+        await fetch(REMOTE_URL + "/v1/dialog/set", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify(updatePayload),
         });
-
-        console.log(data);
 
       } catch (error: any) {
         return {

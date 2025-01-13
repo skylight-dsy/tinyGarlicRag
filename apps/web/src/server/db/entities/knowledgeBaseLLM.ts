@@ -29,6 +29,17 @@ export class KnowledgeBaseLLM {
   similarityThreshold?: number; // 相似度阈值
   vectorSimilarityWeight?: number; // 矢量相似性权重
 
+  useRaptor?: boolean; // 是否使用 RAPTOR
+  prompt?: string; // RAPTOR 提示词
+  maxToken?: number; // 最大 token 数
+  threshold?: number; // 阈值
+  maxCluster?: number; // 最大聚类数
+  randomSeed?: number; // 随机种子
+  parserId?: string; // 解析方法
+
+  permission?: string; // 权限字段，"team" 或 "me"
+  embedModel?: string; // 嵌入模型
+
   knowledgeBase!: KnowledgeBase; // 关联到 KnowledgeBase 实体
 
   createTime?: Date; // 记录创建时间
@@ -59,6 +70,16 @@ export class KnowledgeBaseLLM {
     topK?: number;
     similarityThreshold?: number;
     vectorSimilarityWeight?: number;
+    // 新增字段
+    useRaptor?: boolean;
+    prompt?: string;
+    maxToken?: number;
+    threshold?: number;
+    maxCluster?: number;
+    randomSeed?: number;
+    parserId?: string;
+    permission?: string; // 权限字段，"team" 或 "me"
+    embedModel?: string; // 嵌入模型
   }) {
     this.llmId = init.llmId || "gpt-4o"; // 默认值
     this.llmSetting = {
@@ -85,6 +106,20 @@ export class KnowledgeBaseLLM {
     this.topK = init.topK;
     this.similarityThreshold = init.similarityThreshold;
     this.vectorSimilarityWeight = init.vectorSimilarityWeight;
+
+    // Raptor字段
+    this.useRaptor = init.useRaptor || true;
+    this.prompt =
+      init.prompt ||
+      "请清洗以下段落，主要关注错别字，有乱码的内容。千万要小心数字不要篡改，不要编造，保留原有意思。 段落如下：\n      {cluster_content}\n以上就是你需要清洗的内容，直接输出清洗后的文字";
+    this.maxToken = init.maxToken || 2000;
+    this.threshold = init.threshold || 0.1;
+    this.maxCluster = init.maxCluster || 64;
+    this.randomSeed = init.randomSeed || 0;
+    this.parserId = init.parserId || "book";
+
+    this.permission = init.permission || "team";
+    this.embedModel = init.embedModel || "BAAI/bge-large-zh-v1.5";
   }
 }
 
@@ -109,46 +144,38 @@ knowledgeBaseLLMEntitySchema.addProperty("llmSetting", "json", {
 });
 
 // 提示设置字段
-knowledgeBaseLLMEntitySchema.addProperty("quote", Boolean, {
-  nullable: true,
-});
-
-knowledgeBaseLLMEntitySchema.addProperty("selfRag", Boolean, {
-  nullable: true,
-});
-
-knowledgeBaseLLMEntitySchema.addProperty("systemPrompt", String, {
-  nullable: true,
-});
-
-knowledgeBaseLLMEntitySchema.addProperty("prologue", String, {
-  nullable: true,
-});
-
-knowledgeBaseLLMEntitySchema.addProperty("emptyResponse", String, {
-  nullable: true,
-});
-
-knowledgeBaseLLMEntitySchema.addProperty("parameters", "json", {
-  nullable: true,
-});
+knowledgeBaseLLMEntitySchema.addProperty("quote", Boolean, { nullable: true });
+knowledgeBaseLLMEntitySchema.addProperty("selfRag", Boolean, { nullable: true });
+knowledgeBaseLLMEntitySchema.addProperty("systemPrompt", String, { nullable: true });
+knowledgeBaseLLMEntitySchema.addProperty("prologue", String, { nullable: true });
+knowledgeBaseLLMEntitySchema.addProperty("emptyResponse", String, { nullable: true });
+knowledgeBaseLLMEntitySchema.addProperty("parameters", "json", { nullable: true });
 
 // 搜索设置字段
 knowledgeBaseLLMEntitySchema.addProperty("topN", Number, {
   nullable: true,
+  columnType: "float",
 });
-
 knowledgeBaseLLMEntitySchema.addProperty("topK", Number, {
   nullable: true,
+  columnType: "float",
 });
-
 knowledgeBaseLLMEntitySchema.addProperty("similarityThreshold", Number, {
   nullable: true,
+  columnType: "float",
 });
-
 knowledgeBaseLLMEntitySchema.addProperty("vectorSimilarityWeight", Number, {
   nullable: true,
+  columnType: "float",
 });
+
+knowledgeBaseLLMEntitySchema.addProperty("useRaptor", Boolean, { nullable: true });
+knowledgeBaseLLMEntitySchema.addProperty("prompt", String, { nullable: true });
+knowledgeBaseLLMEntitySchema.addProperty("maxToken", Number, { nullable: true, columnType: "float" });
+knowledgeBaseLLMEntitySchema.addProperty("threshold", Number, { nullable: true, columnType: "float" });
+knowledgeBaseLLMEntitySchema.addProperty("maxCluster", Number, { nullable: true });
+knowledgeBaseLLMEntitySchema.addProperty("randomSeed", Number, { nullable: true });
+knowledgeBaseLLMEntitySchema.addProperty("parserId", String, { nullable: true });
 
 // 添加一对一关系到 KnowledgeBase 实体
 knowledgeBaseLLMEntitySchema.addOneToOne("knowledgeBase", "KnowledgeBase", {
@@ -168,4 +195,16 @@ knowledgeBaseLLMEntitySchema.addProperty("updateTime", Date, {
   columnType: DATETIME_TYPE,
   defaultRaw: CURRENT_TIMESTAMP, // 默认当前时间
   onUpdate: () => new Date(), // 每次更新时自动更新为当前时间
+});
+
+// 添加 permission 字段
+knowledgeBaseLLMEntitySchema.addProperty("permission", String, {
+  nullable: true,
+  default: "team", // 默认值
+});
+
+// 添加 embedModel 字段
+knowledgeBaseLLMEntitySchema.addProperty("embedModel", String, {
+  nullable: true,
+  default: "BAAI/bge-large-zh-v1.5", // 默认嵌入模型
 });

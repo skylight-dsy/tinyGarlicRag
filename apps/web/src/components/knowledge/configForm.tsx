@@ -14,74 +14,62 @@ import { Button, Collapse, Form, Input, InputNumber, Select, Slider, Switch, Too
 import { useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
 import { trpc } from "src/server/trpc/api";
+import { DEFAULT_FORM_VALUES } from "src/utils/constants";
 
 const { Panel } = Collapse;
 const { Option } = Select;
-
-
-interface ILLMSettings {
-  id: number;
-  createTime: Date;
-  updateTime: Date;
-  knowledgeBaseId: number;
-  llmId: string;
-  llmSetting: {
-    temperature: number;
-    top_p: number;
-    presence_penalty: number;
-    frequency_penalty: number;
-    max_tokens: number;
-  };
-  quote?: boolean;
-  selfRag?: boolean;
-  systemPrompt?: string;
-  prologue?: string;
-  emptyResponse?: string;
-  parameters?: { key: string; optional: boolean }[];
-  topN?: number;
-  topK?: number;
-  similarityThreshold?: number;
-  vectorSimilarityWeight?: number;
-}
 
 
 const ConfigForm = () => {
   const searchParams = useSearchParams();
   const knowledgeBaseName = searchParams?.get("name") || "默认知识库名称";
   const knowledgeBaseId = searchParams?.get("id");
-
-  const [useRaptor, setUseRaptor] = useState(false);
   const [maxToken, setMaxToken] = useState(1000);
   const [chunkToken,setChunkToken] = useState(1000);
   const [threshold, setThreshold] = useState(0.5);
   const [maxCluster, setMaxCluster] = useState(10);
-  const [randomSeed, setRandomSeed] = useState(1234);
+  const [randomSeed, setRandomSeed] = useState(0);
   const [fileList, setFileList] = useState<UploadFile[]>([]); // 控制上传的文件列表
   const [previewVisible, setPreviewVisible] = useState(false); // 控制预览窗口
   const [previewImage, setPreviewImage] = useState(""); //
 
-  const [form] = Form.useForm();
+  const [useRaptor, setUseRaptor] = useState(false);
 
-  const handleRaptorSwitch = (checked) => {
-    setUseRaptor(checked);
-  };
+  const [form] = Form.useForm();
 
   const generateRandomSeed = () => {
     const randomValue = Math.floor(Math.random() * 10000);
     setRandomSeed(randomValue);
   };
 
+  const handleValuesChange = (changedValues: any) => {
+    if ("useRaptor" in changedValues) {
+      setUseRaptor(changedValues.useRaptor); // 当 useRaptor 变化时，更新本地状态
+    }
+  };
+
   const updateKnowledgeBase = trpc.knowledge.updateKnowledgeBase.useMutation();
   const createOrUpdateLLM = trpc.knowledge.createOrUpdateLLM.useMutation();
 
-  trpc.knowledge.getLLMSettings.useQuery({
-    knowledgeBaseId: Number(knowledgeBaseId),
-  }, {
-    enabled: !!knowledgeBaseId,
-    onSuccess: (data) => {
-      form.setFieldsValue(data);
+  const [isInitialLoad, setIsInitialLoad] = useState(true);
+
+  trpc.knowledge.getLLMSettings.useQuery(
+    { knowledgeBaseId: Number(knowledgeBaseId) },
+    {
+      enabled: !!knowledgeBaseId,
+      onSuccess: (data) => {
+        if (isInitialLoad) {
+          form.setFieldsValue({ ...data,name:knowledgeBaseName });
+          setIsInitialLoad(false);
+        }
+      },
+      onError: () => {
+        // 如果没有返回值，则使用本地默认值
+        form.setFieldsValue({ ...DEFAULT_FORM_VALUES,name:knowledgeBaseName });
+        setIsInitialLoad(false);
+      },
     },
-  });
+  );
 
   const handleUpdateKnowledgeBase = async () => {
     try {
@@ -95,11 +83,10 @@ const ConfigForm = () => {
       const language = values.language || "中文"; // 默认语言为中文
       const permission = values.permission || "team"; // 默认权限为团队
       const embedModel = values.embedModel || "BAAI/bge-large-zh-v1.5"; // 默认嵌入模型
-      const parserId = values.parser_id || "naive"; // 默认解析方法
+      const parserId = values.parserId || "naive"; // 默认解析方法
       const chunkTokenNum = values.chunk_token_num || 256; // 默认块token数
       const delimiter = values.delimiter || "\n"; // 默认分隔符
       const layoutRecognize = values.layout_recognize || false; // 默认不开启布隆过滤器
-      const raptorPrompt = values.raptorPrompt || "请总结以下段落。小心数字，不要编造。"; // 默认提示词
 
       const quote = values.quote ?? true; // 是否返回引用
       const selfRag = values.selfRag ?? false; // 是否使用 Self-RAG
@@ -110,7 +97,7 @@ const ConfigForm = () => {
         以上是知识库`; // 系统提示
       const prologue = values.prologue || ""; // 对话开始提示
       const emptyResponse = values.emptyResponse || "Sorry! 知识库中未找到相关内容！"; // 空响应内容
-      const parameters = values.parameters || []; // 参数列表
+      const parameters = values.parameters;
       const topN = values.topN ?? 6; // top_n 设置
       const topK = values.topK ?? 1024; // top_k 设置
       const similarityThreshold = values.similarityThreshold ?? 0.1; // 相似度阈值
@@ -120,10 +107,10 @@ const ConfigForm = () => {
         chunk_token_num: chunkTokenNum,
         delimiter: delimiter,
         layout_recognize: layoutRecognize,
-        raptor: useRaptor
+        raptor: values.useRaptor
           ? {
             use_raptor: true,
-            prompt: raptorPrompt,
+            prompt: values.prompt,
             max_token: maxToken || 1000, // 默认最大token数
             threshold: threshold || 0.5, // 默认阈值
             max_cluster: maxCluster || 10, // 默认最大聚类数
@@ -136,8 +123,8 @@ const ConfigForm = () => {
       // 更新 LLM 配置
       await createOrUpdateLLM.mutateAsync({
         knowledgeBaseId: kbId,
-        llmId: values.llmId || "gpt-4o", // 获取 LLM 名称
-        llmSetting: values.llmSetting || {
+        llmId: values.llmId,
+        llmSetting: {
           temperature: 0.1,
           top_p: 0.3,
           presence_penalty: 0.4,
@@ -168,8 +155,6 @@ const ConfigForm = () => {
         parser_id: parserId,
         parser_config: parserConfig,
       });
-
-
       message.success("知识库更新成功");
     } catch (error: any) {
       message.error("知识库更新失败" + error.message);
@@ -241,7 +226,6 @@ const ConfigForm = () => {
     });
   };
 
-
   return (
     <div style={{ maxWidth: "800px", margin: "0 auto" }}>
       <h2>配置</h2>
@@ -250,27 +234,7 @@ const ConfigForm = () => {
       <Form
         layout="vertical"
         form={form}
-        initialValues={{
-          name: knowledgeBaseName,
-          language: "中文",
-          permission: "team",
-          embedModel: "BAAI/bge-large-zh-v1.5",
-          parser_id: "naive",
-          chunk_token_num: 256,
-          delimiter: "\n",
-          layout_recognize: false,
-          description:"",
-          raptorPrompt: "请总结以下段落。小心数字，不要编造。",
-          llmId: "gpt-4o", // 设置 LLM 名称的默认值
-          llmSetting: {
-            temperature: 0.1, // 默认温度
-            top_p: 0.3, // 默认 Top P
-            presence_penalty: 0.4, // 默认 Presence Penalty
-            frequency_penalty: 0.7, // 默认 Frequency Penalty
-            max_tokens: 15000, // 默认最大 Token 数
-          },
-          parameters: [{ key: "knowledge", optional: false }],
-        }}
+        onValuesChange={handleValuesChange}
       >
 
         <Form.Item
@@ -331,6 +295,45 @@ const ConfigForm = () => {
           {/* 折叠的面板 */}
           <Panel header="模型设置" key="1">
             <Form.Item
+              label="LLM 名称"
+              name="llmId"
+              rules={[{ required: true, message: "请选择 LLM 名称" }]}
+              tooltip="选择要使用的 LLM 模型，例如 GPT-4 或 Qwen2.5-72B-Instruct。"
+            >
+              <Select placeholder="请选择 LLM 名称" defaultValue="gpt-4o">
+                <Option value="Qwen2.5-72B-Instruct">Qwen2.5-72B-Instruct</Option>
+                <Option value="gpt-4o">gpt-4o</Option>
+              </Select>
+            </Form.Item>
+
+            <Form.Item
+              label="温度（Temperature）"
+              name={["llmSetting", "temperature"]}
+              rules={[{ required: true, message: "请填写温度值" }]}
+              tooltip="控制生成文本的随机性，较高的温度（接近 1）生成的文本更加多样化和创意，较低的温度（接近 0）则生成更确定性和一致性的文本。"
+            >
+              <Slider
+                min={0}
+                max={1}
+                step={0.01}
+                defaultValue={0.1}
+              />
+            </Form.Item>
+
+            <Form.Item
+              label="最大Token数"
+              name={["llmSetting", "max_tokens"]}
+              rules={[{ required: true, message: "请填写最大Token数" }]}
+              tooltip="控制生成的最大 Token 数量。Token 是模型在生成文本时使用的最小单位，通常一个词可以由多个 Token 组成。"
+            >
+              <Slider
+                min={0}
+                max={80000}
+                step={100}
+                defaultValue={15000}
+              />
+            </Form.Item>
+            <Form.Item
               label="嵌入模型"
               name="embedModel"
               rules={[{ required: true, message: "请选择嵌入模型" }]}
@@ -371,13 +374,14 @@ const ConfigForm = () => {
             <Tooltip title="选择解析文本的方式。">
               <Form.Item
                 label="解析方法"
-                name="parser_id"
+                name="parserId"
                 rules={[{ required: true, message: "请选择解析方法" }]}
               >
                 <Select style={{ width: "100%" }}>
                   <Option value="naive">Naive</Option>
                   <Option value="qa">QA</Option>
                   <Option value="resume">Resume</Option>
+                  <Option value="book">Book</Option>
                 </Select>
               </Form.Item>
             </Tooltip>
@@ -385,123 +389,128 @@ const ConfigForm = () => {
 
           {/* 高级配置折叠面板 */}
           <Panel header="高级配置" key="2">
-            <Form.Item label="块token数">
-              <Form.Item name="chunk_token_num" noStyle>
-                <Slider min={0} max={2048} value={chunkToken} onChange={setChunkToken} />
-              </Form.Item>
+
+            <Form.Item label="块token数" name="chunk_token_num">
+              <Slider
+                min={0}
+                max={2048}
+                onChange={(value) => {
+                  setChunkToken(value); // 更新状态
+                  form.setFieldValue("chunk_token_num", value); // 同步到表单
+                }}
+                value={chunkToken} // 使用状态中的值
+              />
               <InputNumber
                 min={0}
                 max={2048}
-                value={chunkToken}
-                onChange={(value) => setChunkToken(value ?? 0)}
+                value={chunkToken} // 使用状态中的值
+                onChange={(value) => {
+                  setChunkToken(value ?? 0); // 更新状态
+                  form.setFieldValue("chunk_token_num", value ?? 0); // 同步到表单
+                }}
                 style={{ marginLeft: "16px" }}
               />
             </Form.Item>
 
-            <Form.Item label="使用召回增强RAPTOR策略">
-              <Switch onChange={handleRaptorSwitch} />
+            <Form.Item label="使用召回增强RAPTOR策略" name="useRaptor">
+              <Switch />
             </Form.Item>
 
-            {useRaptor && (
-              <div style={{ paddingLeft: "20px", marginTop: "16px" }}>
-                <Form.Item
-                  label="提示词"
-                  name="raptorPrompt"
-                  rules={[{ required: true, message: "请填写提示词" }]}
-                >
-                  <Input.TextArea rows={4} />
-                </Form.Item>
+            <Form.Item shouldUpdate={(prevValues, currentValues) => prevValues.useRaptor !== currentValues.useRaptor}>
+              {({ getFieldValue }) => {
+                const useRaptor = getFieldValue("useRaptor");
+                return (
+                  useRaptor && (
+                    <div style={{ paddingLeft: "20px", marginTop: "16px" }}>
+                      <Form.Item label="提示词" name="prompt">
+                        <Input.TextArea rows={4} />
+                      </Form.Item>
 
-                <Form.Item label="最大token数">
-                  <Form.Item name="max_token" noStyle>
-                    <Slider min={0} max={2048} value={maxToken} onChange={setMaxToken} />
-                  </Form.Item>
-                  <InputNumber
-                    min={0}
-                    max={2048}
-                    value={maxToken}
-                    onChange={(value) => setMaxToken(value ?? 0)}
-                    style={{ marginLeft: "16px" }}
-                  />
-                </Form.Item>
+                      <Form.Item name="max_token" label="最大token数">
+                        <Slider
+                          min={0}
+                          max={2048}
+                          onChange={(value) => {
+                            setMaxToken(value);
+                            form.setFieldValue("max_token", value);
+                          }}
+                          value={maxToken}
+                        />
+                        <InputNumber
+                          min={0}
+                          max={2048}
+                          value={maxToken}
+                          onChange={(value) => {
+                            setMaxToken(value ?? 0);
+                            form.setFieldValue("max_token", value ?? 0);
+                          }}
+                          style={{ marginLeft: "16px" }}
+                        />
+                      </Form.Item>
 
-                <Form.Item label="阈值">
-                  <Form.Item name="threshold" noStyle>
-                    <Slider min={0} max={1} step={0.01} value={threshold} onChange={setThreshold} />
-                  </Form.Item>
-                  <InputNumber
-                    min={0}
-                    max={1}
-                    step={0.01}
-                    value={threshold}
-                    onChange={(value) => setThreshold(value ?? 0)}
-                    style={{ marginLeft: "16px" }}
-                  />
-                </Form.Item>
+                      <Form.Item name="threshold" label="阈值">
+                        <Slider
+                          min={0}
+                          max={1}
+                          step={0.01}
+                          onChange={(value) => {
+                            setThreshold(value);
+                            form.setFieldValue("threshold", value);
+                          }}
+                          value={threshold}
+                        />
+                        <InputNumber
+                          min={0}
+                          max={1}
+                          step={0.01}
+                          value={threshold}
+                          onChange={(value) => {
+                            setThreshold(value ?? 0);
+                            form.setFieldValue("threshold", value ?? 0);
+                          }}
+                          style={{ marginLeft: "16px" }}
+                        />
+                      </Form.Item>
 
-                <Form.Item label="最大聚类数">
-                  <Form.Item name="max_cluster" noStyle>
-                    <Slider min={1} max={1024} value={maxCluster} onChange={setMaxCluster} />
-                  </Form.Item>
-                  <InputNumber
-                    min={1}
-                    max={1024}
-                    value={maxCluster}
-                    onChange={(value) => setMaxCluster(value ?? 0)}
-                    style={{ marginLeft: "16px" }}
-                  />
-                </Form.Item>
+                      <Form.Item name="max_cluster" label="最大聚类数">
+                        <Slider
+                          min={1}
+                          max={1024}
+                          onChange={(value) => {
+                            setMaxCluster(value);
+                            form.setFieldValue("max_cluster", value);
+                          }}
+                          value={maxCluster}
+                        />
+                        <InputNumber
+                          min={1}
+                          max={1024}
+                          value={maxCluster}
+                          onChange={(value) => {
+                            setMaxCluster(value ?? 0);
+                            form.setFieldValue("max_cluster", value ?? 0);
+                          }}
+                          style={{ marginLeft: "16px" }}
+                        />
+                      </Form.Item>
 
-                <Form.Item label="随机种子">
-                  <InputNumber min={0} max={9999} value={randomSeed} readOnly />
-                  <Button type="primary" onClick={generateRandomSeed} style={{ marginLeft: "16px" }}>生成</Button>
-                </Form.Item>
-              </div>
-            )}
-          </Panel>
-
-          {/* LLM设置 */}
-          <Panel header="LLM 设置" key="3">
-            <Form.Item
-              label="LLM 名称"
-              name="llmId"
-              rules={[{ required: true, message: "请选择 LLM 名称" }]}
-              tooltip="选择要使用的 LLM 模型，例如 GPT-4 或 Qwen2.5-72B-Instruct。"
-            >
-              <Select placeholder="请选择 LLM 名称" defaultValue="gpt-4o">
-                <Option value="Qwen2.5-72B-Instruct">Qwen2.5-72B-Instruct</Option>
-                <Option value="gpt-4o">gpt-4o</Option>
-              </Select>
-            </Form.Item>
-
-            <Form.Item
-              label="温度（Temperature）"
-              name={["llmSetting", "temperature"]}
-              rules={[{ required: true, message: "请填写温度值" }]}
-              tooltip="控制生成文本的随机性，较高的温度（接近 1）生成的文本更加多样化和创意，较低的温度（接近 0）则生成更确定性和一致性的文本。"
-            >
-              <Slider
-                min={0}
-                max={1}
-                step={0.01}
-                defaultValue={0.1}
-              />
-            </Form.Item>
-
-            <Form.Item
-              label="最大Token数"
-              name={["llmSetting", "max_tokens"]}
-              rules={[{ required: true, message: "请填写最大Token数" }]}
-              tooltip="控制生成的最大 Token 数量。Token 是模型在生成文本时使用的最小单位，通常一个词可以由多个 Token 组成。"
-            >
-              <Slider
-                min={0}
-                max={80000}
-                step={100}
-                defaultValue={15000}
-              />
+                      <Form.Item label="随机种子" name="randomSeed">
+                        <InputNumber min={0} max={9999} value={randomSeed} readOnly />
+                        <Button
+                          type="primary"
+                          onClick={generateRandomSeed}
+                          style={{ marginLeft: "16px" }}
+                        >
+                          生成
+                        </Button>
+                      </Form.Item>
+                    </div>
+                  )
+                );
+              }}
             </Form.Item>
           </Panel>
+
 
           {/* 提示设置 */}
           <Panel header="提示设置" key="4">
@@ -555,17 +564,21 @@ const ConfigForm = () => {
               {(fields, { add, remove }) => (
                 <>
                   {fields.map(({ key, name, fieldKey, ...restField }) => (
-                    <Space key={key} style={{ display: "flex", marginBottom: 8 }} align="baseline">
+                    <Space
+                      key={key}
+                      style={{ display: "flex", marginBottom: 8 }}
+                      align="baseline"
+                    >
                       {/* 参数名 */}
                       <Form.Item
                         {...restField}
                         name={[name, "key"]}
                         fieldKey={[fieldKey ?? key, "key"]} // 确保 fieldKey 不为 undefined
-                        rules={[{ required: true, message: "请输入参数名" }]}
                       >
-                        <Input placeholder="参数名" /> {/* 禁用第一个项 */}
+                        <Input
+                          placeholder="参数名"
+                        />
                       </Form.Item>
-
                       {/* 可选性开关 */}
                       <Form.Item
                         {...restField}
@@ -573,32 +586,34 @@ const ConfigForm = () => {
                         fieldKey={[fieldKey ?? key, "optional"]} // 确保 fieldKey 不为 undefined
                         valuePropName="checked"
                       >
-                        <Switch checkedChildren="可选" unCheckedChildren="必需" /> {/* 禁用第一个项 */}
-                      </Form.Item>
-
-                      {/* 删除按钮 */}
-                      {name !== 0 && ( // 禁用第一个项的删除按钮
-                        <DeleteOutlined
-                          onClick={() => remove(name)}
-                          style={{ color: "red", cursor: "pointer" }}
+                        <Switch
+                          checkedChildren="可选"
+                          unCheckedChildren="必需"
                         />
-                      )}
+                      </Form.Item>
+                      <DeleteOutlined
+                        onClick={() => remove(name)}
+                        style={{ color: "red", cursor: "pointer" }}
+                      />
                     </Space>
                   ))}
 
                   {/* 添加新的参数 */}
-                  <Button type="dashed" onClick={() => add()} style={{ width: "100%" }}>
+                  <Button
+                    type="dashed"
+                    onClick={() => add()}
+                    style={{ width: "100%" }}
+                  >
                     <PlusOutlined /> 添加参数
                   </Button>
                 </>
               )}
             </Form.List>
-
           </Panel>
 
           {/* 搜索设置 */}
           <Panel header="搜索设置" key="5">
-            <Form.Item label="top_n (默认 6)" tooltip="决定搜索结果返回的前 N 个最相关项目的数量。">
+            <Form.Item label="top_n" name="topN" tooltip="决定搜索结果返回的前 N 个最相关项目的数量。">
               <Slider
                 min={1}
                 max={20}
@@ -608,7 +623,7 @@ const ConfigForm = () => {
               />
             </Form.Item>
 
-            <Form.Item label="top_k (默认 1024)" tooltip="限制在评估相似度前考虑的候选项目数目。">
+            <Form.Item label="top_k" name="topK" tooltip="限制在评估相似度前考虑的候选项目数目。">
               <Slider
                 min={100}
                 max={5000}
@@ -618,7 +633,7 @@ const ConfigForm = () => {
               />
             </Form.Item>
 
-            <Form.Item label="相似度阈值 (默认 0.1)" tooltip="设置决定项目被视为相关的最低相似度分数阈值。">
+            <Form.Item label="相似度阈值" name="similarityThreshold" tooltip="设置决定项目被视为相关的最低相似度分数阈值。">
               <Slider
                 min={0}
                 max={1}
@@ -629,7 +644,7 @@ const ConfigForm = () => {
               />
             </Form.Item>
 
-            <Form.Item label="矢量相似性权重 (默认 0.3)" tooltip="决定在最终排序中矢量相似性分数的影响程度。">
+            <Form.Item label="矢量相似性权重" name="vectorSimilarityWeight" tooltip="决定在最终排序中矢量相似性分数的影响程度。">
               <Slider
                 min={0}
                 max={1}

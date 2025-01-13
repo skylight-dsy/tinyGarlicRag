@@ -2,6 +2,7 @@ import { EntityManager } from "@mikro-orm/core";
 import { TRPCError } from "@trpc/server";
 import fetch from "node-fetch";
 import { KnowledgeBase } from "src/server/db/entities/knowledgeBase";
+import { KnowledgeBaseLLM } from "src/server/db/entities/knowledgeBaseLLM";
 import { KnowledgeBaseUserRelation } from "src/server/db/entities/knowledgeBaseUserRelation";
 import { Role, User } from "src/server/db/entities/user";
 import { authProcedure } from "src/server/trpc/procedure/base";
@@ -18,7 +19,7 @@ export const UpdateKnowledgeBaseSchema = z.object({
   language: z.string().optional(),
   permission: z.enum(["me", "team"]).optional(),
   embedModel: z.string().min(1, "embed_model 不能为空"),
-  parser_id: z.enum(["naive", "qa", "resume"]),
+  parser_id: z.enum(["naive", "qa", "resume","book"]),
   parser_config: z
     .object({
       chunk_token_num: z.number().min(1),
@@ -146,8 +147,6 @@ export const updateKnowledgeBase = authProcedure
       },
     };
 
-    console.log(remotePayload);
-
     // 调用远程接口更新知识库
     const remoteResponse = await fetch(REMOTE_URL + "/v1/kb/update", {
       method: "POST",
@@ -163,9 +162,29 @@ export const updateKnowledgeBase = authProcedure
       throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: `远程知识库更新失败: ${errorText}` });
     }
 
-    const remoteData = await remoteResponse.json();
+    // 更新 KnowledgeBaseLLM 配置到数据库
+    let llm = await em.findOne(KnowledgeBaseLLM, { knowledgeBase });
+    if (!llm) {
+      // 如果不存在，创建新的 LLM 实体
+      llm = new KnowledgeBaseLLM({ knowledgeBase });
+      em.persist(llm);
+    }
 
-    console.log(remoteData);
+    // 更新 LLM 配置
+    llm.parserId = input.parser_id;
+    llm.useRaptor = input.parser_config?.raptor?.use_raptor || false;
+    llm.prompt =
+          input.parser_config?.raptor?.prompt ||
+          "请总结以下段落。 小心数字，不要编造。 段落如下：\n      {cluster_content}\n以上就是你需要总结的内容。";
+    llm.maxToken = input.parser_config?.raptor?.max_token || 512;
+    llm.threshold = input.parser_config?.raptor?.threshold || 0.1;
+    llm.maxCluster = input.parser_config?.raptor?.max_cluster || 64;
+    llm.randomSeed = input.parser_config?.raptor?.random_seed || 0;
+    llm.updateTime = new Date();
+    llm.embedModel = input.embedModel;
+    llm.permission = input.permission;
+
+    await em.flush();
 
     // 返回更新成功的消息
     return {

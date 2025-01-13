@@ -33,3 +33,31 @@ export const CONVERSATION_SET = {
     empty_response:"Sorry! 知识库中未找到相关内容！",
   },
 };
+
+export const DEFAULT_FORM_VALUES = {
+  llmId: "gpt-4o",
+  llmSetting: {
+    temperature: 0.1,
+    max_tokens: 15000,
+  },
+  embedModel: "BAAI/bge-large-zh-v1.5",
+  parser_id: "naive",
+  chunk_token_num: 256,
+  useRaptor: false,
+  prompt: "默认提示词",
+  max_token: 512,
+  threshold: 0.1,
+  max_cluster: 64,
+  randomSeed: 1234,
+  quote: true,
+  selfRag: false,
+  systemPrompt: "你是一个智能助手，请总结知识库的内容来回答问题。",
+  prologue: "",
+  emptyResponse: "知识库中未找到相关内容！",
+  parameters: [{ key: "knowledge", optional: false }],
+  topN: 6,
+  topK: 1024,
+  similarityThreshold: 0.1,
+  vectorSimilarityWeight: 0.3,
+};
+

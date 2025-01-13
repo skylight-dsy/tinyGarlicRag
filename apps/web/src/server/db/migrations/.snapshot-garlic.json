@@ -297,24 +297,78 @@
         },
         "top_n": {
           "name": "top_n",
-          "type": "int",
+          "type": "float",
           "unsigned": false,
           "autoincrement": false,
           "primary": false,
           "nullable": true,
-          "mappedType": "integer"
+          "mappedType": "float"
         },
         "top_k": {
           "name": "top_k",
-          "type": "int",
+          "type": "float",
           "unsigned": false,
           "autoincrement": false,
           "primary": false,
           "nullable": true,
-          "mappedType": "integer"
+          "mappedType": "float"
         },
         "similarity_threshold": {
           "name": "similarity_threshold",
+          "type": "float",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": true,
+          "mappedType": "float"
+        },
+        "vector_similarity_weight": {
+          "name": "vector_similarity_weight",
+          "type": "float",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": true,
+          "mappedType": "float"
+        },
+        "use_raptor": {
+          "name": "use_raptor",
+          "type": "tinyint(1)",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": true,
+          "mappedType": "boolean"
+        },
+        "prompt": {
+          "name": "prompt",
+          "type": "varchar(255)",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": true,
+          "mappedType": "string"
+        },
+        "max_token": {
+          "name": "max_token",
+          "type": "float",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": true,
+          "mappedType": "float"
+        },
+        "threshold": {
+          "name": "threshold",
+          "type": "float",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": true,
+          "mappedType": "float"
+        },
+        "max_cluster": {
+          "name": "max_cluster",
           "type": "int",
           "unsigned": false,
           "autoincrement": false,
@@ -322,14 +376,23 @@
           "nullable": true,
           "mappedType": "integer"
         },
-        "vector_similarity_weight": {
-          "name": "vector_similarity_weight",
+        "random_seed": {
+          "name": "random_seed",
           "type": "int",
           "unsigned": false,
           "autoincrement": false,
           "primary": false,
           "nullable": true,
           "mappedType": "integer"
+        },
+        "parser_id": {
+          "name": "parser_id",
+          "type": "varchar(255)",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": true,
+          "mappedType": "string"
         },
         "knowledge_base_id": {
           "name": "knowledge_base_id",
@@ -361,6 +424,26 @@
           "length": 6,
           "default": "current_timestamp(6)",
           "mappedType": "datetime"
+        },
+        "permission": {
+          "name": "permission",
+          "type": "varchar(255)",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": true,
+          "default": "'team'",
+          "mappedType": "string"
+        },
+        "embed_model": {
+          "name": "embed_model",
+          "type": "varchar(255)",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": true,
+          "default": "'BAAI/bge-large-zh-v1.5'",
+          "mappedType": "string"
         }
       },
       "name": "knowledge_base_llm",
