@@ -228,7 +228,7 @@ const KnowledgeDashboard: React.FC<KnowledgeDashboardProps> = ({ knowledgeBaseNa
                   xAxis: {
                     type: "category",
                     data: satisfactionData.map((d) => d.date),
-                    axisLabel: { fontSize: "1rem", interval: 1 },
+                    axisLabel: { fontSize: "1rem", interval: "auto" },
                   },
                   yAxis: {
                     type: "value",
@@ -258,7 +258,7 @@ const KnowledgeDashboard: React.FC<KnowledgeDashboardProps> = ({ knowledgeBaseNa
                     xAxis: {
                       type: "category",
                       data: tokenSpeedData.map((item) => item.date),
-                      axisLabel: { fontSize: "1rem", interval: 1 },
+                      axisLabel: { fontSize: "1rem", interval: "auto" },
                     },
                     yAxis: {
                       type: "value",
@@ -324,7 +324,6 @@ const KnowledgeDashboard: React.FC<KnowledgeDashboardProps> = ({ knowledgeBaseNa
               )}
             </Card>
           </Col>
-
 
           {/* 整体统计饼图 */}
           <Col span={12}>
