@@ -245,111 +245,130 @@ const KnowledgeDashboard: React.FC<KnowledgeDashboardProps> = ({ knowledgeBaseNa
           <Col span={12}>
             <Card>
               <Text style={{ fontSize: "1rem" }}>Token 输出速度 </Text>
-              <Tooltip
-                title={
-                  ""
-                }
-              >
+              <Tooltip title="">
                 <QuestionCircleOutlined />
               </Tooltip>
               <StyledText style={{ fontSize: "2rem", fontWeight: "bold" }}>
                 均值：{averageTokenSpeed} Token/秒
               </StyledText>
-              <ReactECharts
-                option={{
-                  tooltip: { trigger: "axis" },
-                  xAxis: {
-                    type: "category",
-                    data: tokenSpeedData.map((item) => item.date),
-                    axisLabel: { fontSize: "1rem", interval: 1 },
-                  },
-                  yAxis: {
-                    type: "value",
-                    axisLabel: { fontSize: "1rem" },
-                  },
-                  series: [{ data: tokenSpeedData, type: "line" }],
-                }}
-                style={{ height: "25rem" }}
-              />
+              {tokenSpeedData.length > 0 ? (
+                <ReactECharts
+                  option={{
+                    tooltip: { trigger: "axis" },
+                    xAxis: {
+                      type: "category",
+                      data: tokenSpeedData.map((item) => item.date),
+                      axisLabel: { fontSize: "1rem", interval: 1 },
+                    },
+                    yAxis: {
+                      type: "value",
+                      axisLabel: { fontSize: "1rem" },
+                    },
+                    series: [{ data: tokenSpeedData, type: "line" }],
+                  }}
+                  style={{ height: "25rem" }}
+                />
+              ) : (
+                <div style={{ height: "25rem", display: "flex", justifyContent: "center", alignItems: "center" }}>
+                  <Text style={{ fontSize: "1rem", color: "#888" }}>
+                    您所选中的这段时间没有会话
+                  </Text>
+                </div>
+              )}
             </Card>
           </Col>
+
         </Row>
 
         {/* 每日问答统计 */}
-        <Card>
-          <Row gutter={16} style={{ marginBottom: "24px" }}>
-            <Col span={12}>
+        <Row gutter={16} style={{ marginBottom: "24px" }}>
+          {/* 每日问答数据统计 */}
+          <Col span={12}>
+            <Card>
               <Text style={{ fontSize: "1rem" }}>该知识库每日问答数据 </Text>
-              <Tooltip
-                title={
-                  ""
-                }
-              >
+              <Tooltip title="">
                 <QuestionCircleOutlined />
               </Tooltip>
-              <ReactECharts
-                option={{
-                  tooltip: { trigger: "axis" },
-                  legend: {
-                    data: ["总计", "已回答", "未回答"],
-                    textStyle: { fontSize: "1rem" },
-                    itemGap: 40,
-                  },
-                  xAxis: {
-                    type: "category",
-                    data: dailyQuestionData.map((d) => d.date),
-                    axisLabel: { fontSize: "1rem" },
-                  },
-                  yAxis: {
-                    type: "value",
-                    axisLabel: { fontSize: "1rem" },
-                  },
-                  series: [
-                    { name: "总计", type: "bar", data: dailyQuestionData.map((d) => d.total) },
-                    { name: "已回答", type: "bar", data: dailyQuestionData.map((d) => d.answered) },
-                    { name: "未回答", type: "bar", data: dailyQuestionData.map((d) => d.unanswered) },
-                  ],
-                }}
-                style={{ height: "25rem" }}
-              />
-            </Col>
-
-            {/* 整体统计饼图 */}
-            <Col span={12}>
-              <Text style={{ fontSize: "1rem" }}>该时间段内整体统计 </Text>
-              <Tooltip
-                title={
-                  ""
-                }
-              >
-                <QuestionCircleOutlined />
-              </Tooltip>
-              <ReactECharts
-                option={{
-                  tooltip: { trigger: "item" },
-                  series: [
-                    {
-                      name: "统计",
-                      type: "pie",
-                      radius: "60%",
-                      data: [
-                        { value: overallStats.answered, name: "已回答" },
-                        { value: overallStats.unanswered, name: "未回答" },
-                      ],
+              {dailyQuestionData.length > 0 ? (
+                <ReactECharts
+                  option={{
+                    tooltip: { trigger: "axis" },
+                    legend: {
+                      data: ["总计", "已回答", "未回答"],
+                      textStyle: { fontSize: "1rem" },
+                      itemGap: 40,
                     },
-                  ],
-                  legend: {
-                    orient: "vertical", // 图例垂直排列
-                    left: "right", // 图例左对齐
-                    data: ["已回答", "未回答"], // 图例的名称，与饼图的数据项名称一致
-                    textStyle: { fontSize: "1rem" },
-                  },
-                }}
-                style={{ height: "25rem" }}
-              />
-            </Col>
-          </Row>
-        </Card>
+                    xAxis: {
+                      type: "category",
+                      data: dailyQuestionData.map((d) => d.date),
+                      axisLabel: { fontSize: "1rem" },
+                    },
+                    yAxis: {
+                      type: "value",
+                      axisLabel: { fontSize: "1rem" },
+                    },
+                    series: [
+                      { name: "总计", type: "bar", data: dailyQuestionData.map((d) => d.total) },
+                      { name: "已回答", type: "bar", data: dailyQuestionData.map((d) => d.answered) },
+                      { name: "未回答", type: "bar", data: dailyQuestionData.map((d) => d.unanswered) },
+                    ],
+                  }}
+                  style={{ height: "25rem" }}
+                />
+              ) : (
+                <div style={{ height: "25rem", display: "flex", justifyContent: "center", alignItems: "center" }}>
+                  <Text style={{ fontSize: "1rem", color: "#888" }}>
+                    您所选中的这段时间没有每日问答数据
+                  </Text>
+                </div>
+              )}
+            </Card>
+          </Col>
+
+
+          {/* 整体统计饼图 */}
+          <Col span={12}>
+            <Card>
+              <Text style={{ fontSize: "1rem" }}>该时间段内整体统计 </Text>
+              <Tooltip title="">
+                <QuestionCircleOutlined />
+              </Tooltip>
+              {overallStats.answered > 0 || overallStats.unanswered > 0 ? (
+                <ReactECharts
+                  option={{
+                    tooltip: { trigger: "item" },
+                    series: [
+                      {
+                        name: "统计",
+                        type: "pie",
+                        radius: "60%",
+                        data: [
+                          { value: overallStats.answered, name: "已回答" },
+                          { value: overallStats.unanswered, name: "未回答" },
+                        ],
+                      },
+                    ],
+                    legend: {
+                      orient: "vertical", // 图例垂直排列
+                      left: "right", // 图例左对齐
+                      data: ["已回答", "未回答"], // 图例的名称，与饼图的数据项名称一致
+                      textStyle: { fontSize: "1rem" },
+                    },
+                  }}
+                  style={{ height: "25rem" }}
+                />
+              ) : (
+                <div style={{ height: "25rem", display: "flex", justifyContent: "center", alignItems: "center" }}>
+                  <Text style={{ fontSize: "1rem", color: "#888" }}>
+                    您所选中的这段时间没有整体统计数据
+                  </Text>
+                </div>
+              )}
+            </Card>
+          </Col>
+
+        </Row>
+
       </Content>
     </Layout>
   );
