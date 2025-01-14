@@ -49,6 +49,8 @@ const UnansweredQuestionsStatistics: React.FC<noAnswerQuestionProps> = ({ knowle
   const data =
     unansweredQuestionsQuery.data?.data.map((item, index) => ({
       key: item.id,
+      userName:item.userName,
+      createdAt:item.createdAt,
       index: index + 1 + (currentPage - 1) * pageSize, // 动态序号
       question: item.question,
       count: 1, // 默认次数为1
@@ -100,6 +102,23 @@ const UnansweredQuestionsStatistics: React.FC<noAnswerQuestionProps> = ({ knowle
       title: "序号",
       dataIndex: "index",
       key: "index",
+    },
+    {
+      title: "用户",
+      dataIndex: "userName",
+      key: "userName",
+    },
+    {
+      title: "创建/更新时间",
+      dataIndex: "createdAt",
+      key: "createdAt",
+      render: (createdAt: string) => (
+        <Text>
+          {new Date(createdAt).toLocaleString("zh-CN", {
+            timeZone: "Asia/Shanghai", // 设置为东八区时间
+          })}
+        </Text>
+      ),
     },
     {
       title: "未回答问题",

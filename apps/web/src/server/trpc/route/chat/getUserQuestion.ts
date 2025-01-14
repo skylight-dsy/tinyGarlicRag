@@ -24,7 +24,7 @@ export const getMentionedQuestionsStatistics = authProcedure
       throw new Error("知识库未找到");
     }
 
-    // 通过 KnowledgeBase 关联查询 UserConversation 表
+    // 通过 KnowledgeBase 关联查询 UserConversation 表，并关联用户信息
     const [questions, total] = await em.findAndCount(
       UserConversation,
       { knowledgeBase }, // 使用关联实体查询
@@ -32,6 +32,7 @@ export const getMentionedQuestionsStatistics = authProcedure
         limit: pageSize,
         offset: (page - 1) * pageSize,
         orderBy: { createTime: "DESC" },
+        populate: ["user"], // 关联用户信息
       },
     );
 
@@ -40,9 +41,11 @@ export const getMentionedQuestionsStatistics = authProcedure
       key: question.id,
       index: index + 1 + (page - 1) * pageSize, // 动态序号
       question: question.question,
-      count: 1, // 默认次数为 1，可以根据具体逻辑调整
+      count: 1, // 假设每个问题计数为1
       status: question.isProcessed ? "已处理" : "未处理", // 使用 isProcessed 字段判断状态
       answer: question.answer, // 返回答案内容
+      username: question.user?.name || "未知用户", // 返回关联用户的用户名
+      createTime: question.createTime?.toISOString(), // 返回创建时间
     }));
 
     // 统计已处理的问题数量

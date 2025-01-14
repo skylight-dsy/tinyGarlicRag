@@ -140,8 +140,8 @@ export const submitAnswerMethod = authProcedure
 
             if (unansweredQuestion) {
               unansweredQuestion.isProcessed = true; // 标记为已处理
+              unansweredQuestion.createdAt = new Date();
               await em.persistAndFlush(unansweredQuestion);
-              console.log("成功更新 `UnansweredQuestion` 的 isProcessed 状态");
             } else {
               console.warn("未找到匹配的未处理问题记录");
             }
@@ -158,6 +158,7 @@ export const submitAnswerMethod = authProcedure
             if (userConversation) {
               userConversation.isProcessed = true; // 标记为已处理
               userConversation.answer = input.answer; // 更新答案
+              userConversation.createTime = new Date();
               await em.persistAndFlush(userConversation);
               console.log("成功更新 `UserConversation` 的 isProcessed 状态及答案");
             } else {
@@ -177,8 +178,8 @@ export const submitAnswerMethod = authProcedure
             if (satisfactoryQuestion) {
               satisfactoryQuestion.isProcessed = true; // 标记为已处理
               satisfactoryQuestion.satisfactoryAnswer = input.answer; // 更新满意的答案
+              satisfactoryQuestion.feedbackTime = new Date();
               await em.persistAndFlush(satisfactoryQuestion);
-              console.log("成功更新 `SatisfactoryQuestion` 的 isProcessed 状态及满意答案");
             } else {
               console.warn("未找到匹配的未处理满意问题记录");
             }
@@ -195,8 +196,8 @@ export const submitAnswerMethod = authProcedure
             if (unsatisfactoryAnswer) {
               unsatisfactoryAnswer.isProcessed = true; // 标记为已处理
               unsatisfactoryAnswer.unsatisfactoryAnswer = input.answer; // 更新不满意的答案
+              unsatisfactoryAnswer.feedbackTime = new Date();
               await em.persistAndFlush(unsatisfactoryAnswer);
-              console.log("成功更新 `UnsatisfactoryAnswer` 的 isProcessed 状态及不满意答案");
             } else {
               console.warn("未找到匹配的未处理不满意问题记录");
             }

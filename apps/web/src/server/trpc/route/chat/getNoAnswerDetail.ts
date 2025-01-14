@@ -41,12 +41,22 @@ export const getUnansweredQuestions = authProcedure
         orderBy: { isProcessed: "ASC", createdAt: "DESC" }, // 未处理的排前面，按创建时间降序排列
         offset,
         limit: input.pageSize,
+        populate: ["user"], // 确保关联的 user 字段被加载
       },
     );
 
+    // 格式化结果，返回 user.name 而非 user.id
+    const data = unansweredQuestions.map((question) => ({
+      id: question.id,
+      question: question.question, // 具体问题内容
+      isProcessed: question.isProcessed,
+      createdAt: question.createdAt,
+      userName: question.user?.name || "Unknown User", // 返回 user.name
+    }));
+
     return {
       status: "success",
-      data: unansweredQuestions,
+      data,
       pagination: {
         total: totalCount,
         page: input.page,

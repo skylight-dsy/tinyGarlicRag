@@ -65,7 +65,8 @@ const UserSatisfactionStatistics: React.FC<UserSatisfactionStatisticsProps> = ({
         if (responseData) {
           const { data: items, pagination } = responseData;
           setData(
-            items.map((item) => ({
+            items.map((item,index) => ({
+              index:index + 1,
               question: item.question,
               key: item.key,
               username: item.username,
@@ -154,6 +155,7 @@ const UserSatisfactionStatistics: React.FC<UserSatisfactionStatisticsProps> = ({
   };
 
   const columns = [
+    { title:"序号",dataIndex:"index",key:"index" },
     { title: "提问者", dataIndex: "asker", key: "asker" },
     { title: "时间", dataIndex: "date", key: "date" },
     {

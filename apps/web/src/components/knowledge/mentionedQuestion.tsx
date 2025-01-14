@@ -55,6 +55,8 @@ const MentionedQuestionsStatistics: React.FC<MentionedQuestionsStatisticsProps> 
               count: item.count,
               status: item.status,
               answer: item.answer,
+              username: item.username,
+              createTime: item.createTime,
             })),
           );
           setTotalQuestions(pagination.total);
@@ -132,14 +134,20 @@ const MentionedQuestionsStatistics: React.FC<MentionedQuestionsStatisticsProps> 
       key: "index",
     },
     {
+      title: "用户名",
+      dataIndex: "username",
+      key: "username",
+    },
+    {
       title: "问题",
       dataIndex: "question",
       key: "question",
     },
     {
-      title: "次数",
-      dataIndex: "count",
-      key: "count",
+      title: "创建/更新时间",
+      dataIndex: "createTime",
+      key: "createTime",
+      render: (createTime: string) => <Text>{new Date(createTime).toLocaleString()}</Text>,
     },
     {
       title: "状态",
