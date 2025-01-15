@@ -107,12 +107,7 @@ const KnowledgeBaseSidebar: React.FC<KnowledgeBaseSidebarProps> = ({
             return (
               <Menu.SubMenu
                 key={`kb-${kb.id}`}
-                title={(
-                  <>
-                    {isSelected && <MessageOutlined style={{ marginRight:"5px" }} />}
-                    {kb.name}
-                  </>
-                )}
+                title={isSidebarCollapsed ? kb.name.charAt(0) : kb.name} // 折叠时仅显示首个字符
                 onTitleClick={() => handleKnowledgeBaseChange(kb.id)} // 切换知识库
                 style={{
                   fontWeight: isSelected ? "bold" : "normal", // 选中时加粗文字
@@ -131,16 +126,18 @@ const KnowledgeBaseSidebar: React.FC<KnowledgeBaseSidebarProps> = ({
                           fontWeight: isConvSelected ? "bold" : "normal", // 选中时加粗文字
                         }}
                       >
-                        <span>{conv.name}</span>
+                        <span>{isSidebarCollapsed ? conv.name : conv.name}</span> {/* 动态显示名称 */}
                       </Menu.Item>
-                      <Dropdown overlay={renderDropdownMenu(conv.id)} trigger={["click"]}>
-                        <Button
-                          type="text"
-                          icon={<MoreOutlined />}
-                          onClick={(e) => e.stopPropagation()} // 阻止事件冒泡
-                          style={{ marginLeft: "8px" }}
-                        />
-                      </Dropdown>
+                      {!isSidebarCollapsed && ( // 仅在未折叠状态显示更多按钮
+                        <Dropdown overlay={renderDropdownMenu(conv.id)} trigger={["click"]}>
+                          <Button
+                            type="text"
+                            icon={<MoreOutlined />}
+                            onClick={(e) => e.stopPropagation()} // 阻止事件冒泡
+                            style={{ marginLeft: "8px" }}
+                          />
+                        </Dropdown>
+                      )}
                     </div>
                   );
                 })}
@@ -148,9 +145,10 @@ const KnowledgeBaseSidebar: React.FC<KnowledgeBaseSidebarProps> = ({
                   key={`new-conversation-${kb.id}`}
                   onClick={() => onNewConversation(kb.id)} // 新建对话
                 >
-                  <PlusOutlined /> 新建对话
+                  {isSidebarCollapsed ? <PlusOutlined /> : <><PlusOutlined /> 新建对话</>}
                 </Menu.Item>
               </Menu.SubMenu>
+
             );
           })}
         </Menu>
