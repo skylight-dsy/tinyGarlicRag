@@ -172,7 +172,7 @@ export const updateKnowledgeBase = authProcedure
 
     // 更新 LLM 配置
     llm.parserId = input.parser_id;
-    llm.useRaptor = input.parser_config?.raptor?.use_raptor || false;
+    llm.useRaptor = input.parser_config?.raptor?.use_raptor || true;
     llm.prompt =
           input.parser_config?.raptor?.prompt ||
           "请总结以下段落。 小心数字，不要编造。 段落如下：\n      {cluster_content}\n以上就是你需要总结的内容。";

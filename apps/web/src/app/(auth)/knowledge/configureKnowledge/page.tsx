@@ -11,11 +11,10 @@ import ConfigForm from "src/components/knowledge/configForm";
 import KnowledgeDashboard from "src/components/knowledge/dashboard";
 import MentionedQuestionsStatistics from "src/components/knowledge/mentionedQuestion";
 import UnansweredQuestionsStatistics from "src/components/knowledge/noAnswerQuestion";
-import ParserConfigModal, { ParserConfig } from "src/components/knowledge/ParserConfigModal";
+import ParserConfigModal,{ ParserConfig,ParserIdType } from "src/components/knowledge/ParserConfigModal";
 import PermissionManagementPage from "src/components/knowledge/PermissionMange";
 import SearchTestForm from "src/components/knowledge/searchTestForm";
 import UserSatisfactionStatistics from "src/components/knowledge/userSatisfactionStatistics";
-import useResponsiveTable from "src/hooks/useResponsiveTable";
 import { trpc } from "src/server/trpc/api";
 import { BOOK_PLACEHOLDER_BASE64 } from "src/utils/imgs";
 
@@ -31,6 +30,7 @@ interface FileData {
   processDuration: number;
   progressMsg: string;
   chunkNum: number;
+  parserConfig: ParserConfig
 }
 
 const { Header, Sider, Content } = Layout;
@@ -63,7 +63,6 @@ const KnowledgeBaseEditPage = () => {
 
   const [currentPage, setCurrentPage] = useState(1); // 当前页码
   const [pageSize, setPageSize] = useState(10);
-  const GlobalStyle = useResponsiveTable(setPageSize);
 
 
   const deleteDocumentMutation = trpc.knowledge.deleteKnowledgeBaseDocument.useMutation();
@@ -137,6 +136,13 @@ const KnowledgeBaseEditPage = () => {
         processDuration: doc.process_duation,
         progressMsg: doc.progress_msg,
         chunkNum:doc.chunk_num,
+        parserConfig:{
+          delimiter:doc?.parser_config?.delimiter,
+          layoutRecognize:doc?.parser_config?.layout_recognize,
+          useRaptor:doc?.parser_config?.raptor?.use_raptor,
+          chunkTokenNum:doc?.parser_config?.raptor?.max_token,
+          parserId:doc.parser_id,
+        },
       }));
       setFileList(documents);
     } else if (error) {
@@ -293,9 +299,9 @@ const KnowledgeBaseEditPage = () => {
           <Tooltip
             title={(
               <>
-                <div>流程开始于: {record.process_begin_at}</div>
-                <div>进程持续时间: {record.process_duration}</div>
-                <div>进度描述: {record.progress_msg}</div>
+                <div>流程开始于: {record.processBeginAt}</div>
+                <div>进程持续时间: {record.processDuration}</div>
+                <div>进度描述: {record.progressMsg}</div>
               </>
             )}
           >
@@ -388,7 +394,7 @@ const KnowledgeBaseEditPage = () => {
           file.name ?? file.originFileObj?.name);
         formData.append("kb_name", name);
         formData.append("run", "1");
-        formData.append("parser_id", "naive");
+        formData.append("parser_id", "book");
 
         const response = await fetch("http://115.27.162.65:8080/api/document/upload", {
           method: "POST",
@@ -406,10 +412,8 @@ const KnowledgeBaseEditPage = () => {
 
       // 上传成功后刷新文件列表
       refetch();
-    } catch (error) {
-      console.log(error);
-
-      message.error("上传失败");
+    } catch (error: any) {
+      message.error("上传失败" + error.message);
     }
   };
 
@@ -429,6 +433,7 @@ const KnowledgeBaseEditPage = () => {
         visible={isParserModalVisible}
         onCancel={() => setIsParserModalVisible(false)}
         onSubmit={handleParserConfigSubmit}
+        parserConfig={selectedFile?.parserConfig}
       />
 
       <Sider

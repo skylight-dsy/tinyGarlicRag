@@ -118,7 +118,7 @@ export const changeDialogSet = authProcedure
         frequency_penalty: llmConfig.llmSetting.frequency_penalty,
         max_tokens:  llmConfig.llmSetting.max_tokens,
       },
-      rerank_id: "BAAI/bge-reranker-v2-m3", // 固定的 rerank_id
+      rerank_id: "maidalun1020/bce-reranker-base_v1", // 固定的 rerank_id
     };
 
     // Step 3: 调用远程服务获取 dialog_id

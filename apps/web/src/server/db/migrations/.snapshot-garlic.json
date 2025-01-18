@@ -261,12 +261,12 @@
         },
         "system_prompt": {
           "name": "system_prompt",
-          "type": "varchar(255)",
+          "type": "text",
           "unsigned": false,
           "autoincrement": false,
           "primary": false,
           "nullable": true,
-          "mappedType": "string"
+          "mappedType": "text"
         },
         "prologue": {
           "name": "prologue",
@@ -342,12 +342,12 @@
         },
         "prompt": {
           "name": "prompt",
-          "type": "varchar(255)",
+          "type": "text",
           "unsigned": false,
           "autoincrement": false,
           "primary": false,
           "nullable": true,
-          "mappedType": "string"
+          "mappedType": "text"
         },
         "max_token": {
           "name": "max_token",

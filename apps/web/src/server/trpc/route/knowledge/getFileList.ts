@@ -11,6 +11,17 @@ import { z } from "zod";
 const API_URL = REMOTE_URL + "/v1/document/list";
 const API_KEY = "ragflow-NlYWJiYzk2YzY4NDExZWY4NjNhMDA1MD";
 
+type ParserIdType =
+  | "naive"
+  | "one"
+  | "book"
+  | "laws"
+  | "paper"
+  | "qa"
+  | "resume"
+  | "presentation"
+  | "manual";
+
 interface Document {
   chunk_num: number;
   create_date: string;
@@ -22,8 +33,14 @@ interface Document {
   name: string;
   parser_config: {
     pages: any[];
+    delimiter: string,
+    layout_recognize: boolean,
+    raptor: {
+      use_raptor: boolean,
+      max_token: number,
+    },
   };
-  parser_id: string;
+  parser_id: ParserIdType;
   process_begin_at: string;
   process_duation: number;
   progress: number;

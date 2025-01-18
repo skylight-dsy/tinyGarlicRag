@@ -6,6 +6,7 @@ interface Chunk {
   img_id: string | null;
   image_base64: string | null;
   chunk_id: string
+  chunk_name: string;
 }
 
 interface Agg {
@@ -131,7 +132,7 @@ export default async function handler(req, res) {
             }
 
             const chunkData = (await chunkResponse.json()) as ChunkDetailResponse;
-            docName = chunkData?.data?.docnm_kwd || "";
+            docName = chunkData?.data?.docnm_kwd || "" + "-" + chunk.chunk_name;
             // 去除文件扩展名
             docName = removeFileExtension(docName);
 

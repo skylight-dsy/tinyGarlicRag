@@ -1,17 +1,15 @@
 import {
-  DeleteOutlined,
   PlusOutlined,
 } from "@ant-design/icons";
 import {
   message,
   Modal,
   Radio,
-  Space,
   Spin,
   Upload,
   UploadFile,
 } from "antd";
-import { Button, Collapse, Form, Input, InputNumber, Select, Slider, Switch, Tooltip } from "antd";
+import { Button, Collapse, Form, Input, Select, Slider, Switch, Tooltip } from "antd";
 import { useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
 import { trpc } from "src/server/trpc/api";
@@ -25,23 +23,14 @@ const ConfigForm = () => {
   const searchParams = useSearchParams();
   const knowledgeBaseName = searchParams?.get("name") || "默认知识库名称";
   const knowledgeBaseId = searchParams?.get("id");
-  const [maxToken, setMaxToken] = useState(1000);
-  const [chunkToken,setChunkToken] = useState(1000);
-  const [threshold, setThreshold] = useState(0.5);
-  const [maxCluster, setMaxCluster] = useState(10);
   const [randomSeed, setRandomSeed] = useState(0);
   const [fileList, setFileList] = useState<UploadFile[]>([]); // 控制上传的文件列表
   const [previewVisible, setPreviewVisible] = useState(false); // 控制预览窗口
   const [previewImage, setPreviewImage] = useState(""); //
 
-  const [useRaptor, setUseRaptor] = useState(false);
+  const [useRaptor, setUseRaptor] = useState(true);
 
   const [form] = Form.useForm();
-
-  const generateRandomSeed = () => {
-    const randomValue = Math.floor(Math.random() * 10000);
-    setRandomSeed(randomValue);
-  };
 
   const handleValuesChange = (changedValues: any) => {
     if ("useRaptor" in changedValues) {
@@ -81,11 +70,11 @@ const ConfigForm = () => {
       const name = values.name || "默认知识库名称";
       const description = values.description || "";
       const avatar = fileList[0]?.thumbUrl || ""; // 默认值为空字符串
-      const language = values.language || "中文"; // 默认语言为中文
+      const language = values.language || "Chinese"; // 默认语言为中文
       const permission = values.permission || "team"; // 默认权限为团队
       const embedModel = values.embedModel || "BAAI/bge-large-zh-v1.5"; // 默认嵌入模型
-      const parserId = values.parserId || "naive"; // 默认解析方法
-      const chunkTokenNum = values.chunk_token_num || 256; // 默认块token数
+      const parserId = values.parserId || "book"; // 默认解析方法
+      const chunkTokenNum = values.chunk_token_num || 512; // 默认块token数
       const delimiter = values.delimiter || "\n"; // 默认分隔符
       const layoutRecognize = values.layout_recognize || false; // 默认不开启布隆过滤器
 
@@ -96,9 +85,8 @@ const ConfigForm = () => {
         以下是知识库：
         {knowledge}
         以上是知识库`; // 系统提示
-      const prologue = values.prologue || ""; // 对话开始提示
+      const prologue = values.prologue || "您好，我是未名小蒜小蒜，请问有什么需要帮您吗？"; // 对话开始提示
       const emptyResponse = values.emptyResponse || "Sorry! 知识库中未找到相关内容！"; // 空响应内容
-      const parameters = values.parameters;
       const topN = values.topN ?? 6; // top_n 设置
       const topK = values.topK ?? 1024; // top_k 设置
       const similarityThreshold = values.similarityThreshold ?? 0.1; // 相似度阈值
@@ -112,10 +100,10 @@ const ConfigForm = () => {
           ? {
             use_raptor: true,
             prompt: values.prompt,
-            max_token: maxToken || 1000, // 默认最大token数
-            threshold: threshold || 0.5, // 默认阈值
-            max_cluster: maxCluster || 10, // 默认最大聚类数
-            random_seed: randomSeed || 1234, // 默认随机种子
+            max_token: values.maxToken || 1000, // 默认最大token数
+            threshold: values.threshold || 0.1, // 默认阈值
+            max_cluster: values.maxCluster || 64, // 默认最大聚类数
+            random_seed: randomSeed || 0, // 默认随机种子
           }
           : undefined,
       };
@@ -137,7 +125,6 @@ const ConfigForm = () => {
         systemPrompt,
         prologue,
         emptyResponse,
-        parameters,
         topN,
         topK,
         similarityThreshold,
@@ -301,7 +288,7 @@ const ConfigForm = () => {
                 rules={[{ required: true, message: "请选择 LLM 名称" }]}
                 tooltip="选择要使用的 LLM 模型，例如 GPT-4 或 Qwen2.5-72B-Instruct。"
               >
-                <Select placeholder="请选择 LLM 名称" defaultValue="gpt-4o">
+                <Select placeholder="请选择 LLM 名称" defaultValue="Qwen2.5-72B-Instruct">
                   <Option value="Qwen2.5-72B-Instruct">Qwen2.5-72B-Instruct</Option>
                   <Option value="gpt-4o">gpt-4o</Option>
                 </Select>
@@ -325,7 +312,9 @@ const ConfigForm = () => {
                 label="最大Token数"
                 name={["llmSetting", "max_tokens"]}
                 rules={[{ required: true, message: "请填写最大Token数" }]}
-                tooltip="控制生成的最大 Token 数量。Token 是模型在生成文本时使用的最小单位，通常一个词可以由多个 Token 组成。"
+                tooltip={`限制生成的最大 Token 数量，设置后大模型的输出结果超过最大Token数后会被截断
+                ，过大的Token数可能会增加推理开销。
+                注意，Token数不严格等于词的数量，一个词可以由多个 Token 组成。`}
               >
                 <Slider
                   min={0}
@@ -338,6 +327,8 @@ const ConfigForm = () => {
                 label="嵌入模型"
                 name="embedModel"
                 rules={[{ required: true, message: "请选择嵌入模型" }]}
+                tooltip={`
+                  用于语义检索信息的模型，不同的模型捕捉信息的角度不同，推荐使用BAAI/bge-small-zh-v1.5`}
               >
                 <Select style={{ width: "100%" }}>
                   {/* FastEmbed 组 */}
@@ -379,6 +370,9 @@ const ConfigForm = () => {
                   label="解析方法"
                   name="parserId"
                   rules={[{ required: true, message: "请选择解析方法" }]}
+                  tooltip={`本平台根据不同场景下的文档做了适配，其中Genera解析方法通用性最强，能解析大部分的文档内容；
+                    Book方法对于具有层次结构的文档解析效果最强，推荐PDF类文档使用该方法；
+                    QA针对于文档文档做了优化，有特定的格式要求；Resume针对于简历文档的解析做了专门优化。`}
                 >
                   <Select style={{ width: "100%" }}>
                     <Option value="naive">Naive</Option>
@@ -393,33 +387,20 @@ const ConfigForm = () => {
             {/* 高级配置折叠面板 */}
             <Panel header="高级配置" key="2">
 
-              <Form.Item label="块token数" name="chunk_token_num">
-                <Slider
-                  min={0}
-                  max={2048}
-                  onChange={(value) => {
-                    setChunkToken(value); // 更新状态
-                    form.setFieldValue("chunk_token_num", value); // 同步到表单
-                  }}
-                  value={chunkToken} // 使用状态中的值
-                />
-                <InputNumber
-                  min={0}
-                  max={2048}
-                  value={chunkToken} // 使用状态中的值
-                  onChange={(value) => {
-                    setChunkToken(value ?? 0); // 更新状态
-                    form.setFieldValue("chunk_token_num", value ?? 0); // 同步到表单
-                  }}
-                  style={{ marginLeft: "16px" }}
-                />
-              </Form.Item>
-
-              <Form.Item label="使用召回增强RAPTOR策略" name="useRaptor">
+              <Form.Item
+                label="RAPTOR"
+                name="useRaptor"
+                style={{ marginBottom:"0px" }}
+                tooltip={`利用大模型对文档进行进一步的清洗与提取
+                ，会增加解析时间与Token开销，适用于需要高精度的场景。`}
+              >
                 <Switch />
               </Form.Item>
 
-              <Form.Item shouldUpdate={(prevValues, currentValues) => prevValues.useRaptor !== currentValues.useRaptor}>
+              <Form.Item
+                style={{ marginBottom:"0px" }}
+                shouldUpdate={(prevValues, currentValues) => prevValues.useRaptor !== currentValues.useRaptor}
+              >
                 {({ getFieldValue }) => {
                   const useRaptor = getFieldValue("useRaptor");
                   return (
@@ -429,83 +410,11 @@ const ConfigForm = () => {
                           <Input.TextArea rows={4} />
                         </Form.Item>
 
-                        <Form.Item name="max_token" label="最大token数">
+                        <Form.Item name="maxToken" label="最大token数">
                           <Slider
                             min={0}
                             max={2048}
-                            onChange={(value) => {
-                              setMaxToken(value);
-                              form.setFieldValue("max_token", value);
-                            }}
-                            value={maxToken}
                           />
-                          <InputNumber
-                            min={0}
-                            max={2048}
-                            value={maxToken}
-                            onChange={(value) => {
-                              setMaxToken(value ?? 0);
-                              form.setFieldValue("max_token", value ?? 0);
-                            }}
-                            style={{ marginLeft: "16px" }}
-                          />
-                        </Form.Item>
-
-                        <Form.Item name="threshold" label="阈值">
-                          <Slider
-                            min={0}
-                            max={1}
-                            step={0.01}
-                            onChange={(value) => {
-                              setThreshold(value);
-                              form.setFieldValue("threshold", value);
-                            }}
-                            value={threshold}
-                          />
-                          <InputNumber
-                            min={0}
-                            max={1}
-                            step={0.01}
-                            value={threshold}
-                            onChange={(value) => {
-                              setThreshold(value ?? 0);
-                              form.setFieldValue("threshold", value ?? 0);
-                            }}
-                            style={{ marginLeft: "16px" }}
-                          />
-                        </Form.Item>
-
-                        <Form.Item name="max_cluster" label="最大聚类数">
-                          <Slider
-                            min={1}
-                            max={1024}
-                            onChange={(value) => {
-                              setMaxCluster(value);
-                              form.setFieldValue("max_cluster", value);
-                            }}
-                            value={maxCluster}
-                          />
-                          <InputNumber
-                            min={1}
-                            max={1024}
-                            value={maxCluster}
-                            onChange={(value) => {
-                              setMaxCluster(value ?? 0);
-                              form.setFieldValue("max_cluster", value ?? 0);
-                            }}
-                            style={{ marginLeft: "16px" }}
-                          />
-                        </Form.Item>
-
-                        <Form.Item label="随机种子" name="randomSeed">
-                          <InputNumber min={0} max={9999} value={randomSeed} readOnly />
-                          <Button
-                            type="primary"
-                            onClick={generateRandomSeed}
-                            style={{ marginLeft: "16px" }}
-                          >
-                            生成
-                          </Button>
                         </Form.Item>
                       </div>
                     )
@@ -537,11 +446,6 @@ const ConfigForm = () => {
               <Form.Item
                 name="systemPrompt"
                 label="系统提示"
-                initialValue={`你是一个智能助手，请总结知识库的内容来回答问题，请列举知识库中的数据详细回答。
-    当所有知识库内容都与问题无关时，你的回答必须包括“知识库中未找到您要的答案！”这句话。回答需要考虑聊天历史。
-        以下是知识库：
-        {knowledge}
-        以上是知识库。`}
               >
                 <Input.TextArea rows={4} />
               </Form.Item>
@@ -559,103 +463,6 @@ const ConfigForm = () => {
                 initialValue={"Sorry! 知识库中未找到相关内容！"}
               >
                 <Input.TextArea rows={4} placeholder="设置知识库未找到相关内容时的回复" />
-              </Form.Item>
-
-              <Form.List
-                name="parameters"
-              >
-                {(fields, { add, remove }) => (
-                  <>
-                    {fields.map(({ key, name, fieldKey, ...restField }) => (
-                      <Space
-                        key={key}
-                        style={{ display: "flex", marginBottom: 8 }}
-                        align="baseline"
-                      >
-                        {/* 参数名 */}
-                        <Form.Item
-                          {...restField}
-                          name={[name, "key"]}
-                          fieldKey={[fieldKey ?? key, "key"]} // 确保 fieldKey 不为 undefined
-                        >
-                          <Input
-                            placeholder="参数名"
-                          />
-                        </Form.Item>
-                        {/* 可选性开关 */}
-                        <Form.Item
-                          {...restField}
-                          name={[name, "optional"]}
-                          fieldKey={[fieldKey ?? key, "optional"]} // 确保 fieldKey 不为 undefined
-                          valuePropName="checked"
-                        >
-                          <Switch
-                            checkedChildren="可选"
-                            unCheckedChildren="必需"
-                          />
-                        </Form.Item>
-                        <DeleteOutlined
-                          onClick={() => remove(name)}
-                          style={{ color: "red", cursor: "pointer" }}
-                        />
-                      </Space>
-                    ))}
-
-                    {/* 添加新的参数 */}
-                    <Button
-                      type="dashed"
-                      onClick={() => add()}
-                      style={{ width: "100%" }}
-                    >
-                      <PlusOutlined /> 添加参数
-                    </Button>
-                  </>
-                )}
-              </Form.List>
-            </Panel>
-
-            {/* 搜索设置 */}
-            <Panel header="搜索设置" key="5">
-              <Form.Item label="top_n" name="topN" tooltip="决定搜索结果返回的前 N 个最相关项目的数量。">
-                <Slider
-                  min={1}
-                  max={20}
-                  defaultValue={6}
-                  onChange={(value) => form.setFieldValue("topN", value)}
-                  tooltip={{ formatter: (value) => `top_n: ${value}` }}
-                />
-              </Form.Item>
-
-              <Form.Item label="top_k" name="topK" tooltip="限制在评估相似度前考虑的候选项目数目。">
-                <Slider
-                  min={100}
-                  max={5000}
-                  defaultValue={1024}
-                  onChange={(value) => form.setFieldValue("topK", value)}
-                  tooltip={{ formatter: (value) => `top_k: ${value}` }}
-                />
-              </Form.Item>
-
-              <Form.Item label="相似度阈值" name="similarityThreshold" tooltip="设置决定项目被视为相关的最低相似度分数阈值。">
-                <Slider
-                  min={0}
-                  max={1}
-                  step={0.01}
-                  defaultValue={0.1}
-                  onChange={(value) => form.setFieldValue("similarityThreshold", value)}
-                  tooltip={{ formatter: (value) => `相似度阈值: ${value}` }}
-                />
-              </Form.Item>
-
-              <Form.Item label="矢量相似性权重" name="vectorSimilarityWeight" tooltip="决定在最终排序中矢量相似性分数的影响程度。">
-                <Slider
-                  min={0}
-                  max={1}
-                  step={0.01}
-                  defaultValue={0.3}
-                  onChange={(value) => form.setFieldValue("vectorSimilarityWeight", value)}
-                  tooltip={{ formatter: (value) => `矢量相似性权重: ${value}` }}
-                />
               </Form.Item>
             </Panel>
 

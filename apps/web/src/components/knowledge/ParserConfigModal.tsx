@@ -1,7 +1,6 @@
 // 重新选择解析方法的弹出遮罩框
 
-import { Checkbox, Form, Input, message,Modal, Select,Slider } from "antd";
-import { useState } from "react";
+import { Form, Input, message,Modal, Select,Slider, Switch } from "antd";
 
 const { Option } = Select;
 
@@ -11,6 +10,7 @@ interface ParserConfigModalProps {
   visible: boolean;
   onCancel: () => void;
   onSubmit: (config: ParserConfig) => Promise<void>;
+  parserConfig?: ParserConfig | undefined;
 }
 
 export interface ParserConfig {
@@ -33,22 +33,31 @@ const parserOptions = [
   { label: "Manual", value: "manual" },
 ];
 
-const ParserConfigModal: React.FC<ParserConfigModalProps> = ({ visible, onCancel, onSubmit }) => {
-  const [parserConfig, setParserConfig] = useState<ParserConfig>({
-    parserId: "naive",
-    useRaptor: false,
-    chunkTokenNum: 1000,
+const ParserConfigModal: React.FC<ParserConfigModalProps> = ({ visible, onCancel, onSubmit,
+  parserConfig: initialConfig }) => {
+
+  const [form] = Form.useForm();
+
+  console.log("initialConfig",initialConfig);
+
+  form.setFieldsValue(initialConfig ?? {
+    parserId: "book",
+    useRaptor: true,
+    chunkTokenNum: 2048,
     delimiter: "\n",
     layoutRecognize: false,
   });
 
   const handleConfigSubmit = async () => {
+
+    const values = await form.validateFields();
+    console.log("config" + values);
     try {
-      await onSubmit(parserConfig);
+      await onSubmit(values);
       message.success("文档解析方式更改成功");
       onCancel();
-    } catch (error) {
-      message.error("解析方式更改失败，请重试");
+    } catch (error: any) {
+      message.error("解析方式更改失败，请重试" + error.message);
     }
   };
 
@@ -61,12 +70,9 @@ const ParserConfigModal: React.FC<ParserConfigModalProps> = ({ visible, onCancel
       okText="确认"
       cancelText="取消"
     >
-      <Form layout="vertical">
-        <Form.Item label="解析方法">
-          <Select
-            value={parserConfig.parserId}
-            onChange={(value) => setParserConfig({ ...parserConfig, parserId: value })}
-          >
+      <Form layout="vertical" form={form}>
+        <Form.Item label="解析方法" name="parserId">
+          <Select>
             {parserOptions.map((option) => (
               <Option key={option.value} value={option.value}>
                 {option.label}
@@ -74,36 +80,22 @@ const ParserConfigModal: React.FC<ParserConfigModalProps> = ({ visible, onCancel
             ))}
           </Select>
         </Form.Item>
-        <Form.Item label="Raptor 模式">
-          <Checkbox
-            checked={parserConfig.useRaptor}
-            onChange={(e) => setParserConfig({ ...parserConfig, useRaptor: e.target.checked })}
-          >
-            启用 Raptor
-          </Checkbox>
+
+        <Form.Item label="Raptor 模式" name="useRaptor">
+          <Switch />
         </Form.Item>
-        <Form.Item label="Token 分块数量">
+        <Form.Item label="Token 分块数量" name="chunkTokenNum">
           <Slider
-            min={100}
-            max={2000}
-            step={100}
-            value={parserConfig.chunkTokenNum}
-            onChange={(value) => setParserConfig({ ...parserConfig, chunkTokenNum: value })}
+            min={0}
+            max={2048}
+            step={1}
           />
         </Form.Item>
-        <Form.Item label="分隔符">
-          <Input
-            value={parserConfig.delimiter}
-            onChange={(e) => setParserConfig({ ...parserConfig, delimiter: e.target.value })}
-          />
+        <Form.Item label="分隔符" name="delimiter">
+          <Input />
         </Form.Item>
-        <Form.Item label="布局识别">
-          <Checkbox
-            checked={parserConfig.layoutRecognize}
-            onChange={(e) => setParserConfig({ ...parserConfig, layoutRecognize: e.target.checked })}
-          >
-            启用布局识别
-          </Checkbox>
+        <Form.Item label="布局识别" name="layoutRecognize">
+          <Switch />
         </Form.Item>
       </Form>
     </Modal>

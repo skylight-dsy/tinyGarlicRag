@@ -146,7 +146,7 @@ knowledgeBaseLLMEntitySchema.addProperty("llmSetting", "json", {
 // 提示设置字段
 knowledgeBaseLLMEntitySchema.addProperty("quote", Boolean, { nullable: true });
 knowledgeBaseLLMEntitySchema.addProperty("selfRag", Boolean, { nullable: true });
-knowledgeBaseLLMEntitySchema.addProperty("systemPrompt", String, { nullable: true });
+knowledgeBaseLLMEntitySchema.addProperty("systemPrompt", String, { nullable: true , columnType: "text" });
 knowledgeBaseLLMEntitySchema.addProperty("prologue", String, { nullable: true });
 knowledgeBaseLLMEntitySchema.addProperty("emptyResponse", String, { nullable: true });
 knowledgeBaseLLMEntitySchema.addProperty("parameters", "json", { nullable: true });
@@ -170,7 +170,7 @@ knowledgeBaseLLMEntitySchema.addProperty("vectorSimilarityWeight", Number, {
 });
 
 knowledgeBaseLLMEntitySchema.addProperty("useRaptor", Boolean, { nullable: true });
-knowledgeBaseLLMEntitySchema.addProperty("prompt", String, { nullable: true });
+knowledgeBaseLLMEntitySchema.addProperty("prompt", String, { nullable: true, columnType: "text" });
 knowledgeBaseLLMEntitySchema.addProperty("maxToken", Number, { nullable: true, columnType: "float" });
 knowledgeBaseLLMEntitySchema.addProperty("threshold", Number, { nullable: true, columnType: "float" });
 knowledgeBaseLLMEntitySchema.addProperty("maxCluster", Number, { nullable: true });
