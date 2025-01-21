@@ -13,7 +13,8 @@ interface PermissionManagementPageProps {
 }
 
 const PermissionManagementPage: React.FC<PermissionManagementPageProps> = ({ knowledgeBaseId }) => {
-  const [searchQuery, setSearchQuery] = useState<string>("");
+  const [mainSearchQuery, setMainSearchQuery] = useState<string>("");
+  const [modalSearchQuery, setModalSearchQuery] = useState<string>("");
   const [data, setData] = useState<{ id: string; name: string; role: string; isAdmin: boolean }[]>([]); // 主表格数据
   const [modalData, setModalData] =
   useState<{ id: string; name: string; role: string; isAdmin: boolean }[]>([]); // 模态框数据
@@ -58,12 +59,12 @@ const PermissionManagementPage: React.FC<PermissionManagementPageProps> = ({ kno
   ];
 
   // 获取知识库成员
-  trpc.manage.getKnowledgeBaseMembers.useQuery(
+  const knowledgeBaseMembersQuery = trpc.manage.getKnowledgeBaseMembers.useQuery(
     {
       knowledgeBaseId: knowledgeBaseId,
       page: currentPage,
       limit: itemsPerPage,
-      query: searchQuery,
+      query: mainSearchQuery,
     },
     {
       enabled: knowledgeBaseId !== null,
@@ -80,7 +81,7 @@ const PermissionManagementPage: React.FC<PermissionManagementPageProps> = ({ kno
   );
 
   const handleSearch = () => {
-    message.info(`查询用户：${searchQuery}`);
+    message.info(`查询用户：${mainSearchQuery}`);
   };
 
   const setKnowledgeBaseAdmin = trpc.user.setKnowledgeBaseAdmin.useMutation();
@@ -94,6 +95,7 @@ const PermissionManagementPage: React.FC<PermissionManagementPageProps> = ({ kno
           knowledgeBaseId: knowledgeBaseId,
           userId: parseInt(id, 10),
         });
+        knowledgeBaseMembersQuery.refetch();
         message.success(`用户 ${id} 的管理员权限已取消`);
       } else {
         // 调用设置管理员权限的后端函数
@@ -101,6 +103,7 @@ const PermissionManagementPage: React.FC<PermissionManagementPageProps> = ({ kno
           knowledgeBaseId: knowledgeBaseId,
           userId: parseInt(id, 10),
         });
+        knowledgeBaseMembersQuery.refetch();
         message.success(`用户 ${id} 已设为管理员`);
       }
 
@@ -122,7 +125,7 @@ const PermissionManagementPage: React.FC<PermissionManagementPageProps> = ({ kno
     {
       page: modalPage, // 使用模态框表格的分页
       limit: itemsPerPage,
-      search: searchQuery,
+      search: modalSearchQuery,
     },
     {
       onSuccess: (response) => {
@@ -130,7 +133,7 @@ const PermissionManagementPage: React.FC<PermissionManagementPageProps> = ({ kno
           id: user.id.toString(), // 将id转为字符串
           name: user.identity, // 使用identity作为name
           role: user.role,
-          isAdmin: false, // 默认是普通用户，您可以根据实际需求设置
+          isAdmin: false,
         }));
 
         setModalData(users); // 只更新模态框的用户列表数据
@@ -165,6 +168,7 @@ const PermissionManagementPage: React.FC<PermissionManagementPageProps> = ({ kno
           message.success(`用户 ${user.id} 添加成功`);
           setIsModalVisible(false);
           setSelectedUsers([]);
+          knowledgeBaseMembersQuery.refetch();
         })
         .catch((error) => {
           message.error("添加用户失败: " + error.message);
@@ -214,8 +218,8 @@ const PermissionManagementPage: React.FC<PermissionManagementPageProps> = ({ kno
         <Space style={{ marginBottom: "20px" }}>
           <Input
             placeholder="该知识库中用户ID或姓名"
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
+            value={mainSearchQuery}
+            onChange={(e) => setMainSearchQuery(e.target.value)}
             style={{ width: 200 }}
           />
           <Button type="primary" onClick={handleSearch}>查询</Button>
@@ -244,8 +248,8 @@ const PermissionManagementPage: React.FC<PermissionManagementPageProps> = ({ kno
         >
           <Input
             placeholder="搜索用户"
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
+            value={modalSearchQuery}
+            onChange={(e) => setModalSearchQuery(e.target.value)}
             style={{ marginBottom: 16 }}
           />
           <Table

@@ -61,13 +61,17 @@ export const getKnowledgeBaseMembers = authProcedure
 
     // 创建查询条件
     const conditions: Record<string, any> = { knowledgeBase };
+
     if (query) {
       conditions.user = {
         $or: [
           { id: { $like: `%${query}%` } },
           { name: { $like: `%${query}%` } },
         ],
+        delete: false, // 仅查询未标记为删除的用户
       };
+    } else {
+      conditions.user = { delete: false }; // 全局过滤掉被标记删除的用户
     }
 
     // 查询总数
@@ -87,12 +91,9 @@ export const getKnowledgeBaseMembers = authProcedure
     // 格式化返回结果
     const members = relations.map((relation) => {
       const user = relation.user;
-      const role =
-        user.role === Role.ADMIN
-          ? "平台管理员"
-          : relation.isAdmin
-            ? "知识库管理员"
-            : "普通用户";
+      const role = relation.isAdmin
+        ? "知识库管理员"
+        : "普通用户";
 
       return {
         id: user.id.toString(), // 将 id 转换为字符串
