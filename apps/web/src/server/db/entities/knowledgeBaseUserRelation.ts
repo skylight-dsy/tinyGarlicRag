@@ -4,20 +4,11 @@ import { CURRENT_TIMESTAMP, DATETIME_TYPE } from "src/utils/orm";
 import { KnowledgeBase } from "./knowledgeBase";
 import { User } from "./user";
 
-// 知识库和用户关系实体
 export class KnowledgeBaseUserRelation {
   id!: number;
-
-  // 关联到 KnowledgeBase 实体
   knowledgeBase!: KnowledgeBase;
-
-  // 关联到 User 实体
   user!: User;
-
-  // 表示用户是管理员还是使用者
   isAdmin!: boolean;
-
-  // 记录创建时间
   createTime?: Date;
 
   constructor(init: {
@@ -29,7 +20,6 @@ export class KnowledgeBaseUserRelation {
     this.knowledgeBase = init.knowledgeBase;
     this.user = init.user;
     this.isAdmin = init.isAdmin;
-
     if (init.createTime) {
       this.createTime = init.createTime;
     }
@@ -48,20 +38,20 @@ knowledgeBaseUserRelationEntitySchema.addPrimaryKey("id", Number);
 
 // 添加多对一关系到 KnowledgeBase
 knowledgeBaseUserRelationEntitySchema.addManyToOne("knowledgeBase", "KnowledgeBase", {
-  nullable: false, // 不允许为空
-  cascade: [Cascade.PERSIST, Cascade.REMOVE], // 级联操作，支持删除
+  nullable: false,
+  cascade: [Cascade.PERSIST], // 不级联删除
 });
 
 // 添加多对一关系到 User
 knowledgeBaseUserRelationEntitySchema.addManyToOne("user", "User", {
-  nullable: false, // 不允许为空
-  cascade: [Cascade.PERSIST], // 仅级联持久化，不进行级联删除
+  nullable: false,
+  cascade: [Cascade.PERSIST], // 不级联删除
 });
 
-// 添加 isAdmin 字段，用于标识用户是否为管理员
+// 添加 isAdmin 字段
 knowledgeBaseUserRelationEntitySchema.addProperty("isAdmin", Boolean);
 
-// 添加 createTime 字段，默认值为当前时间
+// 添加 createTime 字段
 knowledgeBaseUserRelationEntitySchema.addProperty("createTime", Date, {
   columnType: DATETIME_TYPE,
   defaultRaw: CURRENT_TIMESTAMP,

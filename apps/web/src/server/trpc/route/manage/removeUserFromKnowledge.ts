@@ -66,9 +66,6 @@ export const removeUserFromKnowledgeBase = authProcedure
       throw new TRPCError({ code: "BAD_REQUEST", message: "不能移除知识库管理员" });
     }
 
-    console.log("---");
-    console.log(relation);
-
     // 移除用户与知识库的关系
     await em.removeAndFlush(relation);
 

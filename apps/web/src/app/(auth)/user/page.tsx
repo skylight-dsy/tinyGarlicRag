@@ -526,7 +526,6 @@ function Page() {
       if (response.status === "success") {
         antMessage.success("对话创建成功");
         setIsModalVisible(false);
-
         // 更新特定知识库下的对话列表
         setKnowledgeBases((prev) =>
           prev.map((kb) =>
@@ -551,7 +550,6 @@ function Page() {
       antMessage.error("创建对话失败" + ":" + error.message);
     }
   };
-
 
   // 删除对话
   const deleteConversation = trpc.chat.deleteConversation.useMutation();

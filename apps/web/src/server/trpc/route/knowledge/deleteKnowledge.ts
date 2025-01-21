@@ -38,7 +38,7 @@ export const deleteKnowledgeBase = authProcedure
       throw new TRPCError({ code: "NOT_FOUND", message: "知识库未找到" });
     }
 
-    // 1. 获取知识库和管理员关系
+    // 1. 检查权限
     if (foundUser.role !== "ADMIN") {
       const userRelation = await em.findOne(KnowledgeBaseUserRelation, {
         knowledgeBase: knowledgeBase.id,
@@ -50,9 +50,7 @@ export const deleteKnowledgeBase = authProcedure
       }
     }
 
-
-
-    // 2. 如果存在 knowledgeBaseId，则向远程后端发送删除知识库请求
+    // 2. 如果存在远程知识库 ID，发送删除请求到远程后端
     if (knowledgeBase.knowledgeBaseId) {
       const remoteResponse = await fetch(REMOTE_URL + "/v1/kb/rm", {
         method: "POST",
@@ -60,22 +58,23 @@ export const deleteKnowledgeBase = authProcedure
           "Content-Type": "application/json",
         },
         body: JSON.stringify({
-          kb_id: knowledgeBase.knowledgeBaseId, // 将知识库ID传递给远程后端
-          // 可以根据需要添加其他字段
+          kb_id: knowledgeBase.knowledgeBaseId, // 远程知识库 ID
         }),
       });
 
-      // 检查远程请求是否成功
       if (!remoteResponse.ok) {
         throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "远程知识库删除失败" });
       }
     }
 
-    // 3. 删除本地知识库及相关记录
+    // 3. 手动删除与知识库相关的 KnowledgeBaseUserRelation 数据
+    await em.nativeDelete(KnowledgeBaseUserRelation, { knowledgeBase: knowledgeBase.id });
+
+    // 4. 删除本地知识库记录
     await em.removeAndFlush(knowledgeBase);
 
     return {
       status: "success",
-      message: "知识库删除成功",
+      message: "知识库及其关联记录删除成功",
     };
   });
