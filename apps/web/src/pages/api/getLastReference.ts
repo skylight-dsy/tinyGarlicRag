@@ -87,9 +87,6 @@ export default async function handler(req, res) {
 
       const kb_name = lastReference.doc_aggs[0].kb_name;
 
-
-      console.log(lastReference);
-
       if (!Array.isArray(chunks) || chunks.length === 0) {
         res.status(500).json({ error: "引用中没有chunks数据" });
         return;

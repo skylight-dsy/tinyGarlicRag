@@ -179,6 +179,10 @@ function Page() {
         ? knowledgeBases.find((kb) => kb.id === selectedKnowledgeBase)
         : knowledgeBases[0]; // 如果没有选中知识库，使用第一个知识库
 
+      console.log(knowledgeBases[0],"knowledgeBases");
+
+      console.log(selectedKnowledgeBase);
+
       if (!targetKnowledgeBase) {
         antMessage.error("知识库列表为空，无法创建会话");
         return;
@@ -226,6 +230,8 @@ function Page() {
         return;
       }
     }
+
+    console.log(conversationId);
 
     const currentMessages = conversationsMessages.get(conversationId) || [];
 
@@ -476,13 +482,28 @@ function Page() {
   useEffect(() => {
     if (username) {
       const savedData = localStorage.getItem(username);
+
       if (savedData) {
         const { selectedKnowledgeBase, selectedConversationId } = JSON.parse(savedData);
-        setSelectedKnowledgeBase(selectedKnowledgeBase);
-        setSelectedConversationId(selectedConversationId);
+
+        // 检查知识库是否存在
+        const isKnowledgeBaseValid = knowledgeBases.some((kb) => kb.id === selectedKnowledgeBase);
+
+        if (isKnowledgeBaseValid) {
+          // 检查对话是否存在
+          const isConversationValid = knowledgeBases
+            .find((kb) => kb.id === selectedKnowledgeBase)
+            ?.conversations.some((conv) => conv.id === selectedConversationId);
+
+          if (isConversationValid) {
+            // 知识库和对话均有效，恢复状态
+            setSelectedKnowledgeBase(selectedKnowledgeBase);
+            setSelectedConversationId(selectedConversationId);
+          }
+        }
       }
     }
-  }, [username]);
+  }, [username, knowledgeBases]);
 
   // 新建对话
   const createConversation = trpc.chat.createConversation.useMutation();
