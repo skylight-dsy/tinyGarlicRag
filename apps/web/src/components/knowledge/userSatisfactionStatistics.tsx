@@ -1,4 +1,4 @@
-import { Button, DatePicker, Drawer, Input, Layout, message, Modal,
+import { Button, DatePicker, Drawer, Input, InputNumber, Layout, message, Modal,
   Pagination, Select, Space, Table, Tooltip,Typography } from "antd";
 import dayjs from "dayjs";
 import { useState } from "react";
@@ -44,6 +44,7 @@ const UserSatisfactionStatistics: React.FC<UserSatisfactionStatisticsProps> = ({
   const [currentAnswer, setCurrentAnswer] = useState<string>(""); // 当前显示的完整答案
   const [currentFeedback, setCurrentFeedback] = useState<FeedbackData | null>(null); // 当前修改的反馈
   const [newAnswer, setNewAnswer] = useState<string>(""); // 修改的答案
+  const [jumper, setJumper] = useState<number | null>(null); // 跳转页码
 
   const GlobalStyle = useResponsiveTable(setPageSize);
 
@@ -279,20 +280,15 @@ const UserSatisfactionStatistics: React.FC<UserSatisfactionStatisticsProps> = ({
 
       <div style={{ marginTop: "16px", display: "flex", justifyContent: "space-between" }}>
         <div>
-          <Input
-            type="number"
+          <InputNumber
             placeholder="跳转到"
-            style={{ width: "60px", marginRight: "8px" }}
+            style={{ width: "85px", marginRight: "8px" }}
             min={1}
             max={Math.ceil(totalFeedback / pageSize)}
-            onPressEnter={(e) => {
-              const page = Number((e.target as HTMLInputElement).value);
-              if (page > 0 && page <= Math.ceil(totalFeedback / pageSize)) {
-                handlePageChange(page, pageSize);
-              }
-            }}
+            onChange={setJumper}
+            onPressEnter={() => jumper && handlePageChange(jumper, pageSize)}
           />
-          <Button onClick={() => handlePageChange(currentPage, pageSize)}>确认</Button>
+          <Button onClick={() => jumper && handlePageChange(jumper, pageSize)}>确认</Button>
         </div>
         <Pagination
           current={currentPage}

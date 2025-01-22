@@ -1,4 +1,4 @@
-import { Button, Input, Layout, message, Modal, Pagination, Table, Typography } from "antd";
+import { Button, Input, InputNumber, Layout, message, Modal, Pagination, Table, Typography } from "antd";
 import { useState } from "react";
 import useResponsiveTable from "src/hooks/useResponsiveTable";
 import { trpc } from "src/server/trpc/api"; // 确保trpc API的路径正确
@@ -19,6 +19,7 @@ const UnansweredQuestionsStatistics: React.FC<noAnswerQuestionProps> = ({ knowle
   const [currentQuestion, setCurrentQuestion] = useState<any>(null); // 当前编辑的未回答问题
   const [answer, setAnswer] = useState(""); // 用户输入的答案
   const [loading, setLoading] = useState(false); // 加载状态
+  const [jumper, setJumper] = useState<number | null>(null); // 跳转页码
 
   const GlobalStyle = useResponsiveTable(setPageSize);
 
@@ -59,6 +60,7 @@ const UnansweredQuestionsStatistics: React.FC<noAnswerQuestionProps> = ({ knowle
 
   // 处理分页更改
   const handlePageChange = (page: number, pageSize?: number) => {
+    if (page == currentPage) return;
     setLoading(true); // 设置加载状态
     setCurrentPage(page);
     if (pageSize) setPageSize(pageSize);
@@ -170,20 +172,15 @@ const UnansweredQuestionsStatistics: React.FC<noAnswerQuestionProps> = ({ knowle
       {/* 分页控制 */}
       <div style={{ marginTop: "16px", display: "flex", justifyContent: "space-between" }}>
         <div>
-          <Input
-            type="number"
+          <InputNumber
             placeholder="跳转到"
-            style={{ width: "60px", marginRight: "8px" }}
+            style={{ width: "85px", marginRight: "8px" }}
             min={1}
             max={Math.ceil(totalQuestions / pageSize)}
-            onPressEnter={(e) => {
-              const page = Number((e.target as HTMLInputElement).value);
-              if (page > 0 && page <= Math.ceil(totalQuestions / pageSize)) {
-                handlePageChange(page, pageSize);
-              }
-            }}
+            onChange={setJumper}
+            onPressEnter={() => jumper && handlePageChange(jumper, pageSize)}
           />
-          <Button onClick={() => handlePageChange(currentPage, pageSize)}>确认</Button>
+          <Button onClick={() => jumper && handlePageChange(jumper, pageSize)}>确认</Button>
         </div>
         <Pagination
           current={currentPage}
