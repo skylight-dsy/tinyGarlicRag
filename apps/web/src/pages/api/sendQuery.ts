@@ -52,6 +52,13 @@ export default async function handler(req, res) {
           chunk = previousChunk + chunk;
         }
 
+        // 检查消息是否以 } 结尾
+        if (!chunk.trim().endsWith("}")) {
+          // 如果不是以 } 结尾，跳过这一条消息
+          previousChunk = chunk; // 更新上一条 chunk
+          continue; // 跳过当前循环
+        }
+
         // 更新上一条 chunk
         previousChunk = chunk;
 

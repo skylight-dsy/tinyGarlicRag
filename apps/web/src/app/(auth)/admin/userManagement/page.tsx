@@ -352,7 +352,7 @@ const UserManagement: React.FC = () => {
                 <Form.Item
                   name="password"
                   label="新密码"
-                  rules={[{ required: true, message: "请输入新密码" }]}
+                  rules={[{ required: true, message: "请输入新密码" }, { min: 6, message: "密码长度不能小于 6 个字符" }]}
                 >
                   <Input.Password />
                 </Form.Item>

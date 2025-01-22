@@ -1,3 +1,5 @@
+import "katex/dist/katex.min.css";
+
 import {
   CopyOutlined,
   DislikeOutlined,
@@ -12,7 +14,9 @@ import React, { useState } from "react";
 import Markdown from "react-markdown";
 import { Prism as SyntaxHighlighter } from "react-syntax-highlighter";
 import { vscDarkPlus } from "react-syntax-highlighter/dist/cjs/styles/prism";
+import rehypeKatex from "rehype-katex";
 import remarkGfm from "remark-gfm";
+import remarkMath from "remark-math";
 import TinyGarlicIcon from "src/icons/tinyGarlicIcon";
 import { Message } from "src/models/message";
 import { useUserStore } from "src/store/userStore";
@@ -123,7 +127,7 @@ const MessageListContainer: React.FC<MessageListContainerProps> = ({
                       }}
                     >
                       <Markdown
-                        remarkPlugins={[remarkGfm]}
+                        remarkPlugins={[remarkGfm, remarkMath,rehypeKatex]}
                         components={{
                           code({ children, className, node, ...props }) {
                             const match = /language-(\w+)/.exec(className || "");
