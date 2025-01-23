@@ -68,8 +68,8 @@ const TextAreaWithButton: React.FC<TextAreaWithButtonProps> = ({
             const start = textAreaRef.current?.selectionStart || 0;
             const end = textAreaRef.current?.selectionEnd || 0;
             const newValue = internalValue.substring(0, start) + "\n" + internalValue.substring(end);
-            setInternalValue(newValue); // 更新内部状态
-          } else if (e.key === "Enter" && !e.shiftKey && !e.ctrlKey) {
+            setInternalValue(newValue);
+          } else if (e.key === "Enter" && !e.shiftKey && !e.ctrlKey && !e.nativeEvent.isComposing) {
             e.preventDefault();
             onPressEnter();
           }
