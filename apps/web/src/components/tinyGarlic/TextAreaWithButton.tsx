@@ -33,7 +33,6 @@ const TextAreaWithButton: React.FC<TextAreaWithButtonProps> = ({
 }) => {
   const [internalValue, setInternalValue] = useState(value);
   const textAreaRef = useRef<HTMLTextAreaElement>(null);
-  const [isComposing, setIsComposing] = useState(false); // 输入法状态
 
   useEffect(() => {
     if (textAreaRef.current) {
@@ -46,34 +45,49 @@ const TextAreaWithButton: React.FC<TextAreaWithButtonProps> = ({
     setInternalValue(value);
   }, [value]);
 
-  const handleCompositionStart = () => {
-    setIsComposing(true); // 输入法开始时
-  };
+  const isComposingRef = useRef(false); // 使用ref跟踪输入法状态
 
-  const handleCompositionEnd = () => {
-    setIsComposing(false); // 输入法结束时
-  };
+  useEffect(() => {
+    const textarea = textAreaRef.current;
+    if (!textarea) return;
+
+    // 输入法开始合成
+    const handleCompositionStart = () => {
+      isComposingRef.current = true;
+    };
+
+    // 输入法结束合成
+    const handleCompositionEnd = () => {
+      isComposingRef.current = false;
+    };
+
+    textarea.addEventListener("compositionstart", handleCompositionStart);
+    textarea.addEventListener("compositionend", handleCompositionEnd);
+
+    return () => {
+      textarea.removeEventListener("compositionstart", handleCompositionStart);
+      textarea.removeEventListener("compositionend", handleCompositionEnd);
+    };
+  }, []);
 
   const handleKeyDown = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
-    // 如果正在输入法输入状态，忽略回车
-    if (isComposing) {
-      return;
-    }
-
-    // 处理 Ctrl + Enter 插入换行
     if (e.key === "Enter" && e.ctrlKey) {
       e.preventDefault();
       const start = textAreaRef.current?.selectionStart || 0;
       const end = textAreaRef.current?.selectionEnd || 0;
       const newValue = internalValue.substring(0, start) + "\n" + internalValue.substring(end);
       setInternalValue(newValue);
-    }
-    // 处理普通 Enter（非 Shift/Ctrl），并且不是中文输入法状态
-    else if (e.key === "Enter" && !e.shiftKey && !e.ctrlKey) {
+    } else if (
+      e.key === "Enter" &&
+      !e.shiftKey &&
+      !e.ctrlKey &&
+      !isComposingRef.current // 使用ref判断输入法状态
+    ) {
       e.preventDefault();
-      onPressEnter(); // 执行发送消息
+      onPressEnter();
     }
   };
+
 
   return (
     <Container>
@@ -92,9 +106,7 @@ const TextAreaWithButton: React.FC<TextAreaWithButtonProps> = ({
           setInternalValue(e.target.value);
           onChange(e);
         }}
-        onKeyDown={handleKeyDown} // 使用改进后的 keyDown 事件
-        onCompositionStart={handleCompositionStart} // 输入法开始时
-        onCompositionEnd={handleCompositionEnd} // 输入法结束时
+        onKeyDown={handleKeyDown}
       />
       <SendButton
         onClick={isSending ? onPause : onButtonClick}
