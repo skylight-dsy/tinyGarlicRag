@@ -83,6 +83,7 @@ const TextAreaWithButton: React.FC<TextAreaWithButtonProps> = ({
       !e.ctrlKey &&
       !isComposingRef.current // 使用ref判断输入法状态
     ) {
+      if (e.keyCode == 229) return;
       e.preventDefault();
       onPressEnter();
     }
