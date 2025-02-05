@@ -38,8 +38,6 @@ const ParserConfigModal: React.FC<ParserConfigModalProps> = ({ visible, onCancel
 
   const [form] = Form.useForm();
 
-  console.log("initialConfig",initialConfig);
-
   form.setFieldsValue(initialConfig ?? {
     parserId: "book",
     useRaptor: true,
@@ -51,7 +49,6 @@ const ParserConfigModal: React.FC<ParserConfigModalProps> = ({ visible, onCancel
   const handleConfigSubmit = async () => {
 
     const values = await form.validateFields();
-    console.log("config" + values);
     try {
       await onSubmit(values);
       message.success("文档解析方式更改成功");
