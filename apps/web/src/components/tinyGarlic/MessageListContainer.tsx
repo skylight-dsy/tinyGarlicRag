@@ -292,11 +292,24 @@ const MessageListContainer: React.FC<MessageListContainerProps> = ({
                                                 borderRadius: "5px", // 圆角
                                               }}
                                             >
-                                              <span>{doc.docName}</span>
+                                              <span>
+                                                {doc.docName}
+                                                <Tag
+                                                  color="green"
+                                                  style={{ marginLeft: "10px" }}
+                                                >
+                                                  {doc.chunk_name}
+                                                </Tag>
+                                                <Tag
+                                                  color="blue"
+                                                  style={{
+                                                    marginLeft: "10px",
+                                                  }}
+                                                >
+                                                  {doc.kb_name}
+                                                </Tag>
+                                              </span>
 
-                                              <Tag color="blue" style={{ marginRight: "10px" }}>
-                                                {doc.kb_name}
-                                              </Tag>
                                               {expandedDocsState[docIndex] ? (
                                                 <UpOutlined style={{ marginLeft: 8 }} />
                                               ) : (

@@ -76,6 +76,7 @@ export default async function handler(req, res) {
       const references = data?.data?.reference;
 
 
+
       if (!Array.isArray(references) || references.length === 0) {
         res.status(500).json({ error: "远程数据格式不正确或没有引用数据" });
         return;
@@ -84,6 +85,8 @@ export default async function handler(req, res) {
       // 获取最后一个 reference
       const lastReference = references[references.length - 1];
       const chunks = lastReference?.chunks;
+
+      console.log(lastReference);
 
       const kb_name = lastReference.doc_aggs[0].kb_name;
 
@@ -98,6 +101,7 @@ export default async function handler(req, res) {
           const contentLtks = chunk?.content_ltks || null;
           const imgId = chunk?.img_id || null;
           const chunkId = chunk.chunk_id;
+          const chunkName = chunk.chunk_name;
           let docName: string = "";
 
           let imageBase64: null | string = null;
@@ -129,7 +133,7 @@ export default async function handler(req, res) {
             }
 
             const chunkData = (await chunkResponse.json()) as ChunkDetailResponse;
-            docName = chunkData?.data?.docnm_kwd || "" + "-" + chunk.chunk_name;
+            docName = chunkData?.data?.docnm_kwd || "";
             // 去除文件扩展名
             docName = removeFileExtension(docName);
 
@@ -143,7 +147,7 @@ export default async function handler(req, res) {
           }
 
           return { content_ltks: contentLtks, img_id: imgId,
-            image_base64: imageBase64,docName: docName,chunk_name:"chunk名",kb_name:kb_name };
+            image_base64: imageBase64,docName: docName,chunk_name:chunkName,kb_name:kb_name };
         }),
       );
 

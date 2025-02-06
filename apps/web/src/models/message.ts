@@ -14,4 +14,5 @@ export interface DocItem {
   image_base64: string | null; // 图像Base64数据
   docName: string
   kb_name: string | undefined
+  chunk_name: string
 }
