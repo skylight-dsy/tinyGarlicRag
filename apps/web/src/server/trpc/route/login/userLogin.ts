@@ -1,6 +1,6 @@
 import { EntityManager } from "@mikro-orm/core";
 import { TRPCError } from "@trpc/server";
-import bcrypt from "bcrypt";
+import bcrypt from "bcryptjs";
 import { sign } from "jsonwebtoken";
 import { OperationLog } from "src/server/db/entities/operationLog"; // 引入操作日志和用户相关的实体
 import { User } from "src/server/db/entities/user";
@@ -53,6 +53,8 @@ export const authRouter = router({
       if (user.delete) {
         throw new TRPCError({ code: "FORBIDDEN", message: "该用户已被删除，请咨询系统管理员" });
       }
+
+      console.log(process.env.REMOTE_URL);
 
       // 验证密码
       const isPasswordValid = await bcrypt.compare(input.password, user.password);

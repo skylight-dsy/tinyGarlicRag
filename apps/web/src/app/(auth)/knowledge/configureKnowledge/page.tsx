@@ -11,12 +11,13 @@ import ConfigForm from "src/components/knowledge/configForm";
 import KnowledgeDashboard from "src/components/knowledge/dashboard";
 import MentionedQuestionsStatistics from "src/components/knowledge/mentionedQuestion";
 import UnansweredQuestionsStatistics from "src/components/knowledge/noAnswerQuestion";
-import ParserConfigModal,{ ParserConfig,ParserIdType } from "src/components/knowledge/ParserConfigModal";
+import ParserConfigModal,{ ParserConfig } from "src/components/knowledge/ParserConfigModal";
 import PermissionManagementPage from "src/components/knowledge/PermissionMange";
 import SearchTestForm from "src/components/knowledge/searchTestForm";
 import UserSatisfactionStatistics from "src/components/knowledge/userSatisfactionStatistics";
 import { trpc } from "src/server/trpc/api";
 import { BOOK_PLACEHOLDER_BASE64 } from "src/utils/imgs";
+import { UPLOAD_FILE_URL } from "src/utils/processEnv";
 
 interface FileData {
   name: string;
@@ -396,7 +397,7 @@ const KnowledgeBaseEditPage = () => {
         formData.append("run", "1");
         formData.append("parser_id", "book");
 
-        const response = await fetch("http://115.27.162.65:8085/api/document/upload", {
+        const response = await fetch((UPLOAD_FILE_URL ?? "http://115.27.162.65:8080") + "/api/document/upload", {
           method: "POST",
           body: formData,
         });

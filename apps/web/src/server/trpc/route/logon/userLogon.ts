@@ -1,6 +1,6 @@
 import { EntityManager } from "@mikro-orm/core";
 import { TRPCError } from "@trpc/server";
-import bcrypt from "bcrypt";
+import bcrypt from "bcryptjs";
 import { KnowledgeBase } from "src/server/db/entities/knowledgeBase";
 import { KnowledgeBaseUserRelation } from "src/server/db/entities/knowledgeBaseUserRelation";
 import { OperationLog } from "src/server/db/entities/operationLog"; // 引入操作日志相关的实体
@@ -50,7 +50,7 @@ export const authRouter = router({
       }
 
       // 对密码进行哈希处理
-      const hashedPassword = await bcrypt.hash(input.password, 10); 
+      const hashedPassword = await bcrypt.hash(input.password, 10);
 
       // 创建新用户并保存到数据库
       const newUser = new User({
