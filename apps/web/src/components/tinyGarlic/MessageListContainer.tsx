@@ -293,19 +293,16 @@ const MessageListContainer: React.FC<MessageListContainerProps> = ({
                                               }}
                                             >
                                               <span>
-                                                {doc.docName}
-                                                <Tag
-                                                  color="green"
-                                                  style={{ marginLeft: "10px" }}
-                                                >
-                                                  {doc.chunk_name}
-                                                </Tag>
-                                                <Tag
-                                                  color="blue"
-                                                  style={{
-                                                    marginLeft: "10px",
-                                                  }}
-                                                >
+                                                {doc.chunk_name ? (
+                                                  <Tag color="green" style={{ marginLeft: "10px" }}>
+                                                    {doc.docName}
+                                                  </Tag>
+                                                ) : (
+                                                  <span>{doc.docName}</span>
+                                                )}
+
+                                                {/* 确保 kb_name 始终显示 */}
+                                                <Tag color="blue" style={{ marginLeft: "10px" }}>
                                                   {doc.kb_name}
                                                 </Tag>
                                               </span>
