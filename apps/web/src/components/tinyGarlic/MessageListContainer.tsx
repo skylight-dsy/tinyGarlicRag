@@ -294,9 +294,12 @@ const MessageListContainer: React.FC<MessageListContainerProps> = ({
                                             >
                                               <span>
                                                 {doc.chunk_name ? (
-                                                  <Tag color="green" style={{ marginLeft: "10px" }}>
-                                                    {doc.docName}
-                                                  </Tag>
+                                                  <>
+                                                    <span>{doc.chunk_name}</span>
+                                                    <Tag color="green" style={{ marginLeft: "10px" }}>
+                                                      {doc.docName}
+                                                    </Tag>
+                                                  </>
                                                 ) : (
                                                   <span>{doc.docName}</span>
                                                 )}
