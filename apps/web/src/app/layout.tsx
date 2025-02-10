@@ -1,10 +1,13 @@
 "use client";
+import { Layout } from "antd";
 import { usePathname } from "next/navigation";
 import React from "react";
 import Header from "src/components/tinyGarlic/Header";
 
 import { ClientLayout } from "./clientLayout";
 import { ServerClientProvider } from "./ServerClientProvider";
+
+const { Content, Footer } = Layout;
 
 export default function RootLayout({
   children,
@@ -21,9 +24,13 @@ export default function RootLayout({
       <body style={{ margin:"0px" ,overflowY:"auto",height: "100%" }}>
         <ServerClientProvider>
           <ClientLayout>
-            {/* 如果当前路径不在 hideHeaderPaths 数组中，则显示 Header */}
-            {!hideHeaderPaths.includes(currentPath) && <Header />}
-            {children}
+            <Layout>
+              {!hideHeaderPaths.includes(currentPath) && <Header />}
+              <Content>
+                {children}
+              </Content>
+              <Footer style={{ textAlign: "center" }}>未名小蒜 ©{new Date().getFullYear()}</Footer>
+            </Layout>
           </ClientLayout>
         </ServerClientProvider>
       </body>

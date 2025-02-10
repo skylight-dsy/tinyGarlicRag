@@ -11,7 +11,6 @@ const { Title } = Typography;
 const { RangePicker } = DatePicker;
 
 const LogPageContainer = styled.div`
-  padding: 24px;
   background: #fff;
   min-height: 100vh;
 `;

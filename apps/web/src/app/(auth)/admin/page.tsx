@@ -25,8 +25,6 @@ class KnowledgeBase {
   isPublished: boolean | undefined;
 }
 
-
-// 样式组件
 // 样式组件
 const HeaderContainer = styled.div`
   display: flex;

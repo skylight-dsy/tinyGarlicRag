@@ -28,13 +28,13 @@ const Dot = styled.span`
   display: inline-block;
   width: 10px;
   height: 10px;
-  background-color: rgb(222, 111, 0);
+  background-color: #003EB3;
   border-radius: 50%;
   margin-right:1em;
 `;
 
 const OnlineBadge = styled.span`
-  background-color: #fff7e6;
+  background-color:#F6FFED;
   color: rgb(222, 111, 0);
   padding: 5px 10px;
   border-radius: 8px;
@@ -49,9 +49,7 @@ const IconWrapper = styled.span`
   justify-content: center;
   width: 46px;
   height: 46px;
-  background-color: rgb(251, 241, 230);
-  border-radius: 50%;
-  color: rgb(222, 111, 0);
+  color:#69B1FF;
   font-size: 24px;
 `;
 
@@ -281,194 +279,210 @@ const DashboardPage = () => {
   };
 
   return (
-    <div style={{ padding: "24px" }}>
-      <h2>
-        <Dot style={{ position: "relative", bottom: "3px" }} />
-        数据总览
-        <OnlineBadge>
-          当前在线人数: {onlineUsersData?.onlineCount || 0}
-        </OnlineBadge>
-      </h2>
-      <div style={{ marginBottom: "20px" }}>
-        <span style={{ fontSize: "18px", fontWeight: "500", marginRight: "12px" }}>按时间段查询</span>
-        <RangePicker
-          value={selectedDateRange}
-          onChange={handleDateChange}
-          presets={predefinedPresets}
-        />
-        <Button type="primary" style={{ marginLeft: "10px", background: "rgb(222, 111, 0)" }}>
-          查看
-        </Button>
-      </div>
+    <div style={{ padding:"0 32px" }}>
+      <Card style={{
+        marginTop:"18px",
+        borderRadius: "12px",
+        boxShadow: "0 2px 5px rgba(0, 0, 0, 0.1)" }}
+      >
+        <h2 style={{ display: "flex", alignItems: "center", gap: "10px", marginBottom: "15px" }}>
+          <Dot />
+          数据总览
+          <OnlineBadge style={{ color:"#389E0D" }}>当前在线人数: {onlineUsersData?.onlineCount || 0}</OnlineBadge>
+        </h2>
 
-      <Row gutter={[{ sm: 64, md: 32, lg: 128, xl: 16 }, 16]} justify="space-around">
-        {summaryData.map((item, index) => (
-          <Col xs={24} sm={12} md={8} lg={8} xl={{ flex: "20%" }} key={index}>
-            <Tooltip
-              title={
-                item.title === "用户留存率"
-                  ? "用户在某段时间内开始使用应用，经过一段时间后，仍然继续使用该应用的用户，被认作是留存用户。"
-                  : ""
-              }
-            >
-              <Card
-                size={"small"}
-                style={{ cursor: item.title === "用户留存率" ? "pointer"
-                  : "default", borderRadius: "8px", boxShadow: "0 1px 3px rgba(0, 0, 0, 0.1)" }}
+        {/* 时间筛选 */}
+        <div style={{ display: "flex", alignItems: "center", gap: "15px", marginBottom: "20px" }}>
+          <span style={{ fontSize: "16px", fontWeight: "500" }}>按时间段查询</span>
+          <RangePicker
+            value={selectedDateRange}
+            onChange={handleDateChange}
+            presets={predefinedPresets}
+          />
+          <Button type="primary" style={{ background: "linear-gradient(180deg, #69B1FF 0%, #003EB3 100%)" }}>
+            查询
+          </Button>
+        </div>
+
+        {/* 统计数据 */}
+        <Row gutter={[{ sm: 64, md: 32, lg: 128, xl: 16 }, 16]} justify="space-around">
+          {summaryData.map((item, index) => (
+            <Col xs={24} sm={12} md={8} lg={8} xl={{ flex: "20%" }} key={index}>
+              <Tooltip
+                title={
+                  item.title === "用户留存率"
+                    ? "用户在某段时间内开始使用应用，经过一段时间后，仍然继续使用该应用的用户，被认作是留存用户。"
+                    : ""
+                }
               >
-                <div style={{ display: "flex", alignItems: "center",
-                  width: "100%", justifyContent: "space-between", gap: "15px" }}
+                <Card
+                  size={"small"}
+                  style={{ cursor: item.title === "用户留存率" ? "pointer"
+                    : "default", borderRadius: "8px", boxShadow: "0 1px 3px rgba(0, 0, 0, 0.1)" }}
                 >
-                  <IconWrapper>{item.icon}</IconWrapper>
-                  <Statistic
-                    style={{ flex: 2 }}
-                    // title={<span style={{ fontSize: "14px" }}>{item.title}</span>}
-                    value={item.value}
-                    valueStyle={{ color: "rgb(222,111,0)", fontSize: "24px", fontWeight: 500 }}
-                    formatter={(value) => (
-                      <>
-                        <div>
-                          <span style={{ fontSize: "14px", marginLeft: "5px", color: "#8c8c8c" }}>
-                            {item.title + ": "}
-                          </span>
-                          {item.title === "用户留存率" ? <div>{value}</div> : value}
-                        </div>
-                        <div>
-                          {item.total !== undefined && (
+                  <div style={{ display: "flex", alignItems: "center",
+                    width: "100%", justifyContent: "space-between", gap: "15px" }}
+                  >
+                    <IconWrapper>{item.icon}</IconWrapper>
+                    <Statistic
+                      style={{ flex: 2 }}
+                      // title={<span style={{ fontSize: "14px" }}>{item.title}</span>}
+                      value={item.value}
+                      valueStyle={{ color: "#003EB3", fontSize: "24px", fontWeight: 500 }}
+                      formatter={(value) => (
+                        <>
+                          <div>
                             <span style={{ fontSize: "14px", marginLeft: "5px", color: "#8c8c8c" }}>
-                              {`总${item.title.replace("新增", "")}: `}
+                              {item.title + ": "}
                             </span>
-                          )}
-                          {item.total}
-                        </div>
-                      </>
-                    )}
-                  />
-                </div>
-              </Card>
-            </Tooltip>
-          </Col>
-        ))}
-      </Row>
+                            {item.title === "用户留存率" ? <div>{value}</div> : value}
+                          </div>
+                          <div>
+                            {item.total !== undefined && (
+                              <span style={{ fontSize: "14px", marginLeft: "5px", color: "#8c8c8c" }}>
+                                {`总${item.title.replace("新增", "")}: `}
+                              </span>
+                            )}
+                            {item.total}
+                          </div>
+                        </>
+                      )}
+                    />
+                  </div>
+                </Card>
+              </Tooltip>
+            </Col>
+          ))}
+        </Row>
+      </Card>
 
-      <Row gutter={16} style={{ marginTop: "20px" }}>
-        <Col span={12}>
-          <h3>
-            <Dot />
-            新增用户数
-          </h3>
-          <ReactECharts
-            option={lineChartConfig(userCountData)}
-            showLoading={isLoadingNewUserData}
-            style={{ height: 300 }}
-          />
-        </Col>
-        <Col span={12}>
-          <h3>
-            <Dot />
-            活跃用户数量
-          </h3>
-          <ReactECharts
-            option={lineChartConfig(activeUserData)}
-            showLoading={isLoadingActiveUsersDataByDay}
-            style={{ height: 300 }}
-          />
-        </Col>
-      </Row>
 
-      <Row gutter={16} style={{ marginTop: "20px" }}>
-        <Col span={12}>
-          <h3>
-            <Dot />
-            用户留存率
-          </h3>
-          <ReactECharts
-            option={lineChartConfig(retentionRateDataByDay)}
-            showLoading={isLoadingRetentionRateByDayData}
-            style={{ height: 300 }}
-          />
-        </Col>
-      </Row>
 
-      <Row gutter={16} style={{ marginTop: "20px" }}>
-        <Col span={12}>
-          <h3>
-            <Dot />
-            提问最多的用户TOP10
-          </h3>
-          {topUserQuestionsData.length === 0 ? (
-            <div style={{ height: 300, display: "flex",
-              alignItems: "center", justifyContent: "center", color: "#999", gap: "15px" }}
-            >
-              这段时间内暂时没有用户提问
-            </div>
-          ) : (
+      <Card
+        style={{
+          marginTop: "20px",
+          borderRadius: "12px",
+          boxShadow: "0 2px 5px rgba(0, 0, 0, 0.1)",
+        }}
+      >
+        {/* 统计图表 */}
+        <Row gutter={[16, 16]}>
+          <Col sm={12} xs={24}>
+            <h3 style={{ backgroundColor:"#F0F0F0", padding:"8px 24px" }}>
+              <Dot />
+              新增用户数
+            </h3>
             <ReactECharts
-              option={barChartConfig(topUserQuestionsData, "user", "questions")}
-              showLoading={isLoadingTopUsersData}
+              option={lineChartConfig(userCountData)}
+              showLoading={isLoadingNewUserData}
               style={{ height: 300 }}
             />
-          )}
-        </Col>
-        <Col span={12}>
-          <h3>
-            <Dot />
-            所有用户每日提问总数
-          </h3>
-          <ReactECharts
-            option={barChartConfig(dailyQuestionData, "date", "questions")}
-            showLoading={isLoadingQuestionsData}
-            style={{ height: 300 }}
-          />
-        </Col>
-      </Row>
-
-      <Row gutter={16} style={{ marginTop: "20px" }}>
-        <Col span={12}>
-          <h3>
-            <Dot />
-            操作次数最多的前十个操作
-          </h3>
-          {topOperationsData.length === 0 ? (
-            <div style={{ height: 300, display: "flex", alignItems: "center",
-              justifyContent: "center", color: "#999" }}
-            >
-              这段时间没有操作
-            </div>
-          ) : (
+          </Col>
+          <Col sm={12} xs={24}>
+            <h3 style={{ backgroundColor:"#F0F0F0", padding:"8px 24px" }}>
+              <Dot />
+              活跃用户数量
+            </h3>
             <ReactECharts
-              option={{
-                ...barChartConfig(topOperationsData, "operationName", "count"),
-                xAxis: {
-                  type: "category",
-                  data: topOperationsData.map((d) => d.operationName),
-                  axisLabel: {
-                    rotate: 45, // 将文字旋转45度
-                    interval: 0, // 每个刻度都显示
-                    formatter: function(value) {
-                      if (value.length > 6) {
-                        return `${value.slice(0, 6)}...`;
-                      }
-                      return value;
+              option={lineChartConfig(activeUserData)}
+              showLoading={isLoadingActiveUsersDataByDay}
+              style={{ height: 300 }}
+            />
+          </Col>
+        </Row>
+
+        <Row gutter={[16, 16]} style={{ marginTop: "20px" }}>
+          <Col sm={12} xs={24}>
+            <h3 style={{ backgroundColor:"#F0F0F0", padding:"8px 24px" }}>
+              <Dot />
+              用户留存率
+            </h3>
+            <ReactECharts
+              option={lineChartConfig(retentionRateDataByDay)}
+              showLoading={isLoadingRetentionRateByDayData}
+              style={{ height: 300 }}
+            />
+          </Col>
+          <Col sm={12} xs={24}>
+            <h3 style={{ backgroundColor:"#F0F0F0", padding:"8px 24px" }}>
+              <Dot />
+              提问最多的用户TOP10
+            </h3>
+            {topUserQuestionsData.length === 0 ? (
+              <div
+                style={{
+                  height: 300,
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "center",
+                  color: "#999",
+                }}
+              >
+                这段时间内暂时没有用户提问
+              </div>
+            ) : (
+              <ReactECharts
+                option={barChartConfig(topUserQuestionsData, "user", "questions")}
+                showLoading={isLoadingTopUsersData}
+                style={{ height: 300 }}
+              />
+            )}
+          </Col>
+        </Row>
+
+        <Row gutter={[16, 16]} style={{ marginTop: "20px" }}>
+
+          <Col sm={12} xs={24}>
+            <h3 style={{ backgroundColor:"#F0F0F0", padding:"8px 24px" }}>
+              <Dot />
+              所有用户每日提问总数
+            </h3>
+            <ReactECharts
+              option={barChartConfig(dailyQuestionData, "date", "questions")}
+              showLoading={isLoadingQuestionsData}
+              style={{ height: 300 }}
+            />
+          </Col>
+          <Col sm={12} xs={24}>
+            <h3 style={{ backgroundColor:"#F0F0F0", padding:"8px 24px" }}>
+              <Dot />
+              操作次数最多的前十个操作
+            </h3>
+            {topOperationsData.length === 0 ? (
+              <div
+                style={{
+                  height: 300,
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "center",
+                  color: "#999",
+                }}
+              >
+                这段时间没有操作
+              </div>
+            ) : (
+              <ReactECharts
+                option={{
+                  ...barChartConfig(topOperationsData, "operationName", "count"),
+                  xAxis: {
+                    type: "category",
+                    data: topOperationsData.map((d) => d.operationName),
+                    axisLabel: {
+                      rotate: 45, // 文字旋转 45 度
+                      interval: 0, // 每个刻度都显示
+                      formatter: function(value) {
+                        return value.length > 6 ? `${value.slice(0, 6)}...` : value;
+                      },
                     },
                   },
-                },
-                yAxis: {
-                  type: "value",
-                },
-                series: [
-                  {
-                    type: "bar",
-                    data: topOperationsData.map((d) => d.count),
-                  },
-                ],
-              }}
-              showLoading={isLoadingTopOperationsData}
-              style={{ height: 300 }}
-            />
-          )}
-        </Col>
-      </Row>
+                }}
+                showLoading={isLoadingTopOperationsData}
+                style={{ height: 300 }}
+              />
+            )}
+          </Col>
+        </Row>
+      </Card>
     </div>
   );
 };
