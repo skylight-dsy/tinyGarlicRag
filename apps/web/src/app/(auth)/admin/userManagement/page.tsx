@@ -13,6 +13,7 @@ import { parseCookies } from "nookies";
 import React, { useEffect, useState } from "react";
 import useResponsiveTable from "src/hooks/useResponsiveTable";
 import { trpc } from "src/server/trpc/api";
+import { styled } from "styled-components";
 
 const { Option } = Select;
 
@@ -25,6 +26,15 @@ interface User {
   phone?: string;
   department?: string;
 }
+
+const Dot = styled.span`
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  background-color: #003EB3;
+  border-radius: 50%;
+  margin-right:1em;
+`;
 
 const UserManagement: React.FC = () => {
   const [users, setUsers] = useState<User[]>([]);
@@ -177,31 +187,36 @@ const UserManagement: React.FC = () => {
       render: (_: any, record: User) => (
         <>
           <Button
-            type="link"
+            type="default" // 让按钮带边框
             icon={<UserSwitchOutlined />}
             onClick={() => showEditRoleModal(record)}
+            style={{ marginRight:"5px",color:"#08979C",border:"1px solid #08979C" }}
           >
             更改用户权限
           </Button>
+
           <Button
-            type="link"
+            type="default"
             icon={<KeyOutlined />}
             onClick={() => showChangePasswordModal(record)}
+            style={{ marginRight:"5px",color:"#08979C",border:"1px solid #08979C" }}
           >
             修改密码
           </Button>
+
           <Button
-            type="link"
+            type="default"
             icon={<UserSwitchOutlined />}
-            onClick={() => showChangeDepartmentModal(record)} // 更改部门的按钮
+            onClick={() => showChangeDepartmentModal(record)}
+            style={{ marginRight:"5px",color:"#08979C",border:"1px solid #08979C" }}
           >
             更改部门
           </Button>
           <Button
             type="link"
-            icon={<DeleteOutlined />}
             danger
             onClick={() => showDeleteConfirmModal(record)} // 调用删除确认对话框
+            style={{ color:"#595959" }}
           >
             删除
           </Button>
@@ -274,8 +289,10 @@ const UserManagement: React.FC = () => {
   return (
     <>
       <GlobalStyle />
-      <div style={{ padding: "20px", backgroundColor: "#fff" }}>
-        <h2>用户管理</h2>
+      <div style={{ margin: "28px", backgroundColor: "#fff",borderRadius:"15px",padding:"20px 34px" }}>
+        <h2>
+          <Dot />用户管理
+        </h2>
         <div style={{ display: "flex", marginBottom: "20px" }}>
           <Input
             placeholder="请输入用户名进行搜索"
@@ -283,14 +300,22 @@ const UserManagement: React.FC = () => {
             onChange={(e) => setSearch(e.target.value)}
             style={{ width: "300px", marginRight: "10px" }}
           />
-          <Button type="primary" icon={<SearchOutlined />} onClick={handleSearch}>
+          <Button
+            type="primary"
+            icon={<SearchOutlined />}
+            onClick={handleSearch}
+            style={{ background: "linear-gradient(180deg, #69B1FF 0%, #003EB3 100%)" }}
+          >
             搜索
           </Button>
           <Button
             type="primary"
             icon={<PlusOutlined />}
             onClick={showAddUserModal}
-            style={{ marginLeft: "auto" }}
+            style={{
+              marginLeft: "auto",
+              background: "linear-gradient(180deg, #69B1FF 0%, #003EB3 100%)",
+            }}
           >
             添加用户
           </Button>
