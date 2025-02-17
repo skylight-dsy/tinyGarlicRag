@@ -96,7 +96,7 @@ function KnowledgeBasePage() {
   }, [data]);
 
   const handleCreateKnowledgeBase = () => {
-    router.push("/knowledge/newKnowledge");
+    router.push("/knowledge/newKnowledge?isNew=true");
   };
 
   const handleEdit = (id: number, name: string) => {
@@ -117,8 +117,8 @@ function KnowledgeBasePage() {
           await deleteKnowledgeBaseMutation.mutateAsync({ knowledgeBaseId: id });
           setKnowledgeBases(knowledgeBases.filter((kb) => kb.id !== id));
           message.success("知识库删除成功");
-        } catch (error) {
-          message.error("删除知识库失败");
+        } catch (error: any) {
+          message.error("删除知识库失败" + error.message);
         }
       },
     });

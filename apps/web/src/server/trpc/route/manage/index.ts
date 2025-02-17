@@ -7,6 +7,7 @@ import { getKnowledgeBaseMembers } from "./getAllusersByKnowledge";
 import { getOperationLogs } from "./getOperationLogs";
 import { userRouter as getTotalUsersSum } from "./getTotalUsersSum";
 import { removeUserFromKnowledgeBase } from "./removeUserFromKnowledge";
+import { updateKnowledgeBasePermission } from "./updateKnowledgeBasePermission";
 
 export const manage = router({
   userRouter,
@@ -17,4 +18,5 @@ export const manage = router({
   updateUserPasswordRouter,
   addUserToKnowledgeBase,
   removeUserFromKnowledgeBase,
+  updateKnowledgeBasePermission,
 });

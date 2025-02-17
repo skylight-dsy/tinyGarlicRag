@@ -1,14 +1,18 @@
 "use client";
 
 import { DeleteOutlined, DownloadOutlined, EditOutlined,PlusOutlined,
-  ReloadOutlined,SearchOutlined, SmileOutlined, ToolOutlined, UploadOutlined } from "@ant-design/icons";
+  ReloadOutlined,SearchOutlined, SmileOutlined, ToolOutlined } from "@ant-design/icons";
 import { Button, Image,Input, Layout, Menu, message, Modal,
-  Popconfirm, Progress, Switch, Table, Tooltip, Upload, UploadFile } from "antd";
-import { useRouter, useSearchParams } from "next/navigation";
+  Popconfirm, Progress, Switch, Table, Tooltip, UploadFile } from "antd";
+import { useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
 import ChunkViewer from "src/components/knowledge/ChunkViewer";
 import ConfigForm from "src/components/knowledge/configForm";
 import KnowledgeDashboard from "src/components/knowledge/dashboard";
+import FileUpload from "src/components/knowledge/FileManagement/FileManagement";
+import HeaderSection from "src/components/knowledge/HeaderSection/HeaderSection";
+import SectionWrapper from "src/components/knowledge/HeaderSection/SectionWrapper";
+import StepsNavigation from "src/components/knowledge/HeaderSection/StepsNavigation";
 import MentionedQuestionsStatistics from "src/components/knowledge/mentionedQuestion";
 import UnansweredQuestionsStatistics from "src/components/knowledge/noAnswerQuestion";
 import ParserConfigModal,{ ParserConfig } from "src/components/knowledge/ParserConfigModal";
@@ -34,11 +38,10 @@ interface FileData {
   parserConfig: ParserConfig
 }
 
-const { Header, Sider, Content } = Layout;
+const { Sider, Content } = Layout;
 const { SubMenu } = Menu;
 
 const KnowledgeBaseEditPage = () => {
-  const router = useRouter();
   const searchParams = useSearchParams();
   const name = searchParams?.get("name") ?? "Unknown";
   const id = searchParams?.get("id") ?? "Unknown";
@@ -464,21 +467,9 @@ const KnowledgeBaseEditPage = () => {
       </Sider>
 
       <Layout style={{ marginLeft: collapsed ? 80 : 200, overflow: "auto" }}>
-        <Header style={{ background: "#fff", padding: 0 }}>
-          <Button
-            type="link"
-            style={{ marginLeft: "16px" }}
-            onClick={() => {
-              if (activeTab === "upload") {
-                setActiveTab("dataset");
-              } else {
-                router.push("/admin");
-              }
-            }}
-          >
-            {activeTab === "upload" ? "返回数据集界面" : "返回知识库列表"}
-          </Button>
-        </Header>
+        <SectionWrapper>
+          <HeaderSection activeTab={activeTab} setActiveTab={setActiveTab} />
+        </SectionWrapper>
         <Content style={{ margin: "16px" }}>
           {activeTab === "dashboard" ? (
             <KnowledgeDashboard knowledgeBaseName={name} knowledgeBaseId={Number(id)} />
@@ -489,48 +480,25 @@ const KnowledgeBaseEditPage = () => {
           ) : activeTab === "satisfaction" ? (
             <UserSatisfactionStatistics knowledgeBaseName={name} />
           ) : activeTab === "upload" ? (
-            <div>
-              <h2>选择文件 ➔ 解析文件</h2>
-              <Upload.Dragger
-                multiple={true}
-                customRequest={handleFileChange}
-                onRemove={(file) => {
-                  setPendingFiles((prev) => prev.filter((item) => item.uid !== file.uid));
-                }}
-                fileList={pendingFiles} // 使用 fileList 手动控制显示的文件列表
-              >
-                <p className="ant-upload-drag-icon">
-                  <UploadOutlined />
-                </p>
-                <p className="ant-upload-text">点击或拖拽文件至此区域即可选择文件</p>
-                <p className="ant-upload-hint">支持批量上传，支持 DOCX, PDF, TXT, EXCEL，支持文件大小 10MB</p>
-              </Upload.Dragger>
-
-
-              <div style={{ marginTop: "20px" }}>
-                <Table
-                  dataSource={filteredList}
-                  columns={columns}
-                  rowKey="name"
-                  pagination={{ pageSize }}
-                />
-                <Button
-                  type="primary"
-                  style={{ marginTop: "20px", backgroundColor: "#b40000", borderColor: "#b40000" }}
-                  onClick={handleUploadClick}
-                >
-                  上传
-                </Button>
-              </div>
-            </div>
+            <FileUpload
+              handleFileChange={handleFileChange}
+              pendingFiles={pendingFiles}
+              setPendingFiles={setPendingFiles}
+              filteredList={filteredList}
+              columns={columns}
+              pageSize={pageSize}
+              handleUploadClick={handleUploadClick}
+              id={Number(id)}
+            />
           ) : activeTab === "config" ? (
-            <ConfigForm />
+            <ConfigForm isNew={false} id={id} name={name} />
           ) : activeTab === "searchTest" ? (
             <SearchTestForm />
           ) : activeTab === "permission" ? (
             <PermissionManagementPage
               knowledgeBaseId={Number(id)}
               knowledgeBaseName={name}
+              isNew={false}
             />
           ) : (
             <div>
@@ -554,7 +522,6 @@ const KnowledgeBaseEditPage = () => {
                       icon={<PlusOutlined />}
                       type="primary"
                       onClick={() => setActiveTab("upload")}
-                      style={{ backgroundColor: "#b40000", borderColor: "#b40000" }}
                     >
                       本地文件
                     </Button>

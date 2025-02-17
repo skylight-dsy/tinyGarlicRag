@@ -1,0 +1,105 @@
+import { EntityManager } from "@mikro-orm/core";
+import { TRPCError } from "@trpc/server";
+import { KnowledgeBase } from "src/server/db/entities/knowledgeBase";
+import { KnowledgeBaseUserRelation } from "src/server/db/entities/knowledgeBaseUserRelation";
+import { User } from "src/server/db/entities/user";
+import { authProcedure } from "src/server/trpc/procedure/base";
+import { forkEntityManager } from "src/utils/get-orm";
+import { z } from "zod";
+
+// **定义权限更新的输入模式**
+export const UpdateKnowledgeBasePermissionSchema = z.object({
+  kb_id: z.number().min(1, "知识库 ID 不能为空"),
+  permission: z.enum(["me", "team"]),
+});
+
+// **定义响应模式**
+export const UpdateKnowledgeBasePermissionResponseSchema = z.object({
+  status: z.string(),
+  message: z.string(),
+  knowledgeBaseId: z.number(),
+});
+
+// **修改知识库权限 API**
+export const updateKnowledgeBasePermission = authProcedure
+  .meta({
+    openapi: {
+      method: "POST",
+      path: "/knowledge-base/update-permission",
+      tags: ["knowledge-base"],
+      summary: "更新知识库权限",
+    },
+  })
+  .input(UpdateKnowledgeBasePermissionSchema)
+  .output(UpdateKnowledgeBasePermissionResponseSchema)
+  .mutation(async ({ input, ctx: { user } }) => {
+    const em: EntityManager = await forkEntityManager();
+
+    // **1. 验证用户是否存在**
+    if (!user) {
+      throw new TRPCError({ code: "UNAUTHORIZED", message: "用户未登录" });
+    }
+
+    const foundUser = await em.findOne(User, { id: user.id });
+    if (!foundUser) {
+      throw new TRPCError({ code: "NOT_FOUND", message: "用户未找到" });
+    }
+
+    // **2. 查找知识库**
+    const knowledgeBase = await em.findOne(KnowledgeBase, { id: input.kb_id });
+    if (!knowledgeBase) {
+      throw new TRPCError({ code: "NOT_FOUND", message: "知识库未找到" });
+    }
+
+    // **3. 处理 `me` 直接返回**
+    if (input.permission === "me") {
+      return {
+        status: "success",
+        message: "权限未更改，仍为私有",
+        knowledgeBaseId: knowledgeBase.id,
+      };
+    }
+
+    // **4. 处理 `team`，添加所有用户访问权限**
+    if (input.permission === "team") {
+      const allUsers = await em.find(User, {});
+      const relations: KnowledgeBaseUserRelation[] = [];
+
+      for (const user of allUsers) {
+        const isAdmin = user.id === foundUser.id;
+
+        // **检查是否已存在权限**
+        const existingRelation = await em.findOne(KnowledgeBaseUserRelation, {
+          knowledgeBase,
+          user,
+        });
+
+        // **如果不存在，则创建**
+        if (!existingRelation) {
+          const relation = new KnowledgeBaseUserRelation({
+            knowledgeBase,
+            user,
+            isAdmin,
+            createTime: new Date(),
+          });
+          relations.push(relation);
+        }
+      }
+
+      // **批量写入数据库**
+      await em.persistAndFlush(relations);
+
+      return {
+        status: "success",
+        message: "知识库权限已修改为团队共享",
+        knowledgeBaseId: knowledgeBase.id,
+      };
+    }
+
+    // **5. 确保所有路径都有返回值**
+    return {
+      status: "error",
+      message: "未知权限类型，更新失败",
+      knowledgeBaseId: input.kb_id,
+    };
+  });

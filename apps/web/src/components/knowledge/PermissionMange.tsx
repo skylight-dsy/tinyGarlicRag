@@ -1,18 +1,29 @@
 "use client";
 
-import { PlusOutlined } from "@ant-design/icons";
-import { Button, Input, Layout, message, Modal, Pagination, Space, Table } from "antd";
-import React, { useEffect, useState } from "react";
+import { ExclamationCircleOutlined, PlusOutlined } from "@ant-design/icons";
+import { Alert,Button, Input, Layout, message, Modal, Pagination, Radio, Space, Table } from "antd";
+import React, { useState } from "react";
+import SectionWrapper from "src/components/knowledge/HeaderSection/SectionWrapper";
 import { trpc } from "src/server/trpc/api";
 
 const { Content } = Layout;
+const { confirm } = Modal;
 
 interface PermissionManagementPageProps {
   knowledgeBaseName: string;
   knowledgeBaseId: number;
+  isNew: boolean;
+  handleTabChange?: (name: string) => void
+  onStepChange?: (step: number) => void;
+  updateStepStatus?: (stepIndex: number, status: "wait" | "process" | "finish" | "error") => void
 }
 
-const PermissionManagementPage: React.FC<PermissionManagementPageProps> = ({ knowledgeBaseId }) => {
+const PermissionManagementPage: React.FC<PermissionManagementPageProps> = ({
+  knowledgeBaseId,
+  isNew,
+  handleTabChange,
+  onStepChange,
+  updateStepStatus }) => {
   const [mainSearchQuery, setMainSearchQuery] = useState<string>("");
   const [modalSearchQuery, setModalSearchQuery] = useState<string>("");
   const [data, setData] = useState<{ id: string; name: string; role: string; isAdmin: boolean }[]>([]); // 主表格数据
@@ -25,6 +36,7 @@ const PermissionManagementPage: React.FC<PermissionManagementPageProps> = ({ kno
   const [selectedUsers, setSelectedUsers] = useState<any[]>([]); // 选择的用户
   const [modalPage, setModalPage] = useState<number>(1); // 模态框表格的分页
   const [loading, setLoading] = useState<boolean>(false);
+  const [permissionType, setPermissionType] = useState<"team" | "me">("me"); // 新增权限选择状态
 
   const columns = [
     {
@@ -47,18 +59,58 @@ const PermissionManagementPage: React.FC<PermissionManagementPageProps> = ({ kno
       key: "action",
       render: (text, record) => (
         <Space>
-          <Button type="link" danger onClick={() => removeUser(record.id)}>
+          <Button type="default" onClick={() => removeUser(record.id)} style={{ color:"#003eb3" }}>
             移除该用户
           </Button>
-          <Button type="link" onClick={() => toggleAdmin(record.id,record.isAdmin)}>
-            {record.isAdmin ? "取消知识库管理员权限" : "设为知识库管理员"}
+          <Button type="default" onClick={() => toggleAdmin(record.id,record.isAdmin)} style={{ color:"#003eb3" }}>
+            {record.isAdmin ? "取消智能体管理员权限" : "设为智能体管理员"}
           </Button>
         </Space>
       ),
     },
   ];
 
-  // 获取知识库成员
+  const handlePermissionChange = (e: any) => {
+    const selectedPermission = e.target.value;
+
+    if (selectedPermission === "me") {
+      // 如果选择 "团队" 直接更新权限
+      updateKnowledgeBasePermission("me");
+    } else {
+      // 如果选择 "公开"，先弹出确认框
+      showConfirm();
+    }
+  };
+
+  const showConfirm = () => {
+    confirm({
+      title: "确认更改权限为公开？",
+      icon: <ExclamationCircleOutlined />,
+      content: "此操作将允许所有平台注册用户访问该智能体，是否继续？",
+      okText: "确认",
+      cancelText: "取消",
+      onOk: () => updateKnowledgeBasePermission("team"), // 确认后调用更新权限函数
+    });
+  };
+
+  // 调用 TRPC 更新权限
+  const updateKnowledgeBasePermission = async (permission: "me" | "team") => {
+    try {
+      await updatePermissionMutation.mutateAsync({
+        kb_id: knowledgeBaseId,
+        permission,
+      });
+
+      setPermissionType(permission);
+      message.success(`知识库权限已更新为 ${permission === "team" ? "团队" : "公开"}`);
+      const updatedMembers = await knowledgeBaseMembersQuery.refetch();
+      setData(updatedMembers.data?.data || []);
+    } catch (error: any) {
+      message.error(`权限更新失败: ${error.message}`);
+    }
+  };
+
+  // 获取智能体成员
   const knowledgeBaseMembersQuery = trpc.manage.getKnowledgeBaseMembers.useQuery(
     {
       knowledgeBaseId: knowledgeBaseId,
@@ -72,20 +124,20 @@ const PermissionManagementPage: React.FC<PermissionManagementPageProps> = ({ kno
         setData(response.data); // 更新成员数据
         setTotalItems(response.totalCount); // 更新总数
         setLoading(false); // 关闭加载动画
+        updateStepStatus?.(2,"finish");
       },
       onError: (error) => {
-        message.error("获取成员失败: " + error.message);
+        if (!isNew) {
+          message.error("获取成员失败: " + error.message);
+        }
         setLoading(false); // 关闭加载动画
       },
     },
   );
 
-  const handleSearch = () => {
-    message.info(`查询用户：${mainSearchQuery}`);
-  };
-
   const setKnowledgeBaseAdmin = trpc.user.setKnowledgeBaseAdmin.useMutation();
   const removeKnowledgeBaseAdmin = trpc.user.removeKnowledgeBaseAdmin.useMutation();
+  const updatePermissionMutation = trpc.manage.updateKnowledgeBasePermission.useMutation();
 
   const toggleAdmin = async (id: string, isAdmin: boolean) => {
     try {
@@ -139,7 +191,9 @@ const PermissionManagementPage: React.FC<PermissionManagementPageProps> = ({ kno
         setModalData(users); // 只更新模态框的用户列表数据
       },
       onError: (error) => {
-        message.error("获取用户失败: " + error.message);
+        if (!isNew) {
+          message.error("获取用户失败: " + error.message);
+        }
       },
     },
   );
@@ -156,9 +210,9 @@ const PermissionManagementPage: React.FC<PermissionManagementPageProps> = ({ kno
 
   const addUserToKnowledgeBase = trpc.manage.addUserToKnowledgeBase.useMutation();
 
-  // 添加用户到知识库
+  // 添加用户到智能体
   const addUsersToKnowledgeBase = () => {
-    // 这里调用 TRPC 的接口，将选中的用户添加到知识库
+    // 这里调用 TRPC 的接口，将选中的用户添加到智能体
     selectedUsers.forEach((user) => {
       addUserToKnowledgeBase.mutateAsync({
         knowledgeBaseId,
@@ -211,75 +265,143 @@ const PermissionManagementPage: React.FC<PermissionManagementPageProps> = ({ kno
     }
   };
 
+  const handleNextClick = () => {
+    handleTabChange?.("searchTest");
+    onStepChange?.(3);
+    updateStepStatus?.(3,"process");
+  };
+
+  const handlePreClick = () => {
+    handleTabChange?.("upload");
+    onStepChange?.(1);
+    updateStepStatus?.(1,"process");
+  };
+
+  // 检查 knowledgeBaseId 是否有效
+  const isInvalidId = isNaN(knowledgeBaseId);
+
+  // **整个页面不可交互**
+  const disabledStyles: React.CSSProperties = isInvalidId
+    ? { opacity: 0.5, pointerEvents: "none" as const, filter: "grayscale(50%)" }
+    : {};
+
 
   return (
-    <Layout style={{ padding: "20px" }}>
-      <Content style={{ padding: "0 20px" }}>
-        <Space style={{ marginBottom: "20px" }}>
-          <Input
-            placeholder="该知识库中用户ID或姓名"
-            value={mainSearchQuery}
-            onChange={(e) => setMainSearchQuery(e.target.value)}
-            style={{ width: 200 }}
-          />
-          <Button type="primary" onClick={handleSearch}>查询</Button>
+    <Layout>
+      <h2>权限管理</h2>
+      <p>管理智能体的权限</p>
+      {isInvalidId && (
+        <Alert
+          message="智能体基础信息未完成"
+          description="您没有完成智能体基础信息配置，请先完成智能体基础信息配置后再访问。"
+          type="warning"
+          showIcon
+          style={{ marginBottom: "16px" }}
+        />
+      )}
+      <Content style={disabledStyles}>
+        <SectionWrapper>
+          <div style={{ marginBottom: "20px", padding: "16px", border: "1px solid #d9d9d9", borderRadius: "8px" }}>
+            <p style={{ marginBottom: "10px", fontWeight: "bold" }}>
+              <span style={{ color: "red", marginRight: "4px" }}>*</span>权限
+            </p>
+            <Radio.Group value={permissionType} onChange={handlePermissionChange}>
+              <Space direction="vertical">
+                <Radio value="me">
+                  <span style={{ fontSize: "14px" }}>
+                    <b>团队</b>（仅团队成员可访问，默认仅包含当前用户，可在下方搜索添加成员到团队中）
+                  </span>
+                </Radio>
+                <Radio value="team">
+                  <span style={{ fontSize: "14px" }}>
+                    <b>公开</b>（全体平台注册用户可访问）
+                  </span>
+                </Radio>
+              </Space>
+            </Radio.Group>
+          </div>
+          <Space style={{ marginBottom: "20px" }}>
+            <Input
+              placeholder="该智能体中用户ID或姓名"
+              value={mainSearchQuery}
+              onChange={(e) => setMainSearchQuery(e.target.value)}
+              style={{ width: 200 }}
+            />
+            <Button onClick={showAddUserModal} icon={<PlusOutlined />}>添加用户到智能体</Button>
+          </Space>
 
-          <Button onClick={showAddUserModal} icon={<PlusOutlined />}>添加用户到知识库</Button>
-        </Space>
+          <Table columns={columns} dataSource={data} pagination={false} rowKey="id" />
 
-        <Table columns={columns} dataSource={data} pagination={false} rowKey="id" />
+          <div style={{ marginTop: "20px", display: "flex", justifyContent: "space-between" }}>
+            <Pagination
+              simple
+              current={currentPage}
+              total={totalItems}
+              pageSize={itemsPerPage}
+              onChange={handlePageChange} // 更新主表格分页
+              style={{ marginLeft: "10px" }}
+            />
+          </div>
 
-        <div style={{ marginTop: "20px", display: "flex", justifyContent: "space-between" }}>
-          <Pagination
-            simple
-            current={currentPage}
-            total={totalItems}
-            pageSize={itemsPerPage}
-            onChange={handlePageChange} // 更新主表格分页
-            style={{ marginLeft: "10px" }}
-          />
-        </div>
-
-        <Modal
-          title="选择用户"
-          visible={isModalVisible}
-          onCancel={handleCancel}
-          onOk={addUsersToKnowledgeBase}
-        >
-          <Input
-            placeholder="搜索用户"
-            value={modalSearchQuery}
-            onChange={(e) => setModalSearchQuery(e.target.value)}
-            style={{ marginBottom: 16 }}
-          />
-          <Table
-            rowKey="id"
-            columns={[
-              {
-                title: "用户ID",
-                dataIndex: "id",
-                key: "id",
-              },
-              {
-                title: "姓名",
-                dataIndex: "identity",
-                key: "identity",
-              },
-            ]}
-            dataSource={fetchUsers.data?.data || []}
-            rowSelection={{
-              type: "checkbox",
-              onChange: handleSelectUsers,
-            }}
-            pagination={{
-              current: modalPage, // 使用模态框的分页状态
-              total: fetchUsers.data?.total || 0,
-              pageSize: itemsPerPage,
-              onChange: handleModalPageChange, // 更新模态框分页
-            }}
-            loading={loading}
-          />
-        </Modal>
+          <Modal
+            title="选择用户"
+            visible={isModalVisible}
+            onCancel={handleCancel}
+            onOk={addUsersToKnowledgeBase}
+          >
+            <Input
+              placeholder="搜索用户"
+              value={modalSearchQuery}
+              onChange={(e) => setModalSearchQuery(e.target.value)}
+              style={{ marginBottom: 16 }}
+            />
+            <Table
+              rowKey="id"
+              columns={[
+                {
+                  title: "用户ID",
+                  dataIndex: "id",
+                  key: "id",
+                },
+                {
+                  title: "姓名",
+                  dataIndex: "identity",
+                  key: "identity",
+                },
+              ]}
+              dataSource={fetchUsers.data?.data || []}
+              rowSelection={{
+                type: "checkbox",
+                onChange: handleSelectUsers,
+              }}
+              pagination={{
+                current: modalPage, // 使用模态框的分页状态
+                total: fetchUsers.data?.total || 0,
+                pageSize: itemsPerPage,
+                onChange: handleModalPageChange, // 更新模态框分页
+              }}
+              loading={loading}
+            />
+          </Modal>
+          { isNew && (
+            <div style={{ display: "flex", justifyContent: "space-between" }}>
+              <Button
+                type="primary"
+                style={{ marginTop: "20px" }}
+                onClick={handlePreClick}
+              >
+                上一步
+              </Button>
+              <Button
+                type="primary"
+                style={{ marginTop: "20px" }}
+                onClick={handleNextClick}
+              >
+                下一步
+              </Button>
+            </div>
+          )}
+        </SectionWrapper>
       </Content>
     </Layout>
   );

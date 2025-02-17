@@ -4,31 +4,47 @@ import {
 import {
   message,
   Modal,
-  Radio,
   Spin,
   Upload,
   UploadFile,
 } from "antd";
 import { Button, Collapse, Form, Input, Select, Slider, Switch, Tooltip } from "antd";
 import { useSearchParams } from "next/navigation";
+import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { trpc } from "src/server/trpc/api";
 import { DEFAULT_FORM_VALUES } from "src/utils/constants";
 
 const { Panel } = Collapse;
 const { Option } = Select;
+interface ConfigFormProps {
+  isNew: boolean;
+  handleTabChange?: (tabKey: string) => void; // 可选
+  onStepChange?: (step: number) => void; // 可选
+  handleNameChange?: (name: string) => void
+  handleIdChange?: (id: string) => void
+  handleIsNewChange?: (isNew: boolean) => void
+  updateStepStatus?: (stepIndex: number, status: "wait" | "process" | "finish" | "error") => void
+  id: string
+  name: string
+}
 
-
-const ConfigForm = () => {
+const ConfigForm: React.FC<ConfigFormProps> = ({
+  isNew, handleTabChange,
+  onStepChange,
+  handleNameChange,handleIdChange,handleIsNewChange,updateStepStatus,id,name,
+}) => {
   const searchParams = useSearchParams();
-  const knowledgeBaseName = searchParams?.get("name") || "默认知识库名称";
-  const knowledgeBaseId = searchParams?.get("id");
+  const knowledgeBaseName = searchParams?.get("name") || name;
+  let knowledgeBaseId = searchParams?.get("id") ?? id;
   const [randomSeed, setRandomSeed] = useState(0);
   const [fileList, setFileList] = useState<UploadFile[]>([]); // 控制上传的文件列表
   const [previewVisible, setPreviewVisible] = useState(false); // 控制预览窗口
   const [previewImage, setPreviewImage] = useState(""); //
 
   const [useRaptor, setUseRaptor] = useState(true);
+  const [isLoading, setIsLoading] = useState(false);
+  const router = useRouter();
 
   const [form] = Form.useForm();
 
@@ -40,23 +56,36 @@ const ConfigForm = () => {
 
   const updateKnowledgeBase = trpc.knowledge.updateKnowledgeBase.useMutation();
   const createOrUpdateLLM = trpc.knowledge.createOrUpdateLLM.useMutation();
+  const createKnowledgeBase = trpc.knowledge.createKnowledgeBase.useMutation();
 
   const [isInitialLoad, setIsInitialLoad] = useState(true);
 
-  const { isLoading } = trpc.knowledge.getLLMSettings.useQuery(
+  useEffect(() => {
+    if (isNew) {
+      // 如果是新建，直接跳过查询
+      setIsLoading(false);
+      form.setFieldsValue({ ...DEFAULT_FORM_VALUES });
+    } else {
+      getLLMSettingsRefetch();
+    }
+  }, [isNew]);
+
+  const { refetch:getLLMSettingsRefetch } = trpc.knowledge.getLLMSettings.useQuery(
     { knowledgeBaseId: Number(knowledgeBaseId) },
     {
-      enabled: !!knowledgeBaseId,
+      enabled: !isNew,
       onSuccess: (data) => {
         if (isInitialLoad) {
           form.setFieldsValue({ ...data,name:knowledgeBaseName });
           setIsInitialLoad(false);
+          setIsLoading(false);
         }
       },
       onError: () => {
         // 如果没有返回值，则使用本地默认值
         form.setFieldsValue({ ...DEFAULT_FORM_VALUES,name:knowledgeBaseName });
         setIsInitialLoad(false);
+        setIsLoading(false);
       },
     },
   );
@@ -71,7 +100,7 @@ const ConfigForm = () => {
       const description = values.description || "";
       const avatar = fileList[0]?.thumbUrl || ""; // 默认值为空字符串
       const language = values.language || "Chinese"; // 默认语言为中文
-      const permission = values.permission || "team"; // 默认权限为团队
+      const permission = values.permission || "me"; // 默认权限为团队
       const embedModel = values.embedModel || "BAAI/bge-large-zh-v1.5"; // 默认嵌入模型
       const parserId = values.parserId || "book"; // 默认解析方法
       const chunkTokenNum = values.chunk_token_num || 512; // 默认块token数
@@ -108,44 +137,95 @@ const ConfigForm = () => {
           : undefined,
       };
 
+      if (isNew) {
+        const createResponse = await createKnowledgeBase.mutateAsync({
+          name,
+          description,
+        });
 
+        knowledgeBaseId = `${createResponse.knowledgeBaseId}`;
+        await createOrUpdateLLM.mutateAsync({
+          knowledgeBaseId: createResponse.knowledgeBaseId,
+          llmId: values.llmId ?? "Qwen2.5-72B-Instruct",
+          llmSetting: {
+            temperature: values.llmSetting?.temperature ?? 0.1,
+            top_p: 0.3,
+            presence_penalty:0.4,
+            frequency_penalty: 0.7,
+            max_tokens: values.llmSetting?.max_tokens ?? 15000,
+          }, // 获取 LLM 设置
+          quote,
+          selfRag,
+          systemPrompt,
+          prologue,
+          emptyResponse,
+          topN,
+          topK,
+          similarityThreshold,
+          vectorSimilarityWeight,
+        });
+
+        // 调用 TRPC 更新知识库
+        await updateKnowledgeBase.mutateAsync({
+          kb_id:createResponse.knowledgeBaseId,
+          name: name,
+          description: description,
+          avatar: avatar,
+          language: language,
+          permission: permission,
+          embedModel: embedModel,
+          parser_id: parserId,
+          parser_config: parserConfig,
+        });
+      } else {
       // 更新 LLM 配置
-      await createOrUpdateLLM.mutateAsync({
-        knowledgeBaseId: kbId,
-        llmId: values.llmId ?? "Qwen2.5-72B-Instruct",
-        llmSetting: {
-          temperature: values.llmSetting?.temperature ?? 0.1,
-          top_p: 0.3,
-          presence_penalty:0.4,
-          frequency_penalty: 0.7,
-          max_tokens: values.llmSetting?.max_tokens ?? 15000,
-        }, // 获取 LLM 设置
-        quote,
-        selfRag,
-        systemPrompt,
-        prologue,
-        emptyResponse,
-        topN,
-        topK,
-        similarityThreshold,
-        vectorSimilarityWeight,
-      });
-
-      // 调用 TRPC 更新知识库
-      await updateKnowledgeBase.mutateAsync({
-        kb_id: kbId,
-        name: name,
-        description: description,
-        avatar: avatar,
-        language: language,
-        permission: permission,
-        embedModel: embedModel,
-        parser_id: parserId,
-        parser_config: parserConfig,
-      });
+        await createOrUpdateLLM.mutateAsync({
+          knowledgeBaseId: kbId,
+          llmId: values.llmId ?? "Qwen2.5-72B-Instruct",
+          llmSetting: {
+            temperature: values.llmSetting?.temperature ?? 0.1,
+            top_p: 0.3,
+            presence_penalty:0.4,
+            frequency_penalty: 0.7,
+            max_tokens: values.llmSetting?.max_tokens ?? 15000,
+          }, // 获取 LLM 设置
+          quote,
+          selfRag,
+          systemPrompt,
+          prologue,
+          emptyResponse,
+          topN,
+          topK,
+          similarityThreshold,
+          vectorSimilarityWeight,
+        });
+        // 调用 TRPC 更新知识库
+        await updateKnowledgeBase.mutateAsync({
+          kb_id: kbId,
+          name: name,
+          description: description,
+          avatar: avatar,
+          language: language,
+          permission: permission,
+          embedModel: embedModel,
+          parser_id: parserId,
+          parser_config: parserConfig,
+        });
+      }
+      handleIdChange?.(knowledgeBaseId);
+      handleNameChange?.(name);
+      handleTabChange?.("upload");
+      handleIsNewChange?.(false);
+      onStepChange?.(1);
+      updateStepStatus?.(0,"finish");
       message.success("知识库更新成功");
     } catch (error: any) {
-      message.error("知识库更新失败" + error.message);
+      if (error.message) {
+        message.error("知识库更新失败" + (error.message));
+      }
+      if (isNew) {
+        updateStepStatus?.(0,"error");
+      }
     }
   };
 
@@ -173,9 +253,22 @@ const ConfigForm = () => {
     },
   );
 
+  const canclePublish = trpc.knowledge.deleteKnowledgeBase.useMutation();
+
+  // 取消发布
+  const handleCanclePublish = async () => {
+    if (isNaN(Number(id))) {
+      message.info("已取消发布，正在跳转至主界面");
+    } else {
+      message.info("已取消发布，正在跳转至主界面");
+      await canclePublish.mutateAsync({ knowledgeBaseId: Number(id) });
+    }
+    router.push("/admin");
+  };
+
   // 仅在组件挂载时触发一次
   useEffect(() => {
-    if (knowledgeBaseId) {
+    if (knowledgeBaseId && !isNew) {
       refetch();
     }
   }, [knowledgeBaseId]);
@@ -266,17 +359,6 @@ const ConfigForm = () => {
             <Modal visible={previewVisible} footer={null} onCancel={() => setPreviewVisible(false)}>
               <img alt="预览" style={{ width: "100%" }} src={previewImage} />
             </Modal>
-          </Form.Item>
-
-          <Form.Item
-            label="权限"
-            name="permission"
-            rules={[{ required: true, message: "请选择权限" }]}
-          >
-            <Radio.Group>
-              <Radio value="me">团队</Radio>
-              <Radio value="team">公开</Radio>
-            </Radio.Group>
           </Form.Item>
 
           <Collapse>
@@ -471,8 +553,11 @@ const ConfigForm = () => {
           {/* 保存按钮 */}
           <Form.Item>
             <div style={{ display: "flex", justifyContent: "space-between", marginTop: "16px" }}>
-              <Button type="default">取消</Button>
-              <Button type="primary" onClick={handleUpdateKnowledgeBase}>保存</Button>
+              <Button type="default" onClick={handleCanclePublish}>{(isNew || onStepChange) ? "取消发布" : "取消" }</Button>
+              <Button type="primary" onClick={handleUpdateKnowledgeBase}>
+                {(isNew || onStepChange)
+                  ? "下一步" : "保存"}
+              </Button>
             </div>
           </Form.Item>
         </Form>

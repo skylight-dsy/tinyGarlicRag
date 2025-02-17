@@ -13,7 +13,7 @@ import StyledComponentsRegistry from "src/components/layout/styleRegistry/Styled
 import { ServerErrorPage } from "src/components/SeverErrorPage";
 import { createTrpcClient, trpc } from "src/server/trpc/api";
 
-const DEFAULT_PRIMARY_COLOR = "#9b0000";
+const DEFAULT_PRIMARY_COLOR = "#003eb3";
 
 export function ClientLayout(props: { children: React.ReactNode }) {
   const pathname = usePathname();
@@ -25,7 +25,7 @@ export function ClientLayout(props: { children: React.ReactNode }) {
       <StyledComponentsRegistry>
         <AntdStyleRegistry>
           <trpc.Provider client={client} queryClient={new QueryClient()}>
-            <body>
+            <body style={{ margin:"0px" }}>
               <DarkModeProvider>
                 <AntdConfigProvider color={DEFAULT_PRIMARY_COLOR}>
                   <GlobalStyle />

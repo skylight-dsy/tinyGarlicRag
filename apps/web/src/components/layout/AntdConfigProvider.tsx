@@ -25,7 +25,6 @@ export const AntdConfigProvider: React.FC<Props> = ({ children, color }) => {
 
   const languageId = search?.get("scowLangId") ?? "zh_cn";
 
-  console.log("【dark,color】", dark, color);
   return (
     <ConfigProvider
       locale={ languageId === "zh_cn" ? zhCNlocale : enUSlocale}

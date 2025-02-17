@@ -83,6 +83,7 @@ export const createKnowledgeBase = authProcedure
       userId: foundUser.id,
       description: input.description,
       coverImage: input.coverImage,
+      isPublished:false,
     });
 
     // 创建知识库和知识库管理员之间的关系
