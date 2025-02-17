@@ -7,12 +7,16 @@ import useResponsiveTable from "src/hooks/useResponsiveTable";
 import { trpc } from "src/server/trpc/api"; // 调用 trpc API
 import styled from "styled-components";
 
-const { Title } = Typography;
 const { RangePicker } = DatePicker;
 
-const LogPageContainer = styled.div`
-  background: #fff;
-  min-height: 100vh;
+
+const Dot = styled.span`
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  background-color: #003EB3;
+  border-radius: 50%;
+  margin-right:1em;
 `;
 
 // 定义日志条目的类型
@@ -110,7 +114,11 @@ const OperationLogPage: React.FC = () => {
 
   useEffect(() => {
     if (data) {
-      setLogs(data.items); // 正确设置 logs 的类型
+      const ipv4Items = data.items.map((item) => {
+        item.ip = item.ip.replace("::ffff:", "");
+        return item;
+      });
+      setLogs(ipv4Items); // 正确设置 logs 的类型
       setTotal(data.count); // 设置总记录数
     }
   }, [data]);
@@ -137,64 +145,68 @@ const OperationLogPage: React.FC = () => {
   };
 
   return (
-    <LogPageContainer>
+    <>
       <GlobalStyle />
-      <Title level={2}>操作日志</Title>
+      <div style={{ margin: "28px", backgroundColor: "#fff", borderRadius: "15px", padding: "20px 34px" }}>
+        <h2>
+          <Dot />操作日志
+        </h2>
 
-      {/* 快捷时间筛选和时间范围选择 */}
-      <Space style={{ marginBottom: 16 }} direction="horizontal" size="middle">
-        {/* 用户名搜索框 */}
-        <Input.Search
-          placeholder="搜索操作员名字"
-          onChange={handleSearchChange}
-          allowClear
-          style={{ width: 200 }}
-        />
-
-        {/* 请求路径搜索框 */}
-        <Input.Search
-          placeholder="搜索请求路径"
-          onChange={handlePathSearchChange}
-          allowClear
-          style={{ width: 200 }}
-        />
-
-        <Space>
-          <RangePicker
-            showTime
-            onChange={handleDateChange}
-            presets={[
-              {
-                label: "最近1天",
-                value: [dayjs().subtract(1, "day"), dayjs()],
-              },
-              {
-                label: "最近7天",
-                value: [dayjs().subtract(7, "day"), dayjs()],
-              },
-              {
-                label: "最近1个月",
-                value: [dayjs().subtract(30, "day"), dayjs()],
-              },
-            ]}
+        {/* 快捷时间筛选和时间范围选择 */}
+        <Space style={{ marginBottom: 16 }} direction="horizontal" size="middle">
+          {/* 用户名搜索框 */}
+          <Input.Search
+            placeholder="搜索操作员名字"
+            onChange={handleSearchChange}
+            allowClear
+            style={{ width: 200 }}
           />
-        </Space>
-      </Space>
 
-      <Table
-        columns={columns}
-        dataSource={logs}
-        rowKey={(record) => record.id}
-        loading={isLoading}
-        pagination={{
-          current: page,
-          pageSize,
-          total,
-          showSizeChanger: true, // 允许用户修改每页显示的条数
-        }}
-        onChange={handleTableChange} // 处理分页变化
-      />
-    </LogPageContainer>
+          {/* 请求路径搜索框 */}
+          <Input.Search
+            placeholder="搜索请求路径"
+            onChange={handlePathSearchChange}
+            allowClear
+            style={{ width: 200 }}
+          />
+
+          <Space>
+            <RangePicker
+              showTime
+              onChange={handleDateChange}
+              presets={[
+                {
+                  label: "最近1天",
+                  value: [dayjs().subtract(1, "day"), dayjs()],
+                },
+                {
+                  label: "最近7天",
+                  value: [dayjs().subtract(7, "day"), dayjs()],
+                },
+                {
+                  label: "最近1个月",
+                  value: [dayjs().subtract(30, "day"), dayjs()],
+                },
+              ]}
+            />
+          </Space>
+        </Space>
+
+        <Table
+          columns={columns}
+          dataSource={logs}
+          rowKey={(record) => record.id}
+          loading={isLoading}
+          pagination={{
+            current: page,
+            pageSize,
+            total,
+            showSizeChanger: true, // 允许用户修改每页显示的条数
+          }}
+          onChange={handleTableChange} // 处理分页变化
+        />
+      </div>
+    </>
   );
 };
 
