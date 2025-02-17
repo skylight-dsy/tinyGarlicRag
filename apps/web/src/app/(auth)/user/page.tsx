@@ -30,7 +30,7 @@ import { handleDislike,handleLike } from "src/utils/chat/feedBackHandler";
 import { deleteMessagesFromDB, getAllMessages, saveMessagesToDB } from "src/utils/chat/indexedDBUtils";
 import { handleSend } from "src/utils/chatHandler";
 import { CONVERSATION_SET } from "src/utils/constants";
-import styled from "styled-components";
+import styled, { createGlobalStyle } from "styled-components";
 
 interface History {
   role: string;
@@ -134,9 +134,11 @@ function Page() {
 
   // 滚动到最底部
   const scrollToBottom = () => {
-    window.scrollTo({
-      top: document.body.scrollHeight,
-      behavior: "smooth",
+    requestAnimationFrame(() => {
+      window.scrollTo({
+        top: document.body.scrollHeight,
+        behavior: "smooth",
+      });
     });
   };
 
@@ -702,9 +704,11 @@ function Page() {
 
   return (
     <Layout style={{ marginLeft: isSidebarCollapsed ? "80px" : "250px" }}>
-      <div style={{ height: "100%", background: backgroundColor,minHeight:"100vh",width:"100%" }}>
-        <Watermark content={""}>
-          <div style={{ display: "flex", justifyContent: "center", backgroundImage:"url('/小北.png'),url('/学长.png')",
+      <GlobalStyle />
+      <div style={{ background: backgroundColor, width:"100%" }}>
+        <Watermark style={{ height: "100%" }} content={""}>
+          <div style={{
+            height: "100%", backgroundImage:"url('/小北.png'),url('/学长.png')",
             backgroundRepeat:"no-repeat", backgroundPosition:"0 70%,100% 100%",
             backgroundSize: backgroundSize,backgroundAttachment:"fixed",
           }}
@@ -775,7 +779,7 @@ function Page() {
                 />
               </StickyInputContainer>
               <StickyDisclaimerContainer isSidebarCollapsed={isSidebarCollapsed}>
-                小蒜提供的信息仅供参考，还请您仔细甄别核实。
+                小蒜提供的信息仅供参考，还请您仔细甄别核实。 未名小蒜 ©{new Date().getFullYear()}
               </StickyDisclaimerContainer>
             </ChatContainer>
             <NewConversationModal
@@ -799,11 +803,16 @@ export default function PageWithSuspense() {
   );
 }
 
+const GlobalStyle = createGlobalStyle`
+  .ant-layout-footer {
+    display: none;
+  }
+`;
+
 // Styled Components
 const ChatContainer = styled.div`
   display: flex;
   flex-direction: column;
-  min-height:93.5vh;
   height: 100%;
   width: 100%;
   max-width: 1200px;

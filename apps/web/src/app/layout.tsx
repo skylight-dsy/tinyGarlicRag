@@ -24,9 +24,9 @@ export default function RootLayout({
       <body style={{ margin:"0px" ,overflowY:"auto",height: "100%" }}>
         <ServerClientProvider>
           <ClientLayout>
-            <Layout>
+            <Layout style={{ minHeight: "100vh" }}>
               {!hideHeaderPaths.includes(currentPath) && <Header />}
-              <Content>
+              <Content style={{ display: "flex", flexDirection: "column" }}>
                 {children}
               </Content>
               <Footer style={{ textAlign: "center" }}>未名小蒜 ©{new Date().getFullYear()}</Footer>

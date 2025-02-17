@@ -16,15 +16,27 @@ const AppHeader: React.FC = () => {
   const pathname = usePathname();
   const { username, role, clearUser } = useUserStore();
   const [isCollapsed, setIsCollapsed] = useState(false);
+  const [selectedKey, setSelectedKey] = useState("");
 
   useEffect(() => {
     const handleResize = () => {
-      setIsCollapsed(window.innerWidth < 768); // 小于768px时折叠菜单
+      setIsCollapsed(window.innerWidth < 840); // 小于768px时折叠菜单
     };
 
     window.addEventListener("resize", handleResize);
     handleResize();
     return () => window.removeEventListener("resize", handleResize);
+  }, []);
+
+  useEffect(() => {
+    const map = {
+      statisticsBoard: "dashboard",
+      userManagement: "userManagement",
+      operationLogs: "operationLogs",
+      admin: "knowledgeBaseManagement",
+      user: "togglePage",
+    };
+    setSelectedKey(map[pathname!.split("/").pop()!]);
   }, []);
 
   const logoutMutation = trpc.user.logoutRouter.logout.useMutation();
@@ -46,6 +58,10 @@ const AppHeader: React.FC = () => {
 
   const handleTogglePage = () => {
     router.push(pathname === "/user" ? "/admin" : "/user");
+  };
+
+  const handleMenuClick = (e) => {
+    setSelectedKey(e.key);
   };
 
   const menuItems = role === "ADMIN" ? [
@@ -86,13 +102,19 @@ const AppHeader: React.FC = () => {
         boxShadow: "0 2px 8px rgba(0, 0, 0, 0.1)",
       }}
     >
-      <div style={{ display: "flex", alignItems: "center" }}>
-        <Avatar icon={<TinyGarlicIcon />} style={{ background: "#DAE24A" }} />
-        <Title level={4} style={{ margin: "0 16px" }}>未名小蒜</Title>
+      <div style={{ display: "flex", alignItems: "center", flex: "0 0 auto" }}>
+        <Avatar icon={<TinyGarlicIcon />} style={{ background: "#DAE24A", flex: "0 0 auto" }} />
+        <Title level={4} style={{ margin: "0 16px", flex: "1 0 auto" }}>未名小蒜</Title>
         {!isCollapsed ? (
-          <Menu mode="horizontal" items={menuItems} style={{ flex: 1, borderBottom: "none" }} />
+          <Menu
+            mode="horizontal"
+            items={menuItems}
+            selectedKeys={[selectedKey]}
+            style={{ flex: 1, borderBottom: "none" }}
+            onClick={handleMenuClick}
+          />
         ) : (
-          <Dropdown overlay={<Menu items={menuItems} />} trigger={["click"]}>
+          <Dropdown overlay={<Menu items={menuItems} onClick={handleMenuClick} />} trigger={["click"]}>
             <Button type="text" icon={<MenuOutlined />} />
           </Dropdown>
         )}
@@ -100,9 +122,15 @@ const AppHeader: React.FC = () => {
       <div style={{ display: "flex", alignItems: "center" }}>
         {(role === "ADMIN" || role === "LIBRARY_ADMIN") && (
           !isCollapsed ? (
-            <Menu mode="horizontal" items={rightMenuItems} style={{ borderBottom: "none" }} />
+            <Menu
+              mode="horizontal"
+              items={rightMenuItems}
+              selectedKeys={[selectedKey]}
+              style={{ borderBottom: "none" }}
+              onClick={handleMenuClick}
+            />
           ) : (
-            <Dropdown overlay={<Menu items={rightMenuItems} />} trigger={["click"]}>
+            <Dropdown overlay={<Menu items={rightMenuItems} onClick={handleMenuClick} />} trigger={["click"]}>
               <Button type="text" icon={<MenuOutlined />} />
             </Dropdown>
           )
