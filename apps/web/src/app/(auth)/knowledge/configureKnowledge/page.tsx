@@ -128,7 +128,11 @@ const KnowledgeBaseEditPage = () => {
 
   useEffect(() => {
     if (data?.status === "success") {
-      const documents: FileData[] = data.data.map((doc) => ({
+      const documents: FileData[] = data.data.sort((a, b) => {
+        const dateA = new Date(a.create_date).getTime(); // 将日期字符串转换为 Date 对象
+        const dateB = new Date(b.create_date).getTime();
+        return dateB - dateA; // 倒序排列，较大的时间戳排前面
+      }).map((doc) => ({
         name: doc.name,
         id: doc.id,
         enabled: doc.status === "1",
@@ -296,7 +300,16 @@ const KnowledgeBaseEditPage = () => {
     },
 
     {
-      title: "解析状态",
+      title: () => (
+        <>
+          解析状态
+          <Progress
+            percent={data ? Math.ceil(data.data.filter((item) => item.run === "3").length / data.data.length * 100) : 0}
+            size={{ width: 200 }}
+            style={{ marginLeft: 20 }}
+          />
+        </>
+      ),
       key: "status",
       render: (_, record) => (
         <div style={{ display: "flex", alignItems: "center" }}>
@@ -511,6 +524,7 @@ const KnowledgeBaseEditPage = () => {
                       <Input
                         placeholder="搜索文件"
                         prefix={<SearchOutlined />}
+                        value={searchTerm}
                         onChange={(e) => setSearchTerm(e.target.value)}
                         style={{ width: "200px", marginRight: "8px" }}
                       />
@@ -550,7 +564,7 @@ const KnowledgeBaseEditPage = () => {
               // 文件列表表格视图
                 <Table
                   loading={isLoading}
-                  dataSource={fileList}
+                  dataSource={filteredList}
                   columns={columns}
                   rowKey="id"
                   onRow={(record) => ({
