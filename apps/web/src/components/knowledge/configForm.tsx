@@ -96,7 +96,7 @@ const ConfigForm: React.FC<ConfigFormProps> = ({
       const values = await form.validateFields();
 
       const kbId = isNaN(Number(knowledgeBaseId)) ? 0 : Number(knowledgeBaseId);
-      const name = values.name || "默认知识库名称";
+      const name = values.name || "默认智能体名称";
       const description = values.description || "";
       const avatar = fileList[0]?.thumbUrl || ""; // 默认值为空字符串
       const language = values.language || "Chinese"; // 默认语言为中文
@@ -109,13 +109,13 @@ const ConfigForm: React.FC<ConfigFormProps> = ({
 
       const quote = values.quote ?? true; // 是否返回引用
       const selfRag = values.selfRag ?? false; // 是否使用 Self-RAG
-      const systemPrompt = values.systemPrompt || `你是一个智能助手，请总结知识库的内容来回答问题，请列举知识库中的数据详细回答。
-    当所有知识库内容都与问题无关时，你的回答必须包括“知识库中未找到您要的答案！”这句话。回答需要考虑聊天历史。
-        以下是知识库：
+      const systemPrompt = values.systemPrompt || `你是一个智能助手，请总结智能体的内容来回答问题，请列举智能体中的数据详细回答。
+    当所有智能体内容都与问题无关时，你的回答必须包括“智能体中未找到您要的答案！”这句话。回答需要考虑聊天历史。
+        以下是智能体：
         {knowledge}
-        以上是知识库`; // 系统提示
+        以上是智能体`; // 系统提示
       const prologue = values.prologue || "您好，我是未名小蒜小蒜，请问有什么需要帮您吗？"; // 对话开始提示
-      const emptyResponse = values.emptyResponse || "Sorry! 知识库中未找到相关内容！"; // 空响应内容
+      const emptyResponse = values.emptyResponse || "Sorry! 智能体中未找到相关内容！"; // 空响应内容
       const topN = values.topN ?? 6; // top_n 设置
       const topK = values.topK ?? 1024; // top_k 设置
       const similarityThreshold = values.similarityThreshold ?? 0.1; // 相似度阈值
@@ -165,7 +165,7 @@ const ConfigForm: React.FC<ConfigFormProps> = ({
           vectorSimilarityWeight,
         });
 
-        // 调用 TRPC 更新知识库
+        // 调用 TRPC 更新智能体
         await updateKnowledgeBase.mutateAsync({
           kb_id:createResponse.knowledgeBaseId,
           name: name,
@@ -199,7 +199,7 @@ const ConfigForm: React.FC<ConfigFormProps> = ({
           similarityThreshold,
           vectorSimilarityWeight,
         });
-        // 调用 TRPC 更新知识库
+        // 调用 TRPC 更新智能体
         await updateKnowledgeBase.mutateAsync({
           kb_id: kbId,
           name: name,
@@ -218,10 +218,10 @@ const ConfigForm: React.FC<ConfigFormProps> = ({
       handleIsNewChange?.(false);
       onStepChange?.(1);
       updateStepStatus?.(0,"finish");
-      message.success("知识库更新成功");
+      message.success("智能体更新成功");
     } catch (error: any) {
       if (error.message) {
-        message.error("知识库更新失败" + (error.message));
+        message.error("智能体更新失败" + (error.message));
       }
       if (isNew) {
         updateStepStatus?.(0,"error");
@@ -229,7 +229,7 @@ const ConfigForm: React.FC<ConfigFormProps> = ({
     }
   };
 
-  // 请求知识库数据
+  // 请求智能体数据
   const { refetch } = trpc.knowledge.getKnowledgeBases.useQuery(
     Number(knowledgeBaseId),
     {
@@ -241,7 +241,7 @@ const ConfigForm: React.FC<ConfigFormProps> = ({
               thumbUrl: data.data[0].coverImage,
               status: "done",
               uid: `${Date.now()}`, // 使用时间戳生成唯一 uid
-              name: "知识库图片",
+              name: "智能体图片",
             },
           ]);
         }
@@ -310,7 +310,7 @@ const ConfigForm: React.FC<ConfigFormProps> = ({
   return (
     <div style={{ maxWidth: "800px", margin: "0 auto" }}>
       <h2>配置</h2>
-      <p>在这里配置您的知识库或者调整其属性。尤其是解析方法。</p>
+      <p>在这里配置您的智能体或者调整其属性。尤其是解析方法。</p>
       <Spin spinning={isLoading} tip="正在从云端加载配置，请稍后...">
         <Form
           layout="vertical"
@@ -319,22 +319,22 @@ const ConfigForm: React.FC<ConfigFormProps> = ({
         >
 
           <Form.Item
-            label="知识库名称"
+            label="智能体名称"
             name="name"
-            rules={[{ required: true, message: "请填写知识库名称" }]}
+            rules={[{ required: true, message: "请填写智能体名称" }]}
           >
             <Input />
           </Form.Item>
 
           <Form.Item
-            label="知识库描述"
+            label="智能体描述"
             name="description"
-            rules={[{ required: true, message: "请填写知识库描述" }]}
+            rules={[{ required: true, message: "请填写智能体描述" }]}
           >
-            <Input.TextArea placeholder="请输入知识库描述" rows={4} />
+            <Input.TextArea placeholder="请输入智能体描述" rows={4} />
           </Form.Item>
 
-          <Form.Item label="知识库封面：">
+          <Form.Item label="智能体封面：">
             <Upload
               listType="picture-card"
               fileList={fileList}
@@ -542,9 +542,9 @@ const ConfigForm: React.FC<ConfigFormProps> = ({
               <Form.Item
                 name="emptyResponse"
                 label="空响应内容"
-                initialValue={"Sorry! 知识库中未找到相关内容！"}
+                initialValue={"Sorry! 智能体中未找到相关内容！"}
               >
-                <Input.TextArea rows={4} placeholder="设置知识库未找到相关内容时的回复" />
+                <Input.TextArea rows={4} placeholder="设置智能体未找到相关内容时的回复" />
               </Form.Item>
             </Panel>
 

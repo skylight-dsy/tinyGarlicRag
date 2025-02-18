@@ -103,12 +103,12 @@ const QuestionStatistics = () => {
     }
   }, [errorDislikeAnswers, errorKnowledgeBaseQuestions]);
 
-  // 获取知识库
+  // 获取智能体
   const { data: knowledgeBases, error: knowledgeBaseError } = trpc.knowledge.getKnowledgeBases.useQuery();
 
   useEffect(() => {
     if (knowledgeBaseError) {
-      message.error("加载知识库失败");
+      message.error("加载智能体失败");
     }
   }, [knowledgeBaseError]);
 
@@ -154,11 +154,11 @@ const QuestionStatistics = () => {
     }
   };
 
-  // 处理知识库选择
+  // 处理智能体选择
   const handleKnowledgeBaseSelect = (knowledgeBaseName: string, menuKey: string) => {
     setSelectedKnowledgeBase(knowledgeBaseName);
     setSelectedMenuKey(menuKey);
-    setCurrentPage(1); // 每次切换知识库时，重置分页为第一页
+    setCurrentPage(1); // 每次切换智能体时，重置分页为第一页
   };
 
 

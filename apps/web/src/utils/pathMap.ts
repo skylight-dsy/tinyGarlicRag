@@ -3,20 +3,20 @@ export const pathMap = new Map<string, string>([
   ["manage.getOperationLogs","查看操作日志"],
   ["manage.userRouter","获取用户统计信息"],
   ["manage.getTotalUsersSum","获取用户总数"],
-  ["manage.getKnowledgeBaseMembers","获取可访问知识库的成员"],
-  ["knowledge.createKnowledgeBase","创建知识库"],
-  ["knowledge.deleteKnowledgeBase","删除知识库"],
-  ["knowledge.getKnowledgeBases","获取现有知识库"],
-  ["knowledge.getKnowledgeBaseQuestions","获取对应知识库提问"],
-  ["knowledge.getKnowledgeBaseDocuments","获取知识库对应文档"],
-  ["knowledge.updateKnowledgeBase","知识库更新"],
-  ["knowledge.getUserSatisfaction","知识库数据统计"],
-  ["knowledge.getLLMSettings","获取知识库LLM配置"],
+  ["manage.getKnowledgeBaseMembers","获取可访问智能体的成员"],
+  ["knowledge.createKnowledgeBase","创建智能体"],
+  ["knowledge.deleteKnowledgeBase","删除智能体"],
+  ["knowledge.getKnowledgeBases","获取现有智能体"],
+  ["knowledge.getKnowledgeBaseQuestions","获取对应智能体提问"],
+  ["knowledge.getKnowledgeBaseDocuments","获取智能体对应文档"],
+  ["knowledge.updateKnowledgeBase","智能体更新"],
+  ["knowledge.getUserSatisfaction","智能体数据统计"],
+  ["knowledge.getLLMSettings","获取智能体LLM配置"],
   ["knowledge.saveUserConversation","保存用户会话"],
   ["statistics.getNewConversationsCount","获取新增对话数"],
   ["statistics.getActiveUsersCountByDay","按日期获取每日活跃用户数"],
   ["statistics.getOnlineUsersCount","获取当前在线用户"],
-  ["statistics.getNewKnowledgeBaseCount","获取新增知识库"],
+  ["statistics.getNewKnowledgeBaseCount","获取新增智能体"],
   ["statistics.getDislikeAnswers","获取用户不喜欢的问答"],
   ["statistics.getActiveUsersCount","获取活跃用户总数"],
   ["statistics.getDailyUserQuestionsCount","根据用户获取每日用户提问次数"],
@@ -25,9 +25,9 @@ export const pathMap = new Map<string, string>([
   ["statistics.getUserRetentionRate","获取用户粘性"],
   ["statistics.getTopUsersByQuestionsCount","获取前十位提问最多的用户"],
   ["statistics.getDailyUserRetentionRate","查看仪表盘"],
-  ["chat.getKnowledgeBaseStatistics","知识库统计"],
+  ["chat.getKnowledgeBaseStatistics","智能体统计"],
   ["chat.getTokenSpeedInRange","获取token生成速度"],
-  ["chat.getUserAccessibleKnowledgeBases","获取用户可用知识库"],
+  ["chat.getUserAccessibleKnowledgeBases","获取用户可用智能体"],
   ["chat.getUserConversationsInKnowledgeBase","获取用户对话"],
   ["chat.createTokenSpeedEntry","计算Token生成速度"],
   ["chat.renameConversation","重命名会话"],
@@ -50,25 +50,25 @@ export const inputDescriptionMap = new Map<string, Record<string, string>>([
   [
     "knowledge.createKnowledgeBase",
     {
-      name:"知识库名",
+      name:"智能体名",
     },
   ],
   [
     "knowledge.deleteKnowledgeBase",
     {
-      id:"知识库ID",
+      id:"智能体ID",
     },
   ],
   [
     "knowledge.getKnowledgeBaseQuestions",
     {
-      knowledgeBase:"知识库名",
+      knowledgeBase:"智能体名",
     },
   ],
   [
     "statistics.getDislikeAnswers",
     {
-      knowledgeBase:"知识库名",
+      knowledgeBase:"智能体名",
     },
   ],
   [
@@ -130,19 +130,19 @@ export const inputDescriptionMap = new Map<string, Record<string, string>>([
   [
     "knowledge.getKnowledgeBaseDocuments",
     {
-      kb_name:"知识库名",
+      kb_name:"智能体名",
     },
   ],
   [
     "knowledge.updateKnowledgeBase",
     {
-      kb_id:"知识库ID",
+      kb_id:"智能体ID",
     },
   ],
   [
-    "知识库统计",
+    "智能体统计",
     {
-      knowledgeBaseName:"知识库名",
+      knowledgeBaseName:"智能体名",
     },
   ],
   [

@@ -11,13 +11,13 @@ function NewConversationModal({ visible, onOk, onCancel }) {
   const [vectorSimilarityWeight, setVectorSimilarityWeight] = useState(0.3);
   const [quote, setQuote] = useState(true);
   const [selfRag, setSelfRag] = useState(false);
-  const [systemPrompt, setSystemPrompt] = useState(`你是一个智能助手，请总结知识库的内容来回答问题，请列举知识库中的数据详细回答。
-    当所有知识库内容都与问题无关时，你的回答必须包括“知识库中未找到您要的答案！”这句话。回答需要考虑聊天历史。
-        以下是知识库：
+  const [systemPrompt, setSystemPrompt] = useState(`你是一个智能助手，请总结智能体的内容来回答问题，请列举智能体中的数据详细回答。
+    当所有智能体内容都与问题无关时，你的回答必须包括“智能体中未找到您要的答案！”这句话。回答需要考虑聊天历史。
+        以下是智能体：
         {knowledge}
-        以上是知识库。`);
+        以上是智能体。`);
   const [prologue, setPrologue] = useState("您好，我是未名小蒜，请问有什么可以帮你的吗。");
-  const [emptyResponse, setEmptyResponse] = useState("Sorry! 知识库中未找到相关内容！");
+  const [emptyResponse, setEmptyResponse] = useState("Sorry! 智能体中未找到相关内容！");
   const [parameters, setParameters] = useState([{ key: "knowledge", optional: false }]);
 
   const handleAddParameter = () => {
@@ -161,7 +161,7 @@ function NewConversationModal({ visible, onOk, onCancel }) {
               rows={4}
               value={emptyResponse}
               onChange={(e) => setEmptyResponse(e.target.value)}
-              placeholder="设置知识库未找到相关内容时的回复"
+              placeholder="设置智能体未找到相关内容时的回复"
             />
           </div>
 

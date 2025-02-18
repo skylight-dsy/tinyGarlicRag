@@ -64,7 +64,7 @@ function Page() {
 
   const [expanded, setExpanded] = useState<string | null>(null); // 记录展开的Panel
 
-  // 记录选择的知识库
+  // 记录选择的智能体
   const [selectedKnowledgeBase, setSelectedKnowledgeBase] = useState<number | null>(null);
   const [knowledgeBases, setKnowledgeBases] = useState<
     { id: number; name: string;
@@ -179,14 +179,14 @@ function Page() {
     if (!conversationId) {
       const targetKnowledgeBase = selectedKnowledgeBase
         ? knowledgeBases.find((kb) => kb.id === selectedKnowledgeBase)
-        : knowledgeBases[0]; // 如果没有选中知识库，使用第一个知识库
+        : knowledgeBases[0]; // 如果没有选中智能体，使用第一个智能体
 
       console.log(knowledgeBases[0],"knowledgeBases");
 
       console.log(selectedKnowledgeBase);
 
       if (!targetKnowledgeBase) {
-        antMessage.error("知识库列表为空，无法创建会话");
+        antMessage.error("智能体列表为空，无法创建会话");
         return;
       }
 
@@ -203,10 +203,10 @@ function Page() {
 
         if (response.status === "success") {
           antMessage.success("已自动创建新会话");
-          setSelectedKnowledgeBase(targetKnowledgeBase.id); // 将目标知识库设置为当前选中
+          setSelectedKnowledgeBase(targetKnowledgeBase.id); // 将目标智能体设置为当前选中
           setSelectedConversationId(response.conversationId);
 
-          // 更新知识库的会话列表
+          // 更新智能体的会话列表
           setKnowledgeBases((prev) =>
             prev.map((kb) =>
               kb.id === targetKnowledgeBase.id
@@ -306,7 +306,7 @@ function Page() {
     });
   };
 
-  // 加载知识库和对话
+  // 加载智能体和对话
   const { data: knowledgeBaseData, status: knowledgeBaseStatus } = trpc.chat.getUserAccessibleKnowledgeBases.useQuery(
     undefined, // 无需传递参数
     {
@@ -329,11 +329,11 @@ function Page() {
 
       setHasFetchedKnowledgeBases(true); // 确保不会再次触发
     } else if (knowledgeBaseStatus === "error") {
-      antMessage.error("加载知识库失败");
+      antMessage.error("加载智能体失败");
     }
   }, [knowledgeBaseData, knowledgeBaseStatus]);
 
-  // 获取选定知识库的对话
+  // 获取选定智能体的对话
   const { data: conversationData, status: conversationStatus } = trpc.chat.getUserConversationsInKnowledgeBase.useQuery(
     { knowledgeBaseId: selectedKnowledgeBase ?? 0 },
     {
@@ -488,7 +488,7 @@ function Page() {
       if (savedData) {
         const { selectedKnowledgeBase, selectedConversationId } = JSON.parse(savedData);
 
-        // 检查知识库是否存在
+        // 检查智能体是否存在
         const isKnowledgeBaseValid = knowledgeBases.some((kb) => kb.id === selectedKnowledgeBase);
 
         if (isKnowledgeBaseValid) {
@@ -498,7 +498,7 @@ function Page() {
             ?.conversations.some((conv) => conv.id === selectedConversationId);
 
           if (isConversationValid) {
-            // 知识库和对话均有效，恢复状态
+            // 智能体和对话均有效，恢复状态
             setSelectedKnowledgeBase(selectedKnowledgeBase);
             setSelectedConversationId(selectedConversationId);
           }
@@ -514,7 +514,7 @@ function Page() {
   const handleNewConversation = async () => {
     try {
       if (selectedKnowledgeBase === null) {
-        antMessage.error("您好像未选择知识库");
+        antMessage.error("您好像未选择智能体");
         return;
       }
 
@@ -528,7 +528,7 @@ function Page() {
       if (response.status === "success") {
         antMessage.success("对话创建成功");
         setIsModalVisible(false);
-        // 更新特定知识库下的对话列表
+        // 更新特定智能体下的对话列表
         setKnowledgeBases((prev) =>
           prev.map((kb) =>
             kb.id === selectedKnowledgeBase
@@ -661,7 +661,7 @@ function Page() {
     }
 
     if (!selectedKnowledgeBase) {
-      antMessage.error("未选择知识库!");
+      antMessage.error("未选择智能体!");
       return;
     }
 
@@ -691,7 +691,7 @@ function Page() {
         question,
         kbName: knowledgeBases.find((kb) => kb.id === selectedKnowledgeBase)?.name ?? "",
       });
-      antMessage.success("答案已成功添加到知识库！");
+      antMessage.success("答案已成功添加到智能体！");
     } catch (error: any) {
       antMessage.error("添加答案失败:" + error);
     }

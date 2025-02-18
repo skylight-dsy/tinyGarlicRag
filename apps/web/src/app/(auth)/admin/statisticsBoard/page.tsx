@@ -86,7 +86,7 @@ const DashboardPage = () => {
     { title: "新增用户", value: 0, total: 0, icon: <UserOutlined /> },
     { title: "新增问答", value: 0, total: 0, icon: <CarryOutOutlined /> },
     { title: "活跃用户", value: 0, total: 0, icon: <TeamOutlined /> },
-    { title: "新增知识库数量", value: 0, total: 0, icon: <BookOutlined /> },
+    { title: "新增智能体数量", value: 0, total: 0, icon: <BookOutlined /> },
     { title: "用户留存率", value: "0%", icon: <RetweetOutlined /> },
   ]);
 
@@ -164,7 +164,7 @@ const DashboardPage = () => {
         icon: <TeamOutlined />,
       },
       {
-        title: "新增知识库数量",
+        title: "新增智能体数量",
         value: knowledgeBaseData?.newKnowledgeBaseCount ?? 0,
         total: knowledgeBaseData?.totalKnowledgeBaseCount ?? 0,
         icon: <BookOutlined />,

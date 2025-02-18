@@ -21,12 +21,12 @@ export const handleLike = (
     if (message.sender === "assistant") {
       const userQuery = messages[index - 1];
       if (userQuery && userQuery.sender === "user") {
-        handleFeedback(userQuery.text, message.text, 1, knowledgeBaseId); // 传入知识库 ID
+        handleFeedback(userQuery.text, message.text, 1, knowledgeBaseId); // 传入智能体 ID
         updateMessageFeedback(message.text, true, true, false);
       }
     }
   } else if (message.liked) {
-    handleFeedback(message.text, message.text, 3, knowledgeBaseId); // 传入知识库 ID
+    handleFeedback(message.text, message.text, 3, knowledgeBaseId); // 传入智能体 ID
     updateMessageFeedback(message.text, false, false, false);
   }
 };
@@ -50,7 +50,7 @@ export const handleDislike = async (
           const response = await putDislikeQuestion.mutateAsync({
             question: userQuery.text,
             unsatisfactoryAnswer: message.text,
-            knowledgeBaseID: knowledgeBaseId, // 使用传入的知识库 ID
+            knowledgeBaseID: knowledgeBaseId, // 使用传入的智能体 ID
           });
           if (response.status === "success") {
             antMessage.success("反馈已提交");

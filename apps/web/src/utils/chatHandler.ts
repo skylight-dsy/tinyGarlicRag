@@ -70,7 +70,7 @@ export const handleSend = async (
       updateMessagesCallback((prevMessages) => [
         ...prevMessages,
         { sender: "user", text },
-        { sender: "loading", text: "似乎是您的参数设置或是知识库文档尚未解析成功，请检查知识库是否有解析成功的文档或者重新设置对话参数！" },
+        { sender: "loading", text: "似乎是您的参数设置或是智能体文档尚未解析成功，请检查智能体是否有解析成功的文档或者重新设置对话参数！" },
       ]);
       return;
     }

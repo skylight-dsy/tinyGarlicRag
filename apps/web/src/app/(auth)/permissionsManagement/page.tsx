@@ -14,7 +14,7 @@ const PermissionManagementPage = () => {
   const [data, setData] = useState<{ id: string; name: string; role: string; isAdmin: boolean }[]>([]);
   const [currentPage, setCurrentPage] = useState<number>(1);
   const [totalItems, setTotalItems] = useState<number>(0);
-  const [knowledgeBaseId, setKnowledgeBaseId] = useState<number | null>(null); // 当前选中的知识库 ID
+  const [knowledgeBaseId, setKnowledgeBaseId] = useState<number | null>(null); // 当前选中的智能体 ID
   const itemsPerPage = 10; // 每页显示的数据条数
 
   const columns = [
@@ -42,7 +42,7 @@ const PermissionManagementPage = () => {
             移除该用户
           </Button>
           <Button type="link" onClick={() => toggleAdmin(record.id,record.isAdmin)}>
-            {record.isAdmin ? "取消知识库管理员权限" : "设为知识库管理员"}
+            {record.isAdmin ? "取消智能体管理员权限" : "设为智能体管理员"}
           </Button>
         </Space>
       ),
@@ -51,10 +51,10 @@ const PermissionManagementPage = () => {
 
   const handleTabChange = (e) => {
     setSelectedTab(e.target.value);
-    setCurrentPage(1); // 切换知识库类型时重置分页
+    setCurrentPage(1); // 切换智能体类型时重置分页
   };
 
-  // 获取知识库成员
+  // 获取智能体成员
   trpc.manage.getKnowledgeBaseMembers.useQuery(
     {
       knowledgeBaseId: knowledgeBaseId!,
@@ -74,7 +74,7 @@ const PermissionManagementPage = () => {
     },
   );
 
-  // 切换知识库时重置成员数据
+  // 切换智能体时重置成员数据
   useEffect(() => {
     setData([]);
   }, [knowledgeBaseId, currentPage]);
@@ -127,7 +127,7 @@ const PermissionManagementPage = () => {
     }
   };
 
-  // 获取知识库数据
+  // 获取智能体数据
   const fetchKnowledgeBases = trpc.knowledge.getKnowledgeBases.useQuery();
 
   useEffect(() => {
@@ -137,26 +137,26 @@ const PermissionManagementPage = () => {
   }, [fetchKnowledgeBases.data]);
 
   const handleKnowledgeBaseSelect = (id: number) => {
-    setKnowledgeBaseId(id); // 更新当前选择的知识库 ID
+    setKnowledgeBaseId(id); // 更新当前选择的智能体 ID
     setCurrentPage(1); // 重置分页到第一页
   };
 
   return (
     <Layout style={{ padding: "20px" }}>
       <Sider width={200} style={{ background: "#fff" }}>
-        <div style={{ padding: "10px", fontWeight: "bold" }}>选择知识库类型：</div>
+        <div style={{ padding: "10px", fontWeight: "bold" }}>选择智能体类型：</div>
         <Radio.Group
           onChange={handleTabChange}
           value={selectedTab}
           style={{ marginBottom: "10px", paddingLeft: "10px" }}
         >
-          <Radio value="public">公共知识库</Radio>
-          <Radio value="private">私有知识库</Radio>
+          <Radio value="public">公共智能体</Radio>
+          <Radio value="private">私有智能体</Radio>
         </Radio.Group>
 
-        <div style={{ padding: "10px", fontWeight: "bold" }}>查找公共知识库：</div>
+        <div style={{ padding: "10px", fontWeight: "bold" }}>查找公共智能体：</div>
         <Input.Search
-          placeholder="请输入知识库名"
+          placeholder="请输入智能体名"
           onSearch={handleSearch}
           enterButton={<Button icon={<SearchOutlined />}>查询</Button>}
           style={{ marginBottom: "10px", paddingLeft: "10px" }}
@@ -167,7 +167,7 @@ const PermissionManagementPage = () => {
           {knowledgeBases.map((kb) => (
             <Button
               key={kb.id}
-              onClick={() => handleKnowledgeBaseSelect(kb.id)} // 点击时更新知识库 ID
+              onClick={() => handleKnowledgeBaseSelect(kb.id)} // 点击时更新智能体 ID
               style={{ marginBottom: "5px", width: "80%" }}
             >
               {kb.name}
@@ -179,7 +179,7 @@ const PermissionManagementPage = () => {
       <Content style={{ padding: "0 20px" }}>
         <Space style={{ marginBottom: "20px" }}>
           <Input
-            placeholder="该知识库中用户ID或姓名"
+            placeholder="该智能体中用户ID或姓名"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             style={{ width: 200 }}

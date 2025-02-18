@@ -41,7 +41,7 @@ const SearchTestForm = () => {
     setLoading(true); // 开始加载
     try {
       const response = await retrievalTest.mutateAsync({
-        knowledgeBaseId: Number(knowledgeBaseId), // 使用知识库ID
+        knowledgeBaseId: Number(knowledgeBaseId), // 使用智能体ID
         question: testText,
         similarity_threshold: similarityThreshold! / 100, // 转换为小数
         vector_similarity_weight: vectorSimilarityWeight! / 100, // 转换为小数

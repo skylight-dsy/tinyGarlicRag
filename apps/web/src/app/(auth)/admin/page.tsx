@@ -74,19 +74,19 @@ const Description = styled.div`
 `;
 
 
-// 知识库页面组件
+// 智能体页面组件
 function KnowledgeBasePage() {
   const router = useRouter();
   const [knowledgeBases, setKnowledgeBases] = useState<KnowledgeBase[]>([]);
   const [activeTab, setActiveTab] = useState("all");
 
-  // 获取知识库列表
+  // 获取智能体列表
   const { data } = trpc.knowledge.getKnowledgeBases.useQuery();
 
   // 调用后端发布/取消发布 API 的 mutation
   const togglePublishMutation = trpc.knowledge.togglePublishKnowledgeBase.useMutation();
 
-  // 调用后端删除知识库的 API 的 mutation
+  // 调用后端删除智能体的 API 的 mutation
   const deleteKnowledgeBaseMutation = trpc.knowledge.deleteKnowledgeBase.useMutation();
 
   useEffect(() => {
@@ -109,16 +109,16 @@ function KnowledgeBasePage() {
 
   const handleDelete = async (id: number) => {
     Modal.confirm({
-      title: "确认删除知识库？",
-      content: "删除后不可恢复，确认删除该知识库吗？",
+      title: "确认删除智能体？",
+      content: "删除后不可恢复，确认删除该智能体吗？",
       onOk: async () => {
         try {
           // 调用删除接口
           await deleteKnowledgeBaseMutation.mutateAsync({ knowledgeBaseId: id });
           setKnowledgeBases(knowledgeBases.filter((kb) => kb.id !== id));
-          message.success("知识库删除成功");
+          message.success("智能体删除成功");
         } catch (error: any) {
-          message.error("删除知识库失败" + error.message);
+          message.error("删除智能体失败" + error.message);
         }
       },
     });
@@ -126,15 +126,15 @@ function KnowledgeBasePage() {
 
   const handleTogglePublish = async (id: number, published: boolean) => {
     Modal.confirm({
-      title: `确认要${published ? "发布" : "取消发布"}该知识库吗？`,
-      content: `您即将${published ? "发布" : "取消发布"}该知识库。`,
+      title: `确认要${published ? "发布" : "取消发布"}该智能体吗？`,
+      content: `您即将${published ? "发布" : "取消发布"}该智能体。`,
       onOk: async () => {
         try {
           await togglePublishMutation.mutateAsync({ knowledgeBaseId: id, isPublished: published });
           setKnowledgeBases((prev) =>
             prev.map((kb) => (kb.id === id ? { ...kb, isPublished: published } : kb)),
           );
-          message.success(`知识库已${published ? "发布" : "取消发布"}`);
+          message.success(`智能体已${published ? "发布" : "取消发布"}`);
         } catch (error) {
           message.error("发布状态更新失败");
           console.error("Error updating publish status:", error);
@@ -187,16 +187,16 @@ function KnowledgeBasePage() {
   return (
     <div>
       <HeaderContainer>
-        <h2>知识库列表</h2>
+        <h2>智能体列表</h2>
         <Button type="primary" icon={<PlusOutlined />} onClick={handleCreateKnowledgeBase}>
-          创建知识库
+          创建智能体
         </Button>
       </HeaderContainer>
 
       <div style={{ padding: "20px" }}>
         <Tabs activeKey={activeTab} onChange={setActiveTab}>
-          <TabPane tab="全部知识库列表" key="all" />
-          <TabPane tab="已发布的知识库列表" key="published" />
+          <TabPane tab="全部智能体列表" key="all" />
+          <TabPane tab="已发布的智能体列表" key="published" />
         </Tabs>
 
         <Row gutter={[16, 16]}>

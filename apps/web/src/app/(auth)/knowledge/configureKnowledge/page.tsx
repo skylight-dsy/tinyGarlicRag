@@ -418,7 +418,7 @@ const KnowledgeBaseEditPage = () => {
           body: formData,
         });
 
-        if (!response.ok) throw new Error(`文件上传到远程知识库失败: ${await response.text()}`);
+        if (!response.ok) throw new Error(`文件上传到远程智能体失败: ${await response.text()}`);
         message.success(`${file.originFileObj?.name} 上传成功`);
       }
 
@@ -465,12 +465,12 @@ const KnowledgeBaseEditPage = () => {
           onOpenChange={(keys) => setOpenKeys(keys)}
         >
           <SubMenu key="1" title="数据统计">
-            <Menu.Item key="dashboard" onClick={() => handleTabChange("dashboard")}>知识库仪表盘</Menu.Item>
+            <Menu.Item key="dashboard" onClick={() => handleTabChange("dashboard")}>智能体仪表盘</Menu.Item>
             <Menu.Item key="unanswered" onClick={() => handleTabChange("unanswered")}>未回答问题统计</Menu.Item>
             <Menu.Item key="mentioned" onClick={() => handleTabChange("mentioned")}>问题被提及次数统计</Menu.Item>
             <Menu.Item key="satisfaction" onClick={() => handleTabChange("satisfaction")}>用户满意度统计</Menu.Item>
           </SubMenu>
-          <SubMenu key="2" title="知识库配置">
+          <SubMenu key="2" title="智能体配置">
             <Menu.Item key="dataset" onClick={() => handleTabChange("dataset")}>数据集</Menu.Item>
             <Menu.Item key="searchTest" onClick={() => handleTabChange("searchTest")}>检索测试</Menu.Item>
             <Menu.Item key="config" onClick={() => handleTabChange("config")}>配置</Menu.Item>

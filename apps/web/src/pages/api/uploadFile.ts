@@ -40,10 +40,10 @@ export default async function handler(req, res) {
 
       if (!remoteResponse.ok) {
         const errorText = await remoteResponse.text();
-        throw new Error(`文件上传到远程知识库失败: ${errorText}`);
+        throw new Error(`文件上传到远程智能体失败: ${errorText}`);
       }
 
-      res.status(200).json({ status: "success", message: "文件已成功上传到知识库" });
+      res.status(200).json({ status: "success", message: "文件已成功上传到智能体" });
     } catch (error) {
       res.status(500).json({ message: error instanceof Error ? error.message : "未知错误" });
     }

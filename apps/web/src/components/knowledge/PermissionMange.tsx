@@ -102,7 +102,7 @@ const PermissionManagementPage: React.FC<PermissionManagementPageProps> = ({
       });
 
       setPermissionType(permission);
-      message.success(`知识库权限已更新为 ${permission === "team" ? "团队" : "公开"}`);
+      message.success(`智能体权限已更新为 ${permission === "team" ? "团队" : "公开"}`);
       const updatedMembers = await knowledgeBaseMembersQuery.refetch();
       setData(updatedMembers.data?.data || []);
     } catch (error: any) {

@@ -368,7 +368,7 @@ const UserManagement: React.FC = () => {
               >
                 <Select>
                   <Option value="USER">普通用户</Option>
-                  <Option value="LIBRARY_ADMIN">知识库管理员</Option>
+                  <Option value="LIBRARY_ADMIN">智能体管理员</Option>
                   <Option value="ADMIN">管理员</Option>
                 </Select>
               </Form.Item>
@@ -474,7 +474,7 @@ const UserManagement: React.FC = () => {
                 >
                   <Select>
                     <Option value="USER">普通用户</Option>
-                    <Option value="LIBRARY_ADMIN">知识库管理员</Option>
+                    <Option value="LIBRARY_ADMIN">智能体管理员</Option>
                     <Option value="ADMIN">管理员</Option>
                   </Select>
                 </Form.Item>

@@ -16,7 +16,7 @@ const HeaderSection = ({ activeTab, setActiveTab }) => {
         }
       }}
     >
-      {activeTab === "upload" ? "返回数据集界面" : "返回知识库列表"}
+      {activeTab === "upload" ? "返回数据集界面" : "返回智能体列表"}
     </Button>
   );
 };

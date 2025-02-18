@@ -6,8 +6,8 @@ import { trpc } from "src/server/trpc/api"; // 引入TRPC
 
 interface PublishPageProps {
   stepStatus: ("wait" | "process" | "finish" | "error")[]; // 步骤状态
-  knowledgeBaseId: number; // 知识库ID
-  knowledgeBaseName: string; // 知识库名称
+  knowledgeBaseId: number; // 智能体ID
+  knowledgeBaseName: string; // 智能体名称
 }
 
 const PublishPage: React.FC<PublishPageProps> = ({ stepStatus, knowledgeBaseId }) => {
@@ -40,7 +40,7 @@ const PublishPage: React.FC<PublishPageProps> = ({ stepStatus, knowledgeBaseId }
     messageText = "部分步骤尚未完成，请确认后再发布";
   }
 
-  // **TRPC 发布知识库的调用**
+  // **TRPC 发布智能体的调用**
   const publishMutation = trpc.knowledge.togglePublishKnowledgeBase.useMutation();
 
   const handlePublish = async () => {
@@ -55,7 +55,7 @@ const PublishPage: React.FC<PublishPageProps> = ({ stepStatus, knowledgeBaseId }
         isPublished: true,
       });
 
-      message.success("知识库发布成功！");
+      message.success("智能体发布成功！");
       message.info("即将跳转至智能体管理界面...");
       setTimeout(() => {
         router.push("/admin");

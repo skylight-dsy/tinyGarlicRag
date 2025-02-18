@@ -40,7 +40,7 @@ const { SubMenu } = Menu;
 
 const KnowledgeBaseEditPage = () => {
   const searchParams = useSearchParams();
-  const [name,setName] = useState(searchParams?.get("name") ?? "新建的知识库");
+  const [name,setName] = useState(searchParams?.get("name") ?? "新建的智能体");
   const [id,setId] = useState(searchParams?.get("id") ?? "Unknown");
   const initialTab = "config";
   const [isNew,setIsNew] = useState(searchParams?.get("isNew") ? true : false);
@@ -409,7 +409,7 @@ const KnowledgeBaseEditPage = () => {
       return;
     }
 
-    if (name == "新建的知识库") {
+    if (name == "新建的智能体") {
       message.warning("请先完成智能体的基信息配置，再上传文件");
       return;
     }
@@ -434,7 +434,7 @@ const KnowledgeBaseEditPage = () => {
           body: formData,
         });
 
-        if (!response.ok) throw new Error(`文件上传到远程知识库失败: ${await response.text()}`);
+        if (!response.ok) throw new Error(`文件上传到远程智能体失败: ${await response.text()}`);
         message.success(`${file.originFileObj?.name} 上传成功`);
       }
 
@@ -481,7 +481,7 @@ const KnowledgeBaseEditPage = () => {
           openKeys={openKeys}
           onOpenChange={(keys) => setOpenKeys(keys)}
         >
-          <SubMenu key="2" title="知识库配置">
+          <SubMenu key="2" title="智能体配置">
             <Menu.Item
               key="config"
               onClick={() => {
