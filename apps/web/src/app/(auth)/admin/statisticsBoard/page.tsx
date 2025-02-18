@@ -28,7 +28,7 @@ const Dot = styled.span`
   display: inline-block;
   width: 10px;
   height: 10px;
-  background-color: #003EB3;
+  background-color: #08979c;
   border-radius: 50%;
   margin-right:1em;
 `;
@@ -299,7 +299,7 @@ const DashboardPage = () => {
             onChange={handleDateChange}
             presets={predefinedPresets}
           />
-          <Button type="primary" style={{ background: "linear-gradient(180deg, #69B1FF 0%, #003EB3 100%)" }}>
+          <Button type="primary" style={{ background: "linear-gradient(180deg, #69B1FF 0%, #08979c 100%)" }}>
             查询
           </Button>
         </div>
@@ -328,7 +328,7 @@ const DashboardPage = () => {
                       style={{ flex: 2 }}
                       // title={<span style={{ fontSize: "14px" }}>{item.title}</span>}
                       value={item.value}
-                      valueStyle={{ color: "#003EB3", fontSize: "24px", fontWeight: 500 }}
+                      valueStyle={{ color: "#08979c", fontSize: "24px", fontWeight: 500 }}
                       formatter={(value) => (
                         <>
                           <div>

@@ -59,10 +59,10 @@ const PermissionManagementPage: React.FC<PermissionManagementPageProps> = ({
       key: "action",
       render: (text, record) => (
         <Space>
-          <Button type="default" onClick={() => removeUser(record.id)} style={{ color:"#003eb3" }}>
+          <Button type="default" onClick={() => removeUser(record.id)} style={{ color:"#08979c" }}>
             移除该用户
           </Button>
-          <Button type="default" onClick={() => toggleAdmin(record.id,record.isAdmin)} style={{ color:"#003eb3" }}>
+          <Button type="default" onClick={() => toggleAdmin(record.id,record.isAdmin)} style={{ color:"#08979c" }}>
             {record.isAdmin ? "取消智能体管理员权限" : "设为智能体管理员"}
           </Button>
         </Space>

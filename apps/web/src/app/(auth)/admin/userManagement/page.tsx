@@ -31,7 +31,7 @@ const Dot = styled.span`
   display: inline-block;
   width: 10px;
   height: 10px;
-  background-color: #003EB3;
+  background-color: #08979c;
   border-radius: 50%;
   margin-right:1em;
 `;
@@ -276,7 +276,7 @@ const UserManagement: React.FC = () => {
           const response = await deleteUserMutation.mutateAsync({ userId: user.id });
           if (response.success) {
             message.success(response.message);
-            // 从前端列表中移除用户 
+            // 从前端列表中移除用户
             setUsers((prevUsers) => prevUsers.filter((u) => u.id !== user.id));
           }
         } catch (error: any) {
@@ -304,7 +304,7 @@ const UserManagement: React.FC = () => {
             type="primary"
             icon={<SearchOutlined />}
             onClick={handleSearch}
-            style={{ background: "linear-gradient(180deg, #69B1FF 0%, #003EB3 100%)" }}
+            style={{ background: "linear-gradient(180deg, #69B1FF 0%, #08979c 100%)" }}
           >
             搜索
           </Button>
@@ -314,7 +314,7 @@ const UserManagement: React.FC = () => {
             onClick={showAddUserModal}
             style={{
               marginLeft: "auto",
-              background: "linear-gradient(180deg, #69B1FF 0%, #003EB3 100%)",
+              background: "linear-gradient(180deg, #69B1FF 0%, #08979c 100%)",
             }}
           >
             添加用户

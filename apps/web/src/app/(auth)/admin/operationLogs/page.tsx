@@ -14,7 +14,7 @@ const Dot = styled.span`
   display: inline-block;
   width: 10px;
   height: 10px;
-  background-color: #003EB3;
+  background-color: #08979c;
   border-radius: 50%;
   margin-right:1em;
 `;
