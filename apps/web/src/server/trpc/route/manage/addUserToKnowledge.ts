@@ -7,13 +7,13 @@ import { authProcedure } from "src/server/trpc/procedure/base";
 import { forkEntityManager } from "src/utils/get-orm";
 import { z } from "zod";
 
-// 定义添加外部用户到知识库的输入模式
+// 定义添加外部用户到智能体的输入模式
 export const AddUserToKnowledgeBaseInput = z.object({
-  knowledgeBaseId: z.number().min(1), // 知识库ID，必须大于等于1
+  knowledgeBaseId: z.number().min(1), // 智能体ID，必须大于等于1
   userId: z.number().min(1), // 用户ID，不能为空
 });
 
-// 定义添加外部用户到知识库的输出模式
+// 定义添加外部用户到智能体的输出模式
 export const AddUserToKnowledgeBaseResponse = z.object({
   success: z.boolean(),
   message: z.string(),
@@ -30,7 +30,7 @@ export const addUserToKnowledgeBase = authProcedure
       method: "POST",
       path: "/knowledge-base/add-user",
       tags: ["knowledge-base"],
-      summary: "将外部用户添加到知识库",
+      summary: "将外部用户添加到智能体",
     },
   })
   .input(AddUserToKnowledgeBaseInput)
@@ -44,10 +44,10 @@ export const addUserToKnowledgeBase = authProcedure
       throw new TRPCError({ code: "NOT_FOUND", message: "用户未找到" });
     }
 
-    // 查找指定知识库
+    // 查找指定智能体
     const knowledgeBase = await em.findOne(KnowledgeBase, { id: input.knowledgeBaseId });
     if (!knowledgeBase) {
-      throw new TRPCError({ code: "NOT_FOUND", message: "知识库未找到" });
+      throw new TRPCError({ code: "NOT_FOUND", message: "智能体未找到" });
     }
 
     // 查找指定用户
@@ -56,17 +56,17 @@ export const addUserToKnowledgeBase = authProcedure
       throw new TRPCError({ code: "NOT_FOUND", message: "用户未找到" });
     }
 
-    // 检查用户是否已经是该知识库的成员
+    // 检查用户是否已经是该智能体的成员
     const existingRelation = await em.findOne(KnowledgeBaseUserRelation, {
       knowledgeBase,
       user: externalUser,
     });
 
     if (existingRelation) {
-      throw new TRPCError({ code: "BAD_REQUEST", message: "用户已存在于该知识库中" });
+      throw new TRPCError({ code: "BAD_REQUEST", message: "用户已存在于该智能体中" });
     }
 
-    // 创建新的用户与知识库的关系，并默认将其设置为普通用户
+    // 创建新的用户与智能体的关系，并默认将其设置为普通用户
     const relation = new KnowledgeBaseUserRelation({
       knowledgeBase,
       user: externalUser,
@@ -78,7 +78,7 @@ export const addUserToKnowledgeBase = authProcedure
 
     return {
       success: true,
-      message: "用户成功添加到知识库",
+      message: "用户成功添加到智能体",
       data: {
         userId: externalUser.id,
         knowledgeBaseId: knowledgeBase.id,

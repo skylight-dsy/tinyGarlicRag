@@ -18,7 +18,7 @@ export const getDislikeAnswers = authProcedure
   })
   .input(
     z.object({
-      knowledgeBase: z.string().nullable(), // 知识库名称
+      knowledgeBase: z.string().nullable(), // 智能体名称
       startTime: z.string().optional(), // 开始时间
       endTime: z.string().optional(), // 结束时间
       page: z.number().min(1).default(1), // 页码，默认第一页
@@ -57,7 +57,7 @@ export const getDislikeAnswers = authProcedure
 
     // 构建查询条件
     const where: any = {
-      knowledgeBase, // 仅查询指定知识库的记录
+      knowledgeBase, // 仅查询指定智能体的记录
     };
     if (startTime) {
       where.feedbackTime = { $gte: new Date(startTime) };

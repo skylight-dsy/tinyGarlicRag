@@ -7,15 +7,15 @@ import { authProcedure } from "src/server/trpc/procedure/base";
 import { forkEntityManager } from "src/utils/get-orm";
 import { z } from "zod";
 
-// 定义获取知识库成员的输入模式
+// 定义获取智能体成员的输入模式
 export const GetKnowledgeBaseMembersInput = z.object({
-  knowledgeBaseId: z.number().min(1), // 知识库ID，必须大于等于1
+  knowledgeBaseId: z.number().min(1), // 智能体ID，必须大于等于1
   page: z.number().min(1).default(1), // 页码，最小值为1，默认值为1
   limit: z.number().min(1).max(100).default(10), // 每页条数，最小值为1，最大值为100，默认值为10
   query: z.string().optional(), // 模糊搜索用户ID或姓名
 });
 
-// 定义获取知识库成员的输出模式
+// 定义获取智能体成员的输出模式
 export const GetKnowledgeBaseMembersResponse = z.object({
   data: z.array(
     z.object({
@@ -36,7 +36,7 @@ export const getKnowledgeBaseMembers = authProcedure
       method: "GET",
       path: "/knowledge-base/members",
       tags: ["knowledge-base"],
-      summary: "获取某知识库下的所有成员",
+      summary: "获取某智能体下的所有成员",
     },
   })
   .input(GetKnowledgeBaseMembersInput)
@@ -50,10 +50,10 @@ export const getKnowledgeBaseMembers = authProcedure
       throw new TRPCError({ code: "NOT_FOUND", message: "用户未找到" });
     }
 
-    // 查找指定知识库
+    // 查找指定智能体
     const knowledgeBase = await em.findOne(KnowledgeBase, { id: input.knowledgeBaseId });
     if (!knowledgeBase) {
-      throw new TRPCError({ code: "NOT_FOUND", message: "知识库未找到" });
+      throw new TRPCError({ code: "NOT_FOUND", message: "智能体未找到" });
     }
 
     const { page, limit, query } = input;
@@ -92,7 +92,7 @@ export const getKnowledgeBaseMembers = authProcedure
     const members = relations.map((relation) => {
       const user = relation.user;
       const role = relation.isAdmin
-        ? "知识库管理员"
+        ? "智能体管理员"
         : "普通用户";
 
       return {

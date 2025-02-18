@@ -9,7 +9,7 @@ import { z } from "zod";
 
 // 定义移除用户的输入模式
 export const RemoveUserFromKnowledgeBaseInput = z.object({
-  knowledgeBaseId: z.number().min(1), // 知识库ID，必须大于等于1
+  knowledgeBaseId: z.number().min(1), // 智能体ID，必须大于等于1
   userId: z.number().min(1), // 用户ID，不能为空
 });
 
@@ -25,7 +25,7 @@ export const removeUserFromKnowledgeBase = authProcedure
       method: "POST",
       path: "/knowledge-base/remove-user",
       tags: ["knowledge-base"],
-      summary: "从知识库中移除成员",
+      summary: "从智能体中移除成员",
     },
   })
   .input(RemoveUserFromKnowledgeBaseInput)
@@ -39,10 +39,10 @@ export const removeUserFromKnowledgeBase = authProcedure
       throw new TRPCError({ code: "NOT_FOUND", message: "用户未找到" });
     }
 
-    // 查找指定知识库
+    // 查找指定智能体
     const knowledgeBase = await em.findOne(KnowledgeBase, { id: input.knowledgeBaseId });
     if (!knowledgeBase) {
-      throw new TRPCError({ code: "NOT_FOUND", message: "知识库未找到" });
+      throw new TRPCError({ code: "NOT_FOUND", message: "智能体未找到" });
     }
 
     // 查找指定用户
@@ -51,26 +51,26 @@ export const removeUserFromKnowledgeBase = authProcedure
       throw new TRPCError({ code: "NOT_FOUND", message: "用户未找到" });
     }
 
-    // 查找该用户在知识库中的关系
+    // 查找该用户在智能体中的关系
     const relation = await em.findOne(KnowledgeBaseUserRelation, {
       knowledgeBase,
       user: externalUser,
     });
 
     if (!relation) {
-      throw new TRPCError({ code: "NOT_FOUND", message: "该用户不是该知识库的成员" });
+      throw new TRPCError({ code: "NOT_FOUND", message: "该用户不是该智能体的成员" });
     }
 
     // 检查该成员是否是管理员
     if (relation.isAdmin) {
-      throw new TRPCError({ code: "BAD_REQUEST", message: "不能移除知识库管理员" });
+      throw new TRPCError({ code: "BAD_REQUEST", message: "不能移除智能体管理员" });
     }
 
-    // 移除用户与知识库的关系
+    // 移除用户与智能体的关系
     await em.removeAndFlush(relation);
 
     return {
       success: true,
-      message: "用户成功从知识库中移除",
+      message: "用户成功从智能体中移除",
     };
   });

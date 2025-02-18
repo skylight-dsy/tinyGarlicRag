@@ -7,17 +7,17 @@ import { z } from "zod";
 
 // 定义输入模式，包含 knowledgeBaseId
 export const GetUserConversationsSchema = z.object({
-  knowledgeBaseId: z.number().min(1, "知识库ID不能为空"),
+  knowledgeBaseId: z.number().min(1, "智能体ID不能为空"),
 });
 
-// 获取用户在特定知识库中的对话列表
+// 获取用户在特定智能体中的对话列表
 export const getUserConversationsInKnowledgeBase = authProcedure
   .meta({
     openapi: {
       method: "GET",
       path: "/knowledge-base/{knowledgeBaseId}/conversations",
       tags: ["conversation"],
-      summary: "获取用户在指定知识库中的对话列表",
+      summary: "获取用户在指定智能体中的对话列表",
     },
   })
   .input(GetUserConversationsSchema)
@@ -29,7 +29,7 @@ export const getUserConversationsInKnowledgeBase = authProcedure
       throw new TRPCError({ code: "UNAUTHORIZED", message: "用户未认证" });
     }
 
-    // 查询特定知识库和用户的所有对话
+    // 查询特定智能体和用户的所有对话
     const conversations = await em.find(ConversationList, {
       knowledgeBaseId: input.knowledgeBaseId,
       userId: user.id,

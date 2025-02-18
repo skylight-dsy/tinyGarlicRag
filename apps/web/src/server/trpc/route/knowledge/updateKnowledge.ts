@@ -10,10 +10,10 @@ import { forkEntityManager } from "src/utils/get-orm";
 import { REMOTE_URL } from "src/utils/processEnv";
 import { z } from "zod";
 
-// 定义更新知识库的输入模式
+// 定义更新智能体的输入模式
 export const UpdateKnowledgeBaseSchema = z.object({
-  kb_id: z.number().min(1, "知识库 ID 不能为空"),
-  name: z.string().min(1, "知识库名称不能为空"),
+  kb_id: z.number().min(1, "智能体 ID 不能为空"),
+  name: z.string().min(1, "智能体名称不能为空"),
   description: z.string().optional(),
   avatar: z.string().optional(),
   language: z.string().optional(),
@@ -39,21 +39,21 @@ export const UpdateKnowledgeBaseSchema = z.object({
     .optional(),
 });
 
-// 定义更新知识库的响应模式
+// 定义更新智能体的响应模式
 export const UpdateKnowledgeBaseResponseSchema = z.object({
   status: z.string(),
   message: z.string(),
   knowledgeBaseId: z.number(),
 });
 
-// 创建更新知识库的路由
+// 创建更新智能体的路由
 export const updateKnowledgeBase = authProcedure
   .meta({
     openapi: {
       method: "POST",
       path: "/knowledge-base/update",
       tags: ["knowledge-base"],
-      summary: "更新知识库信息",
+      summary: "更新智能体信息",
     },
   })
   .input(UpdateKnowledgeBaseSchema)
@@ -68,17 +68,17 @@ export const updateKnowledgeBase = authProcedure
     }
 
     if (foundUser.role !== Role.ADMIN) {
-      throw new TRPCError({ code: "FORBIDDEN", message: "权限不足，无法更新知识库" });
+      throw new TRPCError({ code: "FORBIDDEN", message: "权限不足，无法更新智能体" });
     }
 
     if (input.kb_id === 0) {
-      throw new TRPCError({ code: "NOT_FOUND", message: "未获取到知识库ID，建议重新登录系统" });
+      throw new TRPCError({ code: "NOT_FOUND", message: "未获取到智能体ID，建议重新登录系统" });
     }
 
-    // 查找并更新本地数据库中的知识库信息
+    // 查找并更新本地数据库中的智能体信息
     const knowledgeBase = await em.findOne(KnowledgeBase, { id: input.kb_id });
     if (!knowledgeBase) {
-      throw new TRPCError({ code: "NOT_FOUND", message: "知识库未找到" });
+      throw new TRPCError({ code: "NOT_FOUND", message: "智能体未找到" });
     }
 
     knowledgeBase.name = input.name;
@@ -97,7 +97,7 @@ export const updateKnowledgeBase = authProcedure
       const relations: KnowledgeBaseUserRelation[] = [];
 
       for (const user of allUsers) {
-        const isAdmin = user.id === foundUser.id; // 该用户为知识库创建者（管理员）
+        const isAdmin = user.id === foundUser.id; // 该用户为智能体创建者（管理员）
 
         // 检查是否已经存在关系
         const existingRelation = await em.findOne(KnowledgeBaseUserRelation, {
@@ -147,7 +147,7 @@ export const updateKnowledgeBase = authProcedure
       },
     };
 
-    // 调用远程接口更新知识库
+    // 调用远程接口更新智能体
     const remoteResponse = await fetch(REMOTE_URL + "/v1/kb/update", {
       method: "POST",
       headers: {
@@ -159,7 +159,7 @@ export const updateKnowledgeBase = authProcedure
     // 检查远程请求是否成功
     if (!remoteResponse.ok) {
       const errorText = await remoteResponse.text();
-      throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: `远程知识库更新失败: ${errorText}` });
+      throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: `远程智能体更新失败: ${errorText}` });
     }
 
     // 更新 KnowledgeBaseLLM 配置到数据库
@@ -189,7 +189,7 @@ export const updateKnowledgeBase = authProcedure
     // 返回更新成功的消息
     return {
       status: "success",
-      message: "知识库更新成功",
+      message: "智能体更新成功",
       knowledgeBaseId: knowledgeBase.id,
     };
   });

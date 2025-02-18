@@ -19,7 +19,7 @@ export const setKnowledgeBaseAdmin = authProcedure
       method: "POST",
       path: "/knowledge-base/set-admin",
       tags: ["knowledge-base"],
-      summary: "设置某用户为某知识库的管理员",
+      summary: "设置某用户为某智能体的管理员",
     },
   })
   .input(SetKnowledgeBaseAdminInput)
@@ -32,11 +32,11 @@ export const setKnowledgeBaseAdmin = authProcedure
       throw new TRPCError({ code: "NOT_FOUND", message: "请求用户未找到" });
     }
 
-    // 查找目标用户和知识库
+    // 查找目标用户和智能体
     const targetUser = await em.findOne(User, { id: input.userId });
     const knowledgeBase = await em.findOne(KnowledgeBase, { id: input.knowledgeBaseId });
     if (!targetUser || !knowledgeBase) {
-      throw new TRPCError({ code: "NOT_FOUND", message: "目标用户或知识库未找到" });
+      throw new TRPCError({ code: "NOT_FOUND", message: "目标用户或智能体未找到" });
     }
 
     // 验证目标用户的角色并更新管理员权限
@@ -45,7 +45,7 @@ export const setKnowledgeBaseAdmin = authProcedure
       await em.persistAndFlush(targetUser);
     }
 
-    // 查找或创建知识库与用户的关联关系
+    // 查找或创建智能体与用户的关联关系
     let relation = await em.findOne(KnowledgeBaseUserRelation, { user: targetUser, knowledgeBase });
     if (!relation) {
       relation = new KnowledgeBaseUserRelation({
@@ -62,6 +62,6 @@ export const setKnowledgeBaseAdmin = authProcedure
 
     return {
       status: "success",
-      message: `用户 ${targetUser.name} 已成功设为知识库 ${knowledgeBase.name} 的管理员`,
+      message: `用户 ${targetUser.name} 已成功设为智能体 ${knowledgeBase.name} 的管理员`,
     };
   });

@@ -12,7 +12,7 @@ import { z } from "zod";
 // 接受字段
 export const ChangeDialogSetSchema = z.object({
   dialogId:z.string().min(1, "dialogId不能为空"),
-  knowledgeBaseId: z.number().min(1, "知识库ID不能为空"),
+  knowledgeBaseId: z.number().min(1, "智能体ID不能为空"),
   conversationName: z.string(),
   top_n: z.number().default(6),
   top_k: z.number().default(1024),
@@ -61,12 +61,12 @@ export const changeDialogSet = authProcedure
     // Step 0: 查找 knowledge_base 表以获取 kb_id
     const knowledgeBase = await em.findOne(KnowledgeBase, { id: input.knowledgeBaseId });
     if (!knowledgeBase) {
-      throw new TRPCError({ code: "NOT_FOUND", message: "知识库未找到" });
+      throw new TRPCError({ code: "NOT_FOUND", message: "智能体未找到" });
     }
 
     const kbId = knowledgeBase.knowledgeBaseId;
 
-    // Step 1: 查找与知识库关联的 LLM 配置
+    // Step 1: 查找与智能体关联的 LLM 配置
     const knowledgeBaseLLM = await em.findOne(KnowledgeBaseLLM, { knowledgeBase: knowledgeBase });
     let llmConfig = {
       llmId: "gpt-4o", // 默认 LLM 模型
@@ -97,7 +97,7 @@ export const changeDialogSet = authProcedure
     const dialogPayload = {
       dialogId: input.dialogId,
       name: input.conversationName,
-      kb_ids: [kbId], // 使用知识库 ID
+      kb_ids: [kbId], // 使用智能体 ID
       top_n: input.top_n,
       top_k: input.top_k,
       similarity_threshold: input.similarity_threshold,
@@ -108,7 +108,7 @@ export const changeDialogSet = authProcedure
         system: input.prompt_config?.system || "{knowledge}", // 系统提示
         prologue: input.prompt_config?.prologue || "您好，我是未名小蒜，请问有什么可以帮你的吗。", // 对话开始提示
         parameters: input.prompt_config?.parameters || [{ key: "knowledge", optional: false }],
-        empty_response: input.prompt_config?.empty_response || "Sorry! 知识库中未找到相关内容！", // 知识库未找到时的回复
+        empty_response: input.prompt_config?.empty_response || "Sorry! 智能体中未找到相关内容！", // 智能体未找到时的回复
       },
       llm_id:  llmConfig.llmId, // 使用数据库中的 LLM 名称或传入的名称
       llm_setting: {

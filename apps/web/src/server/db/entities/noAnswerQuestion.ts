@@ -8,7 +8,7 @@ export class UnansweredQuestion {
   id!: number; // 唯一标识符
   user!: User; // 关联用户
   question: string; // 问题内容
-  knowledgeBase!: KnowledgeBase; // 关联知识库（使用 KnowledgeBase 实体）
+  knowledgeBase!: KnowledgeBase; // 关联智能体（使用 KnowledgeBase 实体）
   createdAt: Date; // 问题创建时间
   isProcessed: boolean; // 标记是否被处理
 
@@ -43,7 +43,7 @@ unansweredQuestionEntitySchema.addManyToOne("user", "User", { nullable: false })
 // 添加问题字段
 unansweredQuestionEntitySchema.addProperty("question", String);
 
-// 修改为关联知识库（使用 KnowledgeBase 实体）
+// 修改为关联智能体（使用 KnowledgeBase 实体）
 unansweredQuestionEntitySchema.addManyToOne("knowledgeBase", "KnowledgeBase",
   {
     nullable: false,

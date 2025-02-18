@@ -44,7 +44,7 @@ export const putDislikeQuestion = authProcedure
     // 验证 KnowledgeBase
     const foundKnowledgeBase = await em.findOne(KnowledgeBase, { id: input.knowledgeBaseID });
     if (!foundKnowledgeBase) {
-      throw new TRPCError({ code: "NOT_FOUND", message: "知识库未找到" });
+      throw new TRPCError({ code: "NOT_FOUND", message: "智能体未找到" });
     }
 
     // 创建新的反馈

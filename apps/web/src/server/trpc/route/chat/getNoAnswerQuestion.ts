@@ -17,7 +17,7 @@ export const getUnansweredQuestionsInRange = authProcedure
   })
   .input(
     z.object({
-      knowledgeBaseName: z.string(), // 知识库名称
+      knowledgeBaseName: z.string(), // 智能体名称
       startDate: z.string(), // 开始时间 (ISO 格式)
       endDate: z.string(), // 结束时间 (ISO 格式)
     }),
@@ -25,10 +25,10 @@ export const getUnansweredQuestionsInRange = authProcedure
   .query(async ({ input }) => {
     const em: EntityManager = await forkEntityManager();
 
-    // 根据知识库名称查询出对应的 KnowledgeBase 实体
+    // 根据智能体名称查询出对应的 KnowledgeBase 实体
     const knowledgeBase = await em.findOne(KnowledgeBase, { name: input.knowledgeBaseName });
     if (!knowledgeBase) {
-      throw new Error("知识库未找到");
+      throw new Error("智能体未找到");
     }
 
     // 查询指定时间段内的未回答问题

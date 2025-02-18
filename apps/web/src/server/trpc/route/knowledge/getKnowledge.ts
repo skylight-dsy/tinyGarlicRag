@@ -8,14 +8,14 @@ import { forkEntityManager } from "src/utils/get-orm";
 import { z } from "zod"; // 确保从 zod 库中导入 z
 
 
-// 定义函数来获取知识库
+// 定义函数来获取智能体
 export const getKnowledgeBases = authProcedure
   .meta({
     openapi: {
       method: "GET",
       path: "/knowledge-base/get",
       tags: ["knowledge-base"],
-      summary: "获取现有知识库",
+      summary: "获取现有智能体",
     },
   })
   .input(z.number().optional())
@@ -45,7 +45,7 @@ export const getKnowledgeBases = authProcedure
       };
     };
 
-    // 如果提供了知识库ID，返回对应的知识库
+    // 如果提供了智能体ID，返回对应的智能体
     if (input) {
       const knowledgeBase = await em.findOne(KnowledgeBase, { id: input });
       if (knowledgeBase) {
@@ -62,7 +62,7 @@ export const getKnowledgeBases = authProcedure
       }
     }
 
-    // 如果用户是管理员，返回所有知识库
+    // 如果用户是管理员，返回所有智能体
     if (foundUser.role === Role.ADMIN) {
       const allKnowledgeBases = await em.find(KnowledgeBase, {});
       const result = await Promise.all(allKnowledgeBases.map(formatKnowledgeBase));
@@ -72,7 +72,7 @@ export const getKnowledgeBases = authProcedure
       };
     }
 
-    // 如果用户是普通用户，通过 KnowledgeBaseUserRelation 获取关联的知识库
+    // 如果用户是普通用户，通过 KnowledgeBaseUserRelation 获取关联的智能体
     const userRelations = await em.find(
       KnowledgeBaseUserRelation,
       { user: foundUser.id }, // 根据用户 ID 过滤

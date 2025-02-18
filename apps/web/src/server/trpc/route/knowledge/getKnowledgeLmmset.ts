@@ -7,7 +7,7 @@ import { z } from "zod";
 
 // 定义获取 LLM 设置的输入模式
 export const GetLLMSettingsSchema = z.object({
-  knowledgeBaseId: z.number().min(1, "知识库ID不能为空"),
+  knowledgeBaseId: z.number().min(1, "智能体ID不能为空"),
 });
 
 // 定义 LLM 设置的输出模式
@@ -57,7 +57,7 @@ export const getLLMSettings = authProcedure
       method: "GET",
       path: "/knowledge-base-llm/get-settings",
       tags: ["knowledge-base-llm"],
-      summary: "获取知识库LLM设置",
+      summary: "获取智能体LLM设置",
     },
   })
   .input(GetLLMSettingsSchema)
@@ -65,12 +65,12 @@ export const getLLMSettings = authProcedure
   .query(async ({ input, ctx }) => {
     const em: EntityManager = await forkEntityManager();
 
-    // 查询对应知识库的 LLM 设置
+    // 查询对应智能体的 LLM 设置
     const llmSettings = await em.findOne(KnowledgeBaseLLM, { knowledgeBase: { id: input.knowledgeBaseId } });
     if (!llmSettings) {
       throw new TRPCError({
         code: "NOT_FOUND",
-        message: "未找到指定知识库的 LLM 设置。",
+        message: "未找到指定智能体的 LLM 设置。",
       });
     }
 

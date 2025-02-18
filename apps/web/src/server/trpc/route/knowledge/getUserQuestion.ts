@@ -7,14 +7,14 @@ import { authProcedure } from "src/server/trpc/procedure/base";
 import { forkEntityManager } from "src/utils/get-orm";
 import { z } from "zod";
 
-// 创建获取知识库内问题的路由器
+// 创建获取智能体内问题的路由器
 export const getKnowledgeBaseQuestions = authProcedure
   .meta({
     openapi: {
       method: "GET",
       path: "/knowledge-base/questions",
       tags: ["knowledge-base"],
-      summary: "获取一定时间范围内的知识库问题列表",
+      summary: "获取一定时间范围内的智能体问题列表",
     },
   })
   .input(
@@ -61,7 +61,7 @@ export const getKnowledgeBaseQuestions = authProcedure
     if (knowledgeBaseName) {
       const knowledgeBase = await em.findOne(KnowledgeBase, { name: knowledgeBaseName });
       if (!knowledgeBase) {
-        throw new TRPCError({ code: "NOT_FOUND", message: "知识库未找到" });
+        throw new TRPCError({ code: "NOT_FOUND", message: "智能体未找到" });
       }
     }
 
@@ -83,7 +83,7 @@ export const getKnowledgeBaseQuestions = authProcedure
       // 计算总页数
       const totalPages = Math.ceil(total / limit);
 
-      // 分页查询知识库问题
+      // 分页查询智能体问题
       const userConversations = await em.find(UserConversation, where, {
         populate: ["user"],
         orderBy: { createTime: "DESC" },

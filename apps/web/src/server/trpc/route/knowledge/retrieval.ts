@@ -51,7 +51,7 @@ interface ChunkDataResponse {
 
 // 定义输入模式
 export const RetrievalTestSchema = z.object({
-  knowledgeBaseId: z.number().min(1, "知识库ID不能为空"),
+  knowledgeBaseId: z.number().min(1, "智能体ID不能为空"),
   question: z.string().min(1, "问题不能为空"),
   page: z.number().optional(),
   size: z.number().optional(),
@@ -108,10 +108,10 @@ export const retrievalTest = authProcedure
   .mutation(async ({ input }) => {
     const em: EntityManager = await forkEntityManager();
 
-    // Step 1: 查找知识库
+    // Step 1: 查找智能体
     const knowledgeBase = await em.findOne(KnowledgeBase, { id: input.knowledgeBaseId });
     if (!knowledgeBase) {
-      throw new TRPCError({ code: "NOT_FOUND", message: "知识库未找到" });
+      throw new TRPCError({ code: "NOT_FOUND", message: "智能体未找到" });
     }
 
     const remoteKnowledgeBaseId = knowledgeBase.knowledgeBaseId;

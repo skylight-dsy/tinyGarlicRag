@@ -19,7 +19,7 @@ export const removeKnowledgeBaseAdmin = authProcedure
       method: "POST",
       path: "/knowledge-base/remove-admin",
       tags: ["knowledge-base"],
-      summary: "取消某用户在某知识库中的管理员权限",
+      summary: "取消某用户在某智能体中的管理员权限",
     },
   })
   .input(RemoveKnowledgeBaseAdminInput)
@@ -32,24 +32,24 @@ export const removeKnowledgeBaseAdmin = authProcedure
       throw new TRPCError({ code: "NOT_FOUND", message: "请求用户未找到" });
     }
 
-    // 查找目标用户和知识库
+    // 查找目标用户和智能体
     const targetUser = await em.findOne(User, { id: input.userId });
     const knowledgeBase = await em.findOne(KnowledgeBase, { id: input.knowledgeBaseId });
     if (!targetUser || !knowledgeBase) {
-      throw new TRPCError({ code: "NOT_FOUND", message: "目标用户或知识库未找到" });
+      throw new TRPCError({ code: "NOT_FOUND", message: "目标用户或智能体未找到" });
     }
 
-    // 查找知识库和用户的关联关系
+    // 查找智能体和用户的关联关系
     const relation = await em.findOne(KnowledgeBaseUserRelation, { user: targetUser, knowledgeBase });
     if (!relation || !relation.isAdmin) {
-      throw new TRPCError({ code: "BAD_REQUEST", message: "该用户不是该知识库的管理员" });
+      throw new TRPCError({ code: "BAD_REQUEST", message: "该用户不是该智能体的管理员" });
     }
 
     // 取消管理员权限
     relation.isAdmin = false;
     await em.persistAndFlush(relation);
 
-    // 如果用户的角色是知识库管理员并且不再管理任何知识库，将其角色降级为普通用户
+    // 如果用户的角色是智能体管理员并且不再管理任何智能体，将其角色降级为普通用户
     const remainingAdminRelations = await em.count(KnowledgeBaseUserRelation, { user: targetUser, isAdmin: true });
     if (targetUser.role === Role.LIBRARY_ADMIN && remainingAdminRelations === 0) {
       targetUser.role = Role.USER;
@@ -58,6 +58,6 @@ export const removeKnowledgeBaseAdmin = authProcedure
 
     return {
       status: "success",
-      message: `用户 ${targetUser.name} 的管理员权限已从知识库 ${knowledgeBase.name} 中移除`,
+      message: `用户 ${targetUser.name} 的管理员权限已从智能体 ${knowledgeBase.name} 中移除`,
     };
   });

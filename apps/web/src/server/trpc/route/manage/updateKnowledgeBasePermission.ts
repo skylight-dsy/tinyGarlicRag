@@ -9,7 +9,7 @@ import { z } from "zod";
 
 // **定义权限更新的输入模式**
 export const UpdateKnowledgeBasePermissionSchema = z.object({
-  kb_id: z.number().min(1, "知识库 ID 不能为空"),
+  kb_id: z.number().min(1, "智能体 ID 不能为空"),
   permission: z.enum(["me", "team"]),
 });
 
@@ -20,14 +20,14 @@ export const UpdateKnowledgeBasePermissionResponseSchema = z.object({
   knowledgeBaseId: z.number(),
 });
 
-// **修改知识库权限 API**
+// **修改智能体权限 API**
 export const updateKnowledgeBasePermission = authProcedure
   .meta({
     openapi: {
       method: "POST",
       path: "/knowledge-base/update-permission",
       tags: ["knowledge-base"],
-      summary: "更新知识库权限",
+      summary: "更新智能体权限",
     },
   })
   .input(UpdateKnowledgeBasePermissionSchema)
@@ -45,10 +45,10 @@ export const updateKnowledgeBasePermission = authProcedure
       throw new TRPCError({ code: "NOT_FOUND", message: "用户未找到" });
     }
 
-    // **2. 查找知识库**
+    // **2. 查找智能体**
     const knowledgeBase = await em.findOne(KnowledgeBase, { id: input.kb_id });
     if (!knowledgeBase) {
-      throw new TRPCError({ code: "NOT_FOUND", message: "知识库未找到" });
+      throw new TRPCError({ code: "NOT_FOUND", message: "智能体未找到" });
     }
 
     // **3. 处理 `me` 直接返回**
@@ -91,7 +91,7 @@ export const updateKnowledgeBasePermission = authProcedure
 
       return {
         status: "success",
-        message: "知识库权限已修改为团队共享",
+        message: "智能体权限已修改为团队共享",
         knowledgeBaseId: knowledgeBase.id,
       };
     }

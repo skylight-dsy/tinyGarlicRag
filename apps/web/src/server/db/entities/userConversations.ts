@@ -6,7 +6,7 @@ import { CURRENT_TIMESTAMP, DATETIME_TYPE } from "src/utils/orm";
 export class UserConversation {
   id!: number;
   user!: User; // 关联用户表
-  knowledgeBase!: KnowledgeBase; // 关联知识库表
+  knowledgeBase!: KnowledgeBase; // 关联智能体表
   question: string;
   answer: string;
   isProcessed: boolean; // 新增字段：是否已处理
@@ -44,7 +44,7 @@ conversationEntitySchema.addManyToOne("user", "User", {
   nullable: false, // 外键不能为空
 });
 
-// 关联知识库表（ManyToOne）
+// 关联智能体表（ManyToOne）
 conversationEntitySchema.addManyToOne("knowledgeBase", "KnowledgeBase", {
   fieldName: "knowledge_base_id", // 数据库中的字段名
   nullable: false, // 外键不能为空

@@ -71,9 +71,9 @@ const AppHeader: React.FC = () => {
       icon: <UsergroupAddOutlined />, onClick: () => router.push("/admin/userManagement") },
     { key: "operationLogs", label: "操作日志",
       icon: <FileTextOutlined />, onClick: () => router.push("/admin/operationLogs") },
-    { key: "knowledgeBaseManagement", label: "知识库管理", icon: <BookOutlined />, onClick: () => router.push("/admin") },
+    { key: "knowledgeBaseManagement", label: "智能体管理", icon: <BookOutlined />, onClick: () => router.push("/admin") },
   ] : role === "LIBRARY_ADMIN" ? [
-    { key: "knowledgeBaseManagement", label: "知识库管理", icon: <BookOutlined />, onClick: () => router.push("/admin") },
+    { key: "knowledgeBaseManagement", label: "智能体管理", icon: <BookOutlined />, onClick: () => router.push("/admin") },
   ] : [];
 
   const rightMenuItems = [

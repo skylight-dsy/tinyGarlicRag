@@ -11,7 +11,7 @@ import { z } from "zod";
 
 // 定义输入模式
 export const DeleteKnowledgeBaseSchema = z.object({
-  knowledgeBaseId: z.number().min(1, "知识库 ID 不能为空"),
+  knowledgeBaseId: z.number().min(1, "智能体 ID 不能为空"),
 });
 
 // 使用 authProcedure 创建路由
@@ -21,7 +21,7 @@ export const deleteKnowledgeBase = authProcedure
       method: "POST",
       path: "/knowledge-base/delete",
       tags: ["knowledge-base"],
-      summary: "删除知识库",
+      summary: "删除智能体",
     },
   })
   .input(DeleteKnowledgeBaseSchema)
@@ -35,7 +35,7 @@ export const deleteKnowledgeBase = authProcedure
 
     const knowledgeBase = await em.findOne(KnowledgeBase, { id: input.knowledgeBaseId });
     if (!knowledgeBase) {
-      throw new TRPCError({ code: "NOT_FOUND", message: "知识库未找到" });
+      throw new TRPCError({ code: "NOT_FOUND", message: "智能体未找到" });
     }
 
     // 1. 检查权限
@@ -46,11 +46,11 @@ export const deleteKnowledgeBase = authProcedure
         isAdmin: true,
       });
       if (!userRelation) {
-        throw new TRPCError({ code: "FORBIDDEN", message: "您没有权限删除此知识库" });
+        throw new TRPCError({ code: "FORBIDDEN", message: "您没有权限删除此智能体" });
       }
     }
 
-    // 2. 如果存在远程知识库 ID，发送删除请求到远程后端
+    // 2. 如果存在远程智能体 ID，发送删除请求到远程后端
     if (knowledgeBase.knowledgeBaseId) {
       const remoteResponse = await fetch(REMOTE_URL + "/v1/kb/rm", {
         method: "POST",
@@ -58,23 +58,23 @@ export const deleteKnowledgeBase = authProcedure
           "Content-Type": "application/json",
         },
         body: JSON.stringify({
-          kb_id: knowledgeBase.knowledgeBaseId, // 远程知识库 ID
+          kb_id: knowledgeBase.knowledgeBaseId, // 远程智能体 ID
         }),
       });
 
       if (!remoteResponse.ok) {
-        throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "远程知识库删除失败" });
+        throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "远程智能体删除失败" });
       }
     }
 
-    // 3. 手动删除与知识库相关的 KnowledgeBaseUserRelation 数据
+    // 3. 手动删除与智能体相关的 KnowledgeBaseUserRelation 数据
     await em.nativeDelete(KnowledgeBaseUserRelation, { knowledgeBase: knowledgeBase.id });
 
-    // 4. 删除本地知识库记录
+    // 4. 删除本地智能体记录
     await em.removeAndFlush(knowledgeBase);
 
     return {
       status: "success",
-      message: "知识库及其关联记录删除成功",
+      message: "智能体及其关联记录删除成功",
     };
   });

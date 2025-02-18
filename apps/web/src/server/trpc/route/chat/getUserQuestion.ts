@@ -8,7 +8,7 @@ import { z } from "zod";
 export const getMentionedQuestionsStatistics = authProcedure
   .input(
     z.object({
-      knowledgeBaseName: z.string(), // 知识库名称
+      knowledgeBaseName: z.string(), // 智能体名称
       page: z.number().default(1), // 当前页码
       pageSize: z.number().default(10), // 每页数量
     }),
@@ -21,7 +21,7 @@ export const getMentionedQuestionsStatistics = authProcedure
     const knowledgeBase = await em.findOne(KnowledgeBase, { name: knowledgeBaseName });
 
     if (!knowledgeBase) {
-      throw new Error("知识库未找到");
+      throw new Error("智能体未找到");
     }
 
     // 通过 KnowledgeBase 关联查询 UserConversation 表，并关联用户信息

@@ -15,7 +15,7 @@ export const getTokenSpeedInRange = authProcedure
   })
   .input(
     z.object({
-      knowledgeBaseId: z.number(), // 知识库 ID
+      knowledgeBaseId: z.number(), // 智能体 ID
       startDate: z.string(), // 开始时间 (ISO 格式)
       endDate: z.string(), // 结束时间 (ISO 格式)
     }),

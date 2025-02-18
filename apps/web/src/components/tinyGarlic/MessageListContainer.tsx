@@ -201,7 +201,7 @@ const MessageListContainer: React.FC<MessageListContainerProps> = ({
                               onClick={() => handleRetry(message, index)}
                             />
                           </Tooltip>
-                          {/* 只有ADMIN或知识库管理员角色才显示添加答案按钮 */}
+                          {/* 只有ADMIN或智能体管理员角色才显示添加答案按钮 */}
                           {(role === "ADMIN" || role === "LIBRARY_ADMIN") && (
                             <Tooltip title="添加答案">
                               <FeedbackButton

@@ -9,7 +9,7 @@ import { z } from "zod";
 
 // 定义输入模式
 export const SaveUserConversationSchema = z.object({
-  knowledgeBaseName: z.string(), // 知识库名称
+  knowledgeBaseName: z.string(), // 智能体名称
   question: z.string(), // 用户提问
   answer: z.string(), // AI 回答
 });
@@ -41,10 +41,10 @@ export const saveUserConversation = authProcedure
       throw new TRPCError({ code: "NOT_FOUND", message: "用户未找到" });
     }
 
-    // 验证知识库是否存在
+    // 验证智能体是否存在
     const knowledgeBase = await em.findOne(KnowledgeBase, { name: input.knowledgeBaseName });
     if (!knowledgeBase) {
-      throw new TRPCError({ code: "NOT_FOUND", message: "知识库未找到" });
+      throw new TRPCError({ code: "NOT_FOUND", message: "智能体未找到" });
     }
 
     // 创建 UserConversation 实例

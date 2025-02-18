@@ -1,20 +1,20 @@
 import { EntitySchema } from "@mikro-orm/core";
 import { CURRENT_TIMESTAMP, DATETIME_TYPE } from "src/utils/orm";
 
-// 定义 KnowledgeBase 类，用于表示知识库实体
+// 定义 KnowledgeBase 类，用于表示智能体实体
 export class KnowledgeBase {
-  id!: number; // 知识库的唯一标识符
-  name: string; // 知识库的名称
-  description?: string; // 知识库的描述信息，非必填
+  id!: number; // 智能体的唯一标识符
+  name: string; // 智能体的名称
+  description?: string; // 智能体的描述信息，非必填
   userId: number; // 关联到用户表的外键
-  createTime?: Date; // 知识库的创建时间，自动设置为当前时间
-  coverImage?: string; // 知识库封面图片，Base64格式
-  updateTime?: Date; // 知识库的更新时间
+  createTime?: Date; // 智能体的创建时间，自动设置为当前时间
+  coverImage?: string; // 智能体封面图片，Base64格式
+  updateTime?: Date; // 智能体的更新时间
   isPublished: boolean = true; // 标记是否已发布，默认值为 true
-  knowledgeBaseId?: string; // 远程后端返回的知识库唯一ID
-  isPrivate: boolean = false; // 标记此知识库是否为私有
+  knowledgeBaseId?: string; // 远程后端返回的智能体唯一ID
+  isPrivate: boolean = false; // 标记此智能体是否为私有
 
-  // 构造函数，用于初始化知识库实例
+  // 构造函数，用于初始化智能体实例
   constructor(init: {
     name: string;
     userId: number;
@@ -48,13 +48,13 @@ export const knowledgeBaseEntitySchema = new EntitySchema({
 // 添加主键字段 id，并设置类型为 Number
 knowledgeBaseEntitySchema.addPrimaryKey("id", Number);
 
-// 添加 name 字段，类型为 String，用于存储知识库名称
+// 添加 name 字段，类型为 String，用于存储智能体名称
 knowledgeBaseEntitySchema.addProperty("name", String);
 
-// 添加 description 字段，类型为 String，允许为空，用于存储知识库描述
+// 添加 description 字段，类型为 String，允许为空，用于存储智能体描述
 knowledgeBaseEntitySchema.addProperty("description", String, { nullable: true });
 
-// 后端返回的知识库ID
+// 后端返回的智能体ID
 knowledgeBaseEntitySchema.addProperty("knowledgeBaseId", String, { nullable: true });
 
 // 添加 userId 字段，类型为 Number，用于存储关联的用户ID
@@ -66,7 +66,7 @@ knowledgeBaseEntitySchema.addProperty("createTime", Date, {
   defaultRaw: CURRENT_TIMESTAMP,
 });
 
-// 添加 coverImage 字段，类型为 String，允许为空，用于存储知识库封面图片
+// 添加 coverImage 字段，类型为 String，允许为空，用于存储智能体封面图片
 knowledgeBaseEntitySchema.addProperty("coverImage", "longtext", { nullable: true, columnType: "longtext" });
 
 // 添加 updateTime 字段，类型为 Date，默认值为当前时间，使用 DATETIME_TYPE 格式

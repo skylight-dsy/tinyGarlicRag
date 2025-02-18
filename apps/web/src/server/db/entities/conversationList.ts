@@ -4,7 +4,7 @@ import { CURRENT_TIMESTAMP, DATETIME_TYPE } from "src/utils/orm";
 // 定义 ConversationList 类，用于表示对话列表实体
 export class ConversationList {
   id!: number; // 对话的唯一标识符
-  knowledgeBaseId!: number; // 关联到知识库的外键
+  knowledgeBaseId!: number; // 关联到智能体的外键
   conversationName!: string; // 对话的名称
   userId!: number; // 关联到创建用户的外键
   createTime?: Date; // 对话的创建时间，自动设置为当前时间
@@ -42,7 +42,7 @@ export const conversationListEntitySchema = new EntitySchema({
 // 添加主键字段 id，并设置类型为 Number
 conversationListEntitySchema.addPrimaryKey("id", Number);
 
-// 添加 knowledgeBaseId 字段，用于存储关联的知识库ID，类型为 Number
+// 添加 knowledgeBaseId 字段，用于存储关联的智能体ID，类型为 Number
 conversationListEntitySchema.addProperty("knowledgeBaseId", Number);
 
 // 添加 conversationName 字段，用于存储对话名称，类型为 String

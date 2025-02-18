@@ -16,7 +16,7 @@ export const createTokenSpeedEntry = authProcedure
   })
   .input(
     z.object({
-      knowledgeBaseName: z.string(), // 知识库名称
+      knowledgeBaseName: z.string(), // 智能体名称
       conversationCreateTime: z.date().optional(), // 对话创建时间，默认为当前时间
       tokenGenerationSpeed: z.number(), // Token 生成速度
     }),
@@ -24,7 +24,7 @@ export const createTokenSpeedEntry = authProcedure
   .mutation(async ({ input }) => {
     const em: EntityManager = await forkEntityManager();
 
-    // 根据 knowledgeBaseName 查找对应的知识库
+    // 根据 knowledgeBaseName 查找对应的智能体
     const knowledgeBase = await em.findOne(KnowledgeBase, { name: input.knowledgeBaseName });
 
     if (!knowledgeBase) {

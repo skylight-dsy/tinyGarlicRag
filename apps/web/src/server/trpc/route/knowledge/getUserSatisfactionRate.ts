@@ -22,7 +22,7 @@ export const getUserSatisfaction = authProcedure
     z.object({
       startDate: z.string().transform((str) => new Date(str)), // 开始日期
       endDate: z.string().transform((str) => new Date(str)), // 结束日期
-      knowledgeBaseName: z.string(), // 知识库名称
+      knowledgeBaseName: z.string(), // 智能体名称
     }),
   )
   .query(async ({ ctx: { user }, input: { startDate, endDate, knowledgeBaseName } }) => {
@@ -37,7 +37,7 @@ export const getUserSatisfaction = authProcedure
     // 根据 knowledgeBaseName 查找对应的 knowledgeBase 实体
     const knowledgeBase = await em.findOne(KnowledgeBase, { name: knowledgeBaseName });
     if (!knowledgeBase) {
-      throw new TRPCError({ code: "NOT_FOUND", message: "知识库未找到" });
+      throw new TRPCError({ code: "NOT_FOUND", message: "智能体未找到" });
     }
 
     // 获取指定时间范围内的所有提问数

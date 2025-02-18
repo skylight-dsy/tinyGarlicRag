@@ -285,7 +285,7 @@ const KnowledgeDashboard: React.FC<KnowledgeDashboardProps> = ({ knowledgeBaseNa
           {/* 每日问答数据统计 */}
           <Col span={12}>
             <Card>
-              <Text style={{ fontSize: "1rem" }}>该知识库每日问答数据 </Text>
+              <Text style={{ fontSize: "1rem" }}>该智能体每日问答数据 </Text>
               <Tooltip title="">
                 <QuestionCircleOutlined />
               </Tooltip>

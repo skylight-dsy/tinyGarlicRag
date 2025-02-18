@@ -18,7 +18,7 @@ import { z } from "zod";
 export const SubmitAnswerSchema = z.object({
   question: z.string().min(1, "问题不能为空"),
   answer: z.string().min(1, "答案不能为空"),
-  kbName: z.string().min(1, "知识库名称不能为空"),
+  kbName: z.string().min(1, "智能体名称不能为空"),
   source: z.string().optional(),
 });
 
@@ -54,7 +54,7 @@ export const submitAnswerMethod = authProcedure
       method: "POST",
       path: "/answer/submit",
       tags: ["answer"],
-      summary: "提交答案并上传到知识库",
+      summary: "提交答案并上传到智能体",
     },
   })
   .input(SubmitAnswerSchema)
@@ -123,10 +123,10 @@ export const submitAnswerMethod = authProcedure
       input.source === "userSatisfaction" || input.source === "userDissatisfaction") {
       (async () => {
         try {
-          // 查找知识库实体
+          // 查找智能体实体
           const knowledgeBase = await em.findOne(KnowledgeBase, { name: input.kbName });
           if (!knowledgeBase) {
-            console.warn("未找到对应的知识库，无法更新状态");
+            console.warn("未找到对应的智能体，无法更新状态");
             return;
           }
 
@@ -211,7 +211,7 @@ export const submitAnswerMethod = authProcedure
     // 返回成功响应
     return {
       status: "success",
-      message: `答案已成功上传到知识库，文件 ID: ${uploadData.data.id}`,
+      message: `答案已成功上传到智能体，文件 ID: ${uploadData.data.id}`,
       success: true,
     };
   });

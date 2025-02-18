@@ -17,12 +17,12 @@ export const downloadKnowledgeBaseDocument = authProcedure
       method: "GET",
       path: "/knowledge-base/download-document",
       tags: ["knowledge-base"],
-      summary: "下载指定知识库中的文件",
+      summary: "下载指定智能体中的文件",
     },
   })
   .input(
     z.object({
-      kb_name: z.string().min(1, "知识库名称不能为空"),
+      kb_name: z.string().min(1, "智能体名称不能为空"),
       doc_id: z.string().min(1, "文档ID不能为空"),
     }),
   )
@@ -35,7 +35,7 @@ export const downloadKnowledgeBaseDocument = authProcedure
       throw new TRPCError({ code: "NOT_FOUND", message: "用户未找到" });
     }
 
-    // 检查用户是否有权限：管理员或特定知识库的管理员
+    // 检查用户是否有权限：管理员或特定智能体的管理员
     const hasAccess =
       foundUser.role === Role.ADMIN ||
       (await em.findOne(KnowledgeBaseUserRelation, {
@@ -45,7 +45,7 @@ export const downloadKnowledgeBaseDocument = authProcedure
       }));
 
     if (!hasAccess) {
-      throw new TRPCError({ code: "FORBIDDEN", message: "无权限下载此知识库的文档" });
+      throw new TRPCError({ code: "FORBIDDEN", message: "无权限下载此智能体的文档" });
     }
 
     // 构建远程 API 的 URL

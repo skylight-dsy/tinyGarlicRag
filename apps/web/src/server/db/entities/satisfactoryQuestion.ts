@@ -13,7 +13,7 @@ export class SatisfactoryQuestion {
 
   satisfactoryAnswer!: string; // 满意的回答（改为 longtext 类型）
 
-  knowledgeBase!: KnowledgeBase; // 关联的知识库
+  knowledgeBase!: KnowledgeBase; // 关联的智能体
 
   feedbackTime: Date; // 提交反馈的时间
 

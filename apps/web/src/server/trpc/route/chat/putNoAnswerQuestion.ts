@@ -20,7 +20,7 @@ export const createUnansweredQuestion = authProcedure
   .input(
     z.object({
       question: z.string(), // 问题内容
-      knowledgeBaseName: z.string(), // 知识库名称
+      knowledgeBaseName: z.string(), // 智能体名称
     }),
   )
   .mutation(async ({ input, ctx }) => {
@@ -36,7 +36,7 @@ export const createUnansweredQuestion = authProcedure
       throw new Error("User not authenticated or not found");
     }
 
-    // 2. 根据知识库名称查询 KnowledgeBase 实体
+    // 2. 根据智能体名称查询 KnowledgeBase 实体
     const knowledgeBase = await em.findOne(KnowledgeBase, { name: input.knowledgeBaseName });
     if (!knowledgeBase) {
       throw new Error("KnowledgeBase not found");
@@ -55,7 +55,7 @@ export const createUnansweredQuestion = authProcedure
     // 异步执行以下步骤，不影响主流程
     (async () => {
       try {
-        // 4. 获取当前知识库下所有未处理的问题
+        // 4. 获取当前智能体下所有未处理的问题
         const unansweredQuestions = await em.find(UnansweredQuestion, {
           knowledgeBase: knowledgeBase.id,
           isProcessed: false,

@@ -36,7 +36,7 @@ const KnowledgeBaseSidebar: React.FC<KnowledgeBaseSidebarProps> = ({
 
   const handleKnowledgeBaseChange = (id: number) => {
     onKnowledgeBaseChange(id);
-    setOpenKeys([`kb-${id}`]); // 确保选中的知识库菜单展开
+    setOpenKeys([`kb-${id}`]); // 确保选中的智能体菜单展开
   };
 
   const handleMenuClick = (key: string, conversationId: string) => {
@@ -80,12 +80,12 @@ const KnowledgeBaseSidebar: React.FC<KnowledgeBaseSidebarProps> = ({
           onClick={() => onCollapse(!isSidebarCollapsed)}
           icon={isSidebarCollapsed ? <MenuUnfoldOutlined /> : <MenuFoldOutlined />}
         />
-        {!isSidebarCollapsed && <h3>选择知识库</h3>}
+        {!isSidebarCollapsed && <h3>选择智能体</h3>}
       </SidebarHeader>
 
       <Spin
         spinning={false}
-        tip="用户知识库加载中"
+        tip="用户智能体加载中"
         style={{
           position: "absolute",
           top: "100px",
@@ -102,13 +102,13 @@ const KnowledgeBaseSidebar: React.FC<KnowledgeBaseSidebarProps> = ({
           onOpenChange={(keys) => setOpenKeys(keys)} // 更新展开的菜单
         >
           {knowledgeBases.map((kb) => {
-            const isSelected = selectedKnowledgeBase === kb.id; // 判断当前知识库是否被选中
+            const isSelected = selectedKnowledgeBase === kb.id; // 判断当前智能体是否被选中
 
             return (
               <Menu.SubMenu
                 key={`kb-${kb.id}`}
                 title={isSidebarCollapsed ? kb.name.charAt(0) : kb.name} // 折叠时仅显示首个字符
-                onTitleClick={() => handleKnowledgeBaseChange(kb.id)} // 切换知识库
+                onTitleClick={() => handleKnowledgeBaseChange(kb.id)} // 切换智能体
                 style={{
                   fontWeight: isSelected ? "bold" : "normal", // 选中时加粗文字
                 }}

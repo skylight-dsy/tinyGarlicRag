@@ -8,7 +8,7 @@ export class UnsatisfactoryAnswer {
   user!: User; // 关联的用户
   question: string; // 不满意的问题
   unsatisfactoryAnswer: string; // 不满意的回答
-  knowledgeBase!: KnowledgeBase; // 关联的知识库
+  knowledgeBase!: KnowledgeBase; // 关联的智能体
   feedbackTime: Date; // 提交反馈的时间
   isProcessed: boolean; // 是否已处理
   originalAnswer?: string; // 原答案

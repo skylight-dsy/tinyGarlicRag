@@ -61,7 +61,7 @@ const UserSatisfactionStatistics: React.FC<UserSatisfactionStatisticsProps> = ({
       pageSize: pageSize,
     },
     {
-      enabled: !!knowledgeBaseName, // 知识库名称非空时加载
+      enabled: !!knowledgeBaseName, // 智能体名称非空时加载
       onSuccess: (responseData) => {
         if (responseData) {
           const { data: items, pagination } = responseData;

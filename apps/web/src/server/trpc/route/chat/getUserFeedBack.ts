@@ -16,7 +16,7 @@ const toEastEight = (date: Date): string => {
 export const getUserSatisfactionFeedback = authProcedure
   .input(
     z.object({
-      knowledgeBase: z.string(), // 知识库名称
+      knowledgeBase: z.string(), // 智能体名称
       userSearch: z.string().optional(), // 用户ID或用户名模糊匹配（可选）
       isSatisfied: z.boolean().optional(), // 满意或不满意（可选）
       isProcessed: z.boolean().optional(), // 是否已处理（可选）

@@ -11,7 +11,7 @@ import { z } from "zod";
 
 // 定义输入模式
 export const CreateOrUpdateLLMSchema = z.object({
-  knowledgeBaseId: z.number().min(1, "知识库ID不能为空"), // 必填，知识库ID
+  knowledgeBaseId: z.number().min(1, "智能体ID不能为空"), // 必填，智能体ID
   llmId: z.string().min(1, "LLM模型名称不能为空"), // 必填，LLM模型名称
   llmSetting: z.object({
     temperature: z.number().min(0).max(1).optional(), // 可选配置项
@@ -47,7 +47,7 @@ export const createOrUpdateLLM = authProcedure
       method: "POST",
       path: "/knowledge-base-llm/create-or-update",
       tags: ["knowledge-base-llm"],
-      summary: "创建或更新知识库LLM设置",
+      summary: "创建或更新智能体LLM设置",
     },
   })
   .input(CreateOrUpdateLLMSchema)
@@ -61,13 +61,13 @@ export const createOrUpdateLLM = authProcedure
       throw new TRPCError({ code: "NOT_FOUND", message: "用户未找到" });
     }
 
-    // 获取对应的知识库
+    // 获取对应的智能体
     const knowledgeBase = await em.findOne(KnowledgeBase, { id: input.knowledgeBaseId });
     if (!knowledgeBase) {
-      throw new TRPCError({ code: "NOT_FOUND", message: "知识库未找到" });
+      throw new TRPCError({ code: "NOT_FOUND", message: "智能体未找到" });
     }
 
-    // 查找与此知识库关联的所有对话
+    // 查找与此智能体关联的所有对话
     const conversations = await em.find(ConversationList, {
       knowledgeBaseId: knowledgeBase.id,
     });
@@ -128,7 +128,7 @@ export const createOrUpdateLLM = authProcedure
       await em.persistAndFlush(knowledgeBaseLLM); // 保存新的 LLM 配置
     }
 
-    // 更新与知识库关联的所有对话
+    // 更新与智能体关联的所有对话
     for (const conversation of conversations) {
       // 构建更新请求负载
       const updatePayload = {

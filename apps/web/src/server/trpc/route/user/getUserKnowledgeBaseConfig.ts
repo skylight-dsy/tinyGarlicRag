@@ -4,14 +4,14 @@ import { KnowledgeBaseUserRelation } from "src/server/db/entities/knowledgeBaseU
 import { authProcedure } from "src/server/trpc/procedure/base";
 import { forkEntityManager } from "src/utils/get-orm";
 
-// 获取用户可用的知识库
+// 获取用户可用的智能体
 export const getUserKnowledgeBaseConfig = authProcedure
   .meta({
     openapi: {
       method: "GET",
       path: "/knowledge-base/accessible",
       tags: ["knowledge-base"],
-      summary: "获取用户可访问的知识库列表",
+      summary: "获取用户可访问的智能体列表",
     },
   })
   .query(async ({ ctx: { user } }) => {

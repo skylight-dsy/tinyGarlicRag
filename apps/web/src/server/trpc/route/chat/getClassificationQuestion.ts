@@ -13,12 +13,12 @@ export const getKnowledgeBaseStatistics = authProcedure
       method: "GET",
       path: "/knowledge-base/stats",
       tags: ["knowledge-base"],
-      summary: "获取知识库在指定时间段内的问答统计数据",
+      summary: "获取智能体在指定时间段内的问答统计数据",
     },
   })
   .input(
     z.object({
-      knowledgeBaseName: z.string(), // 知识库名称
+      knowledgeBaseName: z.string(), // 智能体名称
       startDate: z.string(), // 开始时间 (ISO 格式)
       endDate: z.string(), // 结束时间 (ISO 格式)
     }),
@@ -34,7 +34,7 @@ export const getKnowledgeBaseStatistics = authProcedure
     });
 
     if (!knowledgeBase) {
-      throw new Error("知识库未找到");
+      throw new Error("智能体未找到");
     }
 
     // 查询 UserConversation 表中的数据

@@ -25,7 +25,7 @@ export const uploadFileToKnowledgeBase = authProcedure
       method: "POST",
       path: "/knowledge-base/upload-file",
       tags: ["knowledge-base"],
-      summary: "上传文件到知识库",
+      summary: "上传文件到智能体",
     },
   })
   .input(UploadFileToKnowledgeBaseSchema)
@@ -55,11 +55,11 @@ export const uploadFileToKnowledgeBase = authProcedure
     // 检查远程请求是否成功
     if (!remoteResponse.ok) {
       const errorText = await remoteResponse.text();
-      throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: `文件上传到远程知识库失败: ${errorText}` });
+      throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: `文件上传到远程智能体失败: ${errorText}` });
     }
 
     return {
       status: "success",
-      message: "文件已成功上传到知识库",
+      message: "文件已成功上传到智能体",
     };
   });

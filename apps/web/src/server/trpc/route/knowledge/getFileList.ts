@@ -71,12 +71,12 @@ export const getKnowledgeBaseDocuments = authProcedure
       method: "POST",
       path: "/knowledge-base/get-documents",
       tags: ["knowledge-base"],
-      summary: "获取指定知识库中的文件列表",
+      summary: "获取指定智能体中的文件列表",
     },
   })
   .input(
     z.object({
-      kb_name: z.string().min(1, "知识库名不能为空"),
+      kb_name: z.string().min(1, "智能体名不能为空"),
       page: z.number().min(1).default(1),
       page_size: z.number().min(1).default(15),
     }),
@@ -93,7 +93,7 @@ export const getKnowledgeBaseDocuments = authProcedure
     // 查询 KnowledgeBase 获取 knowledgeBaseId
     const knowledgeBase = await em.findOne(KnowledgeBase, { name: input.kb_name });
     if (!knowledgeBase || !knowledgeBase.knowledgeBaseId) {
-      throw new TRPCError({ code: "NOT_FOUND", message: "知识库未找到" });
+      throw new TRPCError({ code: "NOT_FOUND", message: "智能体未找到" });
     }
     const knowledgeBaseID = knowledgeBase.knowledgeBaseId;
 
@@ -127,7 +127,7 @@ export const getKnowledgeBaseDocuments = authProcedure
       if (data.retcode !== 0) {
         throw new TRPCError({
           code: "INTERNAL_SERVER_ERROR",
-          message: `获取知识库文件列表失败: ${data.retmsg}`,
+          message: `获取智能体文件列表失败: ${data.retmsg}`,
         });
 
       }

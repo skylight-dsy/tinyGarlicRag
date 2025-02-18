@@ -11,12 +11,12 @@ export const getUnansweredQuestions = authProcedure
       method: "GET",
       path: "/unanswered-questions",
       tags: ["unanswered-question"],
-      summary: "获取指定知识库的未回答问题，按处理状态排序",
+      summary: "获取指定智能体的未回答问题，按处理状态排序",
     },
   })
   .input(
     z.object({
-      knowledgeBase: z.string(), // 知识库名称
+      knowledgeBase: z.string(), // 智能体名称
       page: z.number().min(1).default(1), // 页码，默认为1
       pageSize: z.number().min(1).max(100).default(10), // 每页数量，默认为10
     }),
@@ -24,7 +24,7 @@ export const getUnansweredQuestions = authProcedure
   .query(async ({ input }) => {
     const em: EntityManager = await forkEntityManager();
 
-    // 根据知识库名称查找对应的 KnowledgeBase 实体
+    // 根据智能体名称查找对应的 KnowledgeBase 实体
     const knowledgeBase = await em.findOne(KnowledgeBase, { name: input.knowledgeBase });
     if (!knowledgeBase) {
       throw new Error("KnowledgeBase not found");
@@ -33,7 +33,7 @@ export const getUnansweredQuestions = authProcedure
     // 计算分页偏移量
     const offset = (input.page - 1) * input.pageSize;
 
-    // 查询指定知识库的未回答问题，按 isProcessed 排序
+    // 查询指定智能体的未回答问题，按 isProcessed 排序
     const [unansweredQuestions, totalCount] = await em.findAndCount(
       UnansweredQuestion,
       { knowledgeBase: knowledgeBase.id }, // 使用 KnowledgeBase 的 id 进行查询

@@ -74,12 +74,12 @@ export const authRouter = router({
       // 保存用户
       await em.persistAndFlush(newUser);
 
-      // 获取所有公开的知识库（isPrivate 为 false）
+      // 获取所有公开的智能体（isPrivate 为 false）
       const publicKnowledgeBases = await em.find(KnowledgeBase, {
         isPrivate: false,
       });
 
-      // 创建用户与公开知识库的关系
+      // 创建用户与公开智能体的关系
       const knowledgeBaseUserRelations = publicKnowledgeBases.map(
         (kb) =>
           new KnowledgeBaseUserRelation({
@@ -90,7 +90,7 @@ export const authRouter = router({
           }),
       );
 
-      // 保存用户和知识库的关系
+      // 保存用户和智能体的关系
       await em.persistAndFlush(knowledgeBaseUserRelations);
 
       const durationMs = Date.now() - start;

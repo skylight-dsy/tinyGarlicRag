@@ -11,20 +11,20 @@ const QueryKnowledgeBaseInput = z.object({
   endDate: z.string(), // 结束日期
 });
 
-// 输出模式：返回知识库数量
+// 输出模式：返回智能体数量
 const QueryKnowledgeBaseOutput = z.object({
-  newKnowledgeBaseCount: z.number(), // 在时间范围内新增的知识库数量
-  totalKnowledgeBaseCount: z.number(), // 总知识库数量
+  newKnowledgeBaseCount: z.number(), // 在时间范围内新增的智能体数量
+  totalKnowledgeBaseCount: z.number(), // 总智能体数量
 });
 
-// 创建查询新增知识库数目的路由器
+// 创建查询新增智能体数目的路由器
 export const getNewKnowledgeBaseCount = authProcedure
   .meta({
     openapi: {
       method: "GET",
       path: "/statistics/new-knowledge-bases",
       tags: ["statistics"],
-      summary: "查询一段时间内新增的知识库数量和总知识库数量",
+      summary: "查询一段时间内新增的智能体数量和总智能体数量",
     },
   })
   .input(QueryKnowledgeBaseInput)
@@ -41,7 +41,7 @@ export const getNewKnowledgeBaseCount = authProcedure
     const { startDate, endDate } = input;
 
     try {
-      // 查询在指定时间段内新增的知识库数量
+      // 查询在指定时间段内新增的智能体数量
       const newKnowledgeBaseCount = await em.count(KnowledgeBase, {
         createTime: {
           $gte: new Date(startDate), // 开始时间
@@ -49,10 +49,10 @@ export const getNewKnowledgeBaseCount = authProcedure
         },
       });
 
-      // 查询总知识库数量
+      // 查询总智能体数量
       const totalKnowledgeBaseCount = await em.count(KnowledgeBase);
 
-      // 返回新增知识库数量和总知识库数量
+      // 返回新增智能体数量和总智能体数量
       return {
         newKnowledgeBaseCount,
         totalKnowledgeBaseCount,
@@ -61,7 +61,7 @@ export const getNewKnowledgeBaseCount = authProcedure
       console.error("Error occurred while querying knowledge bases:", error);
       throw new TRPCError({
         code: "INTERNAL_SERVER_ERROR",
-        message: "查询新增知识库和总知识库时发生错误",
+        message: "查询新增智能体和总智能体时发生错误",
       });
     }
   });

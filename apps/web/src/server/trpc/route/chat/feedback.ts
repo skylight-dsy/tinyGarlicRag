@@ -42,11 +42,11 @@ export const sendFeedback = authProcedure
     const em: EntityManager = await forkEntityManager();
 
     try {
-      // 获取知识库信息
+      // 获取智能体信息
       const knowledgeBase = await em.findOne(KnowledgeBase, { id: knowledgeBaseID });
       if (!knowledgeBase) {
         throw new TRPCError({
-          message: "知识库不存在",
+          message: "智能体不存在",
           code: "BAD_REQUEST",
         });
       }
