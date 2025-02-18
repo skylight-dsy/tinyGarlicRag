@@ -1,9 +1,7 @@
-import markdownIt from "markdown-it";
 import fetch from "node-fetch";
+import { remark } from "remark";
+import remarkStringify from "remark-stringify";
 import { REMOTE_URL } from "src/utils/processEnv";
-
-// 初始化 markdown-it
-const md = markdownIt();
 
 interface Chunk {
   content_ltks: string | null;
@@ -50,29 +48,24 @@ const extractQuestionAndAnswer = (docName: string): string | null => {
   return docName;
 };
 
-// 使用 markdown-it 进行 Markdown 转换为 HTML
-const formatMarkdown = async (text: string | null): Promise<string | null> => {
-  if (!text) return null;
+// 格式化 Markdown
+const formatMarkdown = async (text: string | null): Promise<string> => {
+  if (!text) return "";
 
-  try {
-    // 使用 markdown-it 将 Markdown 转换为 HTML
-    let htmlContent = md.render(text);
+  // 第二步: 使用 remark 进行规范化格式化
+  const result = await remark()
+    .use(remarkStringify)
+    .process(text);
 
-    // 使用正则表达式去除所有的 `#` 和 `<` 之前的 `-` 符号
-    // 去除所有标题符号 '#'
-    htmlContent = htmlContent.replace(/<h[1-6][^>]*>/g, "<h$1>"); // 保留标签本身
-    htmlContent = htmlContent.replace(/<h[1-6][^>]*>[^#]+<\/h[1-6]>/g, (match) => match.replace(/#/g, ""));
+  let markdown = result.value.toString();
 
-    // 去除 <ul> 和 <li> 标签中的 - 符号（无序列表）
-    htmlContent = htmlContent.replace(/<ul[^>]*>/g, (match) => match.replace(/-/g, ""));
+  // 2. - 后面加一个空格
+  markdown = markdown.replace(/([^\s])-([^\s])/g, "$1- $2");
 
-    return htmlContent.trim(); // 返回 HTML 内容
-  } catch (error) {
-    console.error("Markdown 格式化失败:", error);
-    return text; // 解析失败则返回原始文本
-  }
+  markdown = markdown.replace(/\/\n/g, "</br>");
+
+  return markdown; // 返回格式化后的 Markdown 字符串
 };
-
 
 export default async function handler(req, res) {
   if (req.method === "GET") {
@@ -121,9 +114,9 @@ export default async function handler(req, res) {
           let docName: string = "";
           let imageBase64: null | string = null;
 
-          // 格式化 content_ltks 并转换为 HTML
+          // 格式化 content_ltks 确保符合 Markdown 规范
           if (contentLtks) {
-            contentLtks = await formatMarkdown(contentLtks);
+            contentLtks = await formatMarkdown(contentLtks); // 使用 markdown-it 格式化
           }
 
           // 如果存在图片 ID，尝试下载并转换为 Base64
