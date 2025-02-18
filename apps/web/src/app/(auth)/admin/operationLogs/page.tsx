@@ -9,7 +9,6 @@ import styled from "styled-components";
 
 const { RangePicker } = DatePicker;
 
-
 const Dot = styled.span`
   display: inline-block;
   width: 10px;
@@ -148,7 +147,7 @@ const OperationLogPage: React.FC = () => {
     <>
       <GlobalStyle />
       <div style={{ margin: "28px", backgroundColor: "#fff", borderRadius: "15px", padding: "20px 34px" }}>
-        <h2>
+        <h2 style={{ fontSize: 16 }}>
           <Dot />操作日志
         </h2>
 
@@ -159,6 +158,7 @@ const OperationLogPage: React.FC = () => {
             placeholder="搜索操作员名字"
             onChange={handleSearchChange}
             allowClear
+            size="large"
             style={{ width: 200 }}
           />
 
@@ -167,6 +167,7 @@ const OperationLogPage: React.FC = () => {
             placeholder="搜索请求路径"
             onChange={handlePathSearchChange}
             allowClear
+            size="large"
             style={{ width: 200 }}
           />
 
@@ -174,6 +175,7 @@ const OperationLogPage: React.FC = () => {
             <RangePicker
               showTime
               onChange={handleDateChange}
+              size="large"
               presets={[
                 {
                   label: "最近1天",

@@ -4,19 +4,6 @@ import { createGlobalStyle } from "styled-components";
 export default function useResponsiveTable(setPageSize) {
 
   const GlobalStyle = createGlobalStyle`
-  html {
-    font-size: 14px;
-  }
-
-  @media (min-width: 2000px) {
-    html {
-      font-size: 22px;
-    }
-  }
-
-  .ant-table-container {
-    font-size: 1rem;
-  }
 `;
 
   // 列表响应式分页

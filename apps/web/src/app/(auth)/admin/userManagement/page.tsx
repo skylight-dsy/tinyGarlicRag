@@ -290,14 +290,15 @@ const UserManagement: React.FC = () => {
     <>
       <GlobalStyle />
       <div style={{ margin: "28px", backgroundColor: "#fff",borderRadius:"15px",padding:"20px 34px" }}>
-        <h2>
+        <h2 style={{ fontSize: 16 }}>
           <Dot />用户管理
         </h2>
-        <div style={{ display: "flex", marginBottom: "20px" }}>
+        <div style={{ display: "flex", marginBottom: "20px", alignItems: "center" }}>
           <Input
             placeholder="请输入用户名进行搜索"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
+            size="large"
             style={{ width: "300px", marginRight: "10px" }}
           />
           <Button
@@ -312,6 +313,7 @@ const UserManagement: React.FC = () => {
             type="primary"
             icon={<PlusOutlined />}
             onClick={showAddUserModal}
+            size="large"
             style={{
               marginLeft: "auto",
               background: "linear-gradient(180deg, #69B1FF 0%, #08979c 100%)",
