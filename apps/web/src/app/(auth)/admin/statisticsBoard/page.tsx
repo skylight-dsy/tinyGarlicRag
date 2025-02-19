@@ -98,6 +98,10 @@ const DashboardPage = () => {
 
   const [retentionRateDataByDay, setRetentionRateDataByDay] = useState<{ date: string; value: number }[]>([]);
 
+  // **存储已回答和未回答的问题数**
+  const [answeredCount, setAnsweredCount] = useState(0);
+  const [unansweredCount, setUnansweredCount] = useState(0);
+
   const { data: retentionRateByDayData, isLoading: isLoadingRetentionRateByDayData } =
   trpc.statistics.getDailyUserRetentionRate.useQuery({
     startTime: selectedDateRange?.[0]?.toISOString() || "",
@@ -206,6 +210,27 @@ const DashboardPage = () => {
     endTime: selectedDateRange?.[1]?.toISOString() || "",
   });
 
+  // 调用后端接口，获取已回答和未回答问题统计
+  const { data: questionStatistics, isLoading: isLoadingQuestionStats } =
+      trpc.statistics.getAnsweredUnansweredCount.useQuery({
+        startTime: selectedDateRange?.[0]?.toISOString() || "",
+        endTime: selectedDateRange?.[1]?.toISOString() || "",
+      });
+
+  const { data: dailyQuestionStats = [], isLoading: isLoadingDailyQuestionStats } =
+      trpc.statistics.getDailyAnsweredUnansweredCount.useQuery({
+        startTime: selectedDateRange?.[0]?.toISOString() || new Date().toISOString(),
+        endTime: selectedDateRange?.[1]?.toISOString() || new Date().toISOString(),
+      });
+
+  // 更新数据
+  useEffect(() => {
+    if (questionStatistics) {
+      setAnsweredCount(questionStatistics.answeredCount);
+      setUnansweredCount(questionStatistics.unansweredCount);
+    }
+  }, [questionStatistics]);
+
   useEffect(() => {
     if (newUserData) {
       setUserCountData(newUserData.map((item) => ({ date: item.date, value: item.value })));
@@ -273,6 +298,56 @@ const DashboardPage = () => {
     },
     series: [{ data: data.map((d) => d[yField]), type: "bar" }],
   });
+
+  // **饼图配置**
+  const pieChartConfig = {
+    tooltip: {
+      trigger: "item",
+      formatter: "{b}: {c} ({d}%)", // 显示数据和占比
+    },
+    legend: {
+      bottom: 10,
+      left: "center",
+    },
+    series: [
+      {
+        name: "问题统计",
+        type: "pie",
+        radius: "60%", // 饼图大小
+        data: [
+          { value: answeredCount, name: "已回答" },
+          { value: unansweredCount, name: "未回答" },
+        ],
+        emphasis: {
+          itemStyle: {
+            shadowBlur: 10,
+            shadowOffsetX: 0,
+            shadowColor: "rgba(0, 0, 0, 0.5)",
+          },
+        },
+      },
+    ],
+  };
+  const knowledgeBarChartConfig =
+  {
+    tooltip: { trigger: "axis" },
+    legend: {
+      data: ["总计", "已回答", "未回答"],
+      itemGap: 40,
+    },
+    xAxis: {
+      type: "category",
+      data: dailyQuestionStats.map((d) => d.date),
+    },
+    yAxis: {
+      type: "value",
+    },
+    series: [
+      { name: "总计", type: "bar", data: dailyQuestionStats.map((d) => d.totalCount) },
+      { name: "已回答", type: "bar", data: dailyQuestionStats.map((d) => d.answeredCount) },
+      { name: "未回答", type: "bar", data: dailyQuestionStats.map((d) => d.unansweredCount) },
+    ],
+  };
 
   const handleDateChange = (dates: [Dayjs | null, Dayjs | null] | null) => {
     setSelectedDateRange(dates);
@@ -480,6 +555,32 @@ const DashboardPage = () => {
                 style={{ height: 300 }}
               />
             )}
+          </Col>
+        </Row>
+
+        <Row gutter={[16, 16]} style={{ marginTop: "20px" }}>
+
+          <Col sm={12} xs={24}>
+            <h3 style={{ backgroundColor:"#F0F0F0", padding:"8px 24px" }}>
+              <Dot />
+              智能体问答统计
+            </h3>
+            <ReactECharts
+              option={pieChartConfig}
+              showLoading={isLoadingQuestionStats}
+              style={{ height: 300 }}
+            />
+          </Col>
+          <Col sm={12} xs={24}>
+            <h3 style={{ backgroundColor:"#F0F0F0", padding:"8px 24px" }}>
+              <Dot />
+              智能体每日问答统计
+            </h3>
+            <ReactECharts
+              option={knowledgeBarChartConfig}
+              showLoading={isLoadingDailyQuestionStats}
+              style={{ height: 300 }}
+            />
           </Col>
         </Row>
       </Card>
