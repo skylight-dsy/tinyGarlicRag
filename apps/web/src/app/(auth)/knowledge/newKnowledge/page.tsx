@@ -163,6 +163,9 @@ const KnowledgeBaseEditPage = () => {
 
       setFileList(documents);
     } else if (error) {
+      if (isNaN(Number(id))) {
+        return;
+      }
       message.error("无法获取文件列表");
     }
   }, [data, error]);
@@ -477,7 +480,11 @@ const KnowledgeBaseEditPage = () => {
     // 只有在 autoRefreshEnabled 为 true 时，才设置定时器
     if (autoRefreshEnabled) {
       timer = setInterval(() => {
-        refetch(); // 每5秒调用一次 refetch 来刷新数据
+        if (isNaN(Number(id))) {
+          return;
+        } else {
+          refetch(); // 每5秒调用一次 refetch 来刷新数据
+        }
       }, 5000);
     }
 
