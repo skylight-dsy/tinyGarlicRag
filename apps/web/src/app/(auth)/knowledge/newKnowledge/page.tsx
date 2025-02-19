@@ -480,11 +480,7 @@ const KnowledgeBaseEditPage = () => {
     // 只有在 autoRefreshEnabled 为 true 时，才设置定时器
     if (autoRefreshEnabled) {
       timer = setInterval(() => {
-        if (isNaN(Number(id))) {
-          return;
-        } else {
-          refetch(); // 每5秒调用一次 refetch 来刷新数据
-        }
+        refetch(); // 每5秒调用一次 refetch 来刷新数据
       }, 5000);
     }
 
