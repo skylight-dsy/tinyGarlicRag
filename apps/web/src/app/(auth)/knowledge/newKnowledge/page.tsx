@@ -58,6 +58,7 @@ const KnowledgeBaseEditPage = () => {
   const [isChunkViewVisible, setIsChunkViewVisible] = useState(false);
 
   const [pendingFiles, setPendingFiles] = useState<UploadFile[]>([]); // 用于存储待上传的文件列表
+  const [autoRefreshEnabled, setAutoRefreshEnabled] = useState(true); // 控制自动刷新开关
 
   // 初始设置 openKeys 使其默认展开
   const [openKeys, setOpenKeys] = useState<string[]>(["2"]);
@@ -88,12 +89,10 @@ const KnowledgeBaseEditPage = () => {
 
   const { data, error, isLoading, refetch } = trpc.knowledge.getKnowledgeBaseDocuments.useQuery(
     {
-      kb_name: name,
-      page: currentPage,
-      page_size: pageSize,
+      kbId: Number(id),
     },
     {
-      enabled: !isNew,
+      enabled: !!id,
     },
   );
 
@@ -140,33 +139,43 @@ const KnowledgeBaseEditPage = () => {
 
   useEffect(() => {
     if (data?.status === "success") {
-      const documents: FileData[] = data.data.map((doc) => ({
-        name: doc.name,
-        id: doc.id,
-        enabled: doc.status === "1",
-        status: doc.run === "1" ? "解析中" : "解析完成",
-        progress: Math.round(Number(doc.progress.toFixed(2)) * 100),
-        thumbnail: doc.thumbnail == null ? BOOK_PLACEHOLDER_BASE64 : doc.thumbnail,
-        run: doc.run,
-        processBeginAt: doc.process_begin_at,
-        processDuration: doc.process_duation,
-        progressMsg: doc.progress_msg,
-        chunkNum:doc.chunk_num,
-        parserConfig:{
-          delimiter:doc?.parser_config?.delimiter,
-          layoutRecognize:doc?.parser_config?.layout_recognize,
-          useRaptor:doc?.parser_config?.raptor?.use_raptor,
-          chunkTokenNum:doc?.parser_config?.raptor?.max_token,
-          parserId:doc.parser_id,
-        },
-      }));
+      const documents: FileData[] = data.data
+        .map((doc) => ({
+          name: doc.name,
+          id: doc.id,
+          enabled: doc.status === "1",
+          status: doc.run === "1" ? "解析中" : "解析完成",
+          progress: Math.round(Number(doc.progress.toFixed(2)) * 100),
+          thumbnail: doc.thumbnail || BOOK_PLACEHOLDER_BASE64,
+          run: doc.run,
+          processBeginAt: doc.process_begin_at,
+          processDuration: doc.process_duation,
+          progressMsg: doc.progress_msg,
+          chunkNum: doc.chunk_num,
+          parserConfig: {
+            delimiter: doc?.parser_config?.delimiter,
+            layoutRecognize: doc?.parser_config?.layout_recognize,
+            useRaptor: doc?.parser_config?.raptor?.use_raptor,
+            chunkTokenNum: doc?.parser_config?.raptor?.max_token,
+            parserId: doc.parser_id,
+          },
+        }));
+
       setFileList(documents);
     } else if (error) {
-      if (!isNew) {
-        message.error("无法获取文件列表");
-      }
+      message.error("无法获取文件列表");
     }
   }, [data, error]);
+
+  // 计算当前页的数据（先搜索，再分页）
+  const filteredList = fileList.filter((file) =>
+    file.name.toLowerCase().includes(searchTerm.toLowerCase()), // ✅ 确保大小写无关
+  );
+
+  const totalRecords = filteredList.length; // ✅ 计算搜索后总数据量
+  const startIndex = (currentPage - 1) * pageSize;
+  const endIndex = startIndex + pageSize;
+  const paginatedList = filteredList.slice(startIndex, endIndex); // ✅ 先搜索，再分页
 
   useEffect(() => {
     if (!isNew) {
@@ -259,8 +268,6 @@ const KnowledgeBaseEditPage = () => {
     }
   };
 
-  const filteredList = fileList.filter((file) => file.name.includes(searchTerm));
-
   const handleSelectParser = (record: FileData) => {
     setSelectedFile(record);
     setIsParserModalVisible(true);
@@ -319,8 +326,18 @@ const KnowledgeBaseEditPage = () => {
       ),
     },
 
+
     {
-      title: "解析状态",
+      title: () => (
+        <>
+          解析状态
+          <Progress
+            percent={Number((data?.overall_progress) ?? 0)}
+            size={{ width: 200 }}
+            style={{ marginLeft: 20 }}
+          />
+        </>
+      ),
       key: "status",
       render: (_, record) => (
         <div style={{ display: "flex", alignItems: "center" }}>
@@ -448,14 +465,34 @@ const KnowledgeBaseEditPage = () => {
     }
   };
 
-  const totalPage = data?.total || 0;
-
   const handlePaginationChange = (page: number, pageSize: number) => {
     setCurrentPage(page); // 更新当前页码
     setPageSize(pageSize); // 更新每页记录数
-    refetch(); // 手动触发重新获取数据
   };
 
+
+  useEffect(() => {
+    let timer: NodeJS.Timeout;
+
+    // 只有在 autoRefreshEnabled 为 true 时，才设置定时器
+    if (autoRefreshEnabled) {
+      timer = setInterval(() => {
+        refetch(); // 每5秒调用一次 refetch 来刷新数据
+      }, 5000);
+    }
+
+    // 清理定时器
+    return () => {
+      if (timer) {
+        clearInterval(timer);
+      }
+    };
+  }, [autoRefreshEnabled, refetch]); // 依赖 autoRefreshEnabled 和 refetch
+
+  // 切换自动刷新开关
+  const toggleAutoRefresh = () => {
+    setAutoRefreshEnabled((prevState) => !prevState);
+  };
 
   return (
     <Layout style={{ minHeight: "100vh" }}>
@@ -541,15 +578,21 @@ const KnowledgeBaseEditPage = () => {
           {activeTab === "upload" ? (
             <>
               <h2>数据集</h2>
-              <p>上传搭建智能体所需的数据与信息</p>
+              <p>上传搭建智能体所需的数据与信息
+                <Switch
+                  checked={autoRefreshEnabled}
+                  onChange={toggleAutoRefresh}
+                  checkedChildren="开启自动刷新"
+                  unCheckedChildren="关闭自动刷新"
+                />
+              </p>
               <SectionWrapper>
                 <FileUpload
                   handleFileChange={handleFileChange}
                   pendingFiles={pendingFiles}
                   setPendingFiles={setPendingFiles}
-                  filteredList={filteredList}
+                  filteredList={fileList}
                   columns={columns}
-                  pageSize={pageSize}
                   handleUploadClick={handleUploadClick}
                   isNew={true}
                   onStepChange={setCurrentStep}
@@ -619,19 +662,19 @@ const KnowledgeBaseEditPage = () => {
               // 文件列表表格视图
                 <Table
                   loading={isLoading}
-                  dataSource={fileList}
+                  dataSource={paginatedList} // ✅ 只显示当前页数据
                   columns={columns}
                   rowKey="id"
                   onRow={(record) => ({
                     onClick: () => handleRowClick(record),
                   })}
                   pagination={{
-                    current: currentPage, // 当前页码
-                    total: totalPage, // 总记录数
-                    pageSize: pageSize, // 每页记录数
-                    onChange: handlePaginationChange, // 分页变化时触发回调
-                    showSizeChanger: true, // 显示分页大小切换器
-                    pageSizeOptions: ["10", "15", "20", "50"], // 每页记录数的选项
+                    current: currentPage,
+                    total: totalRecords, // ✅ 由前端计算总数
+                    pageSize: pageSize,
+                    onChange: handlePaginationChange, // ✅ 只修改页码，不触发 refetch
+                    showSizeChanger: true,
+                    pageSizeOptions: ["10", "15", "20", "50"],
                   }}
                 />
               ) : (
