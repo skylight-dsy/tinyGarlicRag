@@ -1,7 +1,7 @@
 import { EntityManager } from "@mikro-orm/core";
 import { TRPCError } from "@trpc/server";
 import fetch from "node-fetch";
-import { KnowledgeBase } from "src/server/db/entities/knowledgeBase"; // 引入 KnowledgeBase 实体
+import { KnowledgeBase } from "src/server/db/entities/knowledgeBase";
 import { User } from "src/server/db/entities/user";
 import { authProcedure } from "src/server/trpc/procedure/base";
 import { forkEntityManager } from "src/utils/get-orm";
@@ -33,12 +33,12 @@ interface Document {
   name: string;
   parser_config: {
     pages: any[];
-    delimiter: string,
-    layout_recognize: boolean,
+    delimiter: string;
+    layout_recognize: boolean;
     raptor: {
-      use_raptor: boolean,
-      max_token: number,
-    },
+      use_raptor: boolean;
+      max_token: number;
+    };
   };
   parser_id: ParserIdType;
   process_begin_at: string;
@@ -76,7 +76,7 @@ export const getKnowledgeBaseDocuments = authProcedure
   })
   .input(
     z.object({
-      kb_name: z.string().min(1, "智能体名不能为空"),
+      kbId: z.number().min(1, "智能体ID不能为空"),
       page: z.number().min(1).default(1),
       page_size: z.number().min(1).default(15),
     }),
@@ -91,21 +91,21 @@ export const getKnowledgeBaseDocuments = authProcedure
     }
 
     // 查询 KnowledgeBase 获取 knowledgeBaseId
-    const knowledgeBase = await em.findOne(KnowledgeBase, { name: input.kb_name });
+    const knowledgeBase = await em.findOne(KnowledgeBase, { id: input.kbId });
     if (!knowledgeBase || !knowledgeBase.knowledgeBaseId) {
       throw new TRPCError({ code: "NOT_FOUND", message: "智能体未找到" });
     }
     const knowledgeBaseID = knowledgeBase.knowledgeBaseId;
 
-    // 构建包含 URL 参数的完整 URL
+    // 构建 API 请求 URL（获取所有文档数据，不分页）
     const url = new URL(API_URL);
     url.searchParams.append("kb_id", knowledgeBaseID);
     url.searchParams.append("user_id", foundUser.id.toString());
-    url.searchParams.append("page",`${input.page}`);
-    url.searchParams.append("page_size",input.page_size.toString());
+    url.searchParams.append("page","1");
+    url.searchParams.append("page_size","100000");
 
-    // 调用远程 API 获取文件列表
     try {
+      // 发送 GET 请求
       const response = await fetch(url.toString(), {
         method: "GET",
         headers: {
@@ -123,19 +123,35 @@ export const getKnowledgeBaseDocuments = authProcedure
 
       const data = (await response.json()) as ApiResponse;
 
-
       if (data.retcode !== 0) {
         throw new TRPCError({
           code: "INTERNAL_SERVER_ERROR",
           message: `获取智能体文件列表失败: ${data.retmsg}`,
         });
-
       }
+
+      const documents = data.data.docs;
+
+      console.log("=====");
+      console.log(documents.length);
+
+      // **按 process_begin_at 时间升序排序**
+      documents.sort(
+        (a, b) => new Date(a.process_begin_at).getTime() - new Date(b.process_begin_at).getTime(),
+      );
+
+      // **计算整体解析进度**
+      const totalDocs = documents.length;
+      const overallProgress =
+        totalDocs > 0
+          ? (documents.reduce((sum, doc) => sum + doc.progress * 100, 0) / (totalDocs * 100)) * 100
+          : 0;
 
       return {
         status: "success",
-        data: data.data.docs,
-        total: data.data.total,
+        data: documents, // **前端自己分页**
+        total: totalDocs,
+        overall_progress: Math.round(overallProgress),
       };
     } catch (error) {
       throw new TRPCError({

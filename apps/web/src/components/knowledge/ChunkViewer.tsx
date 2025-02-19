@@ -1,4 +1,4 @@
-import { Card, message, Modal, Pagination, Skeleton, Switch, Tooltip } from "antd";
+import { Card, Image,message, Modal, Pagination, Skeleton, Switch } from "antd";
 import React, { useEffect, useState } from "react";
 import EditChunkModal from "src/components/knowledge/chunk/EditChunkModal";
 import { trpc } from "src/server/trpc/api";
@@ -155,49 +155,31 @@ const ChunkViewer: React.FC<ChunkViewerProps> = ({ fileId, fileName }) => {
                   padding: "16px",
                 }}
               >
-                <Tooltip
-                  title={
-                    chunk.imageBase64 && (
-                      <img
-                        src={`data:image/png;base64,${chunk.imageBase64}`}
-                        alt={`Chunk ${chunk.chunk_id} 图片`}
-                        style={{
-                          width: "300px", // 弹出图片的宽度
-                          height: "auto",
-                        }}
-                      />
-                    )
-                  }
-                  placement="right"
-                  mouseEnterDelay={0.1}
-                  mouseLeaveDelay={0.1}
+                <div
+                  className="image-container"
+                  style={{
+                    overflow: "hidden",
+                    marginRight: "16px",
+                    cursor: "pointer",
+                    display: "flex",
+                    justifyContent: "center",
+                    alignItems: "center",
+                  }}
                 >
-                  <div
-                    className="image-container"
-                    style={{
-                      overflow: "hidden",
-                      marginRight: "16px",
-                      cursor: "pointer",
-                      display: "flex",
-                      justifyContent: "center",
-                      alignItems: "center",
-                    }}
-                  >
-                    {chunk.imageBase64 ? (
-                      <img
-                        src={`data:image/png;base64,${chunk.imageBase64}`}
-                        alt={`Chunk ${chunk.chunk_id} 图片`}
-                        style={{
-                          maxWidth: "100%",
-                          maxHeight: "100%",
-                          objectFit: "cover",
-                        }}
-                      />
-                    ) : (
-                      <div className="placeholder"></div>
-                    )}
-                  </div>
-                </Tooltip>
+                  {chunk.imageBase64 ? (
+                    <Image
+                      src={`data:image/png;base64,${chunk.imageBase64}`}
+                      alt={`Chunk ${chunk.chunk_id} 图片`}
+                      style={{
+                        maxWidth: "100%",
+                        maxHeight: "100%",
+                        objectFit: "cover",
+                      }}
+                    />
+                  ) : (
+                    <div className="placeholder"></div>
+                  )}
+                </div>
                 <div className="content-container">
                   <div
                     dangerouslySetInnerHTML={{

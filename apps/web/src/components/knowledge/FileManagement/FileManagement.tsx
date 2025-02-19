@@ -1,7 +1,7 @@
 import { UploadOutlined } from "@ant-design/icons";
-import { Alert, Button,Table, Upload, UploadProps } from "antd";
+import { Alert, Button, Table, Upload, UploadProps } from "antd";
 import { ColumnsType } from "antd/es/table";
-import React from "react";
+import React, { useState } from "react";
 
 interface FileUploadProps {
   handleFileChange: UploadProps["customRequest"]; // Ant Design 的文件上传方法类型
@@ -9,13 +9,12 @@ interface FileUploadProps {
   setPendingFiles: any; // 更新文件列表
   filteredList: any[]; // 过滤后的文件列表（数据源）
   columns: ColumnsType<any>; // 表格列
-  pageSize: number; // 分页大小
   handleUploadClick: () => void; // 上传按钮的点击事件
   isNew?: boolean; // 是否是新建模式（可选）
-  handleTabChange?: (name: string) => void
+  handleTabChange?: (name: string) => void;
   onStepChange?: (step: number) => void;
   updateStepStatus?: (stepIndex: number, status: "wait" | "process" | "finish" | "error") => void;
-  id: number
+  id: number;
 }
 
 const FileUpload: React.FC<FileUploadProps> = ({
@@ -24,7 +23,6 @@ const FileUpload: React.FC<FileUploadProps> = ({
   setPendingFiles,
   filteredList,
   columns,
-  pageSize,
   handleUploadClick,
   isNew = false,
   handleTabChange,
@@ -32,17 +30,19 @@ const FileUpload: React.FC<FileUploadProps> = ({
   updateStepStatus,
   id,
 }) => {
+  const [currentPage, setCurrentPage] = useState(1); // 当前页
+  const [pageSize, setPageSize] = useState(10); // 每页数量
 
   const handleNextClick = () => {
     handleTabChange?.("permission");
     onStepChange?.(2);
-    updateStepStatus?.(2,"process");
+    updateStepStatus?.(2, "process");
   };
 
   const handlePreClick = () => {
     handleTabChange?.("config");
     onStepChange?.(0);
-    updateStepStatus?.(0,"process");
+    updateStepStatus?.(0, "process");
   };
 
   // **检查 knowledgeBaseId 是否有效**
@@ -53,6 +53,11 @@ const FileUpload: React.FC<FileUploadProps> = ({
     ? { opacity: 0.5, pointerEvents: "none" as const, filter: "grayscale(50%)" }
     : {};
 
+  // **分页逻辑：**
+  const handlePaginationChange = (page: number, pageSize: number) => {
+    setCurrentPage(page); // 更新当前页码
+    setPageSize(pageSize); // 更新每页记录数
+  };
 
   return (
     <div>
@@ -88,7 +93,19 @@ const FileUpload: React.FC<FileUploadProps> = ({
         </Button>
 
         <div style={{ marginTop: "20px" }}>
-          <Table dataSource={filteredList} columns={columns} rowKey="name" pagination={{ pageSize }} />
+          <Table
+            dataSource={filteredList}
+            columns={columns}
+            rowKey="name"
+            pagination={{
+              current: currentPage,
+              total: filteredList.length, // ✅ 由前端计算总数
+              pageSize: pageSize,
+              onChange: handlePaginationChange, // ✅ 只修改页码，不触发 refetch
+              showSizeChanger: true,
+              pageSizeOptions: ["10", "15", "20", "50"],
+            }}
+          />
 
           {isNew && (
             <div style={{ display: "flex", justifyContent: "space-between" }}>
