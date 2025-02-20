@@ -308,6 +308,7 @@ const DashboardPage = () => {
     legend: {
       bottom: 10,
       left: "center",
+      data: ["已回答", "未回答", "总数"], // 图例显示三个项
     },
     series: [
       {
@@ -328,9 +329,18 @@ const DashboardPage = () => {
       },
     ],
   };
-  const knowledgeBarChartConfig =
-  {
-    tooltip: { trigger: "axis" },
+
+  const knowledgeBarChartConfig = {
+    tooltip: {
+      trigger: "axis",
+      formatter: function(params) {
+        let tooltipContent = "";
+        params.forEach(function(param) {
+          tooltipContent += `${param.seriesName}: ${param.value}<br />`; // 显示系列名称和对应值
+        });
+        return tooltipContent; // 返回自定义的提示框内容
+      },
+    },
     legend: {
       data: ["总计", "已回答", "未回答"],
       itemGap: 40,
@@ -348,6 +358,7 @@ const DashboardPage = () => {
       { name: "未回答", type: "bar", data: dailyQuestionStats.map((d) => d.unansweredCount) },
     ],
   };
+
 
   const handleDateChange = (dates: [Dayjs | null, Dayjs | null] | null) => {
     setSelectedDateRange(dates);
@@ -559,18 +570,6 @@ const DashboardPage = () => {
         </Row>
 
         <Row gutter={[16, 16]} style={{ marginTop: "20px" }}>
-
-          <Col sm={12} xs={24}>
-            <h3 style={{ backgroundColor:"#F0F0F0", padding:"8px 24px" }}>
-              <Dot />
-              智能体问答统计
-            </h3>
-            <ReactECharts
-              option={pieChartConfig}
-              showLoading={isLoadingQuestionStats}
-              style={{ height: 300 }}
-            />
-          </Col>
           <Col sm={12} xs={24}>
             <h3 style={{ backgroundColor:"#F0F0F0", padding:"8px 24px" }}>
               <Dot />
@@ -579,6 +578,17 @@ const DashboardPage = () => {
             <ReactECharts
               option={knowledgeBarChartConfig}
               showLoading={isLoadingDailyQuestionStats}
+              style={{ height: 300 }}
+            />
+          </Col>
+          <Col sm={12} xs={24}>
+            <h3 style={{ backgroundColor:"#F0F0F0", padding:"8px 24px" }}>
+              <Dot />
+              智能体问答统计
+            </h3>
+            <ReactECharts
+              option={pieChartConfig}
+              showLoading={isLoadingQuestionStats}
               style={{ height: 300 }}
             />
           </Col>

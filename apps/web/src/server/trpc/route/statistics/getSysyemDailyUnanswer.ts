@@ -1,6 +1,7 @@
 import { EntityManager } from "@mikro-orm/core";
 import { TRPCError } from "@trpc/server";
 import { eachDayOfInterval, format } from "date-fns";
+import { UnansweredQuestion } from "src/server/db/entities/noAnswerQuestion";
 import { UserConversation } from "src/server/db/entities/userConversations"; // 引入 UserConversation 实体
 import { authProcedure } from "src/server/trpc/procedure/base";
 import { forkEntityManager } from "src/utils/get-orm";
@@ -53,6 +54,10 @@ export const getDailyAnsweredUnansweredCount = authProcedure
         createTime: { $gte: startDate, $lte: endDate },
       });
 
+      const unanswereds = await em.find(UnansweredQuestion, {
+        createdAt: { $gte: startDate, $lte: endDate },
+      });
+
       // 生成每日已回答和未回答问题的统计数据
       const dailyStatistics = daysInRange.map((date) => {
         const formattedDate = format(date, "yyyy-MM-dd");
@@ -64,11 +69,17 @@ export const getDailyAnsweredUnansweredCount = authProcedure
             format(conversation.createTime, "yyyy-MM-dd") === formattedDate,
         );
 
+        const unansweredsForDate = unanswereds.filter(
+          (unanswered) =>
+            unanswered.createdAt &&
+            format(unanswered.createdAt, "yyyy-MM-dd") === formattedDate,
+        );
+
         // 计算已回答和未回答问题数
         const answeredCount = conversationsForDate.filter(
           (conversation) => conversation.answer && conversation.answer.trim() !== "",
         ).length;
-        const unansweredCount = conversationsForDate.length - answeredCount;
+        const unansweredCount = unansweredsForDate.length;
         const totalCount = answeredCount + unansweredCount;
 
         return {

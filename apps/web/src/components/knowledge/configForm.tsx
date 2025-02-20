@@ -116,8 +116,8 @@ const ConfigForm: React.FC<ConfigFormProps> = ({
         以上是智能体`; // 系统提示
       const prologue = values.prologue || "您好，我是未名小蒜小蒜，请问有什么需要帮您吗？"; // 对话开始提示
       const emptyResponse = values.emptyResponse || "Sorry! 智能体中未找到相关内容！"; // 空响应内容
-      const topN = values.topN ?? 6; // top_n 设置
-      const topK = values.topK ?? 1024; // top_k 设置
+      const topN = values.topN ?? 15; // top_n 设置
+      const topK = values.topK ?? 2048; // top_k 设置
       const similarityThreshold = values.similarityThreshold ?? 0.1; // 相似度阈值
       const vectorSimilarityWeight = values.vectorSimilarityWeight ?? 0.3; // 矢量相似性权重
 
@@ -152,7 +152,8 @@ const ConfigForm: React.FC<ConfigFormProps> = ({
             top_p: 0.3,
             presence_penalty:0.4,
             frequency_penalty: 0.7,
-            max_tokens: values.llmSetting?.max_tokens ?? 15000,
+            max_tokens: values.llmId == "deepseek-r1" ? Math.min((values.llmSetting?.max_tokens ?? 8100),8100)
+              : values.llmSetting?.max_tokens ?? 15000,
           }, // 获取 LLM 设置
           quote,
           selfRag,
@@ -187,7 +188,8 @@ const ConfigForm: React.FC<ConfigFormProps> = ({
             top_p: 0.3,
             presence_penalty:0.4,
             frequency_penalty: 0.7,
-            max_tokens: values.llmSetting?.max_tokens ?? 15000,
+            max_tokens: values.llmId == "deepseek-r1" ? Math.min((values.llmSetting?.max_tokens ?? 8100),8100)
+              : values.llmSetting?.max_tokens ?? 15000,
           }, // 获取 LLM 设置
           quote,
           selfRag,
@@ -373,6 +375,7 @@ const ConfigForm: React.FC<ConfigFormProps> = ({
                 <Select placeholder="请选择 LLM 名称" defaultValue="Qwen2.5-72B-Instruct">
                   <Option value="Qwen2.5-72B-Instruct">Qwen2.5-72B-Instruct</Option>
                   <Option value="gpt-4o">gpt-4o</Option>
+                  <Option value="deepseek-r1">deepseek-r1</Option>
                 </Select>
               </Form.Item>
 
