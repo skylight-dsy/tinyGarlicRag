@@ -115,7 +115,7 @@ const ConfigForm: React.FC<ConfigFormProps> = ({
         {knowledge}
         以上是智能体`; // 系统提示
       const prologue = values.prologue || "您好，我是未名小蒜小蒜，请问有什么需要帮您吗？"; // 对话开始提示
-      const emptyResponse = values.emptyResponse || "Sorry! 智能体中未找到相关内容！"; // 空响应内容
+      const emptyResponse = values.emptyResponse || ""; // 空响应内容
       const topN = values.topN ?? 15; // top_n 设置
       const topK = values.topK ?? 2048; // top_k 设置
       const similarityThreshold = values.similarityThreshold ?? 0.1; // 相似度阈值

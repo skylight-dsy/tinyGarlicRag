@@ -126,6 +126,13 @@ const MessageListContainer: React.FC<MessageListContainerProps> = ({
                         position: "relative",
                       }}
                     >
+                      {message.think && (
+                        <div style={{ color: "gray", fontStyle: "italic", marginBottom: "10px" }}>
+                          <Markdown remarkPlugins={[remarkGfm, remarkMath, rehypeKatex]}>
+                            {message.think}
+                          </Markdown>
+                        </div>
+                      )}
                       <Markdown
                         remarkPlugins={[remarkGfm, remarkMath,rehypeKatex]}
                         components={{

@@ -50,6 +50,10 @@ export const handleSend = async (
   const startTime = performance.now();
   let tokenCount: number;
 
+  // 用于存储think内容
+  let thinkContent = "";
+  let isThinkCompleted = false;
+
   try {
     const response = await fetch(url, {
       method: "POST",
@@ -61,7 +65,7 @@ export const handleSend = async (
         conversation_id: conversationId,
         api_key: apiKey,
         messages: [{ role: "user", content: text }],
-        history:history,
+        history: history,
       }),
       signal: abortControllerRef.current.signal,
     });
@@ -105,43 +109,60 @@ export const handleSend = async (
             if (!jsonData.data?.answer) break;
 
             const currentAnswer = jsonData.data?.answer || "";
-
             allAnswer = currentAnswer;
 
+            // 如果当前内容是think标签开始
+            if (line.includes("<think>")) {
+              thinkContent = ""; // 清空think内容，以便重新接收
+            }
+
+            // 拼接think标签中的内容
+            if (jsonData.data?.answer.includes("<think>") || thinkContent) {
+              const thinkContentMatch = /<think>(.*?)<\/think>/s.exec(jsonData.data?.answer);
+              if (thinkContentMatch) {
+                thinkContent += thinkContentMatch[1];
+                isThinkCompleted = true; // 标记think结束
+              } else {
+                thinkContent += jsonData.data?.answer.replace(/<\/?think>/g, ""); // 如果是think中的一部分内容，拼接
+              }
+            }
+
+            // 只有当think内容完成时才更新
             updateMessagesCallback((prevMessages) => {
               const nonLoadingMessages = prevMessages.filter((msg) => msg.sender !== "loading");
               return [
                 ...nonLoadingMessages,
                 { sender: "user", text },
-                { sender: "assistant", text: allAnswer, docs:undefined },
+                { sender: "assistant", text: isThinkCompleted || !thinkContent ?
+                  allAnswer.replace(/<think>.*?<\/think>/s, "") : "思考过程", docs: undefined, think: thinkContent },
               ];
             });
-
             scrollToBottom();
-          } catch (error) {
-            console.log("JSON parsing error");
+          } catch (error: any) {
+            console.log("JSON解析错误" + error?.message);
           }
         }
       }
     }
 
-    // 调用后端函数获取最后的引用数据
     const docsResponse = await fetch(`/api/getLastReference?conversationId=${conversationId}`, {
       method: "GET",
     });
 
     if (!docsResponse.ok) {
-      throw new Error(`Failed to fetch references: ${docsResponse.statusText}`);
+      throw new Error(`获取引用数据失败: ${docsResponse.statusText}`);
     }
 
     const docsData = await docsResponse.json();
 
+    // 更新最终答案和引用数据
     updateMessagesCallback((prevMessages) => {
       const nonLoadingMessages = prevMessages.filter((msg) => msg.sender !== "loading");
       return [
         ...nonLoadingMessages,
         { sender: "user", text },
-        { sender: "assistant", text: allAnswer, docs:docsData },
+        { sender: "assistant",
+          text: allAnswer.replace(/<think>.*?<\/think>/s, ""), docs: docsData, think: thinkContent },
       ];
     });
 
@@ -167,7 +188,6 @@ export const handleSend = async (
     });
 
   } catch (error) {
-
     await putNoAnswer.mutateAsync({
       question: text,
       knowledgeBaseName,
