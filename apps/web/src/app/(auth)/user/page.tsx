@@ -815,7 +815,6 @@ const ChatContainer = styled.div`
   flex-direction: column;
   height: 100%;
   width: 100%;
-  max-width: 1200px;
 `;
 
 const StickyInputContainer = styled.div<{ isSidebarCollapsed: boolean }>`
@@ -827,7 +826,6 @@ const StickyInputContainer = styled.div<{ isSidebarCollapsed: boolean }>`
   align-items: end;
   border-radius: 10px;
   width: 60%;
-  max-width: 1200px;
   left: calc(50% + ${(props) => (props.isSidebarCollapsed ? "30px" : "125px")});
   transform: translateX(-50%);
   transition: left 0.3s ease;
@@ -847,5 +845,4 @@ const StickyDisclaimerContainer = styled.div<{ isSidebarCollapsed: boolean }>`
   padding: 10px 20px;
   border-radius: 8px;
   width: 60%;
-  max-width: 1200px;
 `;
