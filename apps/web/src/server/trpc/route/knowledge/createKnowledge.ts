@@ -21,6 +21,7 @@ export const CreateKnowledgeBaseResponseSchema = z.object({
   status: z.string(),
   message: z.string(),
   knowledgeBaseId: z.number(), // 返回创建的智能体ID
+  remoteId:z.string(),
 });
 
 // 定义接口来描述远程数据结构
@@ -102,5 +103,6 @@ export const createKnowledgeBase = authProcedure
       status: "success",
       message: "智能体创建成功",
       knowledgeBaseId: newKnowledgeBase.id,
+      remoteId:newKnowledgeBase.knowledgeBaseId ?? "",
     };
   });

@@ -4,6 +4,7 @@ import { createOrUpdateLLM } from "./changeKnowledgeDialogSet";
 import { createKnowledgeBase } from "./createKnowledge";
 import { deleteKnowledgeBase } from "./deleteKnowledge";
 import { downloadKnowledgeBaseDocument } from "./downloadFile";
+import { getManageableKnowledgeBases } from "./getAdminKnowledge";
 import { getKnowledgeBaseDocuments } from "./getFileList";
 import { getKnowledgeBases } from "./getKnowledge";
 import { getLLMSettings } from "./getKnowledgeLmmset";
@@ -37,4 +38,5 @@ export const knowledge = router({
   createOrUpdateLLM,
   retrievalTest,
   getLLMSettings,
+  getManageableKnowledgeBases,
 });

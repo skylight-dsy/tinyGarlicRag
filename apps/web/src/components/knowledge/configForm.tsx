@@ -27,12 +27,13 @@ interface ConfigFormProps {
   updateStepStatus?: (stepIndex: number, status: "wait" | "process" | "finish" | "error") => void
   id: string
   name: string
+  setRemoteId?: (remoteId: string) => void
 }
 
 const ConfigForm: React.FC<ConfigFormProps> = ({
   isNew, handleTabChange,
   onStepChange,
-  handleNameChange,handleIdChange,handleIsNewChange,updateStepStatus,id,name,
+  handleNameChange,handleIdChange,handleIsNewChange,updateStepStatus,id,name,setRemoteId,
 }) => {
   const searchParams = useSearchParams();
   const knowledgeBaseName = searchParams?.get("name") || name;
@@ -109,12 +110,8 @@ const ConfigForm: React.FC<ConfigFormProps> = ({
 
       const quote = values.quote ?? true; // 是否返回引用
       const selfRag = values.selfRag ?? false; // 是否使用 Self-RAG
-      const systemPrompt = values.systemPrompt || `你是一个智能助手，请总结智能体的内容来回答问题，请列举智能体中的数据详细回答。
-    当所有智能体内容都与问题无关时，你的回答必须包括“智能体中未找到您要的答案！”这句话。回答需要考虑聊天历史。
-        以下是智能体：
-        {knowledge}
-        以上是智能体`; // 系统提示
-      const prologue = values.prologue || "您好，我是未名小蒜小蒜，请问有什么需要帮您吗？"; // 对话开始提示
+      const systemPrompt = values.systemPrompt || ""; // 系统提示
+      const prologue = values.prologue || ""; // 对话开始提示
       const emptyResponse = values.emptyResponse || ""; // 空响应内容
       const topN = values.topN ?? 15; // top_n 设置
       const topK = values.topK ?? 2048; // top_k 设置
@@ -144,9 +141,12 @@ const ConfigForm: React.FC<ConfigFormProps> = ({
         });
 
         knowledgeBaseId = `${createResponse.knowledgeBaseId}`;
+        if (setRemoteId) {
+          setRemoteId(createResponse.remoteId);
+        };
         await createOrUpdateLLM.mutateAsync({
           knowledgeBaseId: createResponse.knowledgeBaseId,
-          llmId: values.llmId ?? "Qwen2.5-72B-Instruct",
+          llmId: values.llmId ?? "deepseek-r1",
           llmSetting: {
             temperature: values.llmSetting?.temperature ?? 0.1,
             top_p: 0.3,
@@ -182,7 +182,7 @@ const ConfigForm: React.FC<ConfigFormProps> = ({
       // 更新 LLM 配置
         await createOrUpdateLLM.mutateAsync({
           knowledgeBaseId: kbId,
-          llmId: values.llmId ?? "Qwen2.5-72B-Instruct",
+          llmId: values.llmId ?? "deepseek-r1",
           llmSetting: {
             temperature: values.llmSetting?.temperature ?? 0.1,
             top_p: 0.3,

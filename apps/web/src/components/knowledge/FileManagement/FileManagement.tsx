@@ -85,7 +85,7 @@ const FileUpload: React.FC<FileUploadProps> = ({
             <UploadOutlined />
           </p>
           <p className="ant-upload-text">点击或拖拽文件至此区域即可选择文件</p>
-          <p className="ant-upload-hint">支持批量上传，支持 DOCX, PDF, TXT, EXCEL，支持文件大小 10MB</p>
+          <p className="ant-upload-hint">支持批量上传，支持 DOCX, PDF, TXT，PPT 支持文件大小 1000MB</p>
         </Upload.Dragger>
 
         <Button type="primary" style={{ marginTop: "20px" }} onClick={handleUploadClick} disabled={isInvalidId}>

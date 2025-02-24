@@ -124,9 +124,9 @@ export const createConversation = authProcedure
         quote: input.prompt_config?.quote ?? true, // 是否返回引用
         self_rag: input.prompt_config?.self_rag ?? false, // 是否使用 Self-RAG
         system: input.prompt_config?.system || "{knowledge}", // 系统提示
-        prologue: input.prompt_config?.prologue || "您好，我是未名小蒜，请问有什么可以帮你的吗。", // 对话开始提示
+        prologue: input.prompt_config?.prologue || "", // 对话开始提示
         parameters: input.prompt_config?.parameters || [{ key: "knowledge", optional: false }],
-        empty_response: input.prompt_config?.empty_response || "Sorry! 智能体中未找到相关内容！", // 智能体未找到时的回复
+        empty_response: input.prompt_config?.empty_response || "", // 智能体未找到时的回复
       },
       llm_id:knowledgeBaseLLM?.llmId || "gpt-4o", // 默认 LLM 模型为
       llm_setting:llmSetting,

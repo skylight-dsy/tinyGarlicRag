@@ -94,6 +94,7 @@ export default function LoginPage() {
   const loginMutation = trpc.login.authRouter.login.useMutation();
   const setAgreementStatusMutation = trpc.agreement.setUserAgreement.useMutation();
   const setUser = useUserStore((state) => state.setUser); // 获取 setUser 方法
+  const { setEnvVariables } = useUserStore();
   const userRole = useUserStore((state) => state.role); // 获取用户的角色信息
   const [agreementsToSign, setAgreementsToSign] =
   useState<{ name: string; agreementContent: string; id: number }[]>([]);
@@ -111,6 +112,11 @@ export default function LoginPage() {
     undefined,
     { enabled: false }, // 默认禁用查询，稍后手动触发
   );
+
+  // 获取环境变量
+  const envQuery = trpc.login.envRouter.getEnvVariables.useQuery(undefined, {
+    enabled: false, // 默认禁用查询
+  });
 
   const activeAgreementsQuery = trpc.agreement.getActiveAgreements.useQuery(
     undefined,
@@ -154,6 +160,12 @@ export default function LoginPage() {
         // 更新用户状态
         setUser(response.id, response.username, response.role);
         setUserId(response.id);
+
+        envQuery.refetch().then((envResponse) => {
+          if (envResponse.data) {
+            setEnvVariables(envResponse.data);
+          }
+        });
 
         // 手动触发用户协议签署状态查询
         agreementStatusQuery.refetch().then((statusResponse) => {

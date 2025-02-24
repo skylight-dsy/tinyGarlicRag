@@ -12,7 +12,6 @@ import KnowledgeDashboard from "src/components/knowledge/dashboard";
 import FileUpload from "src/components/knowledge/FileManagement/FileManagement";
 import HeaderSection from "src/components/knowledge/HeaderSection/HeaderSection";
 import SectionWrapper from "src/components/knowledge/HeaderSection/SectionWrapper";
-import StepsNavigation from "src/components/knowledge/HeaderSection/StepsNavigation";
 import MentionedQuestionsStatistics from "src/components/knowledge/mentionedQuestion";
 import UnansweredQuestionsStatistics from "src/components/knowledge/noAnswerQuestion";
 import ParserConfigModal,{ ParserConfig } from "src/components/knowledge/ParserConfigModal";
@@ -20,8 +19,8 @@ import PermissionManagementPage from "src/components/knowledge/PermissionMange";
 import SearchTestForm from "src/components/knowledge/searchTestForm";
 import UserSatisfactionStatistics from "src/components/knowledge/userSatisfactionStatistics";
 import { trpc } from "src/server/trpc/api";
+import { useUserStore } from "src/store/userStore";
 import { BOOK_PLACEHOLDER_BASE64 } from "src/utils/imgs";
-import { UPLOAD_FILE_URL } from "src/utils/processEnv";
 
 interface FileData {
   name: string;
@@ -46,7 +45,8 @@ const KnowledgeBaseEditPage = () => {
   const name = searchParams?.get("name") ?? "Unknown";
   const id = searchParams?.get("id") ?? "Unknown";
   const initialTab = searchParams?.get("tab") ?? "dataset";
-
+  const remoteId = searchParams?.get("remoteId") ?? "Unknown";
+  const { envVariables } = useUserStore();
 
   const [collapsed, setCollapsed] = useState(false);
   const [activeTab, setActiveTab] = useState(initialTab);
@@ -420,11 +420,11 @@ const KnowledgeBaseEditPage = () => {
         const formData = new FormData();
         formData.append("file", file.originFileObj,
           file.name ?? file.originFileObj?.name);
-        formData.append("kb_name", name);
+        formData.append("kb_id", remoteId);
         formData.append("run", "1");
         formData.append("parser_id", "book");
-
-        const response = await fetch((UPLOAD_FILE_URL ?? "http://115.27.162.65:8080") + "/api/document/upload", {
+        const response = await fetch((envVariables?.UPLOAD_FILE_URL
+          ?? "http://115.27.162.65:8080") + "/api/document/upload", {
           method: "POST",
           body: formData,
         });

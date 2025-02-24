@@ -1,11 +1,16 @@
 import { create } from "zustand";
-import { createJSONStorage,persist } from "zustand/middleware";
+import { createJSONStorage, persist } from "zustand/middleware";
 
 interface UserState {
   id: number | null;
   username: string | null;
   role: string | null;
+  envVariables: {
+    REMOTE_URL: string | null;
+    UPLOAD_FILE_URL: string | null;
+  } | null;
   setUser: (id: number, username: string, role: string) => void;
+  setEnvVariables: (env: { REMOTE_URL: string; UPLOAD_FILE_URL: string }) => void;
   clearUser: () => void;
 }
 
@@ -15,17 +20,14 @@ export const useUserStore = create<UserState>()(
       id: null,
       username: null,
       role: null,
+      envVariables: null,
       setUser: (id, username, role) => set({ id, username, role }),
-      clearUser: () => set({ id: null, username: null, role: null }),
+      setEnvVariables: (env) => set({ envVariables: env }),
+      clearUser: () => set({ id: null, username: null, role: null, envVariables: null }),
     }),
     {
-      name: "user-store", // 存储在 storage 中的 key
-      storage: createJSONStorage(() => localStorage), // 使用 localStorage 作为存储
-      // 使用 partialize 可以只存储部分
-      // partialize: (state) => ({ id: state.id, username: state.username, role: state.role }),
-      onRehydrateStorage: () => (state) => {
-        console.log("hydration starts", state);
-      },
+      name: "user-store",
+      storage: createJSONStorage(() => localStorage),
     },
   ),
 );

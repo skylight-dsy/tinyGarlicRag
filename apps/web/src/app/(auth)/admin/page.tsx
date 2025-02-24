@@ -81,7 +81,7 @@ function KnowledgeBasePage() {
   const [activeTab, setActiveTab] = useState("all");
 
   // 获取智能体列表
-  const { data } = trpc.knowledge.getKnowledgeBases.useQuery();
+  const { data } = trpc.knowledge.getManageableKnowledgeBases.useQuery();
 
   // 调用后端发布/取消发布 API 的 mutation
   const togglePublishMutation = trpc.knowledge.togglePublishKnowledgeBase.useMutation();
@@ -101,12 +101,15 @@ function KnowledgeBasePage() {
     router.push("/knowledge/newKnowledge?isNew=true");
   };
 
-  const handleEdit = (id: number, name: string) => {
-    router.push(`/knowledge/configureKnowledge?id=${id}&name=${encodeURIComponent(name)}`);
+  const handleEdit = (id: number, name: string,knowledgeBaseId: string) => {
+    router.push(`
+      /knowledge/configureKnowledge?remoteId=${knowledgeBaseId}&id=${id}&name=${encodeURIComponent(name)}
+      `);
   };
 
-  const handleStatistics = (id: number, name: string) => {
-    router.push(`/knowledge/configureKnowledge?id=${id}&name=${encodeURIComponent(name)}&tab=dashboard`);
+  const handleStatistics = (id: number, name: string,knowledgeBaseId: string) => {
+    router.push(`/knowledge
+      /configureKnowledge?remoteId=${knowledgeBaseId}&id=${id}&name=${encodeURIComponent(name)}&tab=dashboard`);
   };
 
   const handleDelete = async (id: number) => {
@@ -148,13 +151,13 @@ function KnowledgeBasePage() {
     });
   };
 
-  const menu = (id: number, name: string) => (
+  const menu = (id: number, name: string,knowledgeBaseId: string) => (
     <Menu>
       <Menu.Item
         key="statistics"
         onClick={(e) => {
           e.domEvent.stopPropagation();
-          handleStatistics(id, name);
+          handleStatistics(id, name,knowledgeBaseId);
         }}
       >
         数据统计
@@ -163,7 +166,7 @@ function KnowledgeBasePage() {
         key="edit"
         onClick={(e) => {
           e.domEvent.stopPropagation();
-          handleEdit(id, name);
+          handleEdit(id, name,knowledgeBaseId);
         }}
       >
         编辑
@@ -207,13 +210,13 @@ function KnowledgeBasePage() {
               <Card
                 hoverable
                 actions={[
-                  <Dropdown key="ellipsis" overlay={menu(kb.id, kb.name)} trigger={["click"]}>
+                  <Dropdown key="ellipsis" overlay={menu(kb.id, kb.name,kb.knowledgeBaseId ?? "")} trigger={["click"]}>
                     <div onClick={(e) => e.stopPropagation()} style={{ display: "inline-block" }}>
                       <EllipsisOutlined style={{ fontSize: "24px" }} />
                     </div>
                   </Dropdown>,
                 ]}
-                onClick={() => handleEdit(kb.id, kb.name)}
+                onClick={() => handleEdit(kb.id, kb.name,kb.knowledgeBaseId ?? "")}
               >
                 <KnowledgeBaseCardLayout>
                   <CoverContainer>

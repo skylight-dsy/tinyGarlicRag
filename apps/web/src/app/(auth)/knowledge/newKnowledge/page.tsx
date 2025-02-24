@@ -17,8 +17,8 @@ import ParserConfigModal,{ ParserConfig } from "src/components/knowledge/ParserC
 import PermissionManagementPage from "src/components/knowledge/PermissionMange";
 import PublishPage from "src/components/knowledge/Publish/KnowledgePublish";
 import { trpc } from "src/server/trpc/api";
+import { useUserStore } from "src/store/userStore";
 import { BOOK_PLACEHOLDER_BASE64 } from "src/utils/imgs";
-import { UPLOAD_FILE_URL } from "src/utils/processEnv";
 
 interface FileData {
   name: string;
@@ -64,13 +64,13 @@ const KnowledgeBaseEditPage = () => {
   const [openKeys, setOpenKeys] = useState<string[]>(["2"]);
 
   const [currentPage, setCurrentPage] = useState(1); // 当前页码
-  const [pageSize, setPageSize] = useState(10);
-  const [currentStep,setCurrentStep] = useState<number | undefined>();
+  const [pageSize, setPageSize] = useState(10); const [currentStep,setCurrentStep] = useState<number | undefined>();
   const [stepStatus, setStepStatus] = useState<("wait" | "process" | "finish" | "error")[] | undefined>();
-
+  const [remoteId,setRemoteId] = useState("");
   const deleteDocumentMutation = trpc.knowledge.deleteKnowledgeBaseDocument.useMutation();
   const changeDocumentStatusMutation = trpc.knowledge.changeDocumentStatus.useMutation();
   const parseDocumentMutation = trpc.knowledge.parseDocument.useMutation();
+  const { envVariables } = useUserStore();
 
   const updateStepStatus = (stepIndex: number, status: "wait" | "process" | "finish" | "error") => {
     setStepStatus((prev) => {
@@ -471,11 +471,12 @@ const KnowledgeBaseEditPage = () => {
         const formData = new FormData();
         formData.append("file", file.originFileObj,
           file.name ?? file.originFileObj?.name);
-        formData.append("kb_name", name);
+        formData.append("kb_id", remoteId);
         formData.append("run", "1");
         formData.append("parser_id", "book");
 
-        const response = await fetch((UPLOAD_FILE_URL ?? "http://115.27.162.65:8080") + "/api/document/upload", {
+        const response =
+        await fetch((envVariables?.UPLOAD_FILE_URL ?? "http://115.27.162.65:8080") + "/api/document/upload", {
           method: "POST",
           body: formData,
         });
@@ -642,6 +643,7 @@ const KnowledgeBaseEditPage = () => {
               updateStepStatus={updateStepStatus}
               id={id}
               name={name}
+              setRemoteId={setRemoteId}
             />
           ) : activeTab === "searchTest" ? (
             <KnowledgeTest

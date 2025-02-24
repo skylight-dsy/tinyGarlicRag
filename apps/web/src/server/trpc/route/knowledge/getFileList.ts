@@ -132,9 +132,6 @@ export const getKnowledgeBaseDocuments = authProcedure
 
       const documents = data.data.docs;
 
-      console.log("=====");
-      console.log(documents.length);
-
       // **按 process_begin_at 时间升序排序**
       documents.sort(
         (a, b) => new Date(a.process_begin_at).getTime() - new Date(b.process_begin_at).getTime(),
