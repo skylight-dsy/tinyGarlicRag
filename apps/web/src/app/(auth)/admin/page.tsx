@@ -96,6 +96,8 @@ function KnowledgeBasePage() {
   }, [data]);
 
   const handleCreateKnowledgeBase = () => {
+    // 清除历史步骤信息
+    sessionStorage.removeItem("step");
     router.push("/knowledge/newKnowledge?isNew=true");
   };
 

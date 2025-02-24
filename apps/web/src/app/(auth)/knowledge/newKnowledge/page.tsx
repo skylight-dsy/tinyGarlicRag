@@ -46,7 +46,7 @@ const KnowledgeBaseEditPage = () => {
   const [isNew,setIsNew] = useState(searchParams?.get("isNew") ? true : false);
 
   const [collapsed, setCollapsed] = useState(false);
-  const [activeTab, setActiveTab] = useState(initialTab);
+  const [activeTab, setActiveTab] = useState<string>();
   const [fileList, setFileList] = useState<FileData[]>([]);
   const [searchTerm, setSearchTerm] = useState("");
   const [renameFile, setRenameFile] = useState<FileData | null>(null);
@@ -65,10 +65,8 @@ const KnowledgeBaseEditPage = () => {
 
   const [currentPage, setCurrentPage] = useState(1); // 当前页码
   const [pageSize, setPageSize] = useState(10);
-  const [currentStep,setCurrentStep] = useState(0);
-  const [stepStatus, setStepStatus] = useState<("wait" | "process" | "finish" | "error")[]>([
-    "process", "wait", "wait", "wait", "wait",
-  ]);
+  const [currentStep,setCurrentStep] = useState<number | undefined>();
+  const [stepStatus, setStepStatus] = useState<("wait" | "process" | "finish" | "error")[] | undefined>();
 
   const deleteDocumentMutation = trpc.knowledge.deleteKnowledgeBaseDocument.useMutation();
   const changeDocumentStatusMutation = trpc.knowledge.changeDocumentStatus.useMutation();
@@ -76,7 +74,7 @@ const KnowledgeBaseEditPage = () => {
 
   const updateStepStatus = (stepIndex: number, status: "wait" | "process" | "finish" | "error") => {
     setStepStatus((prev) => {
-      return prev.map((s, index) => {
+      return prev!.map((s, index) => {
         if (index === stepIndex) {
           // 如果该步骤已经是 "finish"，则不更新状态，直接返回原值
           return s === "finish" ? "finish" : status;
@@ -185,6 +183,34 @@ const KnowledgeBaseEditPage = () => {
       refetch();
     }
   }, [isNew]);
+
+  // sessionStorage存储步骤信息
+  useEffect(() => {
+    // 存储
+    const _ = sessionStorage.getItem("step");
+    if (_) {
+      const step = JSON.parse(_);
+      setActiveTab(step.activeTab);
+      setCurrentStep(step.currentStep);
+      setStepStatus(step.stepStatus);
+    }
+    else {
+      setActiveTab(initialTab);
+      setCurrentStep(0);
+      setStepStatus(["process", "wait", "wait", "wait", "wait"]);
+    }
+  }, []);
+
+  useEffect(() => {
+    // 更新
+    if (activeTab !== undefined && currentStep !== undefined && stepStatus !== undefined) {
+      sessionStorage.setItem("step", JSON.stringify({
+        activeTab,
+        currentStep,
+        stepStatus,
+      }));
+    }
+  }, [activeTab, currentStep, stepStatus]);
 
   const handleTabChange = (tab) => setActiveTab(tab);
 
@@ -516,7 +542,7 @@ const KnowledgeBaseEditPage = () => {
         <div style={{ color: "white", padding: "16px", textAlign: "center" }}>{name}</div>
         <Menu
           theme="dark"
-          selectedKeys={[activeTab]}
+          selectedKeys={[activeTab!]}
           mode="inline"
           openKeys={openKeys}
           onOpenChange={(keys) => setOpenKeys(keys)}
@@ -637,7 +663,7 @@ const KnowledgeBaseEditPage = () => {
             />
           ) : activeTab === "publish" ? (
             <PublishPage
-              stepStatus={stepStatus}
+              stepStatus={stepStatus!}
               knowledgeBaseId={Number(id)}
               knowledgeBaseName={name}
             />

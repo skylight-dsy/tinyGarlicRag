@@ -214,6 +214,7 @@ const ConfigForm: React.FC<ConfigFormProps> = ({
           parser_config: parserConfig,
         });
       }
+      router.push(`/knowledge/newKnowledge?id=${knowledgeBaseId}&name=${name}`);
       handleIdChange?.(knowledgeBaseId);
       handleNameChange?.(name);
       handleTabChange?.("upload");
