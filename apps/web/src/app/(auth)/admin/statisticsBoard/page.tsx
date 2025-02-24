@@ -86,7 +86,7 @@ const DashboardPage = () => {
     { title: "新增用户", value: 0, total: 0, icon: <UserOutlined /> },
     { title: "新增问答", value: 0, total: 0, icon: <CarryOutOutlined /> },
     { title: "活跃用户", value: 0, total: 0, icon: <TeamOutlined /> },
-    { title: "新增智能体数量", value: 0, total: 0, icon: <BookOutlined /> },
+    { title: "新增智能体", value: 0, total: 0, icon: <BookOutlined /> },
     { title: "用户留存率", value: "0%", icon: <RetweetOutlined /> },
   ]);
 
@@ -156,19 +156,19 @@ const DashboardPage = () => {
         icon: <UserOutlined />,
       },
       {
-        title: "新增问答",
-        value: conversationData?.conversationCount ?? 0,
-        total: conversationData?.totalConversationsCount ?? 0,
-        icon: <CarryOutOutlined />,
-      },
-      {
         title: "活跃用户",
         value: activeUsersDataSum?.activeUserCount ?? 0,
         total: activeUsersDataSum?.totalActiveUserCount ?? 0,
         icon: <TeamOutlined />,
       },
       {
-        title: "新增智能体数量",
+        title: "新增问答",
+        value: conversationData?.conversationCount ?? 0,
+        total: conversationData?.totalConversationsCount ?? 0,
+        icon: <CarryOutOutlined />,
+      },
+      {
+        title: "新增智能体",
         value: knowledgeBaseData?.newKnowledgeBaseCount ?? 0,
         total: knowledgeBaseData?.totalKnowledgeBaseCount ?? 0,
         icon: <BookOutlined />,
@@ -456,7 +456,7 @@ const DashboardPage = () => {
           <Col sm={12} xs={24}>
             <h3 style={{ backgroundColor:"#F0F0F0", padding:"8px 24px" }}>
               <Dot />
-              新增用户数
+              新增用户
             </h3>
             <ReactECharts
               option={lineChartConfig(userCountData)}
@@ -467,7 +467,7 @@ const DashboardPage = () => {
           <Col sm={12} xs={24}>
             <h3 style={{ backgroundColor:"#F0F0F0", padding:"8px 24px" }}>
               <Dot />
-              活跃用户数量
+              活跃用户
             </h3>
             <ReactECharts
               option={lineChartConfig(activeUserData)}
@@ -492,7 +492,7 @@ const DashboardPage = () => {
           <Col sm={12} xs={24}>
             <h3 style={{ backgroundColor:"#F0F0F0", padding:"8px 24px" }}>
               <Dot />
-              提问最多的用户TOP10
+              提问用户TOP10
             </h3>
             {topUserQuestionsData.length === 0 ? (
               <div
@@ -521,7 +521,7 @@ const DashboardPage = () => {
           <Col sm={12} xs={24}>
             <h3 style={{ backgroundColor:"#F0F0F0", padding:"8px 24px" }}>
               <Dot />
-              所有用户每日提问总数
+              每日提问总数
             </h3>
             <ReactECharts
               option={barChartConfig(dailyQuestionData, "date", "questions")}
@@ -532,7 +532,7 @@ const DashboardPage = () => {
           <Col sm={12} xs={24}>
             <h3 style={{ backgroundColor:"#F0F0F0", padding:"8px 24px" }}>
               <Dot />
-              操作次数最多的前十个操作
+              操作次数TOP10
             </h3>
             {topOperationsData.length === 0 ? (
               <div

@@ -214,10 +214,12 @@ const ConfigForm: React.FC<ConfigFormProps> = ({
           parser_config: parserConfig,
         });
       }
-      router.push(`/knowledge/newKnowledge?id=${knowledgeBaseId}&name=${name}`);
       handleIdChange?.(knowledgeBaseId);
       handleNameChange?.(name);
       handleTabChange?.("upload");
+      if (handleIsNewChange) {
+        router.push(`/knowledge/newKnowledge?id=${knowledgeBaseId}&name=${name}`);
+      }
       handleIsNewChange?.(false);
       onStepChange?.(1);
       updateStepStatus?.(0,"finish");

@@ -193,11 +193,13 @@ const KnowledgeBaseEditPage = () => {
       setActiveTab(step.activeTab);
       setCurrentStep(step.currentStep);
       setStepStatus(step.stepStatus);
+      setRemoteId(step.remoteId ?? "");
     }
     else {
       setActiveTab(initialTab);
       setCurrentStep(0);
       setStepStatus(["process", "wait", "wait", "wait", "wait"]);
+      setRemoteId("");
     }
   }, []);
 
@@ -208,9 +210,10 @@ const KnowledgeBaseEditPage = () => {
         activeTab,
         currentStep,
         stepStatus,
+        remoteId,
       }));
     }
-  }, [activeTab, currentStep, stepStatus]);
+  }, [activeTab, currentStep, stepStatus,remoteId]);
 
   const handleTabChange = (tab) => setActiveTab(tab);
 

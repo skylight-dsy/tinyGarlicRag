@@ -135,8 +135,8 @@ export const updateKnowledgeBase = authProcedure
       parser_config: {
         raptor: input.parser_config?.raptor || {
           use_raptor: true,
-          prompt: "请总结以下段落。 小心数字，不要编造。 段落如下：\n      {cluster_content}\n以上就是你需要总结的内容。",
-          max_token: 512,
+          prompt: input.parser_config?.raptor?.prompt ?? "",
+          max_token: input.parser_config?.raptor?.max_token ?? 512,
           threshold: 0.1,
           max_cluster: 64,
           random_seed: 0,
@@ -175,7 +175,7 @@ export const updateKnowledgeBase = authProcedure
     llm.useRaptor = input.parser_config?.raptor?.use_raptor || true;
     llm.prompt =
           input.parser_config?.raptor?.prompt ||
-          "请总结以下段落。 小心数字，不要编造。 段落如下：\n      {cluster_content}\n以上就是你需要总结的内容。";
+          "";
     llm.maxToken = input.parser_config?.raptor?.max_token || 512;
     llm.threshold = input.parser_config?.raptor?.threshold || 0.1;
     llm.maxCluster = input.parser_config?.raptor?.max_cluster || 64;
