@@ -111,7 +111,7 @@ export class KnowledgeBaseLLM {
     this.useRaptor = init.useRaptor || true;
     this.prompt =
       init.prompt ||
-      "请清洗以下段落，主要关注错别字，有乱码的内容。千万要小心数字不要篡改，不要编造，保留原有意思。 段落如下：\n      {cluster_content}\n以上就是你需要清洗的内容，直接输出清洗后的文字";
+      "";
     this.maxToken = init.maxToken || 2000;
     this.threshold = init.threshold || 0.1;
     this.maxCluster = init.maxCluster || 64;
