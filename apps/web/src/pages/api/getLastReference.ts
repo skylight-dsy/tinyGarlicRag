@@ -1,8 +1,6 @@
 import fetch from "node-fetch";
 import { remark } from "remark";
 import remarkStringify from "remark-stringify";
-
-
 interface Chunk {
   content_ltks: string | null;
   img_id: string | null;

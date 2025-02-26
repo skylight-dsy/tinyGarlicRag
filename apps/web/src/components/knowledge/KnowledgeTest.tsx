@@ -1,6 +1,6 @@
 "use client";
 
-import { Button, Card, InputNumber, Progress, Radio, Space, Statistic, Table } from "antd";
+import { Alert, Button, Card, InputNumber, Progress, Radio, Space, Statistic, Table } from "antd";
 import { useEffect, useState } from "react";
 import styled from "styled-components";
 
@@ -162,13 +162,20 @@ const KnowledgeTest: React.FC<KnowledgeTestProps> = ({
 
   return (
     <>
+      <Alert
+        message="此页面开发中"
+        description="此页面开发中"
+        type="warning"
+        showIcon
+        style={{ marginBottom: "16px" }}
+      />
       <div style={{ marginLeft: "62px" }}>
         <h2 style={{ margin: "10px 0" }}>测试</h2>
         <p style={{ margin: "10px 0" }}>自动生成问题测试智能体问答效果，根据结果进一步调优</p>
       </div>
       <div style={{ margin: "28px", backgroundColor: "#fff", borderRadius: "15px", padding: "20px 34px" }}>
         <p>自动生成问答对数量</p>
-        <div style={{ marginBottom: "40px" }}>
+        <div style={{ marginBottom: "40px" ,opacity: 0.5, pointerEvents: "none" as const, filter: "grayscale(50%)" }}>
           <RadioGroup size="large" onChange={handleRadioChange} value={selectedValue}>
             <Space size="small">
               <Radio.Button value={10}>10</Radio.Button>
@@ -203,7 +210,12 @@ const KnowledgeTest: React.FC<KnowledgeTestProps> = ({
             </Space>
           </RadioGroup>
         </div>
-        <Table loading={loading} columns={columns} dataSource={[...refreshData, ...dataList]} />
+        <Table
+          style={{ opacity: 0.5, pointerEvents: "none" as const, filter: "grayscale(50%)" }}
+          loading={loading}
+          columns={columns}
+          dataSource={[...refreshData, ...dataList]}
+        />
         <Container style={{ display: loading ? "none" : "flex" }}>
           <Card title="总准确率" style={{ flex: 1, backgroundColor: "#fff", borderRadius: 0, textAlign: "center" }}>
             <Statistic

@@ -72,8 +72,6 @@ export const submitAnswerMethod = authProcedure
     const answerFilePath = path.join("/tmp", answerFileName);
     const fileContent = `问题: ${input.question}\n\n答案: ${input.answer}`;
 
-    console.log(fileContent);
-
     try {
       // 写入文件
       fs.writeFileSync(answerFilePath, fileContent, { encoding: "utf-8" });
@@ -88,10 +86,12 @@ export const submitAnswerMethod = authProcedure
     // 读取文件内容并转化为 Buffer
     const fileBuffer = fs.readFileSync(answerFilePath);
 
+    const knowledgeBase = await em.findOne(KnowledgeBase, { name: input.kbName });
+
     // 创建 FormData 实例
     const formData = new FormData();
     formData.append("file", fileBuffer, answerFileName);
-    formData.append("kb_name", input.kbName);
+    formData.append("kb_id", knowledgeBase?.knowledgeBaseId);
     formData.append("run", 1);
 
     // 设置上传接口的请求头

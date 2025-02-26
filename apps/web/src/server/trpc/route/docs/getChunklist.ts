@@ -108,6 +108,8 @@ export const getDocChunksWithImages = authProcedure
 
           if (imageId) {
             const imageUrl = `${process.env.REMOTE_URL}/v1/document/image/${imageId}`;
+
+
             const imageResponse = await fetch(imageUrl, { method: "GET" });
 
             if (imageResponse.ok && imageResponse.headers.get("Content-Type")?.startsWith("image")) {

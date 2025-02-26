@@ -160,8 +160,10 @@ export const retrievalTest = authProcedure
           if (!imageId) {
             return { ...chunk, imageBase64: null };
           }
-
+          
           const imageUrl = `${process.env.REMOTE_URL}/v1/document/image/${imageId}`;
+
+
           const imageResponse = await fetch(imageUrl, { method: "GET" });
 
           if (!imageResponse.ok) {

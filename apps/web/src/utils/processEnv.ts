@@ -17,5 +17,5 @@ export const REDIS_PASSWORD = process.env.REDIS_PASSWORD || "usaveh!";
 export const REDIS_DB = Number(process.env.REDIS_DB) || 0;
 
 export const JWT_SECRET = process.env.JWT_SECRET || "3x@mpl3!s3cR3tK3y!F0rJWTt0ken$";
-export const REMOTE_URL = process.env.REMOTE_URL || "http://10.129.227.177:7861";
+export const REMOTE_URL = process.env.REMOTE_URL || "http://115.27.162.64:7861";
 export const UPLOAD_FILE_URL = process.env.UPLOAD_FILE_URL || "http://115.27.162.65:8085";
