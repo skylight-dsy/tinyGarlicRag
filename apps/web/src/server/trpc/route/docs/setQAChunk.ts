@@ -11,7 +11,6 @@ import { SatisfactoryQuestion } from "src/server/db/entities/satisfactoryQuestio
 import { UserConversation } from "src/server/db/entities/userConversations";
 import { authProcedure } from "src/server/trpc/procedure/base";
 import { forkEntityManager } from "src/utils/get-orm";
-import { REMOTE_URL } from "src/utils/processEnv";
 import { z } from "zod";
 
 // 定义输入模式
@@ -102,7 +101,7 @@ export const submitAnswerMethod = authProcedure
     };
 
     // 调用远程后端的上传文件接口
-    const remoteResponse = await fetch(REMOTE_URL + "/v1/api/document/upload", {
+    const remoteResponse = await fetch(process.env.REMOTE_URL + "/v1/api/document/upload", {
       method: "POST",
       headers: headers,
       body: formData,

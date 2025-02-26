@@ -4,7 +4,6 @@ import FormData from "form-data";
 import { User } from "src/server/db/entities/user";
 import { authProcedure } from "src/server/trpc/procedure/base";
 import { forkEntityManager } from "src/utils/get-orm";
-import { REMOTE_URL } from "src/utils/processEnv";
 import { z } from "zod";
 
 // 定义输入模式，允许 fileContent 是任意的 Blob 或 Buffer
@@ -46,7 +45,7 @@ export const uploadFileToKnowledgeBase = authProcedure
     formData.append("api_key", "ragflow-NlYWJiYzk2YzY4NDExZWY4NjNhMDA1MD");
 
     // 调用远程后端接口上传文件
-    const remoteResponse = await fetch(REMOTE_URL + "/v1/kb/upload_file", {
+    const remoteResponse = await fetch(process.env.REMOTE_URL + "/v1/kb/upload_file", {
       method: "POST",
       body: formData as any,
       headers: formData.getHeaders(),

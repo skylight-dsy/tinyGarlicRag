@@ -4,7 +4,6 @@ import fetch from "node-fetch";
 import { KnowledgeBase } from "src/server/db/entities/knowledgeBase";
 import { authProcedure } from "src/server/trpc/procedure/base";
 import { forkEntityManager } from "src/utils/get-orm";
-import { REMOTE_URL } from "src/utils/processEnv";
 import { z } from "zod";
 
 interface RemoteData {
@@ -117,7 +116,7 @@ export const retrievalTest = authProcedure
     const remoteKnowledgeBaseId = knowledgeBase.knowledgeBaseId;
 
     // Step 2: 调用检索测试的远程服务
-    const remoteResponse = await fetch(REMOTE_URL + "/v1/chunk/retrieval_test", {
+    const remoteResponse = await fetch(process.env.REMOTE_URL + "/v1/chunk/retrieval_test", {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
@@ -144,7 +143,7 @@ export const retrievalTest = authProcedure
     const chunksWithImages = await Promise.all(
       (remoteData.data?.chunks || []).map(async (chunk) => {
         try {
-          const chunkUrl = `http://10.129.227.177:7861/v1/chunk/get?chunk_id=${encodeURIComponent(chunk.chunk_id)}`;
+          const chunkUrl = `${process.env.REMOTE_URL}/v1/chunk/get?chunk_id=${encodeURIComponent(chunk.chunk_id)}`;
           const chunkResponse = await fetch(chunkUrl, {
             method: "GET",
             headers: { "Content-Type": "application/json" },
@@ -162,7 +161,7 @@ export const retrievalTest = authProcedure
             return { ...chunk, imageBase64: null };
           }
 
-          const imageUrl = `http://10.129.227.177:7861/v1/document/image/${imageId}`;
+          const imageUrl = `${process.env.REMOTE_URL}/v1/document/image/${imageId}`;
           const imageResponse = await fetch(imageUrl, { method: "GET" });
 
           if (!imageResponse.ok) {

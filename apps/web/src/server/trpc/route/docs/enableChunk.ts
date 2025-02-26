@@ -1,7 +1,6 @@
 import { TRPCError } from "@trpc/server";
 import fetch from "node-fetch";
 import { authProcedure } from "src/server/trpc/procedure/base";
-import { REMOTE_URL } from "src/utils/processEnv";
 import { z } from "zod";
 
 // 定义输入模式
@@ -44,7 +43,7 @@ export const enableChunksMethod = authProcedure
     }
 
     // 调用远程后端的 POST 请求
-    const remoteResponse = await fetch(REMOTE_URL + "/v1/chunk/switch", {
+    const remoteResponse = await fetch(process.env.REMOTE_URL + "/v1/chunk/switch", {
       method: "POST",
       headers: {
         "Content-Type": "application/json",

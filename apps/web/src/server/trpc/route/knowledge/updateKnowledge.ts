@@ -7,7 +7,6 @@ import { KnowledgeBaseUserRelation } from "src/server/db/entities/knowledgeBaseU
 import { Role, User } from "src/server/db/entities/user";
 import { authProcedure } from "src/server/trpc/procedure/base";
 import { forkEntityManager } from "src/utils/get-orm";
-import { REMOTE_URL } from "src/utils/processEnv";
 import { z } from "zod";
 
 // 定义更新智能体的输入模式
@@ -148,7 +147,7 @@ export const updateKnowledgeBase = authProcedure
     };
 
     // 调用远程接口更新智能体
-    const remoteResponse = await fetch(REMOTE_URL + "/v1/kb/update", {
+    const remoteResponse = await fetch(process.env.REMOTE_URL + "/v1/kb/update", {
       method: "POST",
       headers: {
         "Content-Type": "application/json",

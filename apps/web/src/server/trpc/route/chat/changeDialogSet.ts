@@ -6,7 +6,6 @@ import { KnowledgeBaseLLM } from "src/server/db/entities/knowledgeBaseLLM";
 import { User } from "src/server/db/entities/user";
 import { authProcedure } from "src/server/trpc/procedure/base";
 import { forkEntityManager } from "src/utils/get-orm";
-import { REMOTE_URL } from "src/utils/processEnv";
 import { z } from "zod";
 
 // 接受字段
@@ -122,7 +121,7 @@ export const changeDialogSet = authProcedure
     };
 
     // Step 3: 调用远程服务获取 dialog_id
-    const dialogUrl = REMOTE_URL + "/v1/dialog/set";
+    const dialogUrl = process.env.REMOTE_URL + "/v1/dialog/set";
     const dialogResponse = await fetch(dialogUrl, {
       method: "POST",
       headers: { "Content-Type": "application/json" },

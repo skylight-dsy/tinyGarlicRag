@@ -1,7 +1,6 @@
 import { TRPCError } from "@trpc/server";
 import fetch from "node-fetch";
 import { authProcedure } from "src/server/trpc/procedure/base";
-import { REMOTE_URL } from "src/utils/processEnv";
 import { z } from "zod";
 
 // 定义可用的解析器 ID 值
@@ -54,7 +53,7 @@ export const changeParserMethod = authProcedure
     }
 
     // 调用远程后端的 POST 请求，传递文档 ID、解析器 ID 和配置
-    const remoteResponse = await fetch(REMOTE_URL + "/v1/document/change_parser", {
+    const remoteResponse = await fetch(process.env.REMOTE_URL + "/v1/document/change_parser", {
       method: "POST",
       headers: {
         "Content-Type": "application/json",

@@ -5,7 +5,6 @@ import { UnansweredQuestion } from "src/server/db/entities/noAnswerQuestion";
 import { User } from "src/server/db/entities/user";
 import { authProcedure } from "src/server/trpc/procedure/base";
 import { forkEntityManager } from "src/utils/get-orm";
-import { REMOTE_URL } from "src/utils/processEnv";
 import { z } from "zod";
 
 export const createUnansweredQuestion = authProcedure
@@ -64,7 +63,7 @@ export const createUnansweredQuestion = authProcedure
         const questionList = unansweredQuestions.map((q) => q.question);
 
         // 5. 调用远程后端语义归类接口
-        const remoteApiUrl = REMOTE_URL + "/v1/dialog/semantic";
+        const remoteApiUrl = process.env.REMOTE_URL + "/v1/dialog/semantic";
         const requestData = {
           questions: questionList,
           batch_size: 256,

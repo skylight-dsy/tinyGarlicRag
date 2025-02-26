@@ -6,7 +6,6 @@ import { KnowledgeBaseUserRelation } from "src/server/db/entities/knowledgeBaseU
 import { Role, User } from "src/server/db/entities/user";
 import { authProcedure } from "src/server/trpc/procedure/base";
 import { forkEntityManager } from "src/utils/get-orm";
-import { REMOTE_URL } from "src/utils/processEnv";
 import { z } from "zod";
 
 // 定义输入模式
@@ -52,7 +51,7 @@ export const deleteKnowledgeBase = authProcedure
 
     // 2. 如果存在远程智能体 ID，发送删除请求到远程后端
     if (knowledgeBase.knowledgeBaseId) {
-      const remoteResponse = await fetch(REMOTE_URL + "/v1/kb/rm", {
+      const remoteResponse = await fetch(process.env.REMOTE_URL + "/v1/kb/rm", {
         method: "POST",
         headers: {
           "Content-Type": "application/json",

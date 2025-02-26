@@ -6,7 +6,6 @@ import { KnowledgeBaseUserRelation } from "src/server/db/entities/knowledgeBaseU
 import { User } from "src/server/db/entities/user";
 import { authProcedure } from "src/server/trpc/procedure/base";
 import { forkEntityManager } from "src/utils/get-orm";
-import { REMOTE_URL } from "src/utils/processEnv";
 import { z } from "zod";
 
 // 定义输入模式（移除了 admins 字段）
@@ -54,7 +53,7 @@ export const createKnowledgeBase = authProcedure
     }
 
     // 调用远程后端的 POST 请求，传递 name 字段
-    const remoteResponse = await fetch(REMOTE_URL + "/v1/kb/create", {
+    const remoteResponse = await fetch(process.env.REMOTE_URL + "/v1/kb/create", {
       method: "POST",
       headers: {
         "Content-Type": "application/json",

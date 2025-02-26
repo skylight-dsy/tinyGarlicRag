@@ -5,10 +5,9 @@ import { KnowledgeBaseUserRelation } from "src/server/db/entities/knowledgeBaseU
 import { Role, User } from "src/server/db/entities/user";
 import { authProcedure } from "src/server/trpc/procedure/base";
 import { forkEntityManager } from "src/utils/get-orm";
-import { REMOTE_URL } from "src/utils/processEnv";
 import { z } from "zod";
 
-const DELETE_API_URL = REMOTE_URL + "/v1/document/rm";
+const DELETE_API_URL = process.env.REMOTE_URL + "/v1/document/rm";
 const API_KEY = "ragflow-NlYWJiYzk2YzY4NDExZWY4NjNhMDA1MD";
 
 interface ApiResponse {

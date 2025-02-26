@@ -1,7 +1,7 @@
 import { busboy } from "busboy";
 import FormData from "form-data";
 import fetch from "node-fetch";
-import { REMOTE_URL } from "src/utils/processEnv";
+
 
 export const config = {
   api: {
@@ -29,7 +29,7 @@ export default async function handler(req, res) {
 
   busboy.on("finish", async () => {
     try {
-      const remoteResponse = await fetch(REMOTE_URL + "/v1/api/document/upload", {
+      const remoteResponse = await fetch(process.env.REMOTE_URL + "/v1/api/document/upload", {
         method: "POST",
         body: formData,
         headers: {

@@ -5,10 +5,9 @@ import { KnowledgeBase } from "src/server/db/entities/knowledgeBase";
 import { User } from "src/server/db/entities/user";
 import { authProcedure } from "src/server/trpc/procedure/base";
 import { forkEntityManager } from "src/utils/get-orm";
-import { REMOTE_URL } from "src/utils/processEnv";
 import { z } from "zod";
 
-const API_URL = REMOTE_URL + "/v1/document/list";
+const API_URL = process.env.REMOTE_URL + "/v1/document/list";
 const API_KEY = "ragflow-NlYWJiYzk2YzY4NDExZWY4NjNhMDA1MD";
 
 type ParserIdType =

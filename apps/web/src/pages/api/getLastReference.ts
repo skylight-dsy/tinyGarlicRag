@@ -1,7 +1,7 @@
 import fetch from "node-fetch";
 import { remark } from "remark";
 import remarkStringify from "remark-stringify";
-import { REMOTE_URL } from "src/utils/processEnv";
+
 
 interface Chunk {
   content_ltks: string | null;
@@ -79,7 +79,7 @@ export default async function handler(req, res) {
     try {
       // 请求对话引用来源数据
       const response = await fetch(
-        `${REMOTE_URL}/v1/conversation/get?conversation_id=${encodeURIComponent(conversationId)}`,
+        `${process.env.REMOTE_URL}/v1/conversation/get?conversation_id=${encodeURIComponent(conversationId)}`,
         { method: "GET" },
       );
 
@@ -121,7 +121,7 @@ export default async function handler(req, res) {
 
           // 如果存在图片 ID，尝试下载并转换为 Base64
           if (imgId) {
-            const imageUrl = `${REMOTE_URL}/v1/document/image/${imgId}`;
+            const imageUrl = `${process.env.REMOTE_URL}/v1/document/image/${imgId}`;
             const imageResponse = await fetch(imageUrl, { method: "GET" });
 
             if (!imageResponse.ok) {
@@ -140,7 +140,7 @@ export default async function handler(req, res) {
 
           // 获取 chunk 详情数据
           try {
-            const chunkDetailUrl = `${REMOTE_URL}/v1/chunk/get?chunk_id=${chunkId}`;
+            const chunkDetailUrl = `${process.env.REMOTE_URL}/v1/chunk/get?chunk_id=${chunkId}`;
             const chunkResponse = await fetch(chunkDetailUrl, { method: "GET" });
 
             if (!chunkResponse.ok) {

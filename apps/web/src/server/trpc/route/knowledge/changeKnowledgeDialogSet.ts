@@ -6,7 +6,6 @@ import { KnowledgeBaseLLM } from "src/server/db/entities/knowledgeBaseLLM"; // �
 import { User } from "src/server/db/entities/user";
 import { authProcedure } from "src/server/trpc/procedure/base";
 import { forkEntityManager } from "src/utils/get-orm";
-import { REMOTE_URL } from "src/utils/processEnv";
 import { z } from "zod";
 
 // 定义输入模式
@@ -153,7 +152,7 @@ export const createOrUpdateLLM = authProcedure
       };
 
       try {
-        await fetch(REMOTE_URL + "/v1/dialog/set", {
+        await fetch(process.env.REMOTE_URL + "/v1/dialog/set", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify(updatePayload),

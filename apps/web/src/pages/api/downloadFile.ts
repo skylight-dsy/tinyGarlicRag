@@ -1,8 +1,7 @@
 
 import fetch from "node-fetch";
-import { REMOTE_URL } from "src/utils/processEnv";
 
-const DOWNLOAD_API_URL = REMOTE_URL + "/v1/document/get";
+const DOWNLOAD_API_URL = process.env.REMOTE_URL + "/v1/document/get";
 const API_KEY = "ragflow-NlYWJiYzk2YzY4NDExZWY4NjNhMDA1MD";
 
 export default async function handler(req, res) {
