@@ -4,7 +4,6 @@ import { Migrator } from "@mikro-orm/migrations";
 import { defineConfig } from "@mikro-orm/mysql";
 import { SeedManager } from "@mikro-orm/seeder";
 import { entities } from "src/server/db/entities";
-import { DB_HOST, DB_NAME, DB_PASSWORD, DB_PORT, DB_USER } from "src/utils/processEnv";
 
 import { migrations } from "../db/migrations";
 // import { migrations } from "src/server/db/migrations";
@@ -14,11 +13,11 @@ const distPath = "src/server/db";
 
 
 export const ormConfigs = defineConfig({
-  host:DB_HOST,
-  port:DB_PORT,
-  user:DB_USER,
-  dbName:DB_NAME,
-  password:DB_PASSWORD,
+  host:process.env.DB_HOST,
+  port:Number(process.env.DB_PORT),
+  user:process.env.DB_USER,
+  dbName:process.env.DB_NAME,
+  password:process.env.DB_PASSWORD,
   debug: true,
   forceUndefined: true,
   extensions: [Migrator, SeedManager],

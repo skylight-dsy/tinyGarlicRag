@@ -779,7 +779,7 @@ function Page() {
                 />
               </StickyInputContainer>
               <StickyDisclaimerContainer isSidebarCollapsed={isSidebarCollapsed}>
-                小蒜提供的信息仅供参考，还请您仔细甄别核实。 未名小蒜 ©{new Date().getFullYear()}
+                小蒜提供的信息仅供参考，还请您仔细甄别核实。 小蒜 ©{new Date().getFullYear()}
               </StickyDisclaimerContainer>
             </ChatContainer>
             <NewConversationModal

@@ -70,7 +70,7 @@ export const changePKUDialogSet = authProcedure
         quote:true,
         self_rag:false,
         system:"",
-        prologue:"您好，我是未名小蒜，请问有什么可以帮你的吗?",
+        prologue:"您好，我是小蒜，请问有什么可以帮你的吗?",
         parameters:[{ key: "knowledge", optional: false }],
         empty_response:"",
       },

@@ -4,7 +4,7 @@ export const textColor = "#000";
 export const iconColor = "#000";
 
 // 名字颜色相关
-export const assName = "未名小蒜";
+export const assName = "小蒜";
 export const backgroundColor =
   "linear-gradient(107.56deg, rgba(224, 242, 232, 0.48) 0%, rgba(229, 237, 211, 0.48) 100%)";
 export const fontColor = "#50875B";

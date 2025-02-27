@@ -16,7 +16,7 @@ function NewConversationModal({ visible, onOk, onCancel }) {
         以下是智能体：
         {knowledge}
         以上是智能体。`);
-  const [prologue, setPrologue] = useState("您好，我是未名小蒜，请问有什么可以帮你的吗。");
+  const [prologue, setPrologue] = useState("您好，我是小蒜，请问有什么可以帮你的吗。");
   const [emptyResponse, setEmptyResponse] = useState("Sorry! 智能体中未找到相关内容！");
   const [parameters, setParameters] = useState([{ key: "knowledge", optional: false }]);
 
