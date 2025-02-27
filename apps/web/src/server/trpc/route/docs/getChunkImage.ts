@@ -49,7 +49,7 @@ export const getChunkImage = authProcedure
 
     const { chunkId } = input;
 
-    const chunkUrl = `http://115.27.162.64:7861/v1/chunk/get?chunk_id=${encodeURIComponent(chunkId)}`;
+    const chunkUrl = `${process.env.REMOTE_URL}/v1/chunk/get?chunk_id=${encodeURIComponent(chunkId)}`;
     const chunkResponse = await fetch(chunkUrl, {
       method: "GET",
       headers: {
@@ -75,7 +75,7 @@ export const getChunkImage = authProcedure
     }
 
     const imageId = chunkData.data.img_id;
-    const imageUrl = `http://115.27.162.64:7861/v1/document/image/${imageId}`;
+    const imageUrl = `${process.env.REMOTE_URL}/v1/document/image/${imageId}`;
     const imageResponse = await fetch(imageUrl, { method: "GET" });
 
     if (!imageResponse.ok) {
