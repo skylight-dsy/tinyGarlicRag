@@ -1,8 +1,8 @@
 # 使用 ARG 设置默认的 npm 镜像源，方便更改
-ARG NPM_REGISTRY=registry.cn-hangzhou.aliyuncs.com/aicpn/linux_arm64_v8_node:lts-alpine
+ARG NPM_REGISTRY=https://registry.npmmirror.com
 
 # Stage 1: 构建应用
-FROM node:lts-alpine AS builder
+FROM registry.cn-hangzhou.aliyuncs.com/aicpn/linux_arm64_v8_node:lts-alpine AS builder
 
 RUN apk update && apk add git
 
