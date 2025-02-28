@@ -708,7 +708,7 @@ function Page() {
       <div style={{ background: backgroundColor, width:"100%" }}>
         <Watermark style={{ height: "100%" }} content={""}>
           <div style={{
-            height: "100%", backgroundImage:"url('/小北.png'),url('/学长.png')",
+            height: "100%", backgroundImage:"url('/学长.png')",
             backgroundRepeat:"no-repeat", backgroundPosition:"0 70%,100% 100%",
             backgroundSize: backgroundSize,backgroundAttachment:"fixed",
           }}
