@@ -2,7 +2,7 @@
 ARG NPM_REGISTRY=https://registry.npmmirror.com
 
 # Stage 1: 构建应用
-FROM registry.cn-hangzhou.aliyuncs.com/aicpn/linux_arm64_v8_node:lts-alpine AS builder
+FROM node:lts-alpine AS builder
 
 RUN apk update && apk add git
 
