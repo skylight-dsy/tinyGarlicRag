@@ -1,7 +1,7 @@
 import { TRPCError } from "@trpc/server";
 import jwt from "jsonwebtoken";
 import { procedure, router } from "src/server/trpc/def";
-import { JWT_SECRET } from "src/utils/processEnv";
+import { JWT_SECRET } from "src/server/trpc/middleware/verifyToken";
 import redis from "src/utils/redis/redis";
 import { z } from "zod";
 

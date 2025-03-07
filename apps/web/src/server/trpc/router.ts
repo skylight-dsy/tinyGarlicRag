@@ -1,6 +1,5 @@
 import { trpc } from "./def";
 import { agreement } from "./route/agreement";
-import { auth } from "./route/auth";
 import { chat } from "./route/chat";
 import { docs } from "./route/docs";
 import { knowledge } from "./route/knowledge";
@@ -11,7 +10,6 @@ import { statistics } from "./route/statistics";
 import { user } from "./route/user";
 
 export const appRouter = trpc.router({
-  auth,
   user,
   chat,
   login,

@@ -4,10 +4,10 @@ import { appRouter } from "./router";
 
 // Generate OpenAPI schema document
 export const openApiDocument = generateOpenApiDocument(appRouter, {
-  title: "SCOW RESOURCES API",
-  description: "HTTP API for SCOW Resources",
+  title: "tinyGarlicRag API",
+  description: "HTTP API for tinyGarlicRag",
   version: "1.0.0",
-  baseUrl: "http://localhost:6003/api",
+  baseUrl: "http://localhost:3000/api",
   docsUrl: "https://github.com/jlalmes/trpc-openapi",
-  tags: ["resources"],
+  tags: ["tinyGarlicRag"],
 });

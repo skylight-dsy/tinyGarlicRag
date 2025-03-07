@@ -3,9 +3,9 @@ import jwt from "jsonwebtoken";
 import { parseCookies } from "nookies"; // 使用 nookies 来解析 cookie
 import { Role } from "src/server/db/entities/user";
 import { middleware } from "src/server/trpc/def";
-import { JWT_SECRET } from "src/utils/processEnv";
 import redis from "src/utils/redis/redis"; // 使用你项目中的 redis 客户端
 
+export const JWT_SECRET = process.env.JWT_SECRET || "";
 // 定义 Token 验证的中间件
 export const authMiddleware = middleware(async ({ ctx, next }) => {
   // 从请求头中获取 cookie
@@ -20,9 +20,7 @@ export const authMiddleware = middleware(async ({ ctx, next }) => {
   }
 
   try {
-    const secretKey = JWT_SECRET || process.env.JWT_SECRET || "";
-    const decoded = jwt.verify(token, secretKey);
-
+    const decoded = jwt.verify(token, JWT_SECRET);
 
     // 确保 decoded 是 JwtPayload 并且包含 id
     if (typeof decoded === "string" || !("id" in decoded)) {

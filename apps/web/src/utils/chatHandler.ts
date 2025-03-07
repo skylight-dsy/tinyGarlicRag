@@ -188,6 +188,7 @@ export const handleSend = async (
     });
 
   } catch (error) {
+    console.error(error);
     await putNoAnswer.mutateAsync({
       question: text,
       knowledgeBaseName,

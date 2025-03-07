@@ -5,8 +5,8 @@ import { sign } from "jsonwebtoken";
 import { OperationLog } from "src/server/db/entities/operationLog"; // 引入操作日志和用户相关的实体
 import { User } from "src/server/db/entities/user";
 import { procedure, router } from "src/server/trpc/def";
+import { JWT_SECRET } from "src/server/trpc/middleware/verifyToken";
 import { forkEntityManager } from "src/utils/get-orm";
-import { JWT_SECRET } from "src/utils/processEnv";
 import redis from "src/utils/redis/redis";
 import { z } from "zod";
 

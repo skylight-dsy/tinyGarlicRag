@@ -2,6 +2,7 @@ import type { CreateNextContextOptions } from "@trpc/server/adapters/next";
 import { verify } from "jsonwebtoken";
 import type { NextApiRequest, NextApiResponse } from "next";
 import { UserInfo } from "src/models/user";
+import { JWT_SECRET } from "src/server/trpc/middleware/verifyToken";
 
 export type Context = object;
 
@@ -35,7 +36,7 @@ export const createContext = async (
     if (token) {
       try {
         // 使用 JWT 秘钥验证 token
-        const decoded = verify(token, process.env.JWT_SECRET!) as UserInfo;
+        const decoded = verify(token, JWT_SECRET) as UserInfo;
         user = decoded; // 将解码后的用户信息赋值给 user
       } catch (err) {
         console.error("Invalid token", err);

@@ -5,7 +5,6 @@ import { legacyLogicalPropertiesTransformer, StyleProvider } from "@ant-design/c
 import { QueryClient } from "@tanstack/react-query";
 import { usePathname } from "next/navigation";
 import { AntdConfigProvider } from "src/components/layout/AntdConfigProvider";
-import { DarkModeProvider } from "src/components/layout/DarkModeProvider";
 import { ErrorBoundary } from "src/components/layout/ErrorBoundary";
 import { GlobalStyle } from "src/components/layout/globalStyle";
 import { AntdStyleRegistry } from "src/components/layout/styleRegistry/AntdRegistry";
@@ -26,14 +25,12 @@ export function ClientLayout(props: { children: React.ReactNode }) {
         <AntdStyleRegistry>
           <trpc.Provider client={client} queryClient={new QueryClient()}>
             <body style={{ margin:"0px" }}>
-              <DarkModeProvider>
-                <AntdConfigProvider color={DEFAULT_PRIMARY_COLOR}>
-                  <GlobalStyle />
-                  <ErrorBoundary Component={ServerErrorPage} pathname={pathname ?? ""}>
-                    {props.children}
-                  </ErrorBoundary>
-                </AntdConfigProvider>
-              </DarkModeProvider>
+              <AntdConfigProvider color={DEFAULT_PRIMARY_COLOR}>
+                <GlobalStyle />
+                <ErrorBoundary Component={ServerErrorPage} pathname={pathname ?? ""}>
+                  {props.children}
+                </ErrorBoundary>
+              </AntdConfigProvider>
             </body>
           </trpc.Provider>
         </AntdStyleRegistry>
