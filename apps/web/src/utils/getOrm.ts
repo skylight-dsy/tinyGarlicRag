@@ -1,5 +1,5 @@
 import { EntityManager, MikroORM } from "@mikro-orm/mysql";
-import { ormConfigs } from "src/server/config/mikro-orm";
+import { ormConfigs } from "src/server/db/ormConfig";
 import { DatabaseSeeder } from "src/server/db/seeders/DatabaseSeeder";
 
 let orm: MikroORM;

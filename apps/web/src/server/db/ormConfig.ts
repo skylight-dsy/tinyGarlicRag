@@ -4,9 +4,7 @@ import { Migrator } from "@mikro-orm/migrations";
 import { defineConfig } from "@mikro-orm/mysql";
 import { SeedManager } from "@mikro-orm/seeder";
 import { entities } from "src/server/db/entities";
-
-import { migrations } from "../db/migrations";
-// import { migrations } from "src/server/db/migrations";
+import { migrations } from "src/server/db/migrations";
 
 
 const distPath = "src/server/db";
@@ -35,3 +33,4 @@ export const ormConfigs = defineConfig({
   entities: entities,
 });
 
+export default Promise.resolve({ ...ormConfigs });

@@ -4,7 +4,7 @@ import { KnowledgeBase } from "src/server/db/entities/knowledgeBase"; // 引用 
 import { SatisfactoryQuestion } from "src/server/db/entities/satisfactoryQuestion"; // 引用 SatisfactoryQuestion 实体
 import { User } from "src/server/db/entities/user"; // 引用 User 实体
 import { authProcedure } from "src/server/trpc/procedure/base";
-import { forkEntityManager } from "src/utils/get-orm"; // 获取 EntityManager
+import { forkEntityManager } from "src/utils/getOrm"; // 获取 EntityManager
 import { z } from "zod";
 
 // 定义反馈输入模式

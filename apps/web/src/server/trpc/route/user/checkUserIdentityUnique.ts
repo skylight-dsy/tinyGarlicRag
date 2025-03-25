@@ -1,7 +1,7 @@
 import { EntityManager } from "@mikro-orm/core";
 import { User } from "src/server/db/entities/user"; // 假设 User 类的路径
 import { authProcedure } from "src/server/trpc/procedure/base";
-import { forkEntityManager } from "src/utils/get-orm";
+import { forkEntityManager } from "src/utils/getOrm";
 import { z } from "zod";
 
 // 检查用户 identity 是否唯一

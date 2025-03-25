@@ -6,7 +6,7 @@ import { KnowledgeBaseLLM } from "src/server/db/entities/knowledgeBaseLLM";
 import { KnowledgeBaseUserRelation } from "src/server/db/entities/knowledgeBaseUserRelation";
 import { Role, User } from "src/server/db/entities/user";
 import { authProcedure } from "src/server/trpc/procedure/base";
-import { forkEntityManager } from "src/utils/get-orm";
+import { forkEntityManager } from "src/utils/getOrm";
 import { z } from "zod";
 
 // 定义更新智能体的输入模式

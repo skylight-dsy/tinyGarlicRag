@@ -1,5 +1,5 @@
 import { User } from "src/server/db/entities/user";
-import { forkEntityManager } from "src/utils/get-orm";
+import { forkEntityManager } from "src/utils/getOrm";
 import { paginationProps } from "src/utils/orm";
 import { paginationSchema } from "src/utils/pagination";
 import { z } from "zod";

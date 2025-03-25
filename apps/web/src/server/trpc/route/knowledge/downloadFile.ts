@@ -4,7 +4,7 @@ import fetch from "node-fetch";
 import { KnowledgeBaseUserRelation } from "src/server/db/entities/knowledgeBaseUserRelation";
 import { Role, User } from "src/server/db/entities/user";
 import { authProcedure } from "src/server/trpc/procedure/base";
-import { forkEntityManager } from "src/utils/get-orm";
+import { forkEntityManager } from "src/utils/getOrm";
 import { z } from "zod";
 
 const DOWNLOAD_API_URL = process.env.REMOTE_URL + "/v1/document/get";

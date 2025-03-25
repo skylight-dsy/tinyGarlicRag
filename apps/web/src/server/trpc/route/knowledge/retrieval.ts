@@ -3,7 +3,7 @@ import { TRPCError } from "@trpc/server";
 import fetch from "node-fetch";
 import { KnowledgeBase } from "src/server/db/entities/knowledgeBase";
 import { authProcedure } from "src/server/trpc/procedure/base";
-import { forkEntityManager } from "src/utils/get-orm";
+import { forkEntityManager } from "src/utils/getOrm";
 import { z } from "zod";
 
 interface RemoteData {

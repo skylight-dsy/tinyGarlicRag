@@ -3,7 +3,7 @@ import { JwtPayload } from "jsonwebtoken"; // 用于处理和验证 token
 import { User } from "src/server/db/entities/user";
 import { Role } from "src/server/db/entities/user";
 import { middleware } from "src/server/trpc/def";
-import { forkEntityManager } from "src/utils/get-orm";
+import { forkEntityManager } from "src/utils/getOrm";
 
 // 定义用户类型
 interface UserPayload extends JwtPayload {

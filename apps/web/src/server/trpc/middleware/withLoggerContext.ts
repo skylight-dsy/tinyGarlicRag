@@ -1,7 +1,7 @@
 import { OperationLog } from "src/server/db/entities/operationLog";
 import { User } from "src/server/db/entities/user";
 import { middleware } from "src/server/trpc/def";
-import { forkEntityManager } from "src/utils/get-orm";
+import { forkEntityManager } from "src/utils/getOrm";
 import { inputDescriptionMap, pathMap } from "src/utils/pathMap";
 
 export const withLoggerContext = middleware(async (opts) => {

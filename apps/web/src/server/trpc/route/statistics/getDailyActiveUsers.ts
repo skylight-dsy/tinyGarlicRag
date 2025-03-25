@@ -3,7 +3,7 @@ import { TRPCError } from "@trpc/server";
 import { eachDayOfInterval, format } from "date-fns";
 import { OperationLog } from "src/server/db/entities/operationLog";
 import { authProcedure } from "src/server/trpc/procedure/base";
-import { forkEntityManager } from "src/utils/get-orm";
+import { forkEntityManager } from "src/utils/getOrm";
 import { z } from "zod";
 
 // 定义输入模式，用于指定查询的时间范围

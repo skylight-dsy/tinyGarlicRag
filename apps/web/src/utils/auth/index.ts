@@ -1,2 +1,2 @@
-export { getUser } from "./get-user";
-export { validateToken } from "./validate-token";
+export { getUser } from "./getUser";
+export { validateToken } from "./validateToken";

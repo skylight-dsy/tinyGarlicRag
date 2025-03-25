@@ -1,7 +1,7 @@
 import { EntityManager } from "@mikro-orm/core";
 import { TokenSpeed } from "src/server/db/entities/tokenSpeed";
 import { authProcedure } from "src/server/trpc/procedure/base";
-import { forkEntityManager } from "src/utils/get-orm";
+import { forkEntityManager } from "src/utils/getOrm";
 import { z } from "zod";
 
 export const getTokenSpeedInRange = authProcedure

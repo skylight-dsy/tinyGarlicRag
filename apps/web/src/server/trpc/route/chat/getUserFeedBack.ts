@@ -3,7 +3,7 @@ import { UnsatisfactoryAnswer } from "src/server/db/entities/dislikeQuestion";
 import { KnowledgeBase } from "src/server/db/entities/knowledgeBase";
 import { SatisfactoryQuestion } from "src/server/db/entities/satisfactoryQuestion";
 import { authProcedure } from "src/server/trpc/procedure/base";
-import { forkEntityManager } from "src/utils/get-orm";
+import { forkEntityManager } from "src/utils/getOrm";
 import { z } from "zod";
 
 // Helper 函数：将日期转换为东八区时间

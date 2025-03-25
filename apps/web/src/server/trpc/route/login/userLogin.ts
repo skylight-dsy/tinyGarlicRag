@@ -6,7 +6,7 @@ import { OperationLog } from "src/server/db/entities/operationLog"; // 引入操
 import { User } from "src/server/db/entities/user";
 import { procedure, router } from "src/server/trpc/def";
 import { JWT_SECRET } from "src/server/trpc/middleware/verifyToken";
-import { forkEntityManager } from "src/utils/get-orm";
+import { forkEntityManager } from "src/utils/getOrm";
 import redis from "src/utils/redis/redis";
 import { z } from "zod";
 

@@ -3,7 +3,7 @@ import { TRPCError } from "@trpc/server";
 import { OperationLog } from "src/server/db/entities/operationLog";
 import { User } from "src/server/db/entities/user";
 import { authProcedure } from "src/server/trpc/procedure/base";
-import { forkEntityManager } from "src/utils/get-orm";
+import { forkEntityManager } from "src/utils/getOrm";
 import { z } from "zod";
 
 // 定义输入模式，新增 userName 字段用于模糊匹配

@@ -1,7 +1,7 @@
 import { EntityManager } from "@mikro-orm/core";
 import { Role,User } from "src/server/db/entities/user";
 import { authProcedure } from "src/server/trpc/procedure/base"; // 使用 authProcedure 进行鉴权
-import { forkEntityManager } from "src/utils/get-orm";
+import { forkEntityManager } from "src/utils/getOrm";
 import { z } from "zod";
 
 export const checkAdminExists = authProcedure

@@ -10,7 +10,7 @@ import { UnansweredQuestion } from "src/server/db/entities/noAnswerQuestion";
 import { SatisfactoryQuestion } from "src/server/db/entities/satisfactoryQuestion";
 import { UserConversation } from "src/server/db/entities/userConversations";
 import { authProcedure } from "src/server/trpc/procedure/base";
-import { forkEntityManager } from "src/utils/get-orm";
+import { forkEntityManager } from "src/utils/getOrm";
 import { z } from "zod";
 
 // 定义输入模式

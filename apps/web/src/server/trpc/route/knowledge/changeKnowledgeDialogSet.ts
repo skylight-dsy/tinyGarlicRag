@@ -5,7 +5,7 @@ import { KnowledgeBase } from "src/server/db/entities/knowledgeBase"; // 引入 
 import { KnowledgeBaseLLM } from "src/server/db/entities/knowledgeBaseLLM"; // 引入 KnowledgeBaseLLM 实体
 import { User } from "src/server/db/entities/user";
 import { authProcedure } from "src/server/trpc/procedure/base";
-import { forkEntityManager } from "src/utils/get-orm";
+import { forkEntityManager } from "src/utils/getOrm";
 import { z } from "zod";
 
 // 定义输入模式

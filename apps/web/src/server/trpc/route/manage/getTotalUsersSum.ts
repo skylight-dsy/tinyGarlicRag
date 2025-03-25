@@ -2,7 +2,7 @@ import { EntityManager } from "@mikro-orm/core";
 import { TRPCError } from "@trpc/server";
 import { Role,User } from "src/server/db/entities/user";
 import { authProcedure } from "src/server/trpc/procedure/base"; // 使用 authProcedure
-import { forkEntityManager } from "src/utils/get-orm";
+import { forkEntityManager } from "src/utils/getOrm";
 import { z } from "zod";
 
 // 定义返回的响应模式

@@ -3,7 +3,7 @@ import dayjs from "dayjs";
 import { KnowledgeBase } from "src/server/db/entities/knowledgeBase"; // 引入 KnowledgeBase 实体
 import { UnansweredQuestion } from "src/server/db/entities/noAnswerQuestion";
 import { authProcedure } from "src/server/trpc/procedure/base";
-import { forkEntityManager } from "src/utils/get-orm";
+import { forkEntityManager } from "src/utils/getOrm";
 import { z } from "zod";
 
 export const getUnansweredQuestionsInRange = authProcedure

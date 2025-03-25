@@ -6,7 +6,7 @@ import { KnowledgeBaseUserRelation } from "src/server/db/entities/knowledgeBaseU
 import { OperationLog } from "src/server/db/entities/operationLog"; // 引入操作日志相关的实体
 import { Role, User } from "src/server/db/entities/user";
 import { procedure, router } from "src/server/trpc/def";
-import { forkEntityManager } from "src/utils/get-orm";
+import { forkEntityManager } from "src/utils/getOrm";
 import { z } from "zod";
 
 // 定义注册输入模式
