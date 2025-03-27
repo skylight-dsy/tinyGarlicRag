@@ -39,16 +39,18 @@ const KnowledgeBaseCardLayout = styled.div`
   display: flex;
   align-items: center;
   gap: 16px; /* 图片和文字之间的间距 */
+  height: 100%;
 `;
 
 const CoverContainer = styled.div`
-  flex: 1 1 70px;
+  flex: 6;
   display: flex;
   justify-content: center;
   align-items: center;
   text-align: center;
   border-radius: 8px;
   overflow: hidden;
+  min-height: 150px;
 `;
 
 const NoImageText = styled.div`
@@ -57,10 +59,13 @@ const NoImageText = styled.div`
 `;
 
 const TextContainer = styled.div`
-  flex: 1 1 30px;
+  flex: 4;
   display: flex;
   flex-direction: column;
   justify-content: space-between; /* 上下均匀分布 */
+  overflow: hidden;
+  max-width: 100%;
+  width: 100%;
 `;
 
 const Description = styled.div`
@@ -69,8 +74,10 @@ const Description = styled.div`
   -webkit-box-orient: vertical;
   overflow: hidden;
   text-overflow: ellipsis;
+  white-space: nowrap;
   font-size: 14px;
   color: #666;
+  max-width: 100%;
 `;
 
 
@@ -209,6 +216,7 @@ function KnowledgeBasePage() {
             <Col key={kb.id} xs={24} sm={24} md={12} lg={8} xl={6}>
               <Card
                 hoverable
+                style={{ width: "100%", maxWidth: "100%" }}
                 actions={[
                   <Dropdown key="ellipsis" overlay={menu(kb.id, kb.name,kb.knowledgeBaseId ?? "")} trigger={["click"]}>
                     <div onClick={(e) => e.stopPropagation()} style={{ display: "inline-block" }}>
@@ -227,7 +235,9 @@ function KnowledgeBasePage() {
                         style={{
                           maxHeight: "100%",
                           maxWidth: "100%",
-                          objectFit: "contain",
+                          objectFit: "cover",
+                          width: "100%",
+                          height: "100%",
                         }}
                       />
                     ) : (
