@@ -100,9 +100,8 @@ const PermissionManagementPage: React.FC<PermissionManagementPageProps> = ({
         kb_id: knowledgeBaseId,
         permission,
       });
-
       setPermissionType(permission);
-      message.success(`智能体权限已更新为 ${permission === "team" ? "团队" : "公开"}`);
+      message.success(`智能体权限已更新为 ${permission === "team" ? "公开" : "团队"}`);
       const updatedMembers = await knowledgeBaseMembersQuery.refetch();
       setData(updatedMembers.data?.data || []);
     } catch (error: any) {
