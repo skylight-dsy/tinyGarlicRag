@@ -263,7 +263,7 @@ export default function LoginPage() {
         <LoginTitle>登录</LoginTitle>
         <Form
           name="basic"
-          initialValues={{ remember: true }}
+          initialValues={{ remember: false }}
           onFinish={onFinish}
         >
           <StyledFormItem
