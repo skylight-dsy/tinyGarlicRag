@@ -56,11 +56,21 @@ const UserManagement: React.FC = () => {
   const updatePasswordMutation = trpc.manage.updateUserPasswordRouter.useMutation();
   const logon = trpc.logon.authRouter.register.useMutation();
 
+  const roleMapping = {
+    ADMIN: "管理员",
+    LIBRARY_ADMIN: "知识库管理员",
+    USER: "普通用户",
+  };
+
   const { data, isLoading, refetch } = trpc.manage.userRouter.useQuery(
     { page, limit, search }, // 添加 search 参数
     {
       onSuccess: (data) => {
-        setUsers(data.data);
+        const processedData = data.data.map((user) => ({
+          ...user,
+          role: roleMapping[user.role] || user.role, // 如果 role 不在映射中，保留原值
+        }));
+        setUsers(processedData);
         setTotal(data.total);
       },
     },
