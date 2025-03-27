@@ -68,9 +68,10 @@ const KnowledgeBaseSidebar: React.FC<KnowledgeBaseSidebarProps> = ({
         borderRight: "1px solid #dcdcdc",
         position: "fixed",
         left: 0,
-        top: 0,
-        height: "100vh",
+        top: "10px",
+        height: "90vh",
         zIndex: 10,
+        overflowY: "auto",
       }}
       trigger={isSidebarCollapsed ? <MenuUnfoldOutlined /> : <MenuFoldOutlined />}
     >
