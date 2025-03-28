@@ -6,18 +6,20 @@ import { Button, Image,Input, Layout, Menu, message, Modal,
   Popconfirm, Progress, Switch, Table, Tooltip, UploadFile } from "antd";
 import { useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
-import ChunkViewer from "src/components/knowledge/ChunkViewer";
-import ConfigForm from "src/components/knowledge/configForm";
-import KnowledgeDashboard from "src/components/knowledge/dashboard";
-import FileUpload from "src/components/knowledge/FileManagement/FileManagement";
-import HeaderSection from "src/components/knowledge/HeaderSection/HeaderSection";
-import SectionWrapper from "src/components/knowledge/HeaderSection/SectionWrapper";
-import MentionedQuestionsStatistics from "src/components/knowledge/mentionedQuestion";
-import UnansweredQuestionsStatistics from "src/components/knowledge/noAnswerQuestion";
-import ParserConfigModal,{ ParserConfig } from "src/components/knowledge/ParserConfigModal";
-import PermissionManagementPage from "src/components/knowledge/PermissionMange";
-import SearchTestForm from "src/components/knowledge/searchTestForm";
-import UserSatisfactionStatistics from "src/components/knowledge/userSatisfactionStatistics";
+import ChunkViewer from "src/app/(auth)/knowledge/configureKnowledge/Components/ChunkViewer";
+import ConfigForm from "src/app/(auth)/knowledge/configureKnowledge/Components/ConfigForm";
+import KnowledgeDashboard from "src/app/(auth)/knowledge/configureKnowledge/Components/Dashboard";
+import MentionedQuestionsStatistics from "src/app/(auth)/knowledge/configureKnowledge/Components/MentionedQuestion";
+import UnansweredQuestionsStatistics from "src/app/(auth)/knowledge/configureKnowledge/Components/NoAnswerQuestion";
+import ParserConfigModal,{ ParserConfig }
+  from "src/app/(auth)/knowledge/configureKnowledge/Components/ParserConfigModal";
+import PermissionManagementPage from "src/app/(auth)/knowledge/configureKnowledge/Components/PermissionMange";
+import SearchTestForm from "src/app/(auth)/knowledge/configureKnowledge/Components/SearchTestForm";
+import UserSatisfactionStatistics
+  from "src/app/(auth)/knowledge/configureKnowledge/Components/UserSatisfactionStatistics";
+import FileUpload from "src/app/(auth)/knowledge/newKnowledge/Components/knowledge/FileManagement/FileManagement";
+import HeaderSection from "src/app/(auth)/knowledge/newKnowledge/Components/knowledge/HeaderSection/HeaderSection";
+import SectionWrapper from "src/app/(auth)/knowledge/newKnowledge/Components/knowledge/HeaderSection/SectionWrapper";
 import { trpc } from "src/server/trpc/api";
 import { useUserStore } from "src/store/userStore";
 import { BOOK_PLACEHOLDER_BASE64 } from "src/utils/imgs";

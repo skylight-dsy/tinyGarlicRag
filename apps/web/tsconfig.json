@@ -40,7 +40,7 @@
     "**/*.tsx",
     "src/**/*.ts",
     ".next/types/**/*.ts"
-  ],
+, "src/app/(auth)/user/Hooks/useConversationActions.tss"  ],
   "exclude": [
     "node_modules"
   ]

@@ -379,6 +379,7 @@ const ConfigForm: React.FC<ConfigFormProps> = ({
                   <Option value="Qwen2.5-72B-Instruct">Qwen2.5-72B-Instruct</Option>
                   <Option value="gpt-4o">gpt-4o</Option>
                   <Option value="deepseek-r1">deepseek-r1</Option>
+                  <Option value="deepseek-v3-64k-local-preview">deepseek-v3-64k-local-preview</Option>
                 </Select>
               </Form.Item>
 

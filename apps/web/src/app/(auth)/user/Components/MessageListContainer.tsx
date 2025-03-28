@@ -411,16 +411,22 @@ const MessageListContainer: React.FC<MessageListContainerProps> = ({
 
 // Styled Components
 const MessageContainer = styled.div`
-  width: 100%;
-  flex: 1;
-  padding: 16px;
-  padding-bottom: 80px; /* 在底部留出空间，避免与输入框贴合 */
-  border-radius: 4px;
+  flex-grow: 1; /* 确保消息区域占据剩余空间 */
+  padding-bottom: 100px;
+  width:95%;
+  max-width:800px;
   margin: 0 auto;
-  & > li.ant-list-item {
-    border: none !important;
+  background: ${({ theme }) => (theme.dark ? "#333" : "transparent")};
+  color: ${({ theme }) => (theme.dark ? "#fff" : "#000")};
+
+  /* 隐藏内部滚动条 */
+  ::-webkit-scrollbar {
+    display: none; /* Chrome, Safari 和其他 Webkit 浏览器 */
   }
+  scrollbar-width: none; /* Firefox */
+  transition: height 0.5s ease;
 `;
+
 
 const MessageCard = styled(Card)`
   & > .ant-card-body {

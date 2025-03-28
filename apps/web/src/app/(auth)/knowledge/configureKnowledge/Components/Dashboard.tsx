@@ -311,7 +311,7 @@ const KnowledgeDashboard: React.FC<KnowledgeDashboardProps> = ({ knowledgeBaseNa
                       { name: "总计", type: "bar", data: dailyQuestionData.map((d) => d.total) },
                       { name: "已回答", type: "bar", data: dailyQuestionData.map((d) => d.answered) },
                       { name: "未回答", type: "bar", data: dailyQuestionData.map((d) => d.unanswered) },
-                    ],                                                  
+                    ],
                   }}
                   style={{ height: "25rem" }}
                 />

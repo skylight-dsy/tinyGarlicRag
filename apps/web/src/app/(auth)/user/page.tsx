@@ -1,21 +1,20 @@
 "use client";
 
-import { CheckOutlined, CopyOutlined } from "@ant-design/icons";
-import { Input,Layout, message as antMessage,
-  Modal,
+import { Layout, message as antMessage,
   Watermark }
   from "antd";
 import { useSearchParams } from "next/navigation";
 import { Suspense,useEffect, useRef, useState } from "react";
+import KnowledgeBaseSidebar from "src/app/(auth)/user/Components/KnowledgeBaseSidebar";
+import MessageListContainer from "src/app/(auth)/user/Components/MessageListContainer";
+import FaqSection from "src/app/(auth)/user/Components/QuestionSection";
+import TextAreaWithButton from "src/app/(auth)/user/Components/TextAreaWithButton";
 import NewConversationModal from "src/components/chat/NewChatModal";
 import { NotFoundPage } from "src/components/NotFoundPage";
-import KnowledgeBaseSidebar from "src/components/tinyGarlic/KnowledgeBaseSidebar";
-import MessageListContainer from "src/components/tinyGarlic/MessageListContainer";
-import FaqSection from "src/components/tinyGarlic/QuestionSection";
-import TextAreaWithButton from "src/components/tinyGarlic/TextAreaWithButton";
 import { Message } from "src/models/message";
 import { trpc } from "src/server/trpc/api";
 import { useUserStore } from "src/store/userStore";
+import { KnowledgeBase } from "src/types/knowledgeBase";
 import { categories } from "src/utils/chat/categories";
 import {
   assName,
@@ -29,9 +28,10 @@ import {
 import { handleDislike,handleLike } from "src/utils/chat/feedBackHandler";
 import { deleteMessagesFromDB, getAllMessages, saveMessagesToDB } from "src/utils/chat/indexedDBUtils";
 import { handleSend } from "src/utils/chatHandler";
-import { CONVERSATION_SET } from "src/utils/constants";
 import styled, { createGlobalStyle } from "styled-components";
 
+import { useConversationActions } from "./Hooks/useConversationActions";
+import { useMessageActions } from "./Hooks/useMessageActions";
 interface History {
   role: string;
   content: string;
@@ -42,16 +42,6 @@ function Page() {
   const [inputValue, setInputValue] = useState("");
   // 控制消息暂停/继续
   const [isPaused, setIsPaused] = useState(false);
-
-  const [rename,setRename] = useState("");
-  const renameRef = useRef<string>("");
-
-  // 在每次输入时更新 rename 和 ref
-  const handleRenameChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const newRename = e.target.value;
-    setRename(e.target.value);
-    renameRef.current = newRename; // 更新 ref
-  };
 
   const [messages, setMessages] = useState<Message[]>([]);
 
@@ -67,8 +57,7 @@ function Page() {
   // 记录选择的智能体
   const [selectedKnowledgeBase, setSelectedKnowledgeBase] = useState<number | null>(null);
   const [knowledgeBases, setKnowledgeBases] = useState<
-    { id: number; name: string;
-      conversations: { id: string; name: string;apiKey: string;dialogID: string | undefined }[] }[]
+    KnowledgeBase[]
   >([]);
   const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(false);
   const [isModalVisible, setIsModalVisible] = useState(false);
@@ -165,7 +154,8 @@ function Page() {
 
   // 储存未回答问题记录
   const putNoAnswer = trpc.chat.createUnansweredQuestion.useMutation();
-
+  // 重命名对话
+  const renameConversation = trpc.chat.renameConversation.useMutation();
   const handleSendMessage = async (text: string, tem: number, conversationId: string | null) => {
 
     if (!text.trim()) {
@@ -180,11 +170,6 @@ function Page() {
       const targetKnowledgeBase = selectedKnowledgeBase
         ? knowledgeBases.find((kb) => kb.id === selectedKnowledgeBase)
         : knowledgeBases[0]; // 如果没有选中智能体，使用第一个智能体
-
-      console.log(knowledgeBases[0],"knowledgeBases");
-
-      console.log(selectedKnowledgeBase);
-
       if (!targetKnowledgeBase) {
         antMessage.error("智能体列表为空，无法创建会话");
         return;
@@ -232,9 +217,6 @@ function Page() {
         return;
       }
     }
-
-    console.log(conversationId);
-
     const currentMessages = conversationsMessages.get(conversationId) || [];
 
     // 构造历史记录
@@ -423,32 +405,14 @@ function Page() {
 
   const putDislikeQuestion = trpc.knowledge.putDislikeQuestion.useMutation();
 
-  // 复制
-  const handleCopyCode = async (code: string, index: number | undefined = undefined) => {
-    try {
-      await navigator.clipboard.writeText(code);
-      antMessage.success("复制成功！");
-      if (index === undefined) return;
-      setCopyIcons((prev) => ({ ...prev, [index]: <CheckOutlined /> }));
-      setTimeout(() => setCopyIcons((prev) => ({ ...prev, [index]: <CopyOutlined /> })), 3000);
-    } catch (err) {
-      antMessage.error("浏览器不支持，请用HTTPS协议访问本网站！");
-    }
-  };
+  const { handleRetry, handleCopyCode } = useMessageActions({
+    conversationsMessages,
+    selectedConversationId,
+    handleSendMessage,
+  });
 
   const togglePanel = (key: string) => {
     setExpanded(expanded === key ? null : key);
-  };
-
-  // 重发消息
-  const handleRetry = (message: Message, index: number) => {
-    // 找到与当前助手消息对应的用户消息
-    const correspondingUserMessage = conversationsMessages?.get(selectedConversationId || "")?.[index - 1];
-
-    // 确保找到的消息是用户发送的
-    if (correspondingUserMessage && correspondingUserMessage.sender === "user") {
-      handleSendMessage(correspondingUserMessage.text, 0.1,selectedConversationId); // 重新发送用户消息
-    }
   };
 
   // 背景图片的自适应
@@ -510,197 +474,22 @@ function Page() {
   // 新建对话
   const createConversation = trpc.chat.createConversation.useMutation();
 
-  // 新建对话
-  const handleNewConversation = async () => {
-    try {
-      if (selectedKnowledgeBase === null) {
-        antMessage.error("您好像未选择智能体");
-        return;
-      }
-
-      const response = await createConversation.mutateAsync(
-        {
-          ...CONVERSATION_SET,
-          knowledgeBaseId: selectedKnowledgeBase,
-        },
-      );
-
-      if (response.status === "success") {
-        antMessage.success("对话创建成功");
-        setIsModalVisible(false);
-        // 更新特定智能体下的对话列表
-        setKnowledgeBases((prev) =>
-          prev.map((kb) =>
-            kb.id === selectedKnowledgeBase
-              ? {
-                ...kb,
-                conversations: [
-                  ...kb.conversations,
-                  { id: response.conversationId, name: "新的对话",
-                    apiKey: response.token,dialogID:response.dialogID },
-                ],
-              }
-              : kb,
-          ),
-        );
-
-        setSelectedConversationId(response.conversationId); // 设置为新创建的对话 ID
-      } else {
-        antMessage.error("创建对话失败");
-      }
-    } catch (error: any) {
-      antMessage.error("创建对话失败" + ":" + error.message);
-    }
-  };
-
-  // 删除对话
-  const deleteConversation = trpc.chat.deleteConversation.useMutation();
-  const handleDeleteConversation = (conversationId: string) => {
-    Modal.confirm({
-      title: "确认删除对话",
-      content: "您确定要删除此对话吗？该操作不可恢复。",
-      okText: "删除",
-      cancelText: "取消",
-      onOk: async () => {
-        try {
-          // 删除对话记录
-          await deleteMessagesFromDB(conversationId);
-
-          // 调用后端 API 删除对话
-          const response = await deleteConversation.mutateAsync({ conversationId });
-
-          if (response.status === "success") {
-            antMessage.success("对话已删除");
-
-            // 更新本地状态
-            setKnowledgeBases((prev) =>
-              prev.map((kb) => ({
-                ...kb,
-                conversations: kb.conversations.filter((conv) => conv.id !== conversationId),
-              })),
-            );
-
-            // 如果当前选中的对话被删除，则清空选中状态
-            if (selectedConversationId === conversationId) {
-              setSelectedConversationId(null);
-            }
-          } else {
-            antMessage.error("删除失败，请稍后再试");
-          }
-        } catch (error: any) {
-          antMessage.error(`删除操作发生错误:${error}`);
-        }
-      },
-    });
-  };
-
-  // 重命名对话
-  const renameConversation = trpc.chat.renameConversation.useMutation();
-
-  const handleRenameConversation = (conversationId: string) => {
-    Modal.confirm({
-      title: "重命名对话",
-      content: (
-        <Input
-          onChange={handleRenameChange} // 监听输入变化
-          placeholder="请输入新的对话名称"
-        />
-      ),
-      okText: "确定",
-      cancelText: "取消",
-      onOk: async () => {
-        const newName = renameRef.current.trim(); // 使用 ref 获取最新值
-        if (!newName) {
-          antMessage.error("对话名称不能为空");
-          return;
-        }
-
-        try {
-          const response = await renameConversation.mutateAsync({
-            conversationId,
-            newName,
-          });
-
-          if (response.status === "success") {
-            antMessage.success("对话名称修改成功");
-
-            // 更新本地状态
-            setKnowledgeBases((prev) =>
-              prev.map((kb) => ({
-                ...kb,
-                conversations: kb.conversations.map((conv) =>
-                  conv.id === conversationId ? { ...conv, name: newName } : conv,
-                ),
-              })),
-            );
-          } else {
-            antMessage.error("重命名失败，请稍后再试");
-          }
-        } catch (error) {
-          antMessage.error("重命名时发生错误，请稍后再试");
-        }
-      },
-      onCancel: () => {
-        // 确保在取消时清空输入框
-        setRename("");
-      },
-    });
-  };
-
-  const changeConversationSet = trpc.chat.changeDialogSet.useMutation();
-  // 改变对话参数
-  const handleChangeConversationSet = async (dialogSet) => {
-
-    const dialogId = knowledgeBases
-      .flatMap((kb) => kb.conversations) // 扁平化所有的对话
-      .find((conversation) => conversation.id === selectedConversationId)?.dialogID;
-
-    if (!dialogId) {
-      antMessage.error("此对话创建时早于数据库更新，不支持此方法!");
-      return;
-    }
-
-    if (!selectedKnowledgeBase) {
-      antMessage.error("未选择智能体!");
-      return;
-    }
-
-    try {
-      // 使用对象展开运算符直接传递 dialogSet
-      await changeConversationSet.mutateAsync({
-        ...dialogSet,
-        dialogId:dialogId,
-        knowledgeBaseId:selectedKnowledgeBase,
-      });
-      antMessage.success("对话参数已成功更新！");
-      setIsModalVisible(false); // 关闭模态框
-    } catch (error: any) {
-      antMessage.error("更新对话参数失败: " + (error.message || error));
-    }
-  };
-
-  // 提交答案
-  const saveQA = trpc.docs.submitAnswerMethod.useMutation();
-  const handleSaveQA = async (message: Message, messageIndex: number) => {
-    const question = conversationsMessages.get(selectedConversationId || "")?.[messageIndex - 1].text || "";
-    const answer = message.text || "";
-
-    try {
-      await saveQA.mutateAsync({
-        answer,
-        question,
-        kbName: knowledgeBases.find((kb) => kb.id === selectedKnowledgeBase)?.name ?? "",
-      });
-      antMessage.success("答案已成功添加到智能体！");
-    } catch (error: any) {
-      antMessage.error("添加答案失败:" + error);
-    }
-
-  };
-
-  // // 获取FAQ的封面图片
-  // const { isLoading:isGetUserKnowledgeBaseConfigLoading,data:knowledgeConfig }
-  //  = trpc.user.getUserKnowledgeBaseConfig.useQuery();
+  const {
+    handleNewConversation,
+    handleDeleteConversation,
+    handleRenameConversation,
+    handleChangeConversationSet,
+    handleSaveQA,
+  } = useConversationActions({
+    selectedKnowledgeBase,
+    setKnowledgeBases,
+    knowledgeBases,
+    setSelectedConversationId,
+    setIsModalVisible,
+    deleteMessagesFromDB,
+    selectedConversationId,
+    conversationsMessages,
+  });
 
   return (
     <Layout style={{ marginLeft: isSidebarCollapsed ? "80px" : "250px" }}>
@@ -779,7 +568,7 @@ function Page() {
                 />
               </StickyInputContainer>
               <StickyDisclaimerContainer isSidebarCollapsed={isSidebarCollapsed}>
-                小蒜提供的信息仅供参考，还请您仔细甄别核实。 小蒜 ©{new Date().getFullYear()}
+                小蒜提供的信息仅供参考，还请您仔细甄别核实。
               </StickyDisclaimerContainer>
             </ChatContainer>
             <NewConversationModal
@@ -813,27 +602,35 @@ const GlobalStyle = createGlobalStyle`
 const ChatContainer = styled.div`
   display: flex;
   flex-direction: column;
-  height: 100%;
-  width: 100%;
+  flex-grow: 1;
+  overflow:hidden;
+  transition: height 0.3s ease;
+  margin: 0 auto;
+   @media (max-width: 768px) {
+    width: auto;
+  }
 `;
 
-const StickyInputContainer = styled.div<{ isSidebarCollapsed: boolean }>`
+const StickyInputContainer = styled.div<{
+  isSidebarCollapsed: boolean
+}>`
   position: fixed;
-  bottom: 20px;
-  background: #fff;
-  box-shadow: 0 -2px 8px rgba(0, 0, 0, 0.1);
-  display: flex;
-  align-items: end;
-  border-radius: 10px;
-  width: 60%;
-  left: calc(50% + ${(props) => (props.isSidebarCollapsed ? "30px" : "125px")});
+  bottom: 33px;
   transform: translateX(-50%);
+  align-items: end;
+  border-radius: 15px;
+  width: 55%;
+  left: calc(50% + ${(props) => (props.isSidebarCollapsed ? "30px" : "125px")});
   transition: left 0.3s ease;
+  @media (max-width: 768px) {
+    width: 95%;
+  }
+    max-width:800px;
 `;
 
 const StickyDisclaimerContainer = styled.div<{ isSidebarCollapsed: boolean }>`
   position: fixed;
-  bottom: -14px;
+  bottom: -10px;
   color: #3d3d3d;
   font-weight: lighter;
   font-size: 1em;

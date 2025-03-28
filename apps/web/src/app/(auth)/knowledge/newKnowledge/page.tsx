@@ -6,16 +6,17 @@ import { Button, Image,Input, Layout, Menu, message, Modal,
   Popconfirm, Progress, Switch, Table, Tooltip, UploadFile } from "antd";
 import { useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
-import ChunkViewer from "src/components/knowledge/ChunkViewer";
-import ConfigForm from "src/components/knowledge/configForm";
-import FileUpload from "src/components/knowledge/FileManagement/FileManagement";
-import HeaderSection from "src/components/knowledge/HeaderSection/HeaderSection";
-import SectionWrapper from "src/components/knowledge/HeaderSection/SectionWrapper";
-import StepsNavigation from "src/components/knowledge/HeaderSection/StepsNavigation";
-import KnowledgeTest from "src/components/knowledge/KnowledgeTest";
-import ParserConfigModal,{ ParserConfig } from "src/components/knowledge/ParserConfigModal";
-import PermissionManagementPage from "src/components/knowledge/PermissionMange";
-import PublishPage from "src/components/knowledge/Publish/KnowledgePublish";
+import ChunkViewer from "src/app/(auth)/knowledge/configureKnowledge/Components/ChunkViewer";
+import ConfigForm from "src/app/(auth)/knowledge/configureKnowledge/Components/ConfigForm";
+import KnowledgeTest from "src/app/(auth)/knowledge/configureKnowledge/Components/KnowledgeTest";
+import ParserConfigModal,{ ParserConfig }
+  from "src/app/(auth)/knowledge/configureKnowledge/Components/ParserConfigModal";
+import PermissionManagementPage from "src/app/(auth)/knowledge/configureKnowledge/Components/PermissionMange";
+import FileUpload from "src/app/(auth)/knowledge/newKnowledge/Components/knowledge/FileManagement/FileManagement";
+import HeaderSection from "src/app/(auth)/knowledge/newKnowledge/Components/knowledge/HeaderSection/HeaderSection";
+import SectionWrapper from "src/app/(auth)/knowledge/newKnowledge/Components/knowledge/HeaderSection/SectionWrapper";
+import StepsNavigation from "src/app/(auth)/knowledge/newKnowledge/Components/knowledge/HeaderSection/StepsNavigation";
+import PublishPage from "src/app/(auth)/knowledge/newKnowledge/Components/knowledge/Publish/KnowledgePublish";
 import { trpc } from "src/server/trpc/api";
 import { useUserStore } from "src/store/userStore";
 import { BOOK_PLACEHOLDER_BASE64 } from "src/utils/imgs";

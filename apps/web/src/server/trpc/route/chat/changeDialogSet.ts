@@ -30,6 +30,7 @@ export const ChangeDialogSetSchema = z.object({
   }).optional(),
 });
 
+export type ChangeDialogSet = z.infer<typeof ChangeDialogSetSchema>;
 
 // 定义响应模式
 export const ChangeDialogSetResponseSchema = z.object({

@@ -2,7 +2,7 @@
 import { Layout } from "antd";
 import { usePathname } from "next/navigation";
 import React from "react";
-import Header from "src/components/tinyGarlic/Header";
+import Header from "src/components/Header";
 
 import { ClientLayout } from "./clientLayout";
 import { ServerClientProvider } from "./ServerClientProvider";

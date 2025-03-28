@@ -83,7 +83,7 @@ const TextAreaWithButton: React.FC<TextAreaWithButtonProps> = ({
       !e.ctrlKey &&
       !isComposingRef.current // 使用ref判断输入法状态
     ) {
-      if (e.keyCode == 229) return;
+      if (e.keyCode == 229) return; 
       e.preventDefault();
       onPressEnter();
     }
@@ -148,7 +148,7 @@ const StyledTextArea = styled.textarea`
 
 const SendButton = styled.button`
   position: absolute;
-  right: 15px;
+  right: 45px;
   bottom: 3px;
   color: #fff;
   border: none;

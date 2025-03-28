@@ -3,7 +3,7 @@
 import { ExclamationCircleOutlined, PlusOutlined } from "@ant-design/icons";
 import { Alert,Button, Input, Layout, message, Modal, Pagination, Radio, Space, Table } from "antd";
 import React, { useState } from "react";
-import SectionWrapper from "src/components/knowledge/HeaderSection/SectionWrapper";
+import SectionWrapper from "src/app/(auth)/knowledge/newKnowledge/Components/knowledge/HeaderSection/SectionWrapper";
 import { trpc } from "src/server/trpc/api";
 
 const { Content } = Layout;
