@@ -7,6 +7,7 @@ export const pathMap = new Map<string, string>([
   ["knowledge.createKnowledgeBase","创建智能体"],
   ["knowledge.deleteKnowledgeBase","删除智能体"],
   ["knowledge.getKnowledgeBases","获取现有智能体"],
+  ["knowledge.getManageableKnowledgeBases","获取可管理的智能体"],
   ["knowledge.getKnowledgeBaseQuestions","获取对应智能体提问"],
   ["knowledge.getKnowledgeBaseDocuments","获取智能体对应文档"],
   ["knowledge.updateKnowledgeBase","智能体更新"],
