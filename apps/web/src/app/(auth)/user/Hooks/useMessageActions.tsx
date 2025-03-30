@@ -40,8 +40,18 @@ export const useMessageActions = ({
   const handleCopyCode = useCallback(
     async (code: string, index: number | undefined = undefined) => {
       try {
-        await navigator.clipboard.writeText(code);
+        if (navigator.clipboard) {
+          await navigator.clipboard.writeText(code);
+        } else {
+          const textarea = document.createElement("textarea");
+          textarea.value = code;
+          document.body.appendChild(textarea);
+          textarea.select();
+          document.execCommand("copy");
+          document.body.removeChild(textarea);
+        }
         antMessage.success("复制成功！");
+
         if (index === undefined) return;
 
         setCopyIcons((prev) => ({ ...prev, [index]: <CheckOutlined /> }));
