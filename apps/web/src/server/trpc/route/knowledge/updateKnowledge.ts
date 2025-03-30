@@ -80,6 +80,13 @@ export const updateKnowledgeBase = authProcedure
       throw new TRPCError({ code: "NOT_FOUND", message: "智能体未找到" });
     }
 
+    // 不允许改成已有的同名的智能体
+    const foundKnowledgeBase = await em.findOne(KnowledgeBase, { name: input.name });
+    if (foundKnowledgeBase && foundKnowledgeBase.id !== input.kb_id) {
+      // 找到了另一个智能体与此同名，不允许
+      throw new TRPCError({ code: "CONFLICT", message: "不允许创建同名的智能体" });
+    }
+
     knowledgeBase.name = input.name;
     knowledgeBase.description = input.description;
 

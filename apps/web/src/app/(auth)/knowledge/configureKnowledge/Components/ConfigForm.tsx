@@ -144,6 +144,18 @@ const ConfigForm: React.FC<ConfigFormProps> = ({
         if (setRemoteId) {
           setRemoteId(createResponse.remoteId);
         };
+        // 调用 TRPC 更新智能体
+        await updateKnowledgeBase.mutateAsync({
+          kb_id:createResponse.knowledgeBaseId,
+          name: name,
+          description: description,
+          avatar: avatar,
+          language: language,
+          permission: permission,
+          embedModel: embedModel,
+          parser_id: parserId,
+          parser_config: parserConfig,
+        });
         await createOrUpdateLLM.mutateAsync({
           knowledgeBaseId: createResponse.knowledgeBaseId,
           llmId: values.llmId ?? "deepseek-r1",
@@ -165,10 +177,10 @@ const ConfigForm: React.FC<ConfigFormProps> = ({
           similarityThreshold,
           vectorSimilarityWeight,
         });
-
+      } else {
         // 调用 TRPC 更新智能体
         await updateKnowledgeBase.mutateAsync({
-          kb_id:createResponse.knowledgeBaseId,
+          kb_id: kbId,
           name: name,
           description: description,
           avatar: avatar,
@@ -178,8 +190,7 @@ const ConfigForm: React.FC<ConfigFormProps> = ({
           parser_id: parserId,
           parser_config: parserConfig,
         });
-      } else {
-      // 更新 LLM 配置
+        // 如果更新智能体错了，则不能更新LLM配置，否则有bug，更新 LLM 配置
         await createOrUpdateLLM.mutateAsync({
           knowledgeBaseId: kbId,
           llmId: values.llmId ?? "deepseek-r1",
@@ -201,18 +212,6 @@ const ConfigForm: React.FC<ConfigFormProps> = ({
           similarityThreshold,
           vectorSimilarityWeight,
         });
-        // 调用 TRPC 更新智能体
-        await updateKnowledgeBase.mutateAsync({
-          kb_id: kbId,
-          name: name,
-          description: description,
-          avatar: avatar,
-          language: language,
-          permission: permission,
-          embedModel: embedModel,
-          parser_id: parserId,
-          parser_config: parserConfig,
-        });
       }
       handleIdChange?.(knowledgeBaseId);
       handleNameChange?.(name);
@@ -226,7 +225,7 @@ const ConfigForm: React.FC<ConfigFormProps> = ({
       message.success("智能体更新成功");
     } catch (error: any) {
       if (error.message) {
-        message.error("智能体更新失败" + (error.message));
+        message.error("智能体更新失败: " + (error.message));
       }
       if (isNew) {
         updateStepStatus?.(0,"error");
