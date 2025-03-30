@@ -52,6 +52,12 @@ export const createKnowledgeBase = authProcedure
       throw new TRPCError({ code: "NOT_FOUND", message: "用户未找到" });
     }
 
+    // 不允许创建同名的智能体
+    const foundKnowledgeBase = await em.findOne(KnowledgeBase, { name: input.name });
+    if (foundKnowledgeBase) {
+      throw new TRPCError({ code: "CONFLICT", message: "不允许创建同名的智能体" });
+    }
+
     // 调用远程后端的 POST 请求，传递 name 字段
     const remoteResponse = await fetch(process.env.REMOTE_URL + "/v1/kb/create", {
       method: "POST",

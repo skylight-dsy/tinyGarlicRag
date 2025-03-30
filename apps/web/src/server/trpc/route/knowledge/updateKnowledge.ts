@@ -87,6 +87,15 @@ export const updateKnowledgeBase = authProcedure
       knowledgeBase.coverImage = input.avatar;
     }
 
+    // 不允许改成已有的同名的智能体
+    const foundKnowledgeBase = await em.findOne(KnowledgeBase, { name: input.name });
+    if (foundKnowledgeBase) {
+      if (foundKnowledgeBase.id !== input.kb_id) {
+        // 找到了另一个智能体与此同名，不允许
+        throw new TRPCError({ code: "CONFLICT", message: "不允许创建同名的智能体" });
+      }
+    }
+
     await em.persistAndFlush(knowledgeBase);
 
     // 如果权限是 'team'，为所有用户添加使用权，并设置管理员
