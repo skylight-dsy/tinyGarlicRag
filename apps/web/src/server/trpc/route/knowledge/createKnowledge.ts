@@ -10,8 +10,8 @@ import { z } from "zod";
 
 // 定义输入模式（移除了 admins 字段）
 export const CreateKnowledgeBaseSchema = z.object({
-  name: z.string().min(1, "智能体名称不能为空"), // 智能体名称
-  description: z.string().optional(), // 可选的智能体描述
+  name: z.string().min(1, "智能体名称不能为空").max(15, "智能体长度不能超过15个字符"), // 智能体名称
+  description: z.string().max(200, "智能体描述不能超过200个字符").optional(), // 可选的智能体描述
   coverImage: z.string().optional(), // 可选的封面图片
 });
 

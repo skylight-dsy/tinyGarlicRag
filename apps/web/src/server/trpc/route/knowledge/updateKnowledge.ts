@@ -12,8 +12,8 @@ import { z } from "zod";
 // 定义更新智能体的输入模式
 export const UpdateKnowledgeBaseSchema = z.object({
   kb_id: z.number().min(1, "智能体 ID 不能为空"),
-  name: z.string().min(1, "智能体名称不能为空"),
-  description: z.string().optional(),
+  name: z.string().min(1, "智能体名称不能为空").max(15, "智能体长度不能超过15个字符"),
+  description: z.string().max(200, "智能体描述不能超过200个字符").optional(),
   avatar: z.string().optional(),
   language: z.string().optional(),
   permission: z.enum(["me", "team"]).optional(),
