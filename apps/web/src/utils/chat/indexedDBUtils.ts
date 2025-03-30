@@ -29,10 +29,12 @@ export async function saveMessagesToDB(key: string, messages: Message[]) {
 }
 
 // 从数据库获取指定 key 的消息
-export async function getMessagesFromDB(key: string): Promise<Message[] | null> {
+export async function getMessagesFromDB(
+  key: string,
+): Promise<Message[] | null> {
   if (!db) await initDB();
   try {
-    return await db!.get(STORE_NAME, key) ?? null;
+    return (await db!.get(STORE_NAME, key)) ?? null;
   } catch (error) {
     console.error(`Failed to get messages for key ${key}`, error);
     return null;
@@ -82,12 +84,19 @@ export async function clearMessagesFromDB() {
 }
 
 // 删除特定会话的消息
-export async function deleteMessagesFromDB(conversationId: string): Promise<void> {
+export async function deleteMessagesFromDB(
+  conversationId: string,
+): Promise<void> {
   if (!db) await initDB();
   try {
     await db!.delete(STORE_NAME, conversationId);
-    console.log(`Messages for conversation ${conversationId} deleted successfully`);
+    console.log(
+      `Messages for conversation ${conversationId} deleted successfully`,
+    );
   } catch (error) {
-    console.error(`Failed to delete messages for conversation ${conversationId}`, error);
+    console.error(
+      `Failed to delete messages for conversation ${conversationId}`,
+      error,
+    );
   }
 }

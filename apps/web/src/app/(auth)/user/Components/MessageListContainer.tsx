@@ -176,7 +176,7 @@ const MessageListContainer: React.FC<MessageListContainerProps> = ({
                                   }}
                                 />
                               )}
-                              disabled={message.feedbackGiven && message.disliked}
+                              disabled={message.feedbackGiven && message.disliked === 0}
                               onClick={() => handleLike(message,index)}
                             />
                           </Tooltip>

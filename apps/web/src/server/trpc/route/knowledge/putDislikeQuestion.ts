@@ -18,6 +18,7 @@ export const PutDislikeQuestionSchema = z.object({
 export const PutDislikeQuestionResponseSchema = z.object({
   status: z.string(),
   message: z.string(),
+  dislikeId: z.number(),
 });
 
 // 创建路由
@@ -42,7 +43,9 @@ export const putDislikeQuestion = authProcedure
     }
 
     // 验证 KnowledgeBase
-    const foundKnowledgeBase = await em.findOne(KnowledgeBase, { id: input.knowledgeBaseID });
+    const foundKnowledgeBase = await em.findOne(KnowledgeBase, {
+      id: input.knowledgeBaseID,
+    });
     if (!foundKnowledgeBase) {
       throw new TRPCError({ code: "NOT_FOUND", message: "智能体未找到" });
     }
@@ -61,5 +64,6 @@ export const putDislikeQuestion = authProcedure
     return {
       status: "success",
       message: "反馈已成功提交",
+      dislikeId: newFeedback.id,
     };
   });

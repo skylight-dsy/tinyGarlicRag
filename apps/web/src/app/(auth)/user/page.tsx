@@ -387,7 +387,7 @@ function Page() {
     text: string,
     feedbackGiven: boolean,
     liked?: boolean,
-    disliked?: boolean,
+    disliked?: number,
   ) => {
     if (!selectedConversationId) {
       console.warn("未选中会话，无法更新反馈状态");
@@ -404,6 +404,7 @@ function Page() {
   };
 
   const putDislikeQuestion = trpc.knowledge.putDislikeQuestion.useMutation();
+  const deleteDislikeQuestion = trpc.knowledge.deleteDislikeQuestion.useMutation();
 
   const { handleRetry, handleCopyCode } = useMessageActions({
     conversationsMessages,
@@ -540,7 +541,9 @@ function Page() {
                   updateMessageFeedback,selectedKnowledgeBase ?? 0)}
                 handleDislike={(message, index) =>
                   handleDislike(message, index, conversationsMessages.get(selectedConversationId || "")
-                   || [], updateMessageFeedback, putDislikeQuestion,selectedKnowledgeBase ?? 0)
+                   || [], updateMessageFeedback,
+                  putDislikeQuestion, deleteDislikeQuestion,
+                  selectedKnowledgeBase ?? 0)
                 }
                 setHoveredCodeBlock={setHoveredCodeBlock}
                 assName={assName}

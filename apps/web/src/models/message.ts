@@ -5,7 +5,7 @@ export interface Message {
   docs?: DocItem[];
   feedbackGiven?: boolean; // 记录是否已经提供反馈
   liked?: boolean; // 记录是否喜欢
-  disliked?: boolean; // 记录是否不喜欢
+  disliked?: number; // 记录是否不喜欢, 0代表“没有不喜欢”, 否则是dislike数据的id
   think?: string // 记录思考的内容
 }
 
