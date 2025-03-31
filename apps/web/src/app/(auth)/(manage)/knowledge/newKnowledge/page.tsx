@@ -1,25 +1,26 @@
 "use client";
 
-import { DeleteOutlined, DownloadOutlined, EditOutlined,PlusOutlined,
-  ReloadOutlined,SearchOutlined, SmileOutlined, ToolOutlined } from "@ant-design/icons";
+import { DeleteOutlined, DownloadOutlined, EditOutlined,
+  ReloadOutlined, ToolOutlined } from "@ant-design/icons";
 import { Button, Image,Input, Layout, Menu, message, Modal,
   Popconfirm, Progress, Switch, Table, Tooltip, UploadFile } from "antd";
 import { useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
-import ChunkViewer from "src/app/(auth)/knowledge/configureKnowledge/Components/ChunkViewer";
-import ConfigForm from "src/app/(auth)/knowledge/configureKnowledge/Components/ConfigForm";
-import KnowledgeDashboard from "src/app/(auth)/knowledge/configureKnowledge/Components/Dashboard";
-import MentionedQuestionsStatistics from "src/app/(auth)/knowledge/configureKnowledge/Components/MentionedQuestion";
-import UnansweredQuestionsStatistics from "src/app/(auth)/knowledge/configureKnowledge/Components/NoAnswerQuestion";
+import ChunkViewer from "src/app/(auth)/(manage)/knowledge/configureKnowledge/Components/ChunkViewer";
+import ConfigForm from "src/app/(auth)/(manage)/knowledge/configureKnowledge/Components/ConfigForm";
+import KnowledgeTest from "src/app/(auth)/(manage)/knowledge/configureKnowledge/Components/KnowledgeTest";
 import ParserConfigModal,{ ParserConfig }
-  from "src/app/(auth)/knowledge/configureKnowledge/Components/ParserConfigModal";
-import PermissionManagementPage from "src/app/(auth)/knowledge/configureKnowledge/Components/PermissionMange";
-import SearchTestForm from "src/app/(auth)/knowledge/configureKnowledge/Components/SearchTestForm";
-import UserSatisfactionStatistics
-  from "src/app/(auth)/knowledge/configureKnowledge/Components/UserSatisfactionStatistics";
-import FileUpload from "src/app/(auth)/knowledge/newKnowledge/Components/knowledge/FileManagement/FileManagement";
-import HeaderSection from "src/app/(auth)/knowledge/newKnowledge/Components/knowledge/HeaderSection/HeaderSection";
-import SectionWrapper from "src/app/(auth)/knowledge/newKnowledge/Components/knowledge/HeaderSection/SectionWrapper";
+  from "src/app/(auth)/(manage)/knowledge/configureKnowledge/Components/ParserConfigModal";
+import PermissionManagementPage from "src/app/(auth)/(manage)/knowledge/configureKnowledge/Components/PermissionMange";
+import FileUpload from
+  "src/app/(auth)/(manage)/knowledge/newKnowledge/Components/knowledge/FileManagement/FileManagement";
+import HeaderSection from
+  "src/app/(auth)/(manage)/knowledge/newKnowledge/Components/knowledge/HeaderSection/HeaderSection";
+import SectionWrapper from
+  "src/app/(auth)/(manage)/knowledge/newKnowledge/Components/knowledge/HeaderSection/SectionWrapper";
+import StepsNavigation from
+  "src/app/(auth)/(manage)/knowledge/newKnowledge/Components/knowledge/HeaderSection/StepsNavigation";
+import PublishPage from "src/app/(auth)/(manage)/knowledge/newKnowledge/Components/knowledge/Publish/KnowledgePublish";
 import { trpc } from "src/server/trpc/api";
 import { useUserStore } from "src/store/userStore";
 import { BOOK_PLACEHOLDER_BASE64 } from "src/utils/imgs";
@@ -44,14 +45,13 @@ const { SubMenu } = Menu;
 
 const KnowledgeBaseEditPage = () => {
   const searchParams = useSearchParams();
-  const name = searchParams?.get("name") ?? "Unknown";
-  const id = searchParams?.get("id") ?? "Unknown";
-  const initialTab = searchParams?.get("tab") ?? "dataset";
-  const remoteId = searchParams?.get("remoteId") ?? "Unknown";
-  const { envVariables } = useUserStore();
+  const [name,setName] = useState(searchParams?.get("name") ?? "新建的智能体");
+  const [id,setId] = useState(searchParams?.get("id") ?? "Unknown");
+  const initialTab = "config";
+  const [isNew,setIsNew] = useState(searchParams?.get("isNew") ? true : false);
 
   const [collapsed, setCollapsed] = useState(false);
-  const [activeTab, setActiveTab] = useState(initialTab);
+  const [activeTab, setActiveTab] = useState<string>();
   const [fileList, setFileList] = useState<FileData[]>([]);
   const [searchTerm, setSearchTerm] = useState("");
   const [renameFile, setRenameFile] = useState<FileData | null>(null);
@@ -61,22 +61,34 @@ const KnowledgeBaseEditPage = () => {
   const [isParserModalVisible, setIsParserModalVisible] = useState(false);
   // 控制是否显示 ChunkViewer
   const [isChunkViewVisible, setIsChunkViewVisible] = useState(false);
-  const [autoRefreshEnabled, setAutoRefreshEnabled] = useState(true); // 控制自动刷新开关
-
 
   const [pendingFiles, setPendingFiles] = useState<UploadFile[]>([]); // 用于存储待上传的文件列表
+  const [autoRefreshEnabled, setAutoRefreshEnabled] = useState(true); // 控制自动刷新开关
 
   // 初始设置 openKeys 使其默认展开
-  const [openKeys, setOpenKeys] = useState<string[]>(["1", "2"]);
+  const [openKeys, setOpenKeys] = useState<string[]>(["2"]);
 
   const [currentPage, setCurrentPage] = useState(1); // 当前页码
-  const [pageSize, setPageSize] = useState(10);
-
-
+  const [pageSize, setPageSize] = useState(10); const [currentStep,setCurrentStep] = useState<number | undefined>();
+  const [stepStatus, setStepStatus] = useState<("wait" | "process" | "finish" | "error")[] | undefined>();
+  const [remoteId,setRemoteId] = useState("");
   const deleteDocumentMutation = trpc.knowledge.deleteKnowledgeBaseDocument.useMutation();
   const changeDocumentStatusMutation = trpc.knowledge.changeDocumentStatus.useMutation();
   const parseDocumentMutation = trpc.knowledge.parseDocument.useMutation();
+  const { envVariables } = useUserStore();
 
+  const updateStepStatus = (stepIndex: number, status: "wait" | "process" | "finish" | "error") => {
+    setStepStatus((prev) => {
+      return prev!.map((s, index) => {
+        if (index === stepIndex) {
+          // 如果该步骤已经是 "finish"，则不更新状态，直接返回原值
+          return s === "finish" ? "finish" : status;
+        }
+        // 其他步骤：如果是 "finish" 或 "error" 则保持不变，否则变为 "wait"
+        return s === "finish" || s === "error" ? s : "wait";
+      });
+    });
+  };
 
   const { data, error, isLoading, refetch } = trpc.knowledge.getKnowledgeBaseDocuments.useQuery(
     {
@@ -154,14 +166,12 @@ const KnowledgeBaseEditPage = () => {
 
       setFileList(documents);
     } else if (error) {
+      if (isNaN(Number(id))) {
+        return;
+      }
       message.error("无法获取文件列表");
     }
   }, [data, error]);
-
-  // 处理搜索输入
-  const handleSearchChange = (e) => {
-    setSearchTerm(e.target.value);
-  };
 
   // 计算当前页的数据（先搜索，再分页）
   const filteredList = fileList.filter((file) =>
@@ -173,7 +183,48 @@ const KnowledgeBaseEditPage = () => {
   const endIndex = startIndex + pageSize;
   const paginatedList = filteredList.slice(startIndex, endIndex); // ✅ 先搜索，再分页
 
+  useEffect(() => {
+    if (!isNew) {
+      refetch();
+    }
+  }, [isNew]);
+
+  // sessionStorage存储步骤信息
+  useEffect(() => {
+    // 存储
+    const _ = sessionStorage.getItem("step");
+    if (_) {
+      const step = JSON.parse(_);
+      setActiveTab(step.activeTab);
+      setCurrentStep(step.currentStep);
+      setStepStatus(step.stepStatus);
+      setRemoteId(step.remoteId ?? "");
+    }
+    else {
+      setActiveTab(initialTab);
+      setCurrentStep(0);
+      setStepStatus(["process", "wait", "wait", "wait", "wait"]);
+      setRemoteId("");
+    }
+  }, []);
+
+  useEffect(() => {
+    // 更新
+    if (activeTab !== undefined && currentStep !== undefined && stepStatus !== undefined) {
+      sessionStorage.setItem("step", JSON.stringify({
+        activeTab,
+        currentStep,
+        stepStatus,
+        remoteId,
+      }));
+    }
+  }, [activeTab, currentStep, stepStatus,remoteId]);
+
   const handleTabChange = (tab) => setActiveTab(tab);
+
+  const handleNameChange = (name: string) => setName(name);
+  const hanleIdChange = (id: string) => setId(id);
+  const handleIsNewChange = (isNew: boolean) => setIsNew(isNew);
 
   const handleRowClick = (record: FileData) => {
     setSelectedFile(record);
@@ -312,6 +363,7 @@ const KnowledgeBaseEditPage = () => {
       ),
     },
 
+
     {
       title: () => (
         <>
@@ -411,6 +463,11 @@ const KnowledgeBaseEditPage = () => {
       return;
     }
 
+    if (name == "新建的智能体") {
+      message.warning("请先完成智能体的基信息配置，再上传文件");
+      return;
+    }
+
     try {
       for (const file of pendingFiles) {
 
@@ -425,8 +482,9 @@ const KnowledgeBaseEditPage = () => {
         formData.append("kb_id", remoteId);
         formData.append("run", "1");
         formData.append("parser_id", "book");
-        const response = await fetch((envVariables?.UPLOAD_FILE_URL
-          ?? "http://115.27.162.65:8080") + "/api/document/upload", {
+
+        const response =
+        await fetch((envVariables?.UPLOAD_FILE_URL ?? "http://115.27.162.65:8080") + "/api/document/upload", {
           method: "POST",
           body: formData,
         });
@@ -436,11 +494,12 @@ const KnowledgeBaseEditPage = () => {
       }
 
       setPendingFiles([]); // 全部上传成功后清空待上传文件
-
+      updateStepStatus(1,"finish");
       // 上传成功后刷新文件列表
       refetch();
     } catch (error: any) {
       message.error("上传失败" + error.message);
+      updateStepStatus(1,"error");
     }
   };
 
@@ -448,6 +507,7 @@ const KnowledgeBaseEditPage = () => {
     setCurrentPage(page); // 更新当前页码
     setPageSize(pageSize); // 更新每页记录数
   };
+
 
   useEffect(() => {
     let timer: NodeJS.Timeout;
@@ -472,7 +532,6 @@ const KnowledgeBaseEditPage = () => {
     setAutoRefreshEnabled((prevState) => !prevState);
   };
 
-
   return (
     <Layout style={{ minHeight: "100vh" }}>
       {/* <GlobalStyle /> */}
@@ -492,22 +551,58 @@ const KnowledgeBaseEditPage = () => {
         <div style={{ color: "white", padding: "16px", textAlign: "center" }}>{name}</div>
         <Menu
           theme="dark"
-          selectedKeys={[activeTab]}
+          selectedKeys={[activeTab!]}
           mode="inline"
           openKeys={openKeys}
           onOpenChange={(keys) => setOpenKeys(keys)}
         >
-          <SubMenu key="1" title="数据统计">
-            <Menu.Item key="dashboard" onClick={() => handleTabChange("dashboard")}>智能体仪表盘</Menu.Item>
-            <Menu.Item key="unanswered" onClick={() => handleTabChange("unanswered")}>未回答问题统计</Menu.Item>
-            <Menu.Item key="mentioned" onClick={() => handleTabChange("mentioned")}>问题被提及次数统计</Menu.Item>
-            <Menu.Item key="satisfaction" onClick={() => handleTabChange("satisfaction")}>用户满意度统计</Menu.Item>
-          </SubMenu>
           <SubMenu key="2" title="智能体配置">
-            <Menu.Item key="dataset" onClick={() => handleTabChange("dataset")}>数据集</Menu.Item>
-            <Menu.Item key="searchTest" onClick={() => handleTabChange("searchTest")}>检索测试</Menu.Item>
-            <Menu.Item key="config" onClick={() => handleTabChange("config")}>配置</Menu.Item>
-            <Menu.Item key="permission" onClick={() => handleTabChange("permission")}>权限管理</Menu.Item>
+            <Menu.Item
+              key="config"
+              onClick={() => {
+                handleTabChange("config");
+                setCurrentStep(0);
+                updateStepStatus(0,"process");
+              }}
+            >
+              基础信息配置
+            </Menu.Item>
+            <Menu.Item
+              key="upload"
+              onClick={() => {
+                handleTabChange("upload");
+                setCurrentStep(1);
+                updateStepStatus(1,"process");
+              }}
+            >
+              数据集
+            </Menu.Item>
+            <Menu.Item
+              key="permission"
+              onClick={() => {
+                handleTabChange("permission");
+                setCurrentStep(2);
+                updateStepStatus(2,"process");
+              }}
+            >权限管理</Menu.Item>
+            <Menu.Item
+              key="searchTest"
+              onClick={() => {
+                handleTabChange("searchTest");
+                setCurrentStep(3);
+                updateStepStatus(3,"finish");
+              }}
+            >测试
+            </Menu.Item>
+            <Menu.Item
+              key="publish"
+              onClick={() => {
+                handleTabChange("publish");
+                setCurrentStep(4);
+                updateStepStatus(4,"process");
+              }}
+            >发布
+            </Menu.Item>
           </SubMenu>
         </Menu>
       </Sider>
@@ -515,73 +610,77 @@ const KnowledgeBaseEditPage = () => {
       <Layout style={{ marginLeft: collapsed ? 80 : 200, overflow: "auto" }}>
         <SectionWrapper>
           <HeaderSection activeTab={activeTab} setActiveTab={setActiveTab} />
+          <StepsNavigation currentStep={currentStep} stepStatus={stepStatus} />
         </SectionWrapper>
         <Content style={{ margin: "16px" }}>
-          {activeTab === "dashboard" ? (
-            <KnowledgeDashboard knowledgeBaseName={name} knowledgeBaseId={Number(id)} />
-          ) : activeTab === "unanswered" ? (
-            <UnansweredQuestionsStatistics knowledgeBaseName={name} />
-          ) : activeTab === "mentioned" ? (
-            <MentionedQuestionsStatistics knowledgeBaseName={name} />
-          ) : activeTab === "satisfaction" ? (
-            <UserSatisfactionStatistics knowledgeBaseName={name} />
-          ) : activeTab === "upload" ? (
-            <FileUpload
-              handleFileChange={handleFileChange}
-              pendingFiles={pendingFiles}
-              setPendingFiles={setPendingFiles}
-              filteredList={fileList}
-              columns={columns}
-              handleUploadClick={handleUploadClick}
-              id={Number(id)}
-            />
+          {activeTab === "upload" ? (
+            <>
+              <h2>数据集</h2>
+              <p>上传搭建智能体所需的数据与信息
+                <Switch
+                  checked={autoRefreshEnabled}
+                  onChange={toggleAutoRefresh}
+                  checkedChildren="开启自动刷新"
+                  unCheckedChildren="关闭自动刷新"
+                />
+              </p>
+              <SectionWrapper>
+                <FileUpload
+                  handleFileChange={handleFileChange}
+                  pendingFiles={pendingFiles}
+                  setPendingFiles={setPendingFiles}
+                  filteredList={fileList}
+                  columns={columns}
+                  handleUploadClick={handleUploadClick}
+                  isNew={true}
+                  onStepChange={setCurrentStep}
+                  handleTabChange={handleTabChange}
+                  updateStepStatus={updateStepStatus}
+                  id={Number(id)}
+                />
+              </SectionWrapper>
+            </>
           ) : activeTab === "config" ? (
-            <ConfigForm isNew={false} id={id} name={name} />
+            <ConfigForm
+              isNew={isNew}
+              handleTabChange={handleTabChange}
+              onStepChange={setCurrentStep}
+              handleIdChange={hanleIdChange}
+              handleIsNewChange={handleIsNewChange}
+              handleNameChange={handleNameChange}
+              updateStepStatus={updateStepStatus}
+              id={id}
+              name={name}
+              setRemoteId={setRemoteId}
+            />
           ) : activeTab === "searchTest" ? (
-            <SearchTestForm />
+            <KnowledgeTest
+              isNew={true}
+              knowledgeBaseId={Number(id)}
+              knowledgeBaseName={name}
+              onStepChange={setCurrentStep}
+              handleTabChange={handleTabChange}
+              updateStepStatus={updateStepStatus}
+            />
           ) : activeTab === "permission" ? (
             <PermissionManagementPage
               knowledgeBaseId={Number(id)}
               knowledgeBaseName={name}
-              isNew={false}
+              isNew={true}
+              onStepChange={setCurrentStep}
+              handleTabChange={handleTabChange}
+              updateStepStatus={updateStepStatus}
+            />
+          ) : activeTab === "publish" ? (
+            <PublishPage
+              stepStatus={stepStatus!}
+              knowledgeBaseId={Number(id)}
+              knowledgeBaseName={name}
             />
           ) : (
             <div>
               {!isChunkViewVisible && (
                 <>
-                  {/* 仅在 isChunkViewVisible 为 false 时显示这些内容 */}
-                  <h2>数据集</h2>
-                  <div style={{ marginBottom: "16px", display: "flex", alignItems: "center" }}>
-                    <div style={{ display: "flex", alignItems: "center", flexGrow: 1 }}>
-                      <Input
-                        placeholder="搜索文件"
-                        prefix={<SearchOutlined />}
-                        value={searchTerm}
-                        onChange={handleSearchChange}
-                        style={{ width: "200px", marginRight: "8px" }}
-                      />
-                      <Button icon={<ReloadOutlined />} onClick={handleRefresh} style={{ marginRight: "8px" }}>
-                        刷新
-                      </Button>
-                      <Switch
-                        checked={autoRefreshEnabled}
-                        onChange={toggleAutoRefresh}
-                        checkedChildren="开启自动刷新"
-                        unCheckedChildren="关闭自动刷新"
-                      />
-                    </div>
-                    <Button
-                      icon={<PlusOutlined />}
-                      type="primary"
-                      onClick={() => setActiveTab("upload")}
-                    >
-                      本地文件
-                    </Button>
-                  </div>
-                  <div style={{ marginBottom: "16px", display: "flex", alignItems: "center" }}>
-                    <SmileOutlined style={{ fontSize: "20px", marginRight: "8px", color: "#faad14" }} />
-                    <span>解析成功之后才能问答哦</span>
-                  </div>
                 </>
               )}
               <Modal

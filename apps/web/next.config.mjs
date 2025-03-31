@@ -66,6 +66,7 @@ export default () => {
     env: {
       NEXT_PUBLIC_USE_MOCK: process.env.NEXT_PUBLIC_USE_MOCK,
       NEXT_PUBLIC_RUNTIME_BASE_PATH: process.env.NEXT_PUBLIC_RUNTIME_BASE_PATH,
+      NEXT_PUBLIC_PRIMARY_COLOR: process.env.NEXT_PUBLIC_PRIMARY_COLOR,
       DB_HOST: process.env.DB_HOST,
       DB_PORT: process.env.DB_PORT,
       DB_USER: process.env.DB_USER,

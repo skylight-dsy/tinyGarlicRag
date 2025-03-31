@@ -4,7 +4,14 @@ import { Avatar, Button, Dropdown, Layout, Menu, message,Typography } from "antd
 import { usePathname, useRouter } from "next/navigation";
 import { parseCookies } from "nookies";
 import React, { useEffect,useState } from "react";
-import TinyGarlicIcon from "src/icons/tinyGarlicIcon";
+import TinyGarlicIcon, {
+  AdminIcon,
+  DashboardIcon,
+  MessageIcon,
+  OperationLogsIcon,
+  UserIcon,
+  UserManagementIcon,
+} from "src/icons/tinyGarlicIcon";
 import { trpc } from "src/server/trpc/api";
 import { useUserStore } from "src/store/userStore";
 
@@ -66,19 +73,21 @@ const AppHeader: React.FC = () => {
 
   const menuItems = role === "ADMIN" ? [
     { key: "dashboard", label: "仪表盘",
-      icon: <DashboardOutlined />, onClick: () => router.push("/admin/statisticsBoard") },
+      icon: <span><DashboardIcon /></span>, onClick: () => router.push("/admin/statisticsBoard") },
     { key: "userManagement", label: "用户管理",
-      icon: <UsergroupAddOutlined />, onClick: () => router.push("/admin/userManagement") },
+      icon: <span><UserManagementIcon /></span>, onClick: () => router.push("/admin/userManagement") },
     { key: "operationLogs", label: "操作日志",
-      icon: <FileTextOutlined />, onClick: () => router.push("/admin/operationLogs") },
-    { key: "knowledgeBaseManagement", label: "智能体管理", icon: <BookOutlined />, onClick: () => router.push("/admin") },
+      icon: <span><OperationLogsIcon /></span>, onClick: () => router.push("/admin/operationLogs") },
+    { key: "knowledgeBaseManagement", label: "智能体管理",
+      icon: <span><AdminIcon /></span>,onClick: () => router.push("/admin") },
   ] : role === "LIBRARY_ADMIN" ? [
-    { key: "knowledgeBaseManagement", label: "智能体管理", icon: <BookOutlined />, onClick: () => router.push("/admin") },
+    { key: "knowledgeBaseManagement", label: "智能体管理",
+      icon: <span><AdminIcon /></span>, onClick: () => router.push("/admin") },
   ] : [];
 
   const rightMenuItems = [
     { key: "togglePage", label: pathname === "/user"
-      ? "管理界面" : "问答界面", icon: <SwapOutlined />, onClick: handleTogglePage },
+      ? "管理界面" : "问答界面", icon: <span><MessageIcon /></span>, onClick: handleTogglePage },
   ];
 
   const userMenu = (
@@ -103,8 +112,8 @@ const AppHeader: React.FC = () => {
       }}
     >
       <div style={{ display: "flex", alignItems: "center", flex: "0 0 auto" }}>
-        <Avatar icon={<TinyGarlicIcon />} style={{ background: "#DAE24A", flex: "0 0 auto" }} />
-        <Title level={4} style={{ margin: "0 16px", flex: "1 0 auto" }}>小蒜</Title>
+        <Avatar icon={<TinyGarlicIcon />} style={{ background: "transparent", flex: "0 0 auto", width: "40px" }} />
+        <Title level={4} style={{ margin: "0 30px 0 5px", flex: "1 0 auto" }}>未名小蒜</Title>
         {!isCollapsed ? (
           <Menu
             mode="horizontal"
@@ -136,7 +145,7 @@ const AppHeader: React.FC = () => {
           )
         )}
         <Dropdown overlay={userMenu} trigger={["click"]}>
-          <Button type="text" icon={<UserOutlined style={{ fontSize: "20px", color: "#C01920" }} />}>
+          <Button type="text" icon={<UserIcon />}>
             {username || "用户"}
           </Button>
         </Dropdown>

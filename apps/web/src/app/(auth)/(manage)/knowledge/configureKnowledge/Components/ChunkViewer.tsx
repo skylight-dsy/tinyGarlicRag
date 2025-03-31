@@ -1,6 +1,6 @@
 import { Card, Image,message, Modal, Pagination, Skeleton, Switch } from "antd";
 import React, { useEffect, useState } from "react";
-import EditChunkModal from "src/app/(auth)/knowledge/newKnowledge/Components/knowledge/chunk/EditChunkModal";
+import EditChunkModal from "src/app/(auth)/(manage)/knowledge/newKnowledge/Components/knowledge/chunk/EditChunkModal";
 import { trpc } from "src/server/trpc/api";
 import styled from "styled-components";
 
