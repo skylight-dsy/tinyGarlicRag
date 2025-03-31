@@ -1,8 +1,8 @@
 import { EntityManager } from "@mikro-orm/core";
 import { TRPCError } from "@trpc/server";
-import { OperationLog } from "src/server/db/entities/operationLog";
 import { User } from "src/server/db/entities/user";
 import { authProcedure } from "src/server/trpc/procedure/base";
+import dayjs, { eachDayOfInterval, tz } from "src/utils/dayjs";
 import { forkEntityManager } from "src/utils/getOrm";
 import { z } from "zod";
 
@@ -33,8 +33,17 @@ export const getDailyUserRetentionRate = authProcedure
   })
   .input(DateRangeInput)
   .output(DailyRetentionRateOutput)
-  .query(async ({ input }) => {
+  .query(async ({ input, ctx: { user } }) => {
     const em: EntityManager = await forkEntityManager();
+
+    if (!user) {
+      throw new TRPCError({ code: "UNAUTHORIZED", message: "用户未认证" });
+    }
+
+    if (user.role !== "ADMIN") {
+      throw new TRPCError({ code: "FORBIDDEN", message: "无权限访问该资源" });
+    }
+
     const { startTime, endTime } = input;
 
     const startDate = new Date(startTime);
@@ -49,34 +58,38 @@ export const getDailyUserRetentionRate = authProcedure
         return { data: []};
       }
 
-      const retentionData: { date: string; value: number }[] = []; // 显式定义数组的类型
-      let currentDate = new Date(startDate);
+      // 1. 使用数据库端的分组聚合来计算每一天的独立操作员数量
+      const result = await em.getConnection().execute(
+        `
+          SELECT 
+            DATE(CONVERT_TZ(ol.timestamp, '+00:00', '+08:00')) AS date, 
+            COUNT(DISTINCT ol.user_id) AS uniqueOperatorsCount
+          FROM operation_log ol
+          WHERE ol.timestamp >= ? AND ol.timestamp <= ?
+          GROUP BY DATE(CONVERT_TZ(ol.timestamp, '+00:00', '+08:00'))
+          ORDER BY DATE(CONVERT_TZ(ol.timestamp, '+00:00', '+08:00'))
+        `,
+        [startDate, endDate],
+      );
 
-      while (currentDate <= endDate) {
-        const nextDate = new Date(currentDate);
-        nextDate.setDate(currentDate.getDate() + 1);
-
-        // 查询当前日期的操作日志，获取独立操作员数量
-        const operationLogs = await em.find(OperationLog, {
-          timestamp: { $gte: currentDate, $lt: nextDate },
-        }, { fields: ["operator"]});
-
-        // 使用 Set 存储独立的操作员 ID
-        const uniqueOperatorIds = new Set(operationLogs.map((log) => log.operator.id));
-        const uniqueOperatorsCount = uniqueOperatorIds.size;
-
-        // 计算留存率
-        const retentionRate = uniqueOperatorsCount / totalUsersCount;
-
-        // 将结果添加到数组
-        retentionData.push({
-          date: currentDate.toISOString().split("T")[0], // 格式化为 YYYY-MM-DD
-          value: retentionRate,
-        });
-
-        // 更新当前日期
-        currentDate = nextDate;
+      const uniqueOperatorsCountMap: Record<string, number> = {};
+      for (const row of result) {
+        uniqueOperatorsCountMap[row.date] = row.uniqueOperatorsCount;
       }
+
+      // 获取时间段内的每一天
+      const daysInRange = eachDayOfInterval({
+        start: startDate,
+        end: endDate,
+      });
+      const retentionData = daysInRange.map((formattedDate) => {
+        const retentionRate = uniqueOperatorsCountMap[formattedDate] || 0 / totalUsersCount;
+       
+        return {
+          date: formattedDate,
+          value: retentionRate,
+        };
+      });
 
       return { data: retentionData };
     } catch (error) {

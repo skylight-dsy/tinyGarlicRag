@@ -1,6 +1,6 @@
 import { EntityManager } from "@mikro-orm/core";
 import { KnowledgeBase } from "src/server/db/entities/knowledgeBase";
-import { UserConversation } from "src/server/db/entities/userConversations";
+import { UserConversations } from "src/server/db/entities/userConversations";
 import { authProcedure } from "src/server/trpc/procedure/base";
 import { forkEntityManager } from "src/utils/getOrm";
 import { z } from "zod";
@@ -24,9 +24,9 @@ export const getMentionedQuestionsStatistics = authProcedure
       throw new Error("智能体未找到");
     }
 
-    // 通过 KnowledgeBase 关联查询 UserConversation 表，并关联用户信息
+    // 通过 KnowledgeBase 关联查询 UserConversations 表，并关联用户信息
     const [questions, total] = await em.findAndCount(
-      UserConversation,
+      UserConversations,
       { knowledgeBase }, // 使用关联实体查询
       {
         limit: pageSize,

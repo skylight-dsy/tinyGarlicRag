@@ -3,7 +3,7 @@ import { KnowledgeBase } from "src/server/db/entities/knowledgeBase";
 import { User } from "src/server/db/entities/user";
 import { CURRENT_TIMESTAMP, DATETIME_TYPE } from "src/utils/orm";
 
-export class UserConversation {
+export class UserConversations {
   id!: number;
   user!: User; // 关联用户表
   knowledgeBase!: KnowledgeBase; // 关联智能体表
@@ -29,8 +29,8 @@ export class UserConversation {
   }
 }
 
-export const conversationEntitySchema = new EntitySchema<UserConversation>({
-  class: UserConversation,
+export const conversationEntitySchema = new EntitySchema<UserConversations>({
+  class: UserConversations,
   tableName: "user_conversations",
   name: "user_conversations",
 });

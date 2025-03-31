@@ -5,13 +5,9 @@ import TerserPlugin from "terser-webpack-plugin";
 dotenv.config();
 
 const BASE_PATH = process.env.NEXT_PUBLIC_BASE_PATH || "/";
-
 /** @type {import('next').NextConfig} */
 
 export default () => {
-  global.__CONFIG__ = {
-    BASE_PATH,
-  };
 
   /** @type {import('next').NextConfig} */
   const nextConfig = {
@@ -61,23 +57,6 @@ export default () => {
       config.optimization.minimize = false
 
       return config;
-    },
-
-    env: {
-      NEXT_PUBLIC_USE_MOCK: process.env.NEXT_PUBLIC_USE_MOCK,
-      NEXT_PUBLIC_RUNTIME_BASE_PATH: process.env.NEXT_PUBLIC_RUNTIME_BASE_PATH,
-      NEXT_PUBLIC_PRIMARY_COLOR: process.env.NEXT_PUBLIC_PRIMARY_COLOR,
-      DB_HOST: process.env.DB_HOST,
-      DB_PORT: process.env.DB_PORT,
-      DB_USER: process.env.DB_USER,
-      DB_PASSWORD: process.env.DB_PASSWORD,
-      DB_NAME: process.env.DB_NAME,
-      REDIS_HOST: process.env.REDIS_HOST,
-      REDIS_PORT: process.env.REDIS_PORT,
-      REDIS_PASSWORD: process.env.REDIS_PASSWORD,
-      REDIS_DB: process.env.REDIS_DB,
-      JWT_SECRET: process.env.JWT_SECRET,
-      REMOTE_URL: process.env.REMOTE_URL,
     },
 
     skipTrailingSlashRedirect: true,

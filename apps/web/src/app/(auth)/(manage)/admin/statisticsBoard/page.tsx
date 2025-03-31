@@ -60,25 +60,28 @@ interface SummaryData {
   icon: React.ReactNode;
 }
 
+const end = dayjs().endOf("day");
+const initDate: [Dayjs, Dayjs] = [
+  dayjs().subtract(6, "day").startOf("day"),
+  end,
+];
+
 const DashboardPage = () => {
-  const [selectedDateRange, setSelectedDateRange] = useState<[Dayjs | null, Dayjs | null] | null>([
-    dayjs().subtract(7, "day"),
-    dayjs(),
-  ]);
+  const [selectedDateRange, setSelectedDateRange] = useState<[Dayjs | null, Dayjs | null] | null>(initDate);
 
   // 日期快捷选项
   const predefinedPresets = [
     {
       label: "最近7天",
-      value: [dayjs().subtract(7, "day"), dayjs()] as [Dayjs, Dayjs],
+      value: [dayjs().subtract(6, "day"), end] as [Dayjs, Dayjs],
     },
     {
       label: "最近1个月",
-      value: [dayjs().subtract(1, "month"), dayjs()] as [Dayjs, Dayjs],
+      value: [dayjs().subtract(1, "month").startOf("day"), end] as [Dayjs, Dayjs],
     },
     {
       label: "最近1年",
-      value: [dayjs().subtract(1, "year"), dayjs()] as [Dayjs, Dayjs],
+      value: [dayjs().subtract(1, "year").startOf("day"), end] as [Dayjs, Dayjs],
     },
   ];
 
@@ -361,6 +364,9 @@ const DashboardPage = () => {
 
 
   const handleDateChange = (dates: [Dayjs | null, Dayjs | null] | null) => {
+    if (dates?.[1]) {
+      dates[1] = dates[1].endOf("day");
+    }
     setSelectedDateRange(dates);
   };
 
@@ -384,6 +390,7 @@ const DashboardPage = () => {
             value={selectedDateRange}
             onChange={handleDateChange}
             presets={predefinedPresets}
+            allowClear={false}
           />
           <Button type="primary" style={{ background: "linear-gradient(180deg, #69B1FF 0%, #08979c 100%)" }}>
             查询

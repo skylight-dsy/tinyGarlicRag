@@ -2,7 +2,7 @@ import { EntityManager } from "@mikro-orm/core";
 import dayjs from "dayjs";
 import { KnowledgeBase } from "src/server/db/entities/knowledgeBase";
 import { UnansweredQuestion } from "src/server/db/entities/noAnswerQuestion";
-import { UserConversation } from "src/server/db/entities/userConversations";
+import { UserConversations } from "src/server/db/entities/userConversations";
 import { authProcedure } from "src/server/trpc/procedure/base";
 import { forkEntityManager } from "src/utils/getOrm";
 import { z } from "zod";
@@ -37,8 +37,8 @@ export const getKnowledgeBaseStatistics = authProcedure
       throw new Error("智能体未找到");
     }
 
-    // 查询 UserConversation 表中的数据
-    const conversations = await em.find(UserConversation, {
+    // 查询 UserConversations 表中的数据
+    const conversations = await em.find(UserConversations, {
       knowledgeBase, // 使用关联实体
       createTime: { $gte: startDate, $lte: endDate },
     });

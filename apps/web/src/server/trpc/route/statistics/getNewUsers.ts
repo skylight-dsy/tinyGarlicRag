@@ -1,8 +1,8 @@
 import { EntityManager } from "@mikro-orm/core";
 import { TRPCError } from "@trpc/server";
-import { eachDayOfInterval,format } from "date-fns";
 import { User } from "src/server/db/entities/user";
 import { authProcedure } from "src/server/trpc/procedure/base";
+import dayjs, { eachDayOfInterval } from "src/utils/dayjs";
 import { forkEntityManager } from "src/utils/getOrm";
 import { z } from "zod";
 
@@ -52,13 +52,10 @@ export const getNewUsersCountByDay = authProcedure
       });
 
       // 按天统计新增用户数
-      const userCountByDay = daysInRange.map((date) => {
-        // 格式化日期为 'YYYY-MM-DD'
-        const formattedDate = format(date, "yyyy-MM-dd");
-
+      const userCountByDay = daysInRange.map((formattedDate) => {
         // 统计当天的新增用户数
         const count = users.filter((user) =>
-          user.createTime && format(user.createTime, "yyyy-MM-dd") === formattedDate,
+          dayjs(user.createTime).format("YYYY-MM-DD") === formattedDate,
         ).length;
 
         return {

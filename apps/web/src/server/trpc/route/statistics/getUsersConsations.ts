@@ -1,6 +1,6 @@
 import { EntityManager } from "@mikro-orm/core";
 import { TRPCError } from "@trpc/server";
-import { UserConversation } from "src/server/db/entities/userConversations"; // 引入 UserConversation 实体
+import { UserConversations } from "src/server/db/entities/userConversations"; // 引入 UserConversations 实体
 import { authProcedure } from "src/server/trpc/procedure/base";
 import { forkEntityManager } from "src/utils/getOrm";
 import { z } from "zod";
@@ -42,7 +42,7 @@ export const getNewConversationsCount = authProcedure
 
     try {
       // 查询在指定时间段内新增的对话数
-      const conversationCount = await em.count(UserConversation, {
+      const conversationCount = await em.count(UserConversations, {
         createTime: {
           $gte: new Date(startDate), // 开始时间
           $lte: new Date(endDate), // 结束时间
@@ -50,7 +50,7 @@ export const getNewConversationsCount = authProcedure
       });
 
       // 查询总问答数，不受时间限制
-      const totalConversationsCount = await em.count(UserConversation);
+      const totalConversationsCount = await em.count(UserConversations);
 
       // 返回新增对话数和总问答数
       return {

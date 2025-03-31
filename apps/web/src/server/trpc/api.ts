@@ -12,7 +12,8 @@ export function createTrpcClient() {
 
   return trpc.createClient({
     links: [
-      httpBatchLink({
+      // 使用httpBatchLink来合并请求
+      httpBatchLink ({
         url: "/api/trpc",
         async fetch(url, options) {
           const response = await fetch(url, options);

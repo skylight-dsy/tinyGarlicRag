@@ -1,11 +1,11 @@
 import { EntityManager } from "@mikro-orm/core";
 import { TRPCError } from "@trpc/server";
-import { eachDayOfInterval, format } from "date-fns";
 import { UnsatisfactoryAnswer } from "src/server/db/entities/dislikeQuestion";
 import { KnowledgeBase } from "src/server/db/entities/knowledgeBase"; // 引入 KnowledgeBase 实体
 import { User } from "src/server/db/entities/user";
-import { UserConversation } from "src/server/db/entities/userConversations";
+import { UserConversations } from "src/server/db/entities/userConversations";
 import { authProcedure } from "src/server/trpc/procedure/base";
+import dayjs, { eachDayOfInterval } from "src/utils/dayjs";
 import { forkEntityManager } from "src/utils/getOrm";
 import { z } from "zod";
 
@@ -41,14 +41,15 @@ export const getUserSatisfaction = authProcedure
     }
 
     // 获取指定时间范围内的所有提问数
-    const conversations = await em.find(UserConversation, {
+    const conversations = await em.find(UserConversations, {
       knowledgeBase, // 使用关联的 knowledgeBase 实体
       createTime: { $gte: startDate, $lte: endDate },
     });
 
     const totalQuestionsByDate: Record<string, number> = {};
     conversations.forEach((conv) => {
-      const date = conv.createTime ? format(conv.createTime, "yyyy-MM-dd") : format(new Date(), "yyyy-MM-dd");
+      const date = conv.createTime ? dayjs(conv.createTime).format("YYYY-MM-DD") : 
+        dayjs(new Date()).format("YYYY-MM-DD");
       totalQuestionsByDate[date] = (totalQuestionsByDate[date] || 0) + 1;
     });
 
@@ -60,23 +61,21 @@ export const getUserSatisfaction = authProcedure
 
     const unsatisfactoryByDate: Record<string, number> = {};
     unsatisfactoryAnswers.forEach((feedback) => {
-      const date = feedback.feedbackTime
-        ? format(feedback.feedbackTime, "yyyy-MM-dd")
-        : format(new Date(), "yyyy-MM-dd");
+      const date = feedback.feedbackTime ? dayjs(feedback.feedbackTime).format("YYYY-MM-DD") : 
+        dayjs(new Date()).format("YYYY-MM-DD");
       unsatisfactoryByDate[date] = (unsatisfactoryByDate[date] || 0) + 1;
     });
 
     // 按日期计算用户满意度
     const dateRange = eachDayOfInterval({ start: startDate, end: endDate });
-    const satisfactionData = dateRange.map((date) => {
-      const dateString = format(date, "yyyy-MM-dd");
-      const totalQuestions = totalQuestionsByDate[dateString] || 0;
-      const unsatisfactoryCount = unsatisfactoryByDate[dateString] || 0;
+    const satisfactionData = dateRange.map((formattedDate) => {
+      const totalQuestions = totalQuestionsByDate[formattedDate] || 0;
+      const unsatisfactoryCount = unsatisfactoryByDate[formattedDate] || 0;
       const satisfaction = totalQuestions > 0
         ? 1 - unsatisfactoryCount / totalQuestions
         : 0;
 
-      return { date: dateString, value: satisfaction };
+      return { date: formattedDate, value: satisfaction };
     });
 
     return {

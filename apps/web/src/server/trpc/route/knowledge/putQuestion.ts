@@ -2,7 +2,7 @@ import { EntityManager } from "@mikro-orm/core";
 import { TRPCError } from "@trpc/server";
 import { KnowledgeBase } from "src/server/db/entities/knowledgeBase"; // 引入 KnowledgeBase 实体
 import { User } from "src/server/db/entities/user"; // 引入相关实体
-import { UserConversation } from "src/server/db/entities/userConversations";
+import { UserConversations } from "src/server/db/entities/userConversations";
 import { authProcedure } from "src/server/trpc/procedure/base";
 import { forkEntityManager } from "src/utils/getOrm";
 import { z } from "zod";
@@ -47,8 +47,8 @@ export const saveUserConversation = authProcedure
       throw new TRPCError({ code: "NOT_FOUND", message: "智能体未找到" });
     }
 
-    // 创建 UserConversation 实例
-    const newConversation = new UserConversation({
+    // 创建 UserConversations 实例
+    const newConversation = new UserConversations({
       user: foundUser,
       knowledgeBase: knowledgeBase,
       question: input.question,

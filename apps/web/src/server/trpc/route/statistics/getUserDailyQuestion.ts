@@ -1,8 +1,8 @@
 import { EntityManager } from "@mikro-orm/core";
 import { TRPCError } from "@trpc/server";
-import { eachDayOfInterval, format } from "date-fns";
-import { UserConversation } from "src/server/db/entities/userConversations"; // 引入 UserConversation 实体
+import { UserConversations } from "src/server/db/entities/userConversations"; // 引入 UserConversations 实体
 import { authProcedure } from "src/server/trpc/procedure/base";
+import dayjs, { eachDayOfInterval } from "src/utils/dayjs";
 import { forkEntityManager } from "src/utils/getOrm";
 import { z } from "zod";
 
@@ -49,19 +49,18 @@ export const getDailyUserQuestionsCount = authProcedure
 
     try {
       // 查询在指定时间段内的所有用户对话记录
-      const conversations = await em.find(UserConversation, {
+      const conversations = await em.find(UserConversations, {
         createTime: { $gte: startDate, $lte: endDate },
       });
 
       // 生成每日的提问次数统计
-      const dailyQuestionsCount = daysInRange.map((date) => {
-        const formattedDate = format(date, "yyyy-MM-dd");
+      const dailyQuestionsCount = daysInRange.map((formattedDate) => {
 
         // 筛选出当天的提问记录
         const conversationsForDate = conversations.filter(
           (conversation) =>
             conversation.createTime && // 检查 createTime 不为 undefined
-            format(conversation.createTime, "yyyy-MM-dd") === formattedDate,
+            dayjs(conversation.createTime).format("YYYY-MM-DD") === formattedDate,
         );
 
         // 返回当天的提问数量

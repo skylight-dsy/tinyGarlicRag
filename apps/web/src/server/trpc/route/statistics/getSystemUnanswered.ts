@@ -1,7 +1,7 @@
 import { EntityManager } from "@mikro-orm/core";
 import { TRPCError } from "@trpc/server";
 import { UnansweredQuestion } from "src/server/db/entities/noAnswerQuestion";
-import { UserConversation } from "src/server/db/entities/userConversations";
+import { UserConversations } from "src/server/db/entities/userConversations";
 import { authProcedure } from "src/server/trpc/procedure/base";
 import { forkEntityManager } from "src/utils/getOrm";
 import { z } from "zod";
@@ -40,7 +40,7 @@ export const getAnsweredUnansweredCount = authProcedure
 
     try {
       // **查询已回答问题数**
-      const answeredCount = await em.count(UserConversation, {
+      const answeredCount = await em.count(UserConversations, {
         createTime: { $gte: startDate, $lte: endDate },
         answer: { $ne: "" }, // 过滤掉没有回答的问题
       });

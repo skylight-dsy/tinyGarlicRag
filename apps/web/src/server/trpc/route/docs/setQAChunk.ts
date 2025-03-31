@@ -8,7 +8,7 @@ import { UnsatisfactoryAnswer } from "src/server/db/entities/dislikeQuestion";
 import { KnowledgeBase } from "src/server/db/entities/knowledgeBase";
 import { UnansweredQuestion } from "src/server/db/entities/noAnswerQuestion";
 import { SatisfactoryQuestion } from "src/server/db/entities/satisfactoryQuestion";
-import { UserConversation } from "src/server/db/entities/userConversations";
+import { UserConversations } from "src/server/db/entities/userConversations";
 import { authProcedure } from "src/server/trpc/procedure/base";
 import { forkEntityManager } from "src/utils/getOrm";
 import { z } from "zod";
@@ -147,8 +147,8 @@ export const submitAnswerMethod = authProcedure
           }
 
           if (input.source === "mentionedQuestion") {
-            // 更新 `UserConversation` 表的 `isProcessed` 状态及答案
-            const userConversation = await em.findOne(UserConversation, {
+            // 更新 `UserConversations` 表的 `isProcessed` 状态及答案
+            const userConversation = await em.findOne(UserConversations, {
               question: input.question,
               knowledgeBase: knowledgeBase,
               isProcessed: false, // 仅处理未处理的记录
@@ -159,9 +159,9 @@ export const submitAnswerMethod = authProcedure
               userConversation.answer = input.answer; // 更新答案
               userConversation.createTime = new Date();
               await em.persistAndFlush(userConversation);
-              console.log("成功更新 `UserConversation` 的 isProcessed 状态及答案");
+              console.log("成功更新 `UserConversations` 的 isProcessed 状态及答案");
             } else {
-              console.warn("未找到匹配的 `UserConversation` 记录");
+              console.warn("未找到匹配的 `UserConversations` 记录");
             }
           }
 

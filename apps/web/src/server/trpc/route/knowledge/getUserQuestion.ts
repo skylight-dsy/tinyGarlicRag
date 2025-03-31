@@ -2,7 +2,7 @@ import { EntityManager } from "@mikro-orm/core";
 import { TRPCError } from "@trpc/server";
 import { KnowledgeBase } from "src/server/db/entities/knowledgeBase"; // 引入 KnowledgeBase 实体
 import { User } from "src/server/db/entities/user";
-import { UserConversation } from "src/server/db/entities/userConversations";
+import { UserConversations } from "src/server/db/entities/userConversations";
 import { authProcedure } from "src/server/trpc/procedure/base";
 import { forkEntityManager } from "src/utils/getOrm";
 import { z } from "zod";
@@ -78,13 +78,13 @@ export const getKnowledgeBaseQuestions = authProcedure
 
     try {
       // 获取总数
-      const total = await em.count(UserConversation, where);
+      const total = await em.count(UserConversations, where);
 
       // 计算总页数
       const totalPages = Math.ceil(total / limit);
 
       // 分页查询智能体问题
-      const userConversations = await em.find(UserConversation, where, {
+      const userConversations = await em.find(UserConversations, where, {
         populate: ["user"],
         orderBy: { createTime: "DESC" },
         offset: (page - 1) * limit,

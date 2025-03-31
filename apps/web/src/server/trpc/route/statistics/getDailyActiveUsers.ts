@@ -1,8 +1,8 @@
 import { EntityManager } from "@mikro-orm/core";
 import { TRPCError } from "@trpc/server";
-import { eachDayOfInterval, format } from "date-fns";
 import { OperationLog } from "src/server/db/entities/operationLog";
 import { authProcedure } from "src/server/trpc/procedure/base";
+import dayjs, { eachDayOfInterval } from "src/utils/dayjs";
 import { forkEntityManager } from "src/utils/getOrm";
 import { z } from "zod";
 
@@ -53,12 +53,11 @@ export const getActiveUsersCountByDay = authProcedure
       });
 
       // 按天统计活跃用户数
-      const activeUserCountByDay = daysInRange.map((date) => {
-        const formattedDate = format(date, "yyyy-MM-dd");
+      const activeUserCountByDay = daysInRange.map((formattedDate) => {
 
         // 筛选当天的操作日志
         const logsForDate = logs.filter(
-          (log) => format(log.timestamp, "yyyy-MM-dd") === formattedDate,
+          (log) => dayjs(log.timestamp).format("YYYY-MM-DD") === formattedDate,
         );
 
         // 提取当天的唯一活跃用户数（去重）
