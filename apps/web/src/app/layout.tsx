@@ -24,7 +24,7 @@ export default function RootLayout({
           content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no"
         />
       </head>
-      <body>
+      <body style={{ margin:"0px" ,overflowY:"auto" }}>
         <ServerClientProvider>
           <ClientLayout>
             <Layout>

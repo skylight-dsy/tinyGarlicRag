@@ -493,7 +493,7 @@ function Page() {
   });
 
   return (
-    <Layout style={{ marginLeft: isSidebarCollapsed ? "80px" : "250px" }}>
+    <Layout style={{ marginLeft: isSidebarCollapsed ? "80px" : "250px",height:"calc(100vh - 64px)" }}>
       <GlobalStyle />
       <div style={{ background: backgroundColor, width:"100%" }}>
         <Watermark style={{ height: "100%" }} content={""}>
@@ -501,6 +501,7 @@ function Page() {
             height: "100%", backgroundImage:"url('/学长.png')",
             backgroundRepeat:"no-repeat", backgroundPosition:"0 70%,100% 100%",
             backgroundSize: backgroundSize,backgroundAttachment:"fixed",
+            overflow: "auto",
           }}
           >
 
@@ -606,10 +607,10 @@ const ChatContainer = styled.div`
   display: flex;
   flex-direction: column;
   flex-grow: 1;
-  overflow:hidden;
+  overflow: hidden;
   transition: height 0.3s ease;
   margin: 0 auto;
-   @media (max-width: 768px) {
+  @media (max-width: 768px) {
     width: auto;
   }
 `;
