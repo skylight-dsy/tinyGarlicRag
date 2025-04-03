@@ -19,84 +19,78 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  # version-packages:
-  #   name: Version packages
-  #   runs-on: pkuhpc-k8s-runner
+  version-packages:
+    name: Version packages
+    runs-on: ${{ vars.ACTION_RUNNER_LABEL }}
 
-  #   permissions:
-  #     contents: write
-  #     pull-requests: write
+    permissions:
+      contents: write
+      pull-requests: write
 
-  #   steps:
-  #     - uses: actions/checkout@v4
-  #       with:
-  #         # changelog generation requires full history
-  #         # to track each changelog file to its submission commit
-  #         fetch-depth: 0
-  #         ref: ${{ github.event.pull_request.head.sha }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          # changelog generation requires full history
+          # to track each changelog file to its submission commit
+          fetch-depth: 0
+          ref: ${{ github.event.pull_request.head.sha }}
 
-  #     - name: Install packages
-  #       run: |
-  #         # Use PKU mirrors
-  #         sudo sed -ri.bak -e 's/\/\/.*?(archive.ubuntu.com|mirrors.*?)\/ubuntu/\/\/mirrors.pku.edu.cn\/ubuntu/g' -e '/security.ubuntu.com\/ubuntu/d' /etc/apt/sources.list
+      - name: Install packages
+        run: |
+          # Use PKU mirrors
+          sudo sed -ri.bak -e 's/\/\/.*?(archive.ubuntu.com|mirrors.*?)\/ubuntu/\/\/mirrors.pku.edu.cn\/ubuntu/g' -e '/security.ubuntu.com\/ubuntu/d' /etc/apt/sources.list
 
-  #         # Prepare sources for docker compose
-  #         curl -fsSL https://mirrors.pku.edu.cn/docker-ce/linux/ubuntu/gpg | sudo gpg --dearmor -o /etc/apt/keyrings/docker.gpg
-  #         echo \
-  #           "deb [arch=$(dpkg --print-architecture) signed-by=/etc/apt/keyrings/docker.gpg] https://mirrors.pku.edu.cn/docker-ce/linux/ubuntu \
-  #           $(lsb_release -cs) stable" | sudo tee /etc/apt/sources.list.d/docker.list > /dev/null
+          # Prepare sources for docker compose
+          curl -fsSL https://mirrors.pku.edu.cn/docker-ce/linux/ubuntu/gpg | sudo gpg --dearmor -o /etc/apt/keyrings/docker.gpg
+          echo \
+            "deb [arch=$(dpkg --print-architecture) signed-by=/etc/apt/keyrings/docker.gpg] https://mirrors.pku.edu.cn/docker-ce/linux/ubuntu \
+            $(lsb_release -cs) stable" | sudo tee /etc/apt/sources.list.d/docker.list > /dev/null
 
-  #         sudo apt update
-  #         sudo apt install -y openssh-client docker-compose-plugin
+          sudo apt update
+          sudo apt install -y openssh-client docker-compose-plugin
 
-  #         export HTTPS_PROXY=${{ vars.HTTPS_PROXY }}
+          export HTTPS_PROXY=${{ vars.HTTPS_PROXY }}
 
-  #     - uses: pnpm/action-setup@v4.0.0
+      - uses: pnpm/action-setup@v4.0.0
 
-  #     - uses: actions/setup-node@v4
-  #       with:
-  #         node-version: 20.x
-  #         cache: pnpm
-  #         registry-url: https://registry.npmmirror.com
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20.x
+          cache: pnpm
+          registry-url: https://registry.npmmirror.com
 
-  #     - name: Install dependencies
-  #       run: |
-  #         pnpm config set registry https://registry.npmmirror.com
-  #         pnpm i --frozen-lockfile
+      - name: Install dependencies
+        run: |
+          pnpm config set registry https://registry.npmmirror.com
+          pnpm i --frozen-lockfile
 
-  #     - name: Configure git for private access
-  #       run: |
-  #         git config --global credential.helper 'store --file=/tmp/git-credentials'
-  #         echo "https://${{ secrets.RAG_GITHUB_USER_NAME }}:${{ secrets.RAG_GITHUB_PAT }}@github.com" > /tmp/git-credentials
+      - name: Configure git for private access
+        run: |
+          git config --global credential.helper 'store --file=/tmp/git-credentials'
+          echo "https://${{ secrets.RAG_GITHUB_USER_NAME }}:${{ secrets.RAG_GITHUB_PAT }}@github.com" > /tmp/git-credentials
 
-  #     # - name: Prepare dev libs and code
-  #     #   run: pnpm prepareDev
+      - name: Log in to the ${{ env.INTERNAL_CR }}
+        uses: docker/login-action@7ca345011ac4304463197fac0e56eab1bc7e6af0
+        with:
+          registry: ${{ env.INTERNAL_CR }}
+          username: ${{ secrets.CCIMAGE_USERNAME }}
+          password: ${{ secrets.CCIMAGE_PASSWORD }}
 
-  #     # - name: Lint code
-  #     #   run: pnpm lint
+      - name: Wait for ports
+        uses: ifaxity/wait-on-action@v1.2.1
+        with:
+          log: true
+          verbose: true
+          resource: "tcp:localhost:3306 tcp:localhost:6379 tcp:localhost:5007"
 
-  #     - name: Log in to the ${{ env.INTERNAL_CR }}
-  #       uses: docker/login-action@7ca345011ac4304463197fac0e56eab1bc7e6af0
-  #       with:
-  #         registry: ${{ env.INTERNAL_CR }}
-  #         username: ${{ secrets.CCIMAGE_USERNAME }}
-  #         password: ${{ secrets.CCIMAGE_PASSWORD }}
-
-  #     - name: Wait for ports
-  #       uses: ifaxity/wait-on-action@v1.2.1
-  #       with:
-  #         log: true
-  #         verbose: true
-  #         resource: "tcp:localhost:3306 tcp:localhost:6379 tcp:localhost:5007"
-
-  #     # - name: Create Release Pull Request
-  #     #   id: changesets
-  #     #   uses: changesets/action@v1
-  #     #   if: github.ref == 'refs/heads/master'
-  #     #   with:
-  #     #     version: pnpm ci:version
-  #     #   env:
-  #     #     GITHUB_TOKEN: ${{ github.token }}
+      - name: Create Release Pull Request
+        id: changesets
+        uses: changesets/action@v1
+        if: github.ref == 'refs/heads/master'
+        with:
+          version: pnpm ci:version
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
 
   build-images:
     runs-on: pkuhpc-k8s-runners
@@ -145,31 +139,31 @@ jobs:
           file: Dockerfile
           labels: ${{ steps.meta.outputs.labels }}
 
-  # release:
-  #   runs-on: pkuhpc-k8s-runner
-  #   needs:
-  #     - build-images
+  release:
+    runs-on: ${{ vars.ACTION_RUNNER_LABEL }}
+    needs:
+      - build-images
 
-  #   if: github.ref_type == 'tag'
+    if: github.ref_type == 'tag'
 
-  #   permissions:
-  #     contents: write
+    permissions:
+      contents: write
 
-  #   steps:
-  #     - uses: actions/checkout@v4
+    steps:
+      - uses: actions/checkout@v4
 
-  #     - uses: pnpm/action-setup@v4.0.0
+      - uses: pnpm/action-setup@v4.0.0
 
-  #     - uses: actions/setup-node@v4
-  #       with:
-  #         node-version: 20.x
-  #         cache: pnpm
-  #         registry-url: https://registry.npmmirror.com
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20.x
+          cache: pnpm
+          registry-url: https://registry.npmmirror.com
 
-  #     - name: Create release
-  #       uses: softprops/action-gh-release@v2
-  #       with:
-  #         name: tiny-garlic-rag ${{ github.ref_name }}
-  #         body_path: changelogs/${{ github.ref_name }}.md
-  #         generate_release_notes: false
-  #         prerelease: false
+      - name: Create release
+        uses: softprops/action-gh-release@v2
+        with:
+          name: tiny-garlic-rag ${{ github.ref_name }}
+          body_path: changelogs/${{ github.ref_name }}.md
+          generate_release_notes: false
+          prerelease: false
