@@ -76,13 +76,6 @@ jobs:
           username: ${{ secrets.CCIMAGE_USERNAME }}
           password: ${{ secrets.CCIMAGE_PASSWORD }}
 
-      - name: Wait for ports
-        uses: ifaxity/wait-on-action@v1.2.1
-        with:
-          log: true
-          verbose: true
-          resource: "tcp:localhost:3306 tcp:localhost:6379 tcp:localhost:5007"
-
       - name: Create Release Pull Request
         id: changesets
         uses: changesets/action@v1
