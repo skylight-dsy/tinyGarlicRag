@@ -1,5 +1,4 @@
-import { BookOutlined, DashboardOutlined, FileTextOutlined, LogoutOutlined,
-  MenuOutlined, SwapOutlined, UsergroupAddOutlined, UserOutlined } from "@ant-design/icons";
+import { LogoutOutlined, MenuOutlined } from "@ant-design/icons";
 import { Avatar, Button, Dropdown, Layout, Menu, message,Typography } from "antd";
 import { usePathname, useRouter } from "next/navigation";
 import { parseCookies } from "nookies";
@@ -43,7 +42,7 @@ const AppHeader: React.FC = () => {
       admin: "knowledgeBaseManagement",
       user: "togglePage",
     };
-    setSelectedKey(map[pathname!.split("/").pop()!]);
+    setSelectedKey(map[pathname!.split("/").pop() || ""]);
   }, []);
 
   const logoutMutation = trpc.user.logoutRouter.logout.useMutation();

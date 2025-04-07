@@ -127,12 +127,8 @@ const changelogContent = `# v${rootPackageJson.version}
 
 
 
-# XSCOW
 
-${generateContent("web", "系统前端")
- + generateContent("server", "系统后端")
- + generateContent("agent", "代理服务")
- + generateContent("job-fetcher", "同步作业服务")
+${generateContent("web", "业务系统")
 }
 `;
 
