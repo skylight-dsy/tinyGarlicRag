@@ -42,7 +42,7 @@ const AppHeader: React.FC = () => {
       admin: "knowledgeBaseManagement",
       user: "togglePage",
     };
-    setSelectedKey(map[pathname!.split("/").pop() || ""]);
+    setSelectedKey(map[pathname?.split("/").pop() || ""]);
   }, []);
 
   const logoutMutation = trpc.user.logoutRouter.logout.useMutation();
