@@ -21,7 +21,7 @@ concurrency:
 jobs:
   version-packages:
     name: Version packages
-    runs-on: ${{ vars.ACTION_RUNNER_LABEL }}
+    runs-on: pkuhpc-k8s-runners
 
     permissions:
       contents: write
@@ -140,7 +140,7 @@ jobs:
           labels: ${{ steps.meta.outputs.labels }}
 
   release:
-    runs-on: ${{ vars.ACTION_RUNNER_LABEL }}
+    runs-on: pkuhpc-k8s-runners
     needs:
       - build-images
 
