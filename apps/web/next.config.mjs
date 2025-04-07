@@ -17,6 +17,17 @@ export default () => {
       styledComponents: true,
     },
 
+    // 新增路由重写配置
+    async redirects() {
+      return process.env.NEXT_PUBLIC_ALLOW_LOGON === "1" 
+        ? []
+        : [ { 
+          source: "/logon", 
+          destination: "/login",
+          permanent: false 
+        } ];
+    },
+
     swcMinify: false, // 这里可以继续使用 swcMinify 为 false
     webpack: (config, { isServer, dev }) => {
       config.resolve.extensionAlias = {

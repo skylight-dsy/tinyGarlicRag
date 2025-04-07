@@ -40,6 +40,14 @@ export const authRouter = router({
     .input(RegisterInput)
     .output(RegisterResponseSchema)
     .mutation(async ({ input, ctx }) => {
+
+      if (process.env.NEXT_PUBLIC_ALLOW_LOGON !== "1") {
+        throw new TRPCError({
+          code: "FORBIDDEN",
+          message: "注册功能已关闭",
+        });
+      }
+
       const em: EntityManager = await forkEntityManager();
       const start = Date.now();
 

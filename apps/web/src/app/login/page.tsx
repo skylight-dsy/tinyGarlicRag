@@ -293,9 +293,11 @@ export default function LoginPage() {
             </StyledButton>
           </StyledFormItem>
 
-          <Links>
-            <a onClick={handleRegisterClick}>没有账号? 注册</a>
-          </Links>
+          { process.env.NEXT_PUBLIC_ALLOW_LOGON === "1" && (
+            <Links>
+              <a onClick={handleRegisterClick}>没有账号? 注册</a>
+            </Links>
+          )}
         </Form>
       </LoginBox>
 
