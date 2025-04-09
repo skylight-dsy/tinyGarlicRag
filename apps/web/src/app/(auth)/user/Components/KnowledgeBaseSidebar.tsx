@@ -71,6 +71,7 @@ const KnowledgeBaseSidebar: React.FC<KnowledgeBaseSidebarProps> = ({
         top: 64,
         height: "calc(100vh - 64px - 48px)", // 减去顶部导航栏的高度
         zIndex: 10,
+        overflowY: "auto", // 添加滚动
       }}
       trigger={isSidebarCollapsed ? <MenuUnfoldOutlined /> : <MenuFoldOutlined />}
     >
