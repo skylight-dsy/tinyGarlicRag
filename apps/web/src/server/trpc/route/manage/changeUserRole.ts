@@ -1,7 +1,7 @@
 import { EntityManager } from "@mikro-orm/core";
 import { TRPCError } from "@trpc/server";
 import { Role,User } from "src/server/db/entities/user";
-import { authProcedure } from "src/server/trpc/procedure/base";
+import { adminAuthProcedure } from "src/server/trpc/procedure/base";
 import { forkEntityManager } from "src/utils/getOrm";
 import { z } from "zod";
 
@@ -23,7 +23,7 @@ export const UpdateUserRoleResponse = z.object({
 });
 
 // 创建更新用户权限的路由器
-export const updateUserRoleRouter = authProcedure
+export const updateUserRoleRouter = adminAuthProcedure
   .meta({
     openapi: {
       method: "POST",

@@ -24,6 +24,7 @@ export const RegisterInput = z.object({
 export const RegisterResponseSchema = z.object({
   status: z.string(),
   message: z.string(),
+  id: z.number(), // 可选的用户 ID
 });
 
 // 创建 auth 路由器
@@ -123,6 +124,6 @@ export const authRouter = router({
         console.error("Failed to persist operation log:", error);
       }
 
-      return { status: "success", message: "用户注册成功" };
+      return { status: "success", message: "用户注册成功",id:newUser.id };
     }),
 });

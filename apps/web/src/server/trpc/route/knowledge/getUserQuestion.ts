@@ -1,14 +1,13 @@
 import { EntityManager } from "@mikro-orm/core";
 import { TRPCError } from "@trpc/server";
 import { KnowledgeBase } from "src/server/db/entities/knowledgeBase"; // 引入 KnowledgeBase 实体
-import { User } from "src/server/db/entities/user";
 import { UserConversations } from "src/server/db/entities/userConversations";
-import { authProcedure } from "src/server/trpc/procedure/base";
+import { libraryAdminAuthProcedure } from "src/server/trpc/procedure/base";
 import { forkEntityManager } from "src/utils/getOrm";
 import { z } from "zod";
 
 // 创建获取智能体内问题的路由器
-export const getKnowledgeBaseQuestions = authProcedure
+export const getKnowledgeBaseQuestions = libraryAdminAuthProcedure
   .meta({
     openapi: {
       method: "GET",
@@ -41,19 +40,8 @@ export const getKnowledgeBaseQuestions = authProcedure
       limit: z.number(),
     }),
   )
-  .query(async ({ input, ctx: { user } }) => {
+  .query(async ({ input }) => {
     const em: EntityManager = await forkEntityManager();
-
-    // 验证用户是否存在
-    const foundUser = await em.findOne(User, { id: user?.id });
-    if (!foundUser) {
-      throw new TRPCError({ code: "NOT_FOUND", message: "用户未找到" });
-    }
-
-    // 检查用户权限
-    if (foundUser.role !== "ADMIN") {
-      throw new TRPCError({ code: "FORBIDDEN", message: "没有权限访问该资源" });
-    }
 
     const { knowledgeBaseName, startTime, endTime, page, limit } = input;
 

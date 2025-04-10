@@ -58,7 +58,7 @@ const PublishPage: React.FC<PublishPageProps> = ({ stepStatus, knowledgeBaseId }
       message.success("智能体发布成功！");
       message.info("即将跳转至智能体管理界面...");
       setTimeout(() => {
-        router.push("/admin");
+        router.push("/knowledge");
       }, 3000);
     } catch (error: any) {
       message.error("发布失败，请检查配置！" + error.message);

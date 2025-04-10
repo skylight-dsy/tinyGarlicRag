@@ -1,8 +1,7 @@
 import { EntityManager } from "@mikro-orm/core";
 import { TRPCError } from "@trpc/server";
 import fetch from "node-fetch"; // 使用 fetch 发送 HTTP 请求
-import { Role, User } from "src/server/db/entities/user";
-import { authProcedure } from "src/server/trpc/procedure/base";
+import { libraryAdminAuthProcedure } from "src/server/trpc/procedure/base";
 import { forkEntityManager } from "src/utils/getOrm";
 import { z } from "zod";
 
@@ -27,7 +26,7 @@ interface RemoteDocumentStatusResponse {
 }
 
 // 创建更改文件状态的后端函数
-export const changeDocumentStatus = authProcedure
+export const changeDocumentStatus = libraryAdminAuthProcedure
   .meta({
     openapi: {
       method: "POST",
@@ -38,19 +37,8 @@ export const changeDocumentStatus = authProcedure
   })
   .input(ChangeDocumentStatusSchema)
   .output(ChangeDocumentStatusResponseSchema)
-  .mutation(async ({ input, ctx: { user } }) => {
+  .mutation(async ({ input }) => {
     const em: EntityManager = await forkEntityManager();
-
-    // 验证用户是否存在
-    const foundUser = await em.findOne(User, { id: user?.id });
-    if (!foundUser) {
-      throw new TRPCError({ code: "NOT_FOUND", message: "用户未找到" });
-    }
-
-    // 检查用户是否有管理员权限
-    if (foundUser.role !== Role.ADMIN && foundUser.role !== Role.LIBRARY_ADMIN) {
-      throw new TRPCError({ code: "FORBIDDEN", message: "权限不足，无法更改文档状态" });
-    }
 
     // 调用远程后端 API 更改文档状态
     const remoteResponse = await fetch(process.env.REMOTE_URL + "/v1/document/change_status", {

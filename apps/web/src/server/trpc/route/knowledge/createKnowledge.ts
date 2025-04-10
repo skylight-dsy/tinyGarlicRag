@@ -4,7 +4,7 @@ import fetch from "node-fetch"; // 使用 fetch 发送 HTTP 请求
 import { KnowledgeBase } from "src/server/db/entities/knowledgeBase";
 import { KnowledgeBaseUserRelation } from "src/server/db/entities/knowledgeBaseUserRelation";
 import { User } from "src/server/db/entities/user";
-import { authProcedure } from "src/server/trpc/procedure/base";
+import { libraryAdminAuthProcedure } from "src/server/trpc/procedure/base";
 import { forkEntityManager } from "src/utils/getOrm";
 import { z } from "zod";
 
@@ -31,7 +31,7 @@ interface RemoteKnowledgeBaseResponse {
 }
 
 // 使用 authProcedure 创建路由
-export const createKnowledgeBase = authProcedure
+export const createKnowledgeBase = libraryAdminAuthProcedure
   .meta({
     openapi: {
       method: "POST",

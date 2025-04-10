@@ -31,7 +31,9 @@ export const removeKnowledgeBaseAdmin = authProcedure
     if (!requestingUser) {
       throw new TRPCError({ code: "NOT_FOUND", message: "请求用户未找到" });
     }
-
+    if (requestingUser.role !== Role.ADMIN && requestingUser.role !== Role.LIBRARY_ADMIN) {
+      throw new TRPCError({ code: "FORBIDDEN", message: "权限不足" });
+    }
     // 查找目标用户和智能体
     const targetUser = await em.findOne(User, { id: input.userId });
     const knowledgeBase = await em.findOne(KnowledgeBase, { id: input.knowledgeBaseId });

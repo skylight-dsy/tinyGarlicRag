@@ -85,16 +85,16 @@ export const getDailyAnsweredUnansweredCount = authProcedure
         FROM unanswered_question AS uq
         WHERE uq.created_at >= ? AND uq.created_at <= ?
         GROUP BY day_zh
-      
+
         UNION ALL
-      
+
         -- 2) 来自 user_conversations 表（answer = '' OR IS NULL）
         SELECT
           DATE_FORMAT(CONVERT_TZ(uc.create_time, '+00:00', '+08:00'), '%Y-%m-%d') AS day_zh,
           CAST(COUNT(*) AS SIGNED) AS unanswered_count
         FROM user_conversations AS uc
         WHERE
-          uc.create_time >= ? 
+          uc.create_time >= ?
           AND uc.create_time <= ?
           AND (uc.answer = '' OR uc.answer IS NULL)
         GROUP BY day_zh

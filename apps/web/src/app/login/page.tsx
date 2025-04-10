@@ -107,21 +107,10 @@ export default function LoginPage() {
   // 获取用户协议签署状态，只有当用户登录成功后才执行
   const [userId, setUserId] = useState<number | null>(null);
 
-  // 获取用户协议签署状态
-  const agreementStatusQuery = trpc.agreement.getUserAgreementsStatus.useQuery(
-    undefined,
-    { enabled: false }, // 默认禁用查询，稍后手动触发
-  );
-
   // 获取环境变量
   const envQuery = trpc.login.envRouter.getEnvVariables.useQuery(undefined, {
     enabled: false, // 默认禁用查询
   });
-
-  const activeAgreementsQuery = trpc.agreement.getActiveAgreements.useQuery(
-    undefined,
-    { enabled: false }, // 默认禁用查询，稍后手动触发
-  );
 
   // 倒计时计时器
   useEffect(() => {
@@ -166,27 +155,7 @@ export default function LoginPage() {
             setEnvVariables(envResponse.data);
           }
         });
-
-        // 手动触发用户协议签署状态查询
-        agreementStatusQuery.refetch().then((statusResponse) => {
-          if (statusResponse.data?.allAgreementsValid) {
-            // 如果所有协议都已签署，跳转到用户页面
-            redirectUser(response.role ?? "user");
-          } else {
-            // 手动触发获取待签署的协议
-            activeAgreementsQuery.refetch().then((activeAgreementsResponse) => {
-              const activeAgreements = activeAgreementsResponse.data;
-              if (activeAgreements && activeAgreements.length > 0) {
-                setAgreementsToSign(activeAgreements);
-                setCurrentAgreementIndex(0);
-                setCountdown(5);
-                setIsModalVisible(true); // 确保 Modal 弹出
-              } else {
-                message.error("无法获取待签署的协议。");
-              }
-            });
-          }
-        });
+        redirectUser(response.role);
       }
     } catch (error: any) {
       if (error.data?.code === "NOT_FOUND") {
@@ -202,7 +171,7 @@ export default function LoginPage() {
 
   const redirectUser = (role: string) => {
     if (role === "ADMIN") {
-      router.push("/admin");
+      router.push("/knowledge");
     } else {
       router.push("/user");
     }

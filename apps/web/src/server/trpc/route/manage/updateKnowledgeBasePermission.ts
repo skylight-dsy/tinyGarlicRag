@@ -35,15 +35,8 @@ export const updateKnowledgeBasePermission = authProcedure
   .mutation(async ({ input, ctx: { user } }) => {
     const em: EntityManager = await forkEntityManager();
 
-    // **1. 验证用户是否存在**
-    if (!user) {
-      throw new TRPCError({ code: "UNAUTHORIZED", message: "用户未登录" });
-    }
 
-    const foundUser = await em.findOne(User, { id: user.id });
-    if (!foundUser) {
-      throw new TRPCError({ code: "NOT_FOUND", message: "用户未找到" });
-    }
+    const foundUser = await em.findOne(User, { id: user!.id });
 
     // **2. 查找智能体**
     const knowledgeBase = await em.findOne(KnowledgeBase, { id: input.kb_id });
@@ -66,7 +59,7 @@ export const updateKnowledgeBasePermission = authProcedure
       const relations: KnowledgeBaseUserRelation[] = [];
 
       for (const user of allUsers) {
-        const isAdmin = user.id === foundUser.id;
+        const isAdmin = user.id === foundUser!.id;
 
         // **检查是否已存在权限**
         const existingRelation = await em.findOne(KnowledgeBaseUserRelation, {

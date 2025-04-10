@@ -1,6 +1,6 @@
 import { TRPCError } from "@trpc/server";
 import fetch from "node-fetch";
-import { authProcedure } from "src/server/trpc/procedure/base";
+import { libraryAdminAuthProcedure } from "src/server/trpc/procedure/base";
 import { z } from "zod";
 
 // 定义输入模式
@@ -23,7 +23,7 @@ export const RenameDocumentResponseSchema = z.object({
 });
 
 // 使用 authProcedure 创建重命名文件的路由
-export const renameDocument = authProcedure
+export const renameDocument = libraryAdminAuthProcedure
   .meta({
     openapi: {
       method: "POST",

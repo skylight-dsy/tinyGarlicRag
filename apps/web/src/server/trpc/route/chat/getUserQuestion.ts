@@ -1,11 +1,11 @@
 import { EntityManager } from "@mikro-orm/core";
 import { KnowledgeBase } from "src/server/db/entities/knowledgeBase";
 import { UserConversations } from "src/server/db/entities/userConversations";
-import { authProcedure } from "src/server/trpc/procedure/base";
+import { libraryAdminAuthProcedure } from "src/server/trpc/procedure/base";
 import { forkEntityManager } from "src/utils/getOrm";
 import { z } from "zod";
 
-export const getMentionedQuestionsStatistics = authProcedure
+export const getMentionedQuestionsStatistics = libraryAdminAuthProcedure
   .input(
     z.object({
       knowledgeBaseName: z.string(), // 智能体名称

@@ -1,7 +1,7 @@
 import { EntityManager } from "@mikro-orm/core";
 import { TRPCError } from "@trpc/server";
 import { KnowledgeBase } from "src/server/db/entities/knowledgeBase"; // 引入智能体实体
-import { authProcedure } from "src/server/trpc/procedure/base";
+import { libraryAdminAuthProcedure } from "src/server/trpc/procedure/base";
 import { forkEntityManager } from "src/utils/getOrm";
 import { z } from "zod";
 
@@ -20,7 +20,7 @@ export const UploadKnowledgeBaseResponseSchema = z.object({
 });
 
 // 使用 authProcedure 创建路由
-export const uploadKnowledgeBase = authProcedure
+export const uploadKnowledgeBase = libraryAdminAuthProcedure
   .meta({
     openapi: {
       method: "POST",

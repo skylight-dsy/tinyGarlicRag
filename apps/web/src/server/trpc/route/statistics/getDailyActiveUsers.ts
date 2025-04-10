@@ -33,9 +33,14 @@ export const getActiveUsersCountByDay = authProcedure
       }),
     ),
   )
-  .query(async ({ input }) => {
+  .query(async ({ input, ctx: { user } }) => {
     const em: EntityManager = await forkEntityManager();
     const { startTime, endTime } = input;
+
+    // 检查用户是否具备管理员权限
+    if (user?.role !== "ADMIN") {
+      throw new TRPCError({ code: "FORBIDDEN", message: "没有权限访问该资源" });
+    }
 
     const startDate = new Date(startTime);
     const endDate = new Date(endTime);

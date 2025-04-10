@@ -31,10 +31,15 @@ export const getTopUsersByQuestionsCount = authProcedure
       }),
     ),
   )
-  .query(async ({ input }) => {
+  .query(async ({ input, ctx: { user } }) => {
     const em: EntityManager = await forkEntityManager();
     const { startTime, endTime } = input;
-
+    if (!user) {
+      throw new TRPCError({ code: "UNAUTHORIZED", message: "用户未认证" });
+    }
+    if (user.role !== "ADMIN") {
+      throw new TRPCError({ code: "FORBIDDEN", message: "无权限访问该资源" });
+    }
     try {
       // 使用原生 SQL 查询获取指定时间范围内提问最多的前 10 个用户
       const result = await em.getConnection().execute(`

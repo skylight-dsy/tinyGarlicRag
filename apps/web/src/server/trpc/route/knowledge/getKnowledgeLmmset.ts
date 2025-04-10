@@ -1,7 +1,7 @@
 import { EntityManager } from "@mikro-orm/core";
 import { TRPCError } from "@trpc/server";
 import { KnowledgeBaseLLM } from "src/server/db/entities/knowledgeBaseLLM";
-import { authProcedure } from "src/server/trpc/procedure/base";
+import { libraryAdminAuthProcedure } from "src/server/trpc/procedure/base";
 import { forkEntityManager } from "src/utils/getOrm";
 import { z } from "zod";
 
@@ -51,7 +51,7 @@ export const LLMSettingsSchema = z.object({
 });
 
 // 定义 TRPC 端点
-export const getLLMSettings = authProcedure
+export const getLLMSettings = libraryAdminAuthProcedure
   .meta({
     openapi: {
       method: "GET",
@@ -62,7 +62,7 @@ export const getLLMSettings = authProcedure
   })
   .input(GetLLMSettingsSchema)
   .output(LLMSettingsSchema)
-  .query(async ({ input, ctx }) => {
+  .query(async ({ input }) => {
     const em: EntityManager = await forkEntityManager();
 
     // 查询对应智能体的 LLM 设置

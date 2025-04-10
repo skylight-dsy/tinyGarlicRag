@@ -1,6 +1,6 @@
 import { TRPCError } from "@trpc/server";
 import fetch from "node-fetch";
-import { authProcedure } from "src/server/trpc/procedure/base";
+import { libraryAdminAuthProcedure } from "src/server/trpc/procedure/base";
 import { z } from "zod";
 
 // 定义输入模式
@@ -24,7 +24,7 @@ export const RemoveChunksResponseSchema = z.object({
 });
 
 // 创建删除 chunks 的路由
-export const removeChunksMethod = authProcedure
+export const removeChunksMethod = libraryAdminAuthProcedure
   .meta({
     openapi: {
       method: "POST",
@@ -35,18 +35,7 @@ export const removeChunksMethod = authProcedure
   })
   .input(RemoveChunksSchema)
   .output(RemoveChunksResponseSchema)
-  .mutation(async ({ input, ctx: { user } }) => {
-    // 验证用户是否存在
-    if (!user) {
-      throw new TRPCError({ code: "UNAUTHORIZED", message: "用户未登录" });
-    }
-
-    console.log(1111111);
-    console.log(JSON.stringify({
-      chunk_ids: input.chunkIds,
-      doc_id: input.docId,
-    }));
-    console.log(1111111);
+  .mutation(async ({ input }) => {
 
     // 调用远程后端的 POST 请求
     const remoteResponse = await fetch(process.env.REMOTE_URL + "/v1/chunk/rm", {
@@ -68,8 +57,6 @@ export const removeChunksMethod = authProcedure
         message: `远程移除 Chunk 失败: ${errorText}`,
       });
     }
-
-
 
     const remoteData = (await remoteResponse.json()) as RemoveChunksResponse;
 

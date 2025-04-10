@@ -1,6 +1,6 @@
 import { TRPCError } from "@trpc/server";
 import fetch from "node-fetch";
-import { authProcedure } from "src/server/trpc/procedure/base";
+import { libraryAdminAuthProcedure } from "src/server/trpc/procedure/base";
 import { z } from "zod";
 
 // 定义可用的解析器 ID 值
@@ -35,7 +35,7 @@ export const ChangeParserResponseSchema = z.object({
 });
 
 // 创建更改解析方式的路由
-export const changeParserMethod = authProcedure
+export const changeParserMethod = libraryAdminAuthProcedure
   .meta({
     openapi: {
       method: "POST",

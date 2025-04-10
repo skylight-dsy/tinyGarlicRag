@@ -12,7 +12,7 @@ const HeaderSection = ({ activeTab, setActiveTab }) => {
         if (activeTab === "upload") {
           setActiveTab("dataset");
         } else {
-          router.push("/admin");
+          router.push("/knowledge");
         }
       }}
     >

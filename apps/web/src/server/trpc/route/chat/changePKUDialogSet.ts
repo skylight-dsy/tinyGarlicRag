@@ -4,7 +4,7 @@ import fetch from "node-fetch";
 import { ConversationList } from "src/server/db/entities/conversationList";
 import { KnowledgeBase } from "src/server/db/entities/knowledgeBase";
 import { User } from "src/server/db/entities/user";
-import { authProcedure } from "src/server/trpc/procedure/base";
+import { libraryAdminAuthProcedure } from "src/server/trpc/procedure/base";
 import { forkEntityManager } from "src/utils/getOrm";
 import { z } from "zod";
 
@@ -22,7 +22,7 @@ export const ChangePKUDialogSetResponseSchema = z.object({
   message: z.string(),
 });
 
-export const changePKUDialogSet = authProcedure
+export const changePKUDialogSet = libraryAdminAuthProcedure
   .meta({
     openapi: {
       method: "POST",
@@ -33,14 +33,8 @@ export const changePKUDialogSet = authProcedure
   })
   .input(ChangePKUDialogSetSchema)
   .output(ChangePKUDialogSetResponseSchema)
-  .mutation(async ({ input, ctx: { user } }) => {
+  .mutation(async ({ input }) => {
     const em: EntityManager = await forkEntityManager();
-
-    // 验证用户是否存在
-    const foundUser = await em.findOne(User, { id: user?.id });
-    if (!foundUser) {
-      throw new TRPCError({ code: "NOT_FOUND", message: "用户未找到" });
-    }
 
     // Step 0: 查找 knowledge_base 表以获取 kb_id
     const knowledgeBase = await em.findOne(KnowledgeBase, { id: input.knowledgeBaseId });

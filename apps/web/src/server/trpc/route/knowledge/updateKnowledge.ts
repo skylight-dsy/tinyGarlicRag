@@ -4,8 +4,8 @@ import fetch from "node-fetch";
 import { KnowledgeBase } from "src/server/db/entities/knowledgeBase";
 import { KnowledgeBaseLLM } from "src/server/db/entities/knowledgeBaseLLM";
 import { KnowledgeBaseUserRelation } from "src/server/db/entities/knowledgeBaseUserRelation";
-import { Role, User } from "src/server/db/entities/user";
-import { authProcedure } from "src/server/trpc/procedure/base";
+import { User } from "src/server/db/entities/user";
+import { libraryAdminAuthProcedure } from "src/server/trpc/procedure/base";
 import { forkEntityManager } from "src/utils/getOrm";
 import { z } from "zod";
 
@@ -46,7 +46,7 @@ export const UpdateKnowledgeBaseResponseSchema = z.object({
 });
 
 // 创建更新智能体的路由
-export const updateKnowledgeBase = authProcedure
+export const updateKnowledgeBase = libraryAdminAuthProcedure
   .meta({
     openapi: {
       method: "POST",
@@ -64,10 +64,6 @@ export const updateKnowledgeBase = authProcedure
     const foundUser = await em.findOne(User, { id: user?.id });
     if (!foundUser) {
       throw new TRPCError({ code: "NOT_FOUND", message: "用户未找到" });
-    }
-
-    if (foundUser.role !== Role.ADMIN) {
-      throw new TRPCError({ code: "FORBIDDEN", message: "权限不足，无法更新智能体" });
     }
 
     if (input.kb_id === 0) {

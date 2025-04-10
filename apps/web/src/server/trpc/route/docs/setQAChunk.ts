@@ -9,7 +9,7 @@ import { KnowledgeBase } from "src/server/db/entities/knowledgeBase";
 import { UnansweredQuestion } from "src/server/db/entities/noAnswerQuestion";
 import { SatisfactoryQuestion } from "src/server/db/entities/satisfactoryQuestion";
 import { UserConversations } from "src/server/db/entities/userConversations";
-import { authProcedure } from "src/server/trpc/procedure/base";
+import { libraryAdminAuthProcedure } from "src/server/trpc/procedure/base";
 import { forkEntityManager } from "src/utils/getOrm";
 import { z } from "zod";
 
@@ -47,7 +47,7 @@ export const SubmitAnswerResponseSchema = z.object({
 });
 
 // 创建提交答案并上传文件的路由
-export const submitAnswerMethod = authProcedure
+export const submitAnswerMethod = libraryAdminAuthProcedure
   .meta({
     openapi: {
       method: "POST",
@@ -58,14 +58,8 @@ export const submitAnswerMethod = authProcedure
   })
   .input(SubmitAnswerSchema)
   .output(SubmitAnswerResponseSchema)
-  .mutation(async ({ input, ctx: { user } }) => {
+  .mutation(async ({ input }) => {
     const em: EntityManager = await forkEntityManager();
-
-    // 验证用户是否存在
-    if (!user) {
-      throw new TRPCError({ code: "UNAUTHORIZED", message: "用户未登录" });
-    }
-
 
     // 将问题和答案生成 .txt 文件
     const answerFileName = getBeijingTimeFileName(input.question);

@@ -3,8 +3,7 @@ import { TRPCError } from "@trpc/server";
 import { ConversationList } from "src/server/db/entities/conversationList";
 import { KnowledgeBase } from "src/server/db/entities/knowledgeBase"; // 引入 KnowledgeBase 实体
 import { KnowledgeBaseLLM } from "src/server/db/entities/knowledgeBaseLLM"; // 引入 KnowledgeBaseLLM 实体
-import { User } from "src/server/db/entities/user";
-import { authProcedure } from "src/server/trpc/procedure/base";
+import { libraryAdminAuthProcedure } from "src/server/trpc/procedure/base";
 import { forkEntityManager } from "src/utils/getOrm";
 import { z } from "zod";
 
@@ -40,7 +39,7 @@ export const CreateOrUpdateLLMResponseSchema = z.object({
   knowledgeBaseLLMId: z.number(), // 返回创建或更新的 KnowledgeBaseLLM ID
 });
 
-export const createOrUpdateLLM = authProcedure
+export const createOrUpdateLLM = libraryAdminAuthProcedure
   .meta({
     openapi: {
       method: "POST",
@@ -51,14 +50,8 @@ export const createOrUpdateLLM = authProcedure
   })
   .input(CreateOrUpdateLLMSchema)
   .output(CreateOrUpdateLLMResponseSchema)
-  .mutation(async ({ input, ctx: { user } }) => {
+  .mutation(async ({ input }) => {
     const em: EntityManager = await forkEntityManager();
-
-    // 验证用户是否存在
-    const foundUser = await em.findOne(User, { id: user?.id });
-    if (!foundUser) {
-      throw new TRPCError({ code: "NOT_FOUND", message: "用户未找到" });
-    }
 
     // 获取对应的智能体
     const knowledgeBase = await em.findOne(KnowledgeBase, { id: input.knowledgeBaseId });

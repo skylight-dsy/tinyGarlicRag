@@ -267,7 +267,7 @@ const ConfigForm: React.FC<ConfigFormProps> = ({
       message.info("已取消发布，正在跳转至主界面");
       await canclePublish.mutateAsync({ knowledgeBaseId: Number(id) });
     }
-    router.push("/admin");
+    router.push("/knowledge");
   };
 
   // 仅在组件挂载时触发一次

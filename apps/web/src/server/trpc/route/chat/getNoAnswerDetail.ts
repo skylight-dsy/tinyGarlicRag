@@ -1,11 +1,12 @@
 import { EntityManager } from "@mikro-orm/core";
 import { KnowledgeBase } from "src/server/db/entities/knowledgeBase"; // 引入 KnowledgeBase 实体
 import { UnansweredQuestion } from "src/server/db/entities/noAnswerQuestion";
-import { authProcedure } from "src/server/trpc/procedure/base";
 import { forkEntityManager } from "src/utils/getOrm";
 import { z } from "zod";
 
-export const getUnansweredQuestions = authProcedure
+import { libraryAdminAuthProcedure } from "../../procedure/base";
+
+export const getUnansweredQuestions = libraryAdminAuthProcedure
   .meta({
     openapi: {
       method: "GET",

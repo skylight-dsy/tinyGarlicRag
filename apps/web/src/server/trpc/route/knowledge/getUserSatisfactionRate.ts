@@ -2,14 +2,13 @@ import { EntityManager } from "@mikro-orm/core";
 import { TRPCError } from "@trpc/server";
 import { UnsatisfactoryAnswer } from "src/server/db/entities/dislikeQuestion";
 import { KnowledgeBase } from "src/server/db/entities/knowledgeBase"; // 引入 KnowledgeBase 实体
-import { User } from "src/server/db/entities/user";
 import { UserConversations } from "src/server/db/entities/userConversations";
-import { authProcedure } from "src/server/trpc/procedure/base";
+import { libraryAdminAuthProcedure } from "src/server/trpc/procedure/base";
 import dayjs, { eachDayOfInterval } from "src/utils/dayjs";
 import { forkEntityManager } from "src/utils/getOrm";
 import { z } from "zod";
 
-export const getUserSatisfaction = authProcedure
+export const getUserSatisfaction = libraryAdminAuthProcedure
   .meta({
     openapi: {
       method: "GET",
@@ -25,14 +24,8 @@ export const getUserSatisfaction = authProcedure
       knowledgeBaseName: z.string(), // 智能体名称
     }),
   )
-  .query(async ({ ctx: { user }, input: { startDate, endDate, knowledgeBaseName } }) => {
+  .query(async ({ input: { startDate, endDate, knowledgeBaseName } }) => {
     const em: EntityManager = await forkEntityManager();
-
-    // 验证用户是否存在
-    const foundUser = await em.findOne(User, { id: user?.id });
-    if (!foundUser) {
-      throw new TRPCError({ code: "NOT_FOUND", message: "用户未找到" });
-    }
 
     // 根据 knowledgeBaseName 查找对应的 knowledgeBase 实体
     const knowledgeBase = await em.findOne(KnowledgeBase, { name: knowledgeBaseName });
@@ -48,7 +41,7 @@ export const getUserSatisfaction = authProcedure
 
     const totalQuestionsByDate: Record<string, number> = {};
     conversations.forEach((conv) => {
-      const date = conv.createTime ? dayjs(conv.createTime).format("YYYY-MM-DD") : 
+      const date = conv.createTime ? dayjs(conv.createTime).format("YYYY-MM-DD") :
         dayjs(new Date()).format("YYYY-MM-DD");
       totalQuestionsByDate[date] = (totalQuestionsByDate[date] || 0) + 1;
     });
@@ -61,7 +54,7 @@ export const getUserSatisfaction = authProcedure
 
     const unsatisfactoryByDate: Record<string, number> = {};
     unsatisfactoryAnswers.forEach((feedback) => {
-      const date = feedback.feedbackTime ? dayjs(feedback.feedbackTime).format("YYYY-MM-DD") : 
+      const date = feedback.feedbackTime ? dayjs(feedback.feedbackTime).format("YYYY-MM-DD") :
         dayjs(new Date()).format("YYYY-MM-DD");
       unsatisfactoryByDate[date] = (unsatisfactoryByDate[date] || 0) + 1;
     });

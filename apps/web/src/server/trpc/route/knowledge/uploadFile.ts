@@ -1,9 +1,6 @@
-import { EntityManager } from "@mikro-orm/core";
 import { TRPCError } from "@trpc/server";
 import FormData from "form-data";
-import { User } from "src/server/db/entities/user";
-import { authProcedure } from "src/server/trpc/procedure/base";
-import { forkEntityManager } from "src/utils/getOrm";
+import { libraryAdminAuthProcedure } from "src/server/trpc/procedure/base";
 import { z } from "zod";
 
 // 定义输入模式，允许 fileContent 是任意的 Blob 或 Buffer
@@ -18,7 +15,7 @@ export const UploadFileToKnowledgeBaseResponseSchema = z.object({
   message: z.string(),
 });
 
-export const uploadFileToKnowledgeBase = authProcedure
+export const uploadFileToKnowledgeBase = libraryAdminAuthProcedure
   .meta({
     openapi: {
       method: "POST",
@@ -29,14 +26,7 @@ export const uploadFileToKnowledgeBase = authProcedure
   })
   .input(UploadFileToKnowledgeBaseSchema)
   .output(UploadFileToKnowledgeBaseResponseSchema)
-  .mutation(async ({ input, ctx: { user } }) => {
-    const em: EntityManager = await forkEntityManager();
-
-    // 验证用户是否存在
-    const foundUser = await em.findOne(User, { id: user?.id });
-    if (!foundUser) {
-      throw new TRPCError({ code: "NOT_FOUND", message: "用户未找到" });
-    }
+  .mutation(async ({ input }) => {
 
     // 构建 FormData 对象
     const formData = new FormData();

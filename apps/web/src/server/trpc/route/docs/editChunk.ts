@@ -1,6 +1,6 @@
 import { TRPCError } from "@trpc/server";
 import fetch from "node-fetch";
-import { authProcedure } from "src/server/trpc/procedure/base";
+import { libraryAdminAuthProcedure } from "src/server/trpc/procedure/base";
 import { z } from "zod";
 
 // 定义输入模式，包括文档 ID 或 Chunk ID、内容和关键词
@@ -26,7 +26,7 @@ export const EditChunkResponseSchema = z.object({
 });
 
 // 创建编辑 Chunk 内容的路由
-export const editChunkContent = authProcedure
+export const editChunkContent = libraryAdminAuthProcedure
   .meta({
     openapi: {
       method: "POST",
@@ -37,12 +37,7 @@ export const editChunkContent = authProcedure
   })
   .input(EditChunkSchema)
   .output(EditChunkResponseSchema)
-  .mutation(async ({ input, ctx: { user } }) => {
-    // 验证用户是否存在
-    if (!user) {
-      throw new TRPCError({ code: "UNAUTHORIZED", message: "用户未登录" });
-    }
-
+  .mutation(async ({ input }) => {
     // 准备请求数据
     const requestData = {
       doc_id: input.docId,

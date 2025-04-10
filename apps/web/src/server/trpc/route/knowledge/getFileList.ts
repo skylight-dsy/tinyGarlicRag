@@ -3,7 +3,7 @@ import { TRPCError } from "@trpc/server";
 import fetch from "node-fetch";
 import { KnowledgeBase } from "src/server/db/entities/knowledgeBase";
 import { User } from "src/server/db/entities/user";
-import { authProcedure } from "src/server/trpc/procedure/base";
+import { libraryAdminAuthProcedure } from "src/server/trpc/procedure/base";
 import { forkEntityManager } from "src/utils/getOrm";
 import { z } from "zod";
 
@@ -64,7 +64,7 @@ interface ApiResponse {
   retmsg: string;
 }
 
-export const getKnowledgeBaseDocuments = authProcedure
+export const getKnowledgeBaseDocuments = libraryAdminAuthProcedure
   .meta({
     openapi: {
       method: "POST",

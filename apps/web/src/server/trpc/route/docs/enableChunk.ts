@@ -1,6 +1,6 @@
 import { TRPCError } from "@trpc/server";
 import fetch from "node-fetch";
-import { authProcedure } from "src/server/trpc/procedure/base";
+import { libraryAdminAuthProcedure } from "src/server/trpc/procedure/base";
 import { z } from "zod";
 
 // 定义输入模式
@@ -25,7 +25,7 @@ export const EnableChunksResponseSchema = z.object({
 });
 
 // 创建启用 chunks 的路由
-export const enableChunksMethod = authProcedure
+export const enableChunksMethod = libraryAdminAuthProcedure
   .meta({
     openapi: {
       method: "POST",
@@ -36,11 +36,7 @@ export const enableChunksMethod = authProcedure
   })
   .input(EnableChunksSchema)
   .output(EnableChunksResponseSchema)
-  .mutation(async ({ input, ctx: { user } }) => {
-    // 验证用户是否存在
-    if (!user) {
-      throw new TRPCError({ code: "UNAUTHORIZED", message: "用户未登录" });
-    }
+  .mutation(async ({ input }) => {
 
     // 调用远程后端的 POST 请求
     const remoteResponse = await fetch(process.env.REMOTE_URL + "/v1/chunk/switch", {

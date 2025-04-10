@@ -63,7 +63,7 @@ const AppHeader: React.FC = () => {
   };
 
   const handleTogglePage = () => {
-    router.push(pathname === "/user" ? "/admin" : "/user");
+    router.push(pathname === "/user" ? "/knowledge" : "/user");
   };
 
   const handleMenuClick = (e) => {
@@ -72,16 +72,16 @@ const AppHeader: React.FC = () => {
 
   const menuItems = role === "ADMIN" ? [
     { key: "dashboard", label: "仪表盘",
-      icon: <span><DashboardIcon /></span>, onClick: () => router.push("/admin/statisticsBoard") },
+      icon: <span><DashboardIcon /></span>, onClick: () => router.push("/manage/admin/statisticsBoard") },
     { key: "userManagement", label: "用户管理",
-      icon: <span><UserManagementIcon /></span>, onClick: () => router.push("/admin/userManagement") },
+      icon: <span><UserManagementIcon /></span>, onClick: () => router.push("/manage/admin/userManagement") },
     { key: "operationLogs", label: "操作日志",
-      icon: <span><OperationLogsIcon /></span>, onClick: () => router.push("/admin/operationLogs") },
+      icon: <span><OperationLogsIcon /></span>, onClick: () => router.push("/manage/admin/operationLogs") },
     { key: "knowledgeBaseManagement", label: "智能体管理",
-      icon: <span><AdminIcon /></span>,onClick: () => router.push("/admin") },
+      icon: <span><AdminIcon /></span>,onClick: () => router.push("/knowledge") },
   ] : role === "LIBRARY_ADMIN" ? [
     { key: "knowledgeBaseManagement", label: "智能体管理",
-      icon: <span><AdminIcon /></span>, onClick: () => router.push("/admin") },
+      icon: <span><AdminIcon /></span>, onClick: () => router.push("/knowledge") },
   ] : [];
 
   const rightMenuItems = [

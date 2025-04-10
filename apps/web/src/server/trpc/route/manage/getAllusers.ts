@@ -1,7 +1,7 @@
 import { EntityManager } from "@mikro-orm/core";
 import { TRPCError } from "@trpc/server";
 import { User } from "src/server/db/entities/user";
-import { authProcedure } from "src/server/trpc/procedure/base";
+import { libraryAdminAuthProcedure } from "src/server/trpc/procedure/base";
 import { forkEntityManager } from "src/utils/getOrm";
 import { z } from "zod";
 
@@ -34,7 +34,7 @@ export const QueryUsersResponseSchema = z.object({
 });
 
 // 创建用户分页查询的路由器
-export const userRouter = authProcedure
+export const userRouter = libraryAdminAuthProcedure
   .meta({
     openapi: {
       method: "GET",
@@ -52,11 +52,6 @@ export const userRouter = authProcedure
     const foundUser = await em.findOne(User, { id: user?.id });
     if (!foundUser) {
       throw new TRPCError({ code: "NOT_FOUND", message: "用户未找到" });
-    }
-
-    // 检查用户是否具有 ADMIN 权限
-    if (foundUser.role !== "ADMIN") {
-      throw new TRPCError({ code: "FORBIDDEN", message: "没有权限访问该资源" });
     }
 
     const { page, limit, search } = input;

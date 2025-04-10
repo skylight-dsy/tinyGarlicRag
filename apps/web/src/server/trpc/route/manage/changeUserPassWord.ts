@@ -2,7 +2,7 @@ import { EntityManager } from "@mikro-orm/core";
 import { TRPCError } from "@trpc/server";
 import bcrypt from "bcryptjs";
 import { User } from "src/server/db/entities/user";
-import { authProcedure } from "src/server/trpc/procedure/base";
+import { adminAuthProcedure } from "src/server/trpc/procedure/base";
 import { forkEntityManager } from "src/utils/getOrm";
 import { z } from "zod";
 
@@ -22,7 +22,7 @@ export const UpdateUserPasswordResponse = z.object({
 });
 
 // 创建修改用户密码的路由器
-export const updateUserPasswordRouter = authProcedure
+export const updateUserPasswordRouter = adminAuthProcedure
   .meta({
     openapi: {
       method: "POST",
@@ -40,11 +40,6 @@ export const updateUserPasswordRouter = authProcedure
     const currentUser = await em.findOne(User, { id: user?.id });
     if (!currentUser) {
       throw new TRPCError({ code: "NOT_FOUND", message: "当前用户未找到" });
-    }
-
-    // 检查当前用户是否有 ADMIN 权限
-    if (currentUser.role !== "ADMIN") {
-      throw new TRPCError({ code: "FORBIDDEN", message: "没有权限进行此操作" });
     }
 
     const { userId, newPassword } = input;

@@ -28,10 +28,15 @@ export const getUserRetentionRate = authProcedure
   })
   .input(DateRangeInput)
   .output(RetentionRateOutput)
-  .query(async ({ input }) => {
+  .query(async ({ input, ctx: { user } }) => {
     const em: EntityManager = await forkEntityManager();
     const { startTime, endTime } = input;
-
+    if (!user) {
+      throw new TRPCError({ code: "UNAUTHORIZED", message: "用户未认证" });
+    }
+    if (user.role !== "ADMIN") {
+      throw new TRPCError({ code: "FORBIDDEN", message: "无权限访问该资源" });
+    }
     const startDate = new Date(startTime);
     const endDate = new Date(endTime);
 

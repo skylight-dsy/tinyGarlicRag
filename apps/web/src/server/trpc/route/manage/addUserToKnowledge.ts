@@ -2,7 +2,7 @@ import { EntityManager } from "@mikro-orm/core";
 import { TRPCError } from "@trpc/server";
 import { KnowledgeBase } from "src/server/db/entities/knowledgeBase";
 import { KnowledgeBaseUserRelation } from "src/server/db/entities/knowledgeBaseUserRelation";
-import { User } from "src/server/db/entities/user";
+import { Role, User } from "src/server/db/entities/user";
 import { authProcedure } from "src/server/trpc/procedure/base";
 import { forkEntityManager } from "src/utils/getOrm";
 import { z } from "zod";
@@ -54,6 +54,11 @@ export const addUserToKnowledgeBase = authProcedure
     const externalUser = await em.findOne(User, { id: input.userId });
     if (!externalUser) {
       throw new TRPCError({ code: "NOT_FOUND", message: "用户未找到" });
+    }
+
+    // 检查用户是否有权限：管理员或特定智能体的管理员
+    if (foundUser.role !== Role.ADMIN && foundUser.role !== Role.LIBRARY_ADMIN) {
+      throw new TRPCError({ code: "FORBIDDEN", message: "权限不足" });
     }
 
     // 检查用户是否已经是该智能体的成员

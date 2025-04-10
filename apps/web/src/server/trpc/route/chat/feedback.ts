@@ -34,7 +34,7 @@ export const sendFeedback = authProcedure
   })
   .input(FeedbackInput)
   .output(FeedbackResponseSchema)
-  .mutation(async ({ input, ctx: { user } }) => {
+  .mutation(async ({ input }) => {
     const { query, answer, feedback, username, knowledgeBaseID } = input;
 
     // 获取 EntityManager
