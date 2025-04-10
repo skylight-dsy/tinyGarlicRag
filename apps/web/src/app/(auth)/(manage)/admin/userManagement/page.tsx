@@ -44,7 +44,7 @@ const UserManagement: React.FC = () => {
   const [search, setSearch] = useState<string>(""); // 搜索框的值
   const [isModalVisible, setIsModalVisible] = useState(false);
   const [modalType, setModalType] =
-  useState<"editRole" | "changePassword" | "addUser" | "changeDepartment" | null>(null);
+    useState<"editRole" | "changePassword" | "addUser" | "changeDepartment" | null>(null);
   const [currentUser, setCurrentUser] = useState<User | null>(null);
   const [form] = Form.useForm();
   const router = useRouter();
@@ -142,12 +142,12 @@ const UserManagement: React.FC = () => {
         try {
           const response = await logon.mutateAsync({
             name: values.name,
-            identity:values.identity,
+            identity: values.identity,
             password: values.password,
             email: values.email,
             role: values.role == "普通用户" ? "USER" : values.role,
             phone: values.phone,
-            department:values.department,
+            department: values.department,
           });
 
           if (response.status === "success") {
@@ -159,7 +159,7 @@ const UserManagement: React.FC = () => {
         }
       } else if (modalType === "changeDepartment" && currentUser) {
         try {
-        // 调用API更改部门
+          // 调用API更改部门
           await updateDepartmentMutation.mutateAsync({
             userId: currentUser.id,
             department: values.department,
@@ -187,7 +187,12 @@ const UserManagement: React.FC = () => {
   const columns = [
     { title: "用户ID", dataIndex: "identity", key: "identity" },
     { title: "用户名", dataIndex: "name", key: "name" },
-    { title: "角色", dataIndex: "role", key: "role" },
+    {
+      title: "角色",
+      dataIndex: "role",
+      key: "role",
+      render: (role: string) => role === "USER" ? "普通用户" : role === "LIBRARY_ADMIN" ? "智能体管理员" : "管理员",
+    },
     { title: "部门", dataIndex: "department", key: "department" },
     { title: "邮箱", dataIndex: "email", key: "email" },
     { title: "电话", dataIndex: "phone", key: "phone" },
@@ -200,7 +205,7 @@ const UserManagement: React.FC = () => {
             type="default" // 让按钮带边框
             icon={<UserSwitchOutlined />}
             onClick={() => showEditRoleModal(record)}
-            style={{ marginRight:"5px",color:"#08979C",border:"1px solid #08979C" }}
+            style={{ marginRight: "5px", color: "#08979C", border: "1px solid #08979C" }}
           >
             更改用户权限
           </Button>
@@ -209,7 +214,7 @@ const UserManagement: React.FC = () => {
             type="default"
             icon={<KeyOutlined />}
             onClick={() => showChangePasswordModal(record)}
-            style={{ marginRight:"5px",color:"#08979C",border:"1px solid #08979C" }}
+            style={{ marginRight: "5px", color: "#08979C", border: "1px solid #08979C" }}
           >
             修改密码
           </Button>
@@ -218,7 +223,7 @@ const UserManagement: React.FC = () => {
             type="default"
             icon={<UserSwitchOutlined />}
             onClick={() => showChangeDepartmentModal(record)}
-            style={{ marginRight:"5px",color:"#08979C",border:"1px solid #08979C" }}
+            style={{ marginRight: "5px", color: "#08979C", border: "1px solid #08979C" }}
           >
             更改部门
           </Button>
@@ -226,7 +231,7 @@ const UserManagement: React.FC = () => {
             type="link"
             danger
             onClick={() => showDeleteConfirmModal(record)} // 调用删除确认对话框
-            style={{ color:"#595959" }}
+            style={{ color: "#595959" }}
           >
             删除
           </Button>
@@ -299,7 +304,7 @@ const UserManagement: React.FC = () => {
   return (
     <>
       <GlobalStyle />
-      <div style={{ margin: "28px", backgroundColor: "#fff",borderRadius:"15px",padding:"20px 34px" }}>
+      <div style={{ margin: "28px", backgroundColor: "#fff", borderRadius: "15px", padding: "20px 34px" }}>
         <h2 style={{ fontSize: 16 }}>
           <Dot />用户管理
         </h2>

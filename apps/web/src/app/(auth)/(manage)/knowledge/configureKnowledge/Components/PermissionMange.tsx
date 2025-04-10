@@ -1,7 +1,7 @@
 "use client";
 
 import { ExclamationCircleOutlined, PlusOutlined } from "@ant-design/icons";
-import { Alert,Button, Input, Layout, message, Modal, Pagination, Radio, Space, Table } from "antd";
+import { Alert, Button, Input, Layout, message, Modal, Pagination, Radio, Space, Table } from "antd";
 import React, { useState } from "react";
 import SectionWrapper from
   "src/app/(auth)/(manage)/knowledge/newKnowledge/Components/knowledge/HeaderSection/SectionWrapper";
@@ -29,7 +29,7 @@ const PermissionManagementPage: React.FC<PermissionManagementPageProps> = ({
   const [modalSearchQuery, setModalSearchQuery] = useState<string>("");
   const [data, setData] = useState<{ id: string; name: string; role: string; isAdmin: boolean }[]>([]); // 主表格数据
   const [modalData, setModalData] =
-  useState<{ id: string; name: string; role: string; isAdmin: boolean }[]>([]); // 模态框数据
+    useState<{ id: string; name: string; role: string; isAdmin: boolean }[]>([]); // 模态框数据
   const [currentPage, setCurrentPage] = useState<number>(1);
   const [totalItems, setTotalItems] = useState<number>(0);
   const itemsPerPage = 10; // 每页显示的数据条数
@@ -60,10 +60,10 @@ const PermissionManagementPage: React.FC<PermissionManagementPageProps> = ({
       key: "action",
       render: (text, record) => (
         <Space>
-          <Button type="default" onClick={() => removeUser(record.id)} style={{ color:"#08979c" }}>
+          <Button type="default" onClick={() => removeUser(record.id)} style={{ color: "#08979c" }}>
             移除该用户
           </Button>
-          <Button type="default" onClick={() => toggleAdmin(record.id,record.isAdmin)} style={{ color:"#08979c" }}>
+          <Button type="default" onClick={() => toggleAdmin(record.id, record.isAdmin)} style={{ color: "#08979c" }}>
             {record.isAdmin ? "取消智能体管理员权限" : "设为智能体管理员"}
           </Button>
         </Space>
@@ -124,7 +124,7 @@ const PermissionManagementPage: React.FC<PermissionManagementPageProps> = ({
         setData(response.data); // 更新成员数据
         setTotalItems(response.totalCount); // 更新总数
         setLoading(false); // 关闭加载动画
-        updateStepStatus?.(2,"finish");
+        updateStepStatus?.(2, "finish");
       },
       onError: (error) => {
         if (!isNew) {
@@ -268,13 +268,13 @@ const PermissionManagementPage: React.FC<PermissionManagementPageProps> = ({
   const handleNextClick = () => {
     handleTabChange?.("searchTest");
     onStepChange?.(3);
-    updateStepStatus?.(3,"process");
+    updateStepStatus?.(3, "process");
   };
 
   const handlePreClick = () => {
     handleTabChange?.("upload");
     onStepChange?.(1);
-    updateStepStatus?.(1,"process");
+    updateStepStatus?.(1, "process");
   };
 
   // 检查 knowledgeBaseId 是否有效
@@ -330,18 +330,21 @@ const PermissionManagementPage: React.FC<PermissionManagementPageProps> = ({
             <Button onClick={showAddUserModal} icon={<PlusOutlined />}>添加用户到智能体</Button>
           </Space>
 
-          <Table columns={columns} dataSource={data} pagination={false} rowKey="id" />
-
-          <div style={{ marginTop: "20px", display: "flex", justifyContent: "space-between" }}>
-            <Pagination
-              simple
-              current={currentPage}
-              total={totalItems}
-              pageSize={itemsPerPage}
-              onChange={handlePageChange} // 更新主表格分页
-              style={{ marginLeft: "10px" }}
-            />
-          </div>
+          {permissionType == "me" && (
+            <>
+              <Table columns={columns} dataSource={data} pagination={false} rowKey="id" />
+              <div style={{ marginTop: "20px", display: "flex", justifyContent: "space-between" }}>
+                <Pagination
+                  simple
+                  current={currentPage}
+                  total={totalItems}
+                  pageSize={itemsPerPage}
+                  onChange={handlePageChange} // 更新主表格分页
+                  style={{ marginLeft: "10px" }}
+                />
+              </div>
+            </>
+          )}
 
           <Modal
             title="选择用户"
@@ -383,7 +386,7 @@ const PermissionManagementPage: React.FC<PermissionManagementPageProps> = ({
               loading={loading}
             />
           </Modal>
-          { isNew && (
+          {isNew && (
             <div style={{ display: "flex", justifyContent: "space-between" }}>
               <Button
                 type="primary"
