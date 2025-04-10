@@ -1,4 +1,4 @@
-import { EntityManager } from "@mikro-orm/core";
+import { EntityManager, t } from "@mikro-orm/core";
 import { TRPCError } from "@trpc/server";
 import { KnowledgeBase } from "src/server/db/entities/knowledgeBase"; // 引入 KnowledgeBase 实体
 import { User } from "src/server/db/entities/user"; // 引入相关实体
@@ -12,10 +12,26 @@ export const SaveUserConversationSchema = z.object({
   knowledgeBaseName: z.string(), // 智能体名称
   question: z.string(), // 用户提问
   answer: z.string(), // AI 回答
+  conversationId: z.string(), // 对话 ID
+  think: z.string().optional(), // 思考内容
+  thinkTime: z.number().optional(), // 思考时间
+  docs: z
+    .array(
+      z.object({
+        content_ltks: z.string().nullable(), // 文本内容
+        img_id: z.string().nullable(), // 图像ID
+        image_base64: z.string().nullable(), // 图像Base64数据
+        docName: z.string(), // 文档名称
+        kb_name: z.string().optional(), // 知识库名称
+        chunk_name: z.string(), // 文档块名称
+      }),
+    )
+    .optional(), // 新增字段：文档数组
 });
 
 // 定义响应模式
 export const SaveUserConversationResponseSchema = z.object({
+  id: z.number(),
   status: z.string(),
   message: z.string(),
 });
@@ -53,12 +69,20 @@ export const saveUserConversation = authProcedure
       knowledgeBase: knowledgeBase,
       question: input.question,
       answer: input.answer,
+      conversationId: input.conversationId,
+      think: input.think,
+      thinkTime: input.thinkTime,
+      docs: input.docs?.map((doc) => ({
+        ...doc,
+        kb_name: doc.kb_name ?? "", // Ensure kb_name is set to an empty string if undefined
+      })), // 处理新增的 docs 字段
     });
 
     // 将对话记录保存到数据库
     await em.persistAndFlush(newConversation);
 
     return {
+      id: newConversation.id,
       status: "success",
       message: "对话记录已成功保存",
     };

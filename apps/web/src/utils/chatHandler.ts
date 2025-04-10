@@ -33,8 +33,8 @@ export const handleSend = async (
 
   updateMessagesCallback((prevMessages) => [
     ...prevMessages,
-    { sender: "user", text },
-    { sender: "loading", text: "小蒜思考中..." },
+    { sender: "user", text, isEnd: true },
+    { sender: "loading", text: "...", isEnd: false },
   ]);
 
   scrollToBottom();
@@ -73,8 +73,9 @@ export const handleSend = async (
     if (response.body === null) {
       updateMessagesCallback((prevMessages) => [
         ...prevMessages,
-        { sender: "user", text },
-        { sender: "loading", text: "似乎是您的参数设置或是智能体文档尚未解析成功，请检查智能体是否有解析成功的文档或者重新设置对话参数！" },
+        { sender: "user", text, isEnd: true },
+        { sender: "loading",
+          text: "似乎是您的参数设置或是智能体文档尚未解析成功，请检查智能体是否有解析成功的文档或者重新设置对话参数！" ,isEnd: true },
       ]);
       return;
     }
@@ -132,9 +133,10 @@ export const handleSend = async (
               const nonLoadingMessages = prevMessages.filter((msg) => msg.sender !== "loading");
               return [
                 ...nonLoadingMessages,
-                { sender: "user", text },
+                { sender: "user", text, isEnd: true },
                 { sender: "assistant", text: isThinkCompleted || !thinkContent ?
-                  allAnswer.replace(/<think>.*?<\/think>/s, "") : "思考过程", docs: undefined, think: thinkContent },
+                  allAnswer.replace(/<think>.*?<\/think>/s, "") : "思考过程",
+                docs: undefined, think: thinkContent, isEnd: false },
               ];
             });
             scrollToBottom();
@@ -149,20 +151,24 @@ export const handleSend = async (
       method: "GET",
     });
 
+    // const docsResponse = {};
+
     if (!docsResponse.ok) {
       throw new Error(`获取引用数据失败: ${docsResponse.statusText}`);
     }
 
     const docsData = await docsResponse.json();
 
+    // const docsData = undefined;
+
     // 更新最终答案和引用数据
     updateMessagesCallback((prevMessages) => {
       const nonLoadingMessages = prevMessages.filter((msg) => msg.sender !== "loading");
       return [
         ...nonLoadingMessages,
-        { sender: "user", text },
+        { sender: "user", text, isEnd: true },
         { sender: "assistant",
-          text: allAnswer.replace(/<think>.*?<\/think>/s, ""), docs: docsData, think: thinkContent },
+          text: allAnswer.replace(/<think>.*?<\/think>/s, ""), docs: docsData, think: thinkContent,isEnd: true },
       ];
     });
 
@@ -181,10 +187,20 @@ export const handleSend = async (
       tokenGenerationSpeed,
     });
 
+    // 处理引用数据
+    const sanitizedDocs = docsData.map((doc: any) => ({
+      ...doc,
+      image_base64: "", // 清空 Base64 数据
+    }));
+
+    // 处理最终答案
     await putQuestion.mutateAsync({
-      answer: allAnswer,
+      answer: allAnswer.replace(/<think>.*?<\/think>/s, ""),
       question: text,
       knowledgeBaseName,
+      conversationId,
+      think: thinkContent,
+      docs: sanitizedDocs, // 确保 image_base64 已清空
     });
 
   } catch (error) {

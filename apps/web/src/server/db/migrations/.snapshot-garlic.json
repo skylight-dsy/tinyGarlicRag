@@ -1580,12 +1580,12 @@
         },
         "question": {
           "name": "question",
-          "type": "varchar(255)",
+          "type": "text",
           "unsigned": false,
           "autoincrement": false,
           "primary": false,
           "nullable": false,
-          "mappedType": "string"
+          "mappedType": "text"
         },
         "answer": {
           "name": "answer",
@@ -1606,6 +1606,42 @@
           "default": "false",
           "mappedType": "boolean"
         },
+        "conversation_id": {
+          "name": "conversation_id",
+          "type": "varchar(255)",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": false,
+          "mappedType": "string"
+        },
+        "think": {
+          "name": "think",
+          "type": "text",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": true,
+          "mappedType": "text"
+        },
+        "think_time": {
+          "name": "think_time",
+          "type": "int",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": true,
+          "mappedType": "integer"
+        },
+        "disliked": {
+          "name": "disliked",
+          "type": "int",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": true,
+          "mappedType": "integer"
+        },
         "create_time": {
           "name": "create_time",
           "type": "DATETIME(6)",
@@ -1616,6 +1652,15 @@
           "length": 6,
           "default": "current_timestamp(6)",
           "mappedType": "datetime"
+        },
+        "docs": {
+          "name": "docs",
+          "type": "json",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": true,
+          "mappedType": "json"
         }
       },
       "name": "user_conversations",
@@ -1636,6 +1681,46 @@
           ],
           "composite": false,
           "keyName": "user_conversations_knowledge_base_id_index",
+          "constraint": false,
+          "primary": false,
+          "unique": false
+        },
+        {
+          "keyName": "conversation_id_idx",
+          "columnNames": [
+            "conversation_id"
+          ],
+          "composite": false,
+          "constraint": false,
+          "primary": false,
+          "unique": false
+        },
+        {
+          "keyName": "create_time_idx",
+          "columnNames": [
+            "create_time"
+          ],
+          "composite": false,
+          "constraint": false,
+          "primary": false,
+          "unique": false
+        },
+        {
+          "keyName": "user_id_idx",
+          "columnNames": [
+            "user_id"
+          ],
+          "composite": false,
+          "constraint": false,
+          "primary": false,
+          "unique": false
+        },
+        {
+          "keyName": "knowledge_base_id_idx",
+          "columnNames": [
+            "knowledge_base_id"
+          ],
+          "composite": false,
           "constraint": false,
           "primary": false,
           "unique": false

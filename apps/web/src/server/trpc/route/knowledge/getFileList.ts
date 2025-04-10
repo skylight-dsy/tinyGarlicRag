@@ -111,7 +111,6 @@ export const getKnowledgeBaseDocuments = libraryAdminAuthProcedure
           Authorization: `Bearer ${API_KEY}`,
         },
       });
-
       if (!response.ok) {
         const errorText = await response.text();
         throw new TRPCError({

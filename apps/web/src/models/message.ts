@@ -1,12 +1,15 @@
 export interface Message {
+  id?: number; // user_conversations 表的主键
   sender: "user" | "assistant" | "loading";
   text: string;
   error?: boolean;
   docs?: DocItem[];
   feedbackGiven?: boolean; // 记录是否已经提供反馈
-  liked?: boolean; // 记录是否喜欢
-  disliked?: number; // 记录是否不喜欢, 0代表“没有不喜欢”, 否则是dislike数据的id
+  disliked?: number; // 记录是否喜欢
   think?: string // 记录思考的内容
+  thinkTime?: number
+  isEnd: boolean
+  isEditing?: boolean
 }
 
 export interface DocItem {

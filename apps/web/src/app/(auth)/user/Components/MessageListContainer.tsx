@@ -10,7 +10,7 @@ import {
   UpOutlined,
 } from "@ant-design/icons";
 import { Avatar, Button, Card, Image,List, Tag, Tooltip } from "antd";
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import Markdown from "react-markdown";
 import { Prism as SyntaxHighlighter } from "react-syntax-highlighter";
 import { vscDarkPlus } from "react-syntax-highlighter/dist/cjs/styles/prism";
@@ -37,6 +37,7 @@ interface MessageListContainerProps {
   expanded: string | null;
   userName: string | null;
   handleAddAnswer: (message: Message, messageIndex: number) => void;
+  messagesEndRef: React.RefObject<HTMLDivElement>; // 接收 ref
 }
 
 const MessageListContainer: React.FC<MessageListContainerProps> = ({
@@ -51,16 +52,22 @@ const MessageListContainer: React.FC<MessageListContainerProps> = ({
   assName,
   userName,
   handleAddAnswer,
+  messagesEndRef,
 }) => {
   const [expandedDocs, setExpandedDocs] = useState<Record<string, boolean>>({});
   const [expandedDocsState, setExpandedDocsState] = useState<Record<number, boolean>>({});
-
   const toggleDocItem = (docIndex: number) => {
     setExpandedDocsState((prevState) => ({
       ...prevState,
       [docIndex]: !prevState[docIndex], // 切换当前状态
     }));
   };
+
+  useEffect(() => {
+    if (messagesEndRef.current) {
+      messagesEndRef.current.scrollIntoView({ behavior: "smooth" });
+    }
+  }, [messages]);
 
   // 切换单个出处展开状态
   const toggleDocExpansion = (messageIndex: number, docIndex: number) => {
@@ -172,22 +179,24 @@ const MessageListContainer: React.FC<MessageListContainerProps> = ({
                               icon={(
                                 <LikeOutlined
                                   style={{
-                                    color: message.liked ? "#C01920" : iconColor,
+                                    color: message.disliked === 0 ? "#C01920" : iconColor,
                                   }}
-                                />
+                                /> 
                               )}
-                              disabled={message.feedbackGiven && message.disliked === 0}
+                              disabled={message.feedbackGiven && (message.disliked
+                                 !== undefined && message.disliked !== 0)}
                               onClick={() => handleLike(message,index)}
                             />
                           </Tooltip>
                           <Tooltip title="不满意">
                             <FeedbackButton
                               size={"small"}
-                              disabled={message.feedbackGiven && message.liked}
+                              disabled={message.feedbackGiven && message.disliked === 0}
                               icon={(
                                 <DislikeOutlined
                                   style={{
-                                    color: message.disliked ? "#C01920" : iconColor,
+                                    color: (message.disliked !== undefined
+                                       && message.disliked !== 0) ? "#C01920" : iconColor,
                                   }}
                                 />
                               )}
@@ -402,6 +411,7 @@ const MessageListContainer: React.FC<MessageListContainerProps> = ({
                 </div>
               )}
             </ListItem>
+            <div ref={messagesEndRef} />
           </div>
         )}
       />

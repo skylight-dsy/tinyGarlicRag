@@ -26,7 +26,7 @@ import {
   titleColor,
 } from "src/utils/chat/chatStyle";
 import { handleDislike,handleLike } from "src/utils/chat/feedBackHandler";
-import { deleteMessagesFromDB, getAllMessages, saveMessagesToDB } from "src/utils/chat/indexedDBUtils";
+import { getMessages } from "src/utils/chat/findChat";
 import { handleSend } from "src/utils/chatHandler";
 import styled, { createGlobalStyle } from "styled-components";
 
@@ -43,7 +43,7 @@ function Page() {
   // 控制消息暂停/继续
   const [isPaused, setIsPaused] = useState(false);
 
-  const [messages, setMessages] = useState<Message[]>([]);
+  const [messages, setMessages] = useState<Map<string, Message[]>>(new Map());
 
   // 用于存储等待显示的消息
   const [queuedMessages, setQueuedMessages] = useState<Message[]>([]);
@@ -61,7 +61,6 @@ function Page() {
   >([]);
   const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(false);
   const [isModalVisible, setIsModalVisible] = useState(false);
-  const [conversationsMessages, setConversationsMessages] = useState<Map<string, Message[]>>(new Map());
   const [selectedConversationId, setSelectedConversationId] = useState<string | null>(null);
   const [loadedKnowledgeBases, setLoadedKnowledgeBases] = useState<number[]>([]);
   const [hasFetchedKnowledgeBases, setHasFetchedKnowledgeBases] = useState(false);
@@ -86,40 +85,70 @@ function Page() {
 
   const { username } = useUserStore(); // 获取用户名、角色和清除用户状态的方法
 
+  const { data: conversationMessages } =
+  trpc.knowledge.getUserConversation.useQuery(
+    { conversationId: selectedConversationId ?? "" },
+    { enabled: !!selectedConversationId }, // 仅在 conversationId 存在时请求数据
+  );
 
-  if (!searchParams) {
-    // 跳转不可访问页面
-    return <NotFoundPage />;
-  }
+  // 更新特定会话的消息
+  const updateMessages = (conversationId: string, newMessages: Message[]) => {
+    setMessages((prev) => {
+      const updatedMessages = new Map(prev);
+      updatedMessages.set(conversationId, newMessages);
+      return updatedMessages;
+    });
+  };
 
-  // 历史记录
+  // 向特定会话追加消息
+  const appendMessage = (conversationId: string, newMessage: Message) => {
+    setMessages((prev) => {
+      const updatedMessages = new Map(prev);
+      const existingMessages = updatedMessages.get(conversationId) || [];
+      updatedMessages.set(conversationId, [...existingMessages, newMessage]);
+      return updatedMessages;
+    });
+  };
+
+  // **转换后端数据为 Message 格式**
   useEffect(() => {
-    async function loadMessages() {
-      const data = await getAllMessages();
-      setConversationsMessages(data);
-    }
+    if (conversationMessages?.data && selectedConversationId) {
+    // 将后端数据转换为 Message 格式
+      const formattedMessages: Message[] = conversationMessages.data.flatMap(
+        (conv) => [
+          {
+            sender: "user",
+            text: conv.question,
+            isEnd: true,
+            isEditing: false,
+          },
+          {
+            id: conv.id,
+            sender: "assistant",
+            text: conv.answer,
+            isEnd: true,
+            think: conv.think ?? "",
+            thinkTime: conv.thinkTime ?? undefined,
+            feedbackGiven: conv.disliked !== null && conv.disliked !== undefined,
+            disliked:conv.disliked ?? undefined,
+            docs: conv.docs?.map((doc) => ({
+              ...doc,
+              kb_name: doc.kb_name ?? undefined, // Convert null to undefined
+            })),
+          },
+        ],
+      );
 
-    loadMessages();
-  }, []);
+      // 更新特定会话的消息
+      updateMessages(selectedConversationId, formattedMessages);
 
-  useEffect(() => {
-    async function saveMessages() {
-      for (const [key, messages] of conversationsMessages.entries()) {
-        await saveMessagesToDB(key, messages);
+      // 如果有消息，则隐藏 FAQ
+      if (formattedMessages.length !== 0) {
+        setIsFaqVisible(false);
       }
     }
+  }, [conversationMessages, selectedConversationId]);
 
-    saveMessages();
-  }, [conversationsMessages]);
-
-  useEffect(() => {
-    if (selectedConversationId) {
-      const currentMessages = conversationsMessages.get(selectedConversationId) || [];
-      setIsFaqVisible(currentMessages.length === 0); // 如果当前对话的消息为空，显示 FAQ；否则隐藏
-    } else {
-      setIsFaqVisible(true); // 未选择任何对话时显示 FAQ
-    }
-  }, [selectedConversationId, conversationsMessages]);
 
   // 滚动到最底部
   const scrollToBottom = () => {
@@ -138,13 +167,19 @@ function Page() {
 
   // 当 isTyping 变为 false 时，将 queuedMessages 中的消息添加到 messages
   useEffect(() => {
-    if (!isLoading && queuedMessages.length > 0) {
+    if (!isLoading && queuedMessages.length > 0 && selectedConversationId) {
       const nextMessage = queuedMessages.shift()!;
-      setMessages((prevMessages) => [...prevMessages, nextMessage]);
+
+      // 将新消息添加到当前会话的消息队列中
+      appendMessage(selectedConversationId, nextMessage);
+
+      // 更新 queuedMessages
       setQueuedMessages(queuedMessages);
-      handleSendMessage(nextMessage.text, 0,selectedConversationId); // 自动发送下一条消息
+
+      // 自动发送下一条消息
+      handleSendMessage(nextMessage.text, 0, selectedConversationId);
     }
-  }, [isLoading, queuedMessages]);
+  }, [isLoading, queuedMessages, selectedConversationId]);
 
   // 存储对话记录
   const putQuestion = trpc.knowledge.saveUserConversation.useMutation();
@@ -217,7 +252,7 @@ function Page() {
         return;
       }
     }
-    const currentMessages = conversationsMessages.get(conversationId) || [];
+    const currentMessages = messages.get(conversationId) || [];
 
     // 构造历史记录
     const history: History[] = currentMessages
@@ -249,7 +284,7 @@ function Page() {
       isPausedRef,
       (updateCallback) => {
         // 更新特定对话的消息列表
-        setConversationsMessages((prevConversations) => {
+        setMessages((prevConversations) => {
           const updatedMessages = updateCallback(currentMessages);
           return new Map(prevConversations.set(conversationId, updatedMessages));
         });
@@ -371,6 +406,8 @@ function Page() {
     scrollToBottom();
   };
   const sendFeedback = trpc.chat.sendFeedback.useMutation();
+  const updateUserConversation =
+  trpc.knowledge.updateUserConversation.useMutation();
 
   const handleFeedback = async (query: string, answer: string, feedback: number) => {
     try {
@@ -383,10 +420,9 @@ function Page() {
   };
 
   // 更新消息反馈状态
-  const updateMessageFeedback = (
+  const updateMessageFeedback = async (
     text: string,
     feedbackGiven: boolean,
-    liked?: boolean,
     disliked?: number,
   ) => {
     if (!selectedConversationId) {
@@ -394,12 +430,40 @@ function Page() {
       return;
     }
 
-    setConversationsMessages((prevConversations) => {
-      const currentMessages = prevConversations.get(selectedConversationId) || [];
-      const updatedMessages = currentMessages.map((msg) =>
-        msg.text === text ? { ...msg, feedbackGiven, liked, disliked } : msg,
+    // 获取当前会话的消息
+    const currentMessages = getMessages(selectedConversationId, messages);
+
+    // 找到目标消息
+    const targetMessage = currentMessages.find((msg) => msg.text === text);
+
+    // 如果未找到目标消息，直接返回
+    if (!targetMessage) {
+      antMessage.warning("未找到目标消息，无法更新反馈状态");
+      return;
+    }
+
+    // 提交更新到后端
+    await updateUserConversation.mutateAsync({
+      id: targetMessage.id ?? 0,
+      disliked: feedbackGiven ? disliked : undefined,
+    });
+
+    // 更新本地状态
+    const updatedMessages = currentMessages.map((msg) =>
+      msg.text === text ? { ...msg, feedbackGiven, disliked } : msg,
+    );
+
+    // 更新 Map 中的消息
+    setMessages((prev) => {
+      const updatedMap = new Map(prev);
+      updatedMap.set(
+        selectedConversationId,
+        updatedMessages.map((msg) => ({
+          ...msg,
+          disliked:  msg.disliked ,
+        })),
       );
-      return new Map(prevConversations.set(selectedConversationId, updatedMessages));
+      return updatedMap;
     });
   };
 
@@ -407,7 +471,7 @@ function Page() {
   const deleteDislikeQuestion = trpc.knowledge.deleteDislikeQuestion.useMutation();
 
   const { handleRetry, handleCopyCode } = useMessageActions({
-    conversationsMessages,
+    conversationsMessages:messages,
     selectedConversationId,
     handleSendMessage,
   });
@@ -433,45 +497,6 @@ function Page() {
     return () => window.removeEventListener("resize", updateBackgroundSize);
   }, []);
 
-  // 1. 存储用户选择的信息到 localStorage
-  useEffect(() => {
-    if (username && selectedKnowledgeBase !== null && selectedConversationId !== null) {
-      const userData = {
-        username,
-        selectedKnowledgeBase,
-        selectedConversationId,
-      };
-      localStorage.setItem(username, JSON.stringify(userData));
-    }
-  }, [username, selectedKnowledgeBase, selectedConversationId]);
-
-  // 2. 页面加载时检查 localStorage 并恢复状态
-  useEffect(() => {
-    if (username) {
-      const savedData = localStorage.getItem(username);
-
-      if (savedData) {
-        const { selectedKnowledgeBase, selectedConversationId } = JSON.parse(savedData);
-
-        // 检查智能体是否存在
-        const isKnowledgeBaseValid = knowledgeBases.some((kb) => kb.id === selectedKnowledgeBase);
-
-        if (isKnowledgeBaseValid) {
-          // 检查对话是否存在
-          const isConversationValid = knowledgeBases
-            .find((kb) => kb.id === selectedKnowledgeBase)
-            ?.conversations.some((conv) => conv.id === selectedConversationId);
-
-          if (isConversationValid) {
-            // 智能体和对话均有效，恢复状态
-            setSelectedKnowledgeBase(selectedKnowledgeBase);
-            setSelectedConversationId(selectedConversationId);
-          }
-        }
-      }
-    }
-  }, [username, knowledgeBases]);
-
   // 新建对话
   const createConversation = trpc.chat.createConversation.useMutation();
 
@@ -487,9 +512,8 @@ function Page() {
     knowledgeBases,
     setSelectedConversationId,
     setIsModalVisible,
-    deleteMessagesFromDB,
     selectedConversationId,
-    conversationsMessages,
+    conversationsMessages:messages,
   });
 
   return (
@@ -532,16 +556,24 @@ function Page() {
               )}
 
               <MessageListContainer
-                messages={conversationsMessages.get(selectedConversationId || "") || []}
+                messagesEndRef={messagesEndRef}
+                messages={getMessages(selectedConversationId, messages)}
                 textColor={textColor}
                 iconColor={iconColor}
                 copyIcons={copyIcons}
                 handleCopyCode={handleCopyCode}
-                handleLike={(message,index) => handleLike(message,handleFeedback, index,
-                  conversationsMessages.get(selectedConversationId || "") || [],
-                  updateMessageFeedback,selectedKnowledgeBase ?? 0)}
+                handleLike={(message, index) =>
+                  handleLike(
+                    message,
+                    handleFeedback,
+                    index,
+                    getMessages(selectedConversationId, messages),
+                    updateMessageFeedback,
+                    selectedKnowledgeBase ?? 0,
+                  )
+                }
                 handleDislike={(message, index) =>
-                  handleDislike(message, index, conversationsMessages.get(selectedConversationId || "")
+                  handleDislike(message, index, messages.get(selectedConversationId || "")
                    || [], updateMessageFeedback,
                   putDislikeQuestion, deleteDislikeQuestion,
                   selectedKnowledgeBase ?? 0)
@@ -580,7 +612,6 @@ function Page() {
               onOk={handleChangeConversationSet}
               onCancel={() => setIsModalVisible(false)}
             />
-            <div ref={messagesEndRef} style={{ position:"absolute",bottom:"-50px" }} />
           </div>
         </Watermark>
       </div>

@@ -9,6 +9,7 @@ import { getManageableKnowledgeBases } from "./getAdminKnowledge";
 import { getKnowledgeBaseDocuments } from "./getFileList";
 import { getKnowledgeBases } from "./getKnowledge";
 import { getLLMSettings } from "./getKnowledgeLmmset";
+import { getUserConversation } from "./getUserConversation";
 import { getKnowledgeBaseQuestions } from "./getUserQuestion";
 import { getUserSatisfaction } from "./getUserSatisfactionRate";
 import { togglePublishKnowledgeBase } from "./publishKnowledge";
@@ -18,6 +19,7 @@ import { deleteKnowledgeBaseDocument } from "./removeFile";
 import { parseDocument } from "./reparseFile";
 import { retrievalTest } from "./retrieval";
 import { updateKnowledgeBase } from "./updateKnowledge";
+import { updateUserConversation } from "./updateUserConversation";
 import { uploadFileToKnowledgeBase } from "./uploadFile";
 
 export const knowledge = router({
@@ -41,4 +43,6 @@ export const knowledge = router({
   getLLMSettings,
   getManageableKnowledgeBases,
   deleteDislikeQuestion,
+  getUserConversation,
+  updateUserConversation,
 });

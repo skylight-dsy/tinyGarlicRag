@@ -1,10 +1,8 @@
 // pages/api/proxyCompletion.js
 
-
-
 export default async function handler(req, res) {
   if (req.method === "POST") {
-    const { conversation_id, messages, api_key } = req.body;
+    const { conversation_id, messages, api_key,history } = req.body;
 
     try {
       const response = await fetch(process.env.REMOTE_URL + "/v1/conversation/completion", {
@@ -16,6 +14,7 @@ export default async function handler(req, res) {
         body: JSON.stringify({
           conversation_id,
           messages,
+          history,
         }),
       });
 

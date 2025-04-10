@@ -11,7 +11,6 @@ export const useConversationActions = ({
   setKnowledgeBases,
   setSelectedConversationId,
   setIsModalVisible,
-  deleteMessagesFromDB,
   selectedConversationId,
   // saveQA,
   conversationsMessages,
@@ -29,7 +28,6 @@ export const useConversationActions = ({
   >;
   setSelectedConversationId: React.Dispatch<React.SetStateAction<string | null>>;
   setIsModalVisible: React.Dispatch<React.SetStateAction<boolean>>;
-  deleteMessagesFromDB: (conversationId: string) => Promise<void>;
   selectedConversationId: string | null
   conversationsMessages: Map<string, { text: string; sender: string }[]>;
 }) => {
@@ -97,7 +95,6 @@ export const useConversationActions = ({
       cancelText: "取消",
       onOk: async () => {
         try {
-          await deleteMessagesFromDB(conversationId);
 
           const response = await deleteConversation.mutateAsync({ conversationId });
 

@@ -173,6 +173,7 @@ export default async function handler(req, res) {
 
       res.status(200).json(result);
     } catch (error: any) {
+      console.error("获取引用来源失败:", error.message);
       res.status(500).json({ error: `获取引用来源失败: ${error.message}` });
     }
   } else {
