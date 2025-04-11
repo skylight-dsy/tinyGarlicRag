@@ -2,7 +2,7 @@ import { EntityManager } from "@mikro-orm/core";
 import { TRPCError } from "@trpc/server";
 import { User } from "src/server/db/entities/user";
 import { Role } from "src/server/db/entities/user";
-import { authProcedure } from "src/server/trpc/procedure/base";
+import { adminAuthProcedure } from "src/server/trpc/procedure/base";
 import { forkEntityManager } from "src/utils/getOrm";
 import { z } from "zod";
 
@@ -21,7 +21,7 @@ export const DeleteUserResponse = z.object({
 });
 
 // 后端函数：逻辑删除用户
-export const deleteUser = authProcedure
+export const deleteUser = adminAuthProcedure
   .meta({
     openapi: {
       method: "POST",
@@ -69,11 +69,15 @@ export const deleteUser = authProcedure
     userToDelete.delete = true;
     userToDelete.updateTime = new Date(); // 更新更新时间
 
+    // 更新 identity 字段，添加唯一时间戳
+    const timestamp = new Date().getTime(); // 获取当前时间戳（毫秒）
+    userToDelete.identity = `${userToDelete.identity}_${timestamp}`;
+
     // 保存更改
     await em.flush(); // 提交事务，保存更新
 
     return {
       success: true,
-      message: `用户 ${userToDelete.name} 已被标记为删除`,
+      message: `用户 ${userToDelete.name} 已被标记为删除，且其身份标识已更新`,
     };
   });

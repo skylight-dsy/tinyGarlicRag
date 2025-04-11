@@ -139,7 +139,13 @@ export default function RegisterPage() {
 
           <StyledFormItem
             name="email"
-            rules={[{ required: true, message: "请输入邮箱!" }]}
+            rules={[
+              { required: true, message: "请输入邮箱!" },
+              {
+                type: "email", // 使用内置的邮箱验证规则
+                message: "请输入有效的邮箱地址!",
+              },
+            ]}
           >
             <Input placeholder="邮箱" />
           </StyledFormItem>
