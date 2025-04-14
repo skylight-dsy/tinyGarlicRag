@@ -240,36 +240,6 @@ const UserManagement: React.FC = () => {
     },
   ];
 
-  useEffect(() => {
-    const verifyUserToken = async () => {
-      const cookies = parseCookies();
-      const token = cookies.token;
-
-      if (!token) {
-        message.error("未登录，请先登录");
-        router.push("/login");
-        return;
-      }
-
-      try {
-        const response = await verifyTokenMutation.mutateAsync({ token });
-
-        if (!response.isValid) {
-          message.error(response.message);
-          router.push("/login");
-        } else if (response.role !== "ADMIN") {
-          message.error("无权访问此页面");
-          router.push("/login");
-        }
-      } catch (error: any) {
-        message.error("鉴权失败" + error.message);
-        router.push("/login");
-      }
-    };
-
-    verifyUserToken();
-  }, []);
-
   // 显示更改部门的模态框
   const showChangeDepartmentModal = (user: User) => {
     setCurrentUser(user);

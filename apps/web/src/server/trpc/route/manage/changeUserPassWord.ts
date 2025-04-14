@@ -51,6 +51,15 @@ export const updateUserPasswordRouter = adminAuthProcedure
     }
 
     try {
+      // 检查新密码是否与旧密码相同
+      const isSamePassword = await bcrypt.compare(newPassword, targetUser.password);
+      if (isSamePassword) {
+        throw new TRPCError({
+          code: "BAD_REQUEST",
+          message: "新密码不能与旧密码相同",
+        });
+      }
+
       // 加密新密码
       const hashedPassword = await bcrypt.hash(newPassword, 10);
 

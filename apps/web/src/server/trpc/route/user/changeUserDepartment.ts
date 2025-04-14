@@ -1,7 +1,7 @@
 import { EntityManager } from "@mikro-orm/core";
 import { TRPCError } from "@trpc/server";
 import { User } from "src/server/db/entities/user";
-import { authProcedure } from "src/server/trpc/procedure/base";
+import { adminAuthProcedure } from "src/server/trpc/procedure/base";
 import { forkEntityManager } from "src/utils/getOrm";
 import { z } from "zod";
 
@@ -20,7 +20,7 @@ export const UpdateUserDepartmentResponse = z.object({
 });
 
 // 后端函数：更新用户部门
-export const updateUserDepartment = authProcedure
+export const updateUserDepartment = adminAuthProcedure
   .meta({
     openapi: {
       method: "POST",
@@ -34,21 +34,21 @@ export const updateUserDepartment = authProcedure
   .mutation(async ({ input, ctx }) => {
     const em: EntityManager = await forkEntityManager();
 
-    const currentUser = ctx.user; // 假设 ctx.user 中包含当前用户信息
-
-    // 验证用户是否有权限（例如管理员权限）
-    if (currentUser && currentUser.role !== "ADMIN") {
-      throw new TRPCError({ code: "FORBIDDEN", message: "你没有权限更新该用户的部门" });
-    }
-
     // 查找要更新的用户
     const userToUpdate = await em.findOne(User, { id: input.userId });
     if (!userToUpdate) {
       throw new TRPCError({ code: "NOT_FOUND", message: "用户未找到" });
     }
 
-    // 更新部门信息
-    userToUpdate.department = input.department;
+    // 如果 `department` 字段存在，进行校验
+    if (input.department !== undefined) {
+      if (input.department.trim() === "") {
+        throw new TRPCError({ code: "BAD_REQUEST", message: "部门名称不能是空字符或仅包含空格" });
+      }
+      // 更新部门信息
+      userToUpdate.department = input.department.trim(); // 去除前后空格
+    }
+
     userToUpdate.updateTime = new Date(); // 更新更新时间
 
     // 保存更改
