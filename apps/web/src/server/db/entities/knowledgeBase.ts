@@ -12,7 +12,7 @@ export class KnowledgeBase {
   updateTime?: Date; // 智能体的更新时间
   isPublished: boolean = true; // 标记是否已发布，默认值为 true
   knowledgeBaseId?: string; // 远程后端返回的智能体唯一ID
-  isPrivate: boolean = false; // 标记此智能体是否为私有
+  permission: "team" | "public"; // 智能体的权限类型
 
   // 构造函数，用于初始化智能体实例
   constructor(init: {
@@ -24,7 +24,7 @@ export class KnowledgeBase {
     updateTime?: Date;
     isPublished?: boolean;
     knowledgeBaseId?: string;
-    isPrivate?: boolean;
+    permission?: "team" | "public";
   }) {
     this.name = init.name;
     this.userId = init.userId;
@@ -34,7 +34,7 @@ export class KnowledgeBase {
     this.updateTime = init.updateTime || new Date();
     this.isPublished = init.isPublished ?? true; // 默认为 true
     this.knowledgeBaseId = init.knowledgeBaseId;
-    this.isPrivate = init.isPrivate ?? false;
+    this.permission = init.permission ?? "team";
   }
 }
 
@@ -81,7 +81,7 @@ knowledgeBaseEntitySchema.addProperty("isPublished", Boolean, {
   default: true,
 });
 
-// 添加 isPrivate 字段，类型为 Boolean，默认值为 false
-knowledgeBaseEntitySchema.addProperty("isPrivate", Boolean, {
-  default: false,
+// 添加 permission 字段，类型为 String，默认值为 team
+knowledgeBaseEntitySchema.addProperty("permission", String, {
+  default: "team",
 });

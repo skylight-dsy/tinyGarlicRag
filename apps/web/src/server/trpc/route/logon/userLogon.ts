@@ -83,9 +83,9 @@ export const authRouter = router({
       // 保存用户
       await em.persistAndFlush(newUser);
 
-      // 获取所有公开的智能体（isPrivate 为 false）
+      // 获取所有公开的智能体（permission 为 public）
       const publicKnowledgeBases = await em.find(KnowledgeBase, {
-        isPrivate: false,
+        permission: "public",
       });
 
       // 创建用户与公开智能体的关系

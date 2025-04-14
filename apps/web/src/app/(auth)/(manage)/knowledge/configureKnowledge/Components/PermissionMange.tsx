@@ -37,7 +37,7 @@ const PermissionManagementPage: React.FC<PermissionManagementPageProps> = ({
   const [selectedUsers, setSelectedUsers] = useState<any[]>([]); // 选择的用户
   const [modalPage, setModalPage] = useState<number>(1); // 模态框表格的分页
   const [loading, setLoading] = useState<boolean>(false);
-  const [permissionType, setPermissionType] = useState<"team" | "me">("me"); // 新增权限选择状态
+  const [permissionType, setPermissionType] = useState<"team" | "public">(); // 新增权限选择状态
 
   const columns = [
     {
@@ -74,9 +74,9 @@ const PermissionManagementPage: React.FC<PermissionManagementPageProps> = ({
   const handlePermissionChange = (e: any) => {
     const selectedPermission = e.target.value;
 
-    if (selectedPermission === "me") {
+    if (selectedPermission === "team") {
       // 如果选择 "团队" 直接更新权限
-      updateKnowledgeBasePermission("me");
+      updateKnowledgeBasePermission("team");
     } else {
       // 如果选择 "公开"，先弹出确认框
       showConfirm();
@@ -90,19 +90,19 @@ const PermissionManagementPage: React.FC<PermissionManagementPageProps> = ({
       content: "此操作将允许所有平台注册用户访问该智能体，是否继续？",
       okText: "确认",
       cancelText: "取消",
-      onOk: () => updateKnowledgeBasePermission("team"), // 确认后调用更新权限函数
+      onOk: () => updateKnowledgeBasePermission("public"), // 确认后调用更新权限函数
     });
   };
 
   // 调用 TRPC 更新权限
-  const updateKnowledgeBasePermission = async (permission: "me" | "team") => {
+  const updateKnowledgeBasePermission = async (permission: "team" | "public") => {
     try {
       await updatePermissionMutation.mutateAsync({
         kb_id: knowledgeBaseId,
         permission,
       });
       setPermissionType(permission);
-      message.success(`智能体权限已更新为 ${permission === "team" ? "公开" : "团队"}`);
+      message.success(`智能体权限已更新为 ${permission === "team" ? "团队" : "公开"}`);
       const updatedMembers = await knowledgeBaseMembersQuery.refetch();
       setData(updatedMembers.data?.data || []);
     } catch (error: any) {
@@ -171,6 +171,12 @@ const PermissionManagementPage: React.FC<PermissionManagementPageProps> = ({
       }
     }
   };
+
+  const fetchPermission = trpc.knowledge.getKnowledgeBases.useQuery(knowledgeBaseId, {
+    onSuccess: (res) => {
+      setPermissionType(res.data[0].permission);
+    },
+  });
 
   // 获取平台用户列表
   const fetchUsers = trpc.manage.userRouter.useQuery(
@@ -285,7 +291,6 @@ const PermissionManagementPage: React.FC<PermissionManagementPageProps> = ({
     ? { opacity: 0.5, pointerEvents: "none" as const, filter: "grayscale(50%)" }
     : {};
 
-
   return (
     <Layout>
       <h2>权限管理</h2>
@@ -307,12 +312,12 @@ const PermissionManagementPage: React.FC<PermissionManagementPageProps> = ({
             </p>
             <Radio.Group value={permissionType} onChange={handlePermissionChange}>
               <Space direction="vertical">
-                <Radio value="me">
+                <Radio value="team">
                   <span style={{ fontSize: "14px" }}>
                     <b>团队</b>（仅团队成员可访问，默认仅包含当前用户，可在下方搜索添加成员到团队中）
                   </span>
                 </Radio>
-                <Radio value="team">
+                <Radio value="public">
                   <span style={{ fontSize: "14px" }}>
                     <b>公开</b>（全体平台注册用户可访问）
                   </span>
@@ -330,7 +335,7 @@ const PermissionManagementPage: React.FC<PermissionManagementPageProps> = ({
             <Button onClick={showAddUserModal} icon={<PlusOutlined />}>添加用户到智能体</Button>
           </Space>
 
-          {permissionType == "me" && (
+          {permissionType === "team" && (
             <>
               <Table columns={columns} dataSource={data} pagination={false} rowKey="id" />
               <div style={{ marginTop: "20px", display: "flex", justifyContent: "space-between" }}>

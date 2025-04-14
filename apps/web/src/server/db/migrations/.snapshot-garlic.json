@@ -183,15 +183,15 @@
           "default": "true",
           "mappedType": "boolean"
         },
-        "is_private": {
-          "name": "is_private",
-          "type": "tinyint(1)",
+        "permission": {
+          "name": "permission",
+          "type": "varchar(255)",
           "unsigned": false,
           "autoincrement": false,
           "primary": false,
           "nullable": false,
-          "default": "false",
-          "mappedType": "boolean"
+          "default": "'team'",
+          "mappedType": "string"
         }
       },
       "name": "knowledge_base",

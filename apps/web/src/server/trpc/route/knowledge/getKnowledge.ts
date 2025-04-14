@@ -42,6 +42,7 @@ export const getKnowledgeBases = authProcedure
           name: creator?.name || "未知",
           department: creator?.department || "未知",
         },
+        permission: kb.permission,
       };
     };
 
