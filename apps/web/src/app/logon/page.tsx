@@ -93,7 +93,7 @@ export default function RegisterPage() {
       if (error.data?.code === "CONFLICT") {
         message.error("用户名已存在，请使用其他用户名。");
       } else {
-        message.error(error.message || "注册失败，请稍后再试。");
+        message.error("注册失败，请稍后再试。");
       }
     }
   };
@@ -128,6 +128,24 @@ export default function RegisterPage() {
             rules={[{ required: true, message: "请输入密码!" }]}
           >
             <Input.Password placeholder="密码" />
+          </StyledFormItem>
+
+          <StyledFormItem
+            name="confirmPassword"
+            dependencies={["password"]} // 确保依赖于 password 字段
+            rules={[
+              { required: true, message: "请确认密码!" },
+              ({ getFieldValue }) => ({
+                validator(_, value) {
+                  if (!value || getFieldValue("password") === value) {
+                    return Promise.resolve();
+                  }
+                  return Promise.reject(new Error("两次输入的密码不一致!"));
+                },
+              }),
+            ]}
+          >
+            <Input.Password placeholder="确认密码" />
           </StyledFormItem>
 
           <StyledFormItem

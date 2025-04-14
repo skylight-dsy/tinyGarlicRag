@@ -60,7 +60,6 @@ export const getUserRetentionRate = authProcedure
         retentionRate,
       };
     } catch (error) {
-      console.error(error);
       throw new TRPCError({
         code: "INTERNAL_SERVER_ERROR",
         message: "查询用户留存率时发生错误",

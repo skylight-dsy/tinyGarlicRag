@@ -121,7 +121,11 @@ export const authRouter = router({
         // 记录操作日志
         await em.persistAndFlush(operationLog);
       } catch (error) {
-        console.error("Failed to persist operation log:", error);
+        if (error instanceof Error) {
+          console.error("Failed to persist operation log:", error.message);
+        } else {
+          console.error("Failed to persist operation log:", error);
+        }
       }
 
       return { status: "success", message: "用户注册成功",id:newUser.id };
