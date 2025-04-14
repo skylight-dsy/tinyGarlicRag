@@ -46,11 +46,15 @@ export const getActiveUsersCount = authProcedure
         timestamp: { $gte: new Date(startDate), $lte: new Date(endDate) },
       });
 
-      const activeUserIds = Array.from(new Set(activeUserLogs.map((log) => log.operator.id)));
+      const activeUserIds = Array.from(
+        new Set(activeUserLogs.filter((log) => log.operator !== null).map((log) => log.operator!.id)),
+      );
 
       // 查询不受时间限制的活跃用户总数，基于所有操作日志中的唯一 user_id
       const totalUserLogs = await em.find(OperationLog, {});
-      const totalUserIds = Array.from(new Set(totalUserLogs.map((log) => log.operator.id)));
+      const totalUserIds = Array.from(
+        new Set(totalUserLogs.filter((log) => log.operator !== null).map((log) => log.operator!.id)),
+      );
 
       // 返回活跃用户数
       return {

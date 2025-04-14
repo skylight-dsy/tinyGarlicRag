@@ -66,7 +66,11 @@ export const getActiveUsersCountByDay = authProcedure
         );
 
         // 提取当天的唯一活跃用户数（去重）
-        const uniqueUsersForDate = new Set(logsForDate.map((log) => log.operator.id));
+        const uniqueUsersForDate = new Set(
+          logsForDate
+            .filter((log) => log.operator !== null)
+            .map((log) => log.operator!.id),
+        );
 
         return {
           date: formattedDate,

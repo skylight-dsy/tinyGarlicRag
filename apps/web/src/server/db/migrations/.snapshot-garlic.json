@@ -1159,7 +1159,7 @@
           "unsigned": true,
           "autoincrement": false,
           "primary": false,
-          "nullable": false,
+          "nullable": true,
           "mappedType": "integer"
         },
         "timestamp": {
@@ -1209,6 +1209,7 @@
             "id"
           ],
           "referencedTableName": "user",
+          "deleteRule": "set null",
           "updateRule": "cascade"
         }
       },

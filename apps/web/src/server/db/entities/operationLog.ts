@@ -12,7 +12,7 @@ export class OperationLog {
   status!: string; // 请求状态 (OK, NON-OK)
   ip!: string; // 操作者的 IP 地址
   timestamp!: Date; // 记录请求的时间
-  operator!: User; // 操作者（与 User 实体关联）
+  operator: User | null; // 操作者（与 User 实体关联）
 
   constructor(init: {
     path: string;
@@ -22,7 +22,7 @@ export class OperationLog {
     durationMs: number;
     status: string;
     ip: string;
-    operator: User; // 操作者
+    operator: User | null; // 操作者
     timestamp?: Date;
   }) {
     this.path = init.path;
@@ -56,7 +56,7 @@ operationLogEntitySchema.addProperty("ip", String);
 // 正确添加 @ManyToOne 关系，并提供完整的 options 参数
 operationLogEntitySchema.addManyToOne("operator", "User", {
   joinColumn: "user_id", // 指定外键列
-  nullable: false, // 操作者字段是必填
+  nullable: true,
 });
 
 operationLogEntitySchema.addProperty("timestamp", Date, {
