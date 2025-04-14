@@ -1,6 +1,8 @@
 import { router } from "../../def";
-import { authRouter } from "./userLogon";
+import { init } from "./init";
+import { register } from "./userLogon";
 
 export const logon = router({
-  authRouter,
+  register,
+  init,
 });

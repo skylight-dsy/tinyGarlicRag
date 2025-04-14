@@ -9,7 +9,6 @@ import {
 } from "@ant-design/icons";
 import { Button, Form, Input, message, Modal, Pagination, Select, Table } from "antd";
 import { useRouter } from "next/navigation";
-import { parseCookies } from "nookies";
 import React, { useEffect, useState } from "react";
 import useResponsiveTable from "src/hooks/useResponsiveTable";
 import { trpc } from "src/server/trpc/api";
@@ -54,7 +53,7 @@ const UserManagement: React.FC = () => {
   const verifyTokenMutation = trpc.user.verifyToken.verifyToken.useMutation();
   const updateUserRoleMutation = trpc.manage.updateUserRoleRouter.useMutation();
   const updatePasswordMutation = trpc.manage.updateUserPasswordRouter.useMutation();
-  const logon = trpc.logon.authRouter.register.useMutation();
+  const logon = trpc.logon.register.useMutation();
 
   const roleMapping = {
     ADMIN: "管理员",

@@ -60,7 +60,7 @@ const StyledButton = styled(Button)`
 export default function InitPage() {
   const router = useRouter();
 
-  const initMutation = trpc.logon.authRouter.register.useMutation();
+  const initMutation = trpc.logon.init.useMutation();
   const checkAdminExists = trpc.user.checkAdminExists.useQuery();
 
   useEffect(() => {
@@ -78,7 +78,7 @@ export default function InitPage() {
         password: values.password,
         email: values.email,
         phone: values.phone,
-        role: "admin",
+        role: "ADMIN",
       });
 
       if (response.message) {

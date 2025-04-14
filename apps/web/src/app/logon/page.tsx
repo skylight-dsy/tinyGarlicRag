@@ -71,7 +71,7 @@ const Links = styled.div`
 
 export default function RegisterPage() {
   const router = useRouter();
-  const registerMutation = trpc.logon.authRouter.register.useMutation(); // 使用trpc创建mutation
+  const registerMutation = trpc.logon.register.useMutation(); // 使用trpc创建mutation
 
   const onFinish = async (values: any) => {
     try {
