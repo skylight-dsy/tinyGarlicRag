@@ -67,6 +67,8 @@ export const getChunkImage = authProcedure
 
     const chunkData = (await chunkResponse.json()) as ChunkDataResponse;
 
+    console.log(chunkData);
+
     if (chunkData.retcode !== 0 || !chunkData.data?.img_id) {
       throw new TRPCError({
         code: "INTERNAL_SERVER_ERROR",

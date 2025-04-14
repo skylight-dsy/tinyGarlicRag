@@ -1,4 +1,4 @@
-import { Card, Image,message, Modal, Pagination, Skeleton, Switch } from "antd";
+import { Card, Image, message, Modal, Pagination, Skeleton, Switch } from "antd";
 import React, { useEffect, useState } from "react";
 import EditChunkModal from "src/app/(auth)/(manage)/knowledge/newKnowledge/Components/knowledge/chunk/EditChunkModal";
 import { trpc } from "src/server/trpc/api";
@@ -29,7 +29,8 @@ const ChunkViewer: React.FC<ChunkViewerProps> = ({ fileId, fileName }) => {
   const [chunks, setChunks] = useState<ChunkData[]>([]);
   const [loading, setLoading] = useState(false);
   const [currentPage, setCurrentPage] = useState(1);
-  const [pageSize] = useState(5); // 每页显示的 Chunk 数量
+  const [pageSize, setPageSize] = useState(5);
+  const [totalChunks, setTotalChunks] = useState(0); // 总记录数
   const [isModalVisible, setIsModalVisible] = useState(false);
   const [selectedChunk, setSelectedChunk] = useState<ChunkData | null>(null);
 
@@ -37,25 +38,27 @@ const ChunkViewer: React.FC<ChunkViewerProps> = ({ fileId, fileName }) => {
   const enableChunks = trpc.docs.enableChunksMethod.useMutation();
   const removeChunks = trpc.docs.removeChunksMethod.useMutation();
 
+  const fetchChunks = async (page: number, size: number) => {
+    setLoading(true);
+    try {
+      const response = await getDocChunksWithImages.mutateAsync({
+        docId: fileId,
+        page,
+        size,
+      });
+      const fetchedChunks = response.data.chunks || [];
+      setChunks(fetchedChunks);
+      setTotalChunks(response.data.total || 0); // 设置总记录数
+    } catch (error) {
+      message.error("无法获取文件 Chunk 数据");
+    } finally {
+      setLoading(false);
+    }
+  };
+
   useEffect(() => {
-    const fetchChunks = async () => {
-      setLoading(true);
-      try {
-        const response = await getDocChunksWithImages.mutateAsync({ docId: fileId });
-        const fetchedChunks = response.data.chunks || [];
-        setChunks(fetchedChunks);
-      } catch (error) {
-        message.error("无法获取文件 Chunk 数据");
-      } finally {
-        setLoading(false);
-      }
-    };
-
-    fetchChunks();
-  }, [fileId]);
-
-  // 当前页显示的数据
-  const paginatedChunks = chunks.slice((currentPage - 1) * pageSize, currentPage * pageSize);
+    fetchChunks(currentPage, pageSize);
+  }, [fileId, currentPage]);
 
   // 启用/禁用 Chunk
   const handleToggle = async (chunk: ChunkData, newState: boolean) => {
@@ -65,7 +68,6 @@ const ChunkViewer: React.FC<ChunkViewerProps> = ({ fileId, fileName }) => {
       onOk: async () => {
         try {
           if (newState) {
-            // 调用启用接口
             await enableChunks.mutateAsync({
               chunkIds: [chunk.chunk_id],
               availableInt: 1,
@@ -73,7 +75,6 @@ const ChunkViewer: React.FC<ChunkViewerProps> = ({ fileId, fileName }) => {
             });
             message.success("Chunk 启用成功");
           } else {
-            // 调用移除接口
             await removeChunks.mutateAsync({
               chunkIds: [chunk.chunk_id],
               docId: fileId,
@@ -81,7 +82,6 @@ const ChunkViewer: React.FC<ChunkViewerProps> = ({ fileId, fileName }) => {
             message.success("Chunk 移除成功");
           }
 
-          // 更新本地状态
           setChunks((prevChunks) =>
             prevChunks.map((c) =>
               c.chunk_id === chunk.chunk_id
@@ -137,7 +137,7 @@ const ChunkViewer: React.FC<ChunkViewerProps> = ({ fileId, fileName }) => {
         ))
       ) : (
         <>
-          {paginatedChunks.map((chunk) => (
+          {chunks.map((chunk) => (
             <StyledCard
               key={chunk.chunk_id}
               extra={(
@@ -193,8 +193,17 @@ const ChunkViewer: React.FC<ChunkViewerProps> = ({ fileId, fileName }) => {
           <Pagination
             current={currentPage}
             pageSize={pageSize}
-            total={chunks.length}
-            onChange={(page) => setCurrentPage(page)}
+            total={totalChunks}
+            showSizeChanger
+            onShowSizeChange={(current, size) => {
+              setPageSize(size);
+              setCurrentPage(1);
+              fetchChunks(1, size);
+            }}
+            onChange={(page) => {
+              setCurrentPage(page);
+              fetchChunks(page, pageSize);
+            }}
             style={{ textAlign: "center", marginTop: "16px" }}
           />
         </>

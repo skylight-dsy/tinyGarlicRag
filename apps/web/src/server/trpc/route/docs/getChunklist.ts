@@ -8,7 +8,7 @@ interface RemoteData {
     doc_aggs?: any[];
     total?: number;
     chunks?: {
-      available_int: number,
+      available_int: number;
       doc_id: string;
       chunk_id: string;
       content_ltks: string;
@@ -23,10 +23,11 @@ interface RemoteData {
   retmsg: string;
 }
 
-
 // 输入模式
 export const GetDocChunksSchema = z.object({
   docId: z.string().min(1, "文档 ID 不能为空"),
+  page: z.number().min(1).default(1), // 页码，默认为 1
+  size: z.number().min(1).max(100).default(10), // 每页大小，默认为 10，最大值为 100
 });
 
 // 输出模式
@@ -34,7 +35,7 @@ export const GetDocChunksResponseSchema = z.object({
   data: z.object({
     chunks: z.array(
       z.object({
-        available_int:z.number(),
+        available_int: z.number(),
         doc_id: z.string(),
         chunk_id: z.string(),
         content_ltks: z.string().optional(),
@@ -47,7 +48,7 @@ export const GetDocChunksResponseSchema = z.object({
       }),
     ),
     doc_aggs: z.array(z.any()).optional(),
-    total: z.number().optional(),
+    total: z.number().optional(), // 总记录数
   }),
 });
 
@@ -67,7 +68,7 @@ export const getDocChunksWithImages = authProcedure
       throw new TRPCError({ code: "UNAUTHORIZED", message: "用户未登录" });
     }
 
-    const { docId } = input;
+    const { docId, page, size } = input;
 
     // Step 1: 获取 chunk 列表
     const chunkListUrl = process.env.REMOTE_URL + "/v1/chunk/list";
@@ -76,7 +77,7 @@ export const getDocChunksWithImages = authProcedure
       headers: {
         "Content-Type": "application/json",
       },
-      body: JSON.stringify({ doc_id: docId }),
+      body: JSON.stringify({ doc_id: docId, page, size }),
     });
 
     if (!chunkListResponse.ok) {
@@ -88,7 +89,6 @@ export const getDocChunksWithImages = authProcedure
     }
 
     const remoteData = (await chunkListResponse.json()) as RemoteData;
-
 
     if (remoteData.retcode !== 0 || !remoteData.data?.chunks) {
       throw new TRPCError({
@@ -108,7 +108,6 @@ export const getDocChunksWithImages = authProcedure
 
           if (imageId) {
             const imageUrl = `${process.env.REMOTE_URL}/v1/document/image/${imageId}`;
-
 
             const imageResponse = await fetch(imageUrl, { method: "GET" });
 
@@ -132,12 +131,12 @@ export const getDocChunksWithImages = authProcedure
       }),
     );
 
-    // Step 3: 返回数据
+    // Step 3: 返回分页后的数据
     return {
       data: {
         chunks: chunksWithImages,
         doc_aggs: remoteData.data?.doc_aggs || [],
-        total: remoteData.data?.total || 0,
+        total: remoteData.data?.total || 0, // 总记录数
       },
     };
   });
