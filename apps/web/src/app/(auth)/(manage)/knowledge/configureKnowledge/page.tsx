@@ -348,13 +348,14 @@ const KnowledgeBaseEditPage = () => {
               strokeWidth={8}
             />
           </Tooltip>
-          <Button
-            type="link"
-            icon={<ReloadOutlined />}
-            onClick={(e) => { e.stopPropagation(); handleReparse(record.id); }}
-            title="重新解析"
-            style={{ marginLeft: 8 }}
-          />
+          <Tooltip title="重新解析">
+            <Button
+              type="link"
+              icon={<ReloadOutlined />}
+              onClick={(e) => { e.stopPropagation(); handleReparse(record.id); }}
+              style={{ marginLeft: 8 }}
+            />
+          </Tooltip>
         </div>
       ),
     },
@@ -365,31 +366,50 @@ const KnowledgeBaseEditPage = () => {
         <div>
           <Popconfirm
             title="确认删除?"
-            onConfirm={(e) =>
-            { e?.stopPropagation(); handleDelete(index); }}
+            onConfirm={(e) => {
+              e?.stopPropagation();
+              handleDelete(index);
+            }}
             onCancel={(e) => e?.stopPropagation()}
           >
-            <Button icon={<DeleteOutlined />} type="link" onClick={(e) => e.stopPropagation()} />
+            <Tooltip title="删除文件">
+              <Button
+                icon={<DeleteOutlined />}
+                type="link"
+                onClick={(e) => e.stopPropagation()}
+              />
+            </Tooltip>
           </Popconfirm>
-          <Button
-            icon={<DownloadOutlined />}
-            type="link"
-            onClick={(e) =>
-            { e.stopPropagation(); handleDownload(record.id, record.name); } }
-          />
-          <Button
-            icon={<EditOutlined />}
-            type="link"
-            onClick={(e) =>
-            { e.stopPropagation(); handleRenameClick(record); }}
-          />
-          <Button
-            icon={<ToolOutlined />}
-            type="link"
-            onClick={(e) =>
-            { e.stopPropagation(); handleSelectParser(record); }}
-            title="选择解析方法"
-          />
+          <Tooltip title="下载文件">
+            <Button
+              icon={<DownloadOutlined />}
+              type="link"
+              onClick={(e) => {
+                e.stopPropagation();
+                handleDownload(record.id, record.name);
+              }}
+            />
+          </Tooltip>
+          <Tooltip title="重命名文件">
+            <Button
+              icon={<EditOutlined />}
+              type="link"
+              onClick={(e) => {
+                e.stopPropagation();
+                handleRenameClick(record);
+              }}
+            />
+          </Tooltip>
+          <Tooltip title="选择解析方法">
+            <Button
+              icon={<ToolOutlined />}
+              type="link"
+              onClick={(e) => {
+                e.stopPropagation();
+                handleSelectParser(record);
+              }}
+            />
+          </Tooltip>
         </div>
       ),
     },

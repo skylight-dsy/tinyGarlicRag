@@ -114,9 +114,12 @@ function KnowledgeBasePage() {
       `);
   };
 
-  const handleStatistics = (id: number, name: string,knowledgeBaseId: string) => {
-    router.push(`/knowledge
-      /configureKnowledge?remoteId=${knowledgeBaseId}&id=${id}&name=${encodeURIComponent(name)}&tab=dashboard`);
+  const handleStatistics = (id: number, name: string, knowledgeBaseId: string) => {
+    router.push(
+      `/knowledge/configureKnowledge?remoteId=${knowledgeBaseId}&id=${id}&name=${encodeURIComponent(
+        name,
+      )}&tab=dashboard`,
+    );
   };
 
   const handleDelete = async (id: number) => {
