@@ -59,11 +59,12 @@ const UnansweredQuestionsStatistics: React.FC<noAnswerQuestionProps> = ({ knowle
     })) || [];
 
   // 处理分页更改
-  const handlePageChange = (page: number, pageSize?: number) => {
-    if (page == currentPage) return;
+  const handlePageChange = (page: number, newPageSize?: number) => {
     setLoading(true); // 设置加载状态
     setCurrentPage(page);
-    if (pageSize) setPageSize(pageSize);
+    if (newPageSize) {
+      setPageSize(newPageSize); // 更新每页显示数量
+    }
   };
 
   const submitAnswerMethod = trpc.docs.submitAnswerMethod.useMutation();
@@ -188,7 +189,7 @@ const UnansweredQuestionsStatistics: React.FC<noAnswerQuestionProps> = ({ knowle
           total={totalQuestions}
           onChange={handlePageChange}
           showSizeChanger
-          onShowSizeChange={handlePageChange}
+          onShowSizeChange={(current, size) => handlePageChange(1, size)} // 每页数量变化时重置到第一页
         />
       </div>
 

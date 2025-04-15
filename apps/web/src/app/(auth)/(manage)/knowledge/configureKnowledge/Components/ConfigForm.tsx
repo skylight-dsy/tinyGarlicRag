@@ -278,7 +278,14 @@ const ConfigForm: React.FC<ConfigFormProps> = ({
   }, [knowledgeBaseId]);
 
   const handleCoverUpload = (info: any) => {
-    setFileList(info.fileList.slice(-1)); // 限制只保留一个文件
+    // 如果文件列表为空，说明用户删除了图片
+    if (info.fileList.length === 0) {
+      setFileList([]); // 清空文件列表
+      return;
+    }
+
+    // 限制只保留一个文件
+    setFileList(info.fileList.slice(-1));
 
     // 如果文件上传成功，转换为 Base64 格式
     if (info.file.status === "done") {

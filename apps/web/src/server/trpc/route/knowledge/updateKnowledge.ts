@@ -85,11 +85,7 @@ export const updateKnowledgeBase = libraryAdminAuthProcedure
 
     knowledgeBase.name = input.name;
     knowledgeBase.description = input.description;
-
-    if (input.avatar) {
-      knowledgeBase.coverImage = input.avatar;
-    }
-
+    knowledgeBase.coverImage = input.avatar;
     await em.persistAndFlush(knowledgeBase);
 
     // 如果权限是 'team'，为所有用户添加使用权，并设置管理员
