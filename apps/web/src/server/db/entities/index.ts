@@ -12,8 +12,6 @@ import { satisfactoryQuestionEntitySchema } from "src/server/db/entities/satisfa
 import { tokenSpeedEntitySchema } from "src/server/db/entities/tokenSpeed";
 import { userAgreementEntitySchema } from "src/server/db/entities/userAgreement";
 
-import { userConversationTableEntitySchema } from "./userConversationTable";
-
 export const entities = [
   roleEntitySchema,
   knowledgeBaseEntitySchema,
@@ -24,7 +22,6 @@ export const entities = [
   userAgreementEntitySchema,
   knowledgeBaseUserRelationEntitySchema,
   satisfactoryQuestionEntitySchema,
-  userConversationTableEntitySchema,
   tokenSpeedEntitySchema,
   unansweredQuestionEntitySchema,
   conversationListEntitySchema,
