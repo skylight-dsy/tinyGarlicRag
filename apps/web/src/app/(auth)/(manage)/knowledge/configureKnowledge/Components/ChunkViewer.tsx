@@ -182,6 +182,7 @@ const ChunkViewer: React.FC<ChunkViewerProps> = ({ fileId, fileName }) => {
                 </div>
                 <div className="content-container">
                   <div
+                    style={{ whiteSpace: "pre-wrap" }}
                     dangerouslySetInnerHTML={{
                       __html: chunk.content_with_weight,
                     }}

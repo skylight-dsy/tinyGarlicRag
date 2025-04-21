@@ -34,6 +34,7 @@ const PermissionManagementPage: React.FC<PermissionManagementPageProps> = ({
   const [totalItems, setTotalItems] = useState<number>(0);
   const itemsPerPage = 10; // 每页显示的数据条数
   const [isModalVisible, setIsModalVisible] = useState(false); // 控制弹框显示
+  const [selectedRowKeys, setSelectedRowKeys] = useState<React.Key[]>([]); // 选择的Key
   const [selectedUsers, setSelectedUsers] = useState<any[]>([]); // 选择的用户
   const [modalPage, setModalPage] = useState<number>(1); // 模态框表格的分页
   const [loading, setLoading] = useState<boolean>(false);
@@ -60,7 +61,7 @@ const PermissionManagementPage: React.FC<PermissionManagementPageProps> = ({
       key: "action",
       render: (text, record) => (
         <Space>
-          <Button type="default" onClick={() => removeUser(record.id)} style={{ color: "#08979c" }}>
+          <Button type="default" onClick={() => removeUser(record.id, record.name)} style={{ color: "#08979c" }}>
             移除该用户
           </Button>
           <Button type="default" onClick={() => toggleAdmin(record.id, record.isAdmin)} style={{ color: "#08979c" }}>
@@ -211,6 +212,7 @@ const PermissionManagementPage: React.FC<PermissionManagementPageProps> = ({
 
   // 选择用户
   const handleSelectUsers = (selectedRowKeys: React.Key[], selectedRows: any[]) => {
+    setSelectedRowKeys(selectedRowKeys);
     setSelectedUsers(selectedRows);
   };
 
@@ -225,8 +227,9 @@ const PermissionManagementPage: React.FC<PermissionManagementPageProps> = ({
         userId: user.id,
       })
         .then(() => {
-          message.success(`用户 ${user.id} 添加成功`);
+          message.success(`用户【${user.identity}】（ID：${user.id}）已成功添加`);
           setIsModalVisible(false);
+          setSelectedRowKeys([]);
           setSelectedUsers([]);
           knowledgeBaseMembersQuery.refetch();
         })
@@ -251,14 +254,14 @@ const PermissionManagementPage: React.FC<PermissionManagementPageProps> = ({
 
   const removeUserFromKnowledgeBase = trpc.manage.removeUserFromKnowledgeBase.useMutation();
 
-  const removeUser = async (id: string) => {
+  const removeUser = async (id: string, name: string) => {
     try {
       // 调用后端 API 移除用户
       await removeUserFromKnowledgeBase.mutateAsync({
         knowledgeBaseId: knowledgeBaseId,
         userId: parseInt(id, 10),
       });
-      message.success(`用户 ${id} 已成功移除`);
+      message.success(`用户【${name}】（ID：${id}）已成功移除`);
 
       // 在本地数据中删除用户
       setData(data.filter((user) => user.id !== id));
@@ -380,6 +383,7 @@ const PermissionManagementPage: React.FC<PermissionManagementPageProps> = ({
               dataSource={fetchUsers.data?.data || []}
               rowSelection={{
                 type: "checkbox",
+                selectedRowKeys,
                 onChange: handleSelectUsers,
               }}
               pagination={{
