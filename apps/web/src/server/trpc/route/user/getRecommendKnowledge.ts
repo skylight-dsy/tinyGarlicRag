@@ -1,8 +1,9 @@
 import { EntityManager } from "@mikro-orm/core";
 import { TRPCError } from "@trpc/server";
 import axios from "axios";
-import { ConversationList } from "src/server/db/entities/conversationList";
 import { KnowledgeBase } from "src/server/db/entities/knowledgeBase";
+import { KnowledgeBaseLLM } from "src/server/db/entities/knowledgeBaseLLM";
+import { User } from "src/server/db/entities/user"; // 引入 User 实体
 import { authProcedure } from "src/server/trpc/procedure/base";
 import { forkEntityManager } from "src/utils/getOrm";
 import { z } from "zod";
@@ -13,6 +14,7 @@ export interface SanitizedKnowledgeBase {
   name: string;
   description?: string;
   userId: number;
+  username?: string; // 新增字段：用户名
   createTime?: Date;
   updateTime?: Date;
   knowledgeBaseId?: string;
@@ -32,7 +34,6 @@ export const scheduleKnowledge = authProcedure
   .input(
     z.object({
       query: z.string(), // 用户问题
-      remoteConversationId: z.string(), // 前端传来的远程对话ID
       knowledgeIds: z.array(z.string()), // 知识库ID列表
     }),
   )
@@ -40,26 +41,14 @@ export const scheduleKnowledge = authProcedure
   mostRelevantKb: SanitizedKnowledgeBase | null;
   relatedKbs: SanitizedKnowledgeBase[];
 }>(async ({ input }) => {
-    const { query, remoteConversationId, knowledgeIds } = input;
+    const { query, knowledgeIds } = input;
 
     // 初始化 EntityManager
     const em: EntityManager = await forkEntityManager();
 
-    // 根据 remoteConversationId 查询对应的 dialogId
-    const conversation = await em.findOne(ConversationList, {
-      remoteConversationId,
-    });
-
-    // 如果未找到对应的对话记录，抛出错误
-    if (!conversation || !conversation.dialogID) {
-      throw new TRPCError({ code: "NOT_FOUND", message: "未找到对应的对话记录" });
-    }
-
-    const dialogId = conversation.dialogID; // 获取对应的 dialogId
-
     // 根据传入的 knowledgeIds 查询对应的 KnowledgeBase 实体
     const knowledgeBases = await em.find(KnowledgeBase, {
-      id: { $in: knowledgeIds.map((id) => parseInt(id, 10)) }, // 将字符串 ID 转为数字
+      id: { $in: knowledgeIds.map((id) => parseInt(id, 10)) },
     });
 
     // 如果找不到任何知识库，抛出错误
@@ -67,14 +56,50 @@ export const scheduleKnowledge = authProcedure
       throw new TRPCError({ code: "NOT_FOUND", message: "未找到对应的知识库" });
     }
 
+    // 获取第一个知识库的 userId
+    const userId = knowledgeBases[0].userId;
+
+    // 查询用户信息
+    const user = await em.findOne(User, { id: userId });
+    if (!user) {
+      throw new TRPCError({ code: "NOT_FOUND", message: "未找到知识库关联的用户" });
+    }
+
+    const remoteKnowledgeBaseIds = knowledgeBases.map((kb) => kb.knowledgeBaseId);
+
+    const knowledgeBaseLLM = await em.findOne(KnowledgeBaseLLM, { knowledgeBase: knowledgeBases[0] });
+
     // 提取所有知识库的 knowledgeBaseId
-    const remoteKnowledgeBaseIds = knowledgeBases
-      .map((kb) => kb.knowledgeBaseId)
-      .filter((id): id is string => !!id); // 过滤掉 null 或 undefined 的值
+    const remoteKnowledgeBaseId = knowledgeBases[0].knowledgeBaseId;
 
     // 如果没有有效的 knowledgeBaseId，抛出错误
-    if (remoteKnowledgeBaseIds.length === 0) {
+    if (!remoteKnowledgeBaseId) {
       throw new TRPCError({ code: "BAD_REQUEST", message: "知识库中没有有效的远程 ID" });
+    }
+
+    // 调用远程服务获取 dialog_id
+    const dialogUrl = process.env.REMOTE_URL + "/v1/dialog/set";
+    const dialogPayload = {
+      name: "Default Conversation", // 默认会话名称
+      kb_ids: [remoteKnowledgeBaseId], // 使用智能体 ID
+      llm_id: knowledgeBaseLLM?.llmId || "gpt-4o", // 默认 LLM 模型为
+    };
+
+    const dialogResponse = await fetch(dialogUrl, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(dialogPayload),
+    });
+
+    if (!dialogResponse.ok) {
+      throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "获取或更新 Dialog 设置失败" });
+    }
+
+    const dialogData = await dialogResponse.json();
+    const dialogId = dialogData.data?.id;
+
+    if (!dialogId) {
+      throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "远程服务返回的 Dialog ID 异常" });
     }
 
     // 调用远程后端接口的 URL
@@ -83,8 +108,8 @@ export const scheduleKnowledge = authProcedure
       // 调用远程后端接口
       const response = await axios.post(remoteApiUrl, {
         query,
-        dialog_id: dialogId, // 使用转换后的 dialogId
-        knowledge_ids: remoteKnowledgeBaseIds, // 使用远程 ID 列表
+        dialog_id: dialogId, // 使用获取的 dialogId
+        knowledge_ids: remoteKnowledgeBaseIds,
       });
 
       // 解析远程接口返回数据
@@ -99,22 +124,30 @@ export const scheduleKnowledge = authProcedure
         related_kbs.includes(kb.knowledgeBaseId),
       );
 
-      // 去掉 `permission` 和 `isPublished` 属性
+      // 获取 relatedKnowledgeBases 中所有的 userId
+      const relatedUserIds = relatedKnowledgeBases.map((kb) => kb.userId);
+
+      // 查询用户信息
+      const users = await em.find(User, { id: { $in: relatedUserIds } });
+      const userMap = new Map(users.map((user) => [user.id, user.name])); // 创建用户 ID 和用户名的映射
+
+      // 去掉 `permission` 和 `isPublished` 属性，并根据 userId 查找用户名
       const sanitizeKnowledgeBase = (kb: KnowledgeBase): SanitizedKnowledgeBase => {
         const { permission, isPublished, ...rest } = kb;
-        return rest;
+        return {
+          ...rest,
+          username: userMap.get(kb.userId), // 根据 userId 获取用户名
+        };
       };
 
       return {
         mostRelevantKb: mostRelevantKnowledgeBase
           ? sanitizeKnowledgeBase(mostRelevantKnowledgeBase)
-          : null, // 如果找不到，返回 null
-        relatedKbs: relatedKnowledgeBases.map(sanitizeKnowledgeBase), // 返回去掉指定属性的知识库对象数组
+          : null,
+        relatedKbs: relatedKnowledgeBases.map(sanitizeKnowledgeBase),
       };
     } catch (error) {
       console.error("远程接口调用失败:", error);
-
-      // 如果远程接口调用失败，抛出错误
       throw new Error("调用知识库调度服务失败，请稍后重试");
     }
   });

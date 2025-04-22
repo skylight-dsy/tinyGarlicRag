@@ -2,7 +2,7 @@ import { router } from "../../def";
 import { updateUserDepartment } from "./changeUserDepartment";
 import { checkUserIdentityUnique } from "./checkUserIdentityUnique";
 import { deleteUser } from "./deleteUser";
-import { scheduleKnowledge } from "./getRecommandKnowledge";
+import { scheduleKnowledge } from "./getRecommendKnowledge";
 import { getUserKnowledgeBaseConfig } from "./getUserKnowledgeBaseConfig";
 import { checkAdminExists } from "./hasAdmin";
 import { logoutRouter } from "./logout";

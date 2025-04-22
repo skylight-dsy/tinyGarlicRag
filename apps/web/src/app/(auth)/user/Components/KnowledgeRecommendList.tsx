@@ -1,0 +1,168 @@
+import { StarOutlined } from "@ant-design/icons";
+import { Avatar, Button, Image,List, Skeleton,Space, Typography } from "antd";
+import React from "react";
+import TinyGarlicIcon from "src/icons/tinyGarlicIcon";
+import { SanitizedKnowledgeBase } from "src/server/trpc/route/user/getRecommendKnowledge";
+import styled from "styled-components";
+
+const { Text } = Typography;
+
+// 扩展类型定义，添加 `key` 字段
+export interface ExtendedKnowledgeBase extends SanitizedKnowledgeBase {
+  key: string | number;
+}
+
+interface KnowledgeBaseListProps {
+  data: SanitizedKnowledgeBase[];
+  isLoading: boolean; // 加载状态
+  onViewDetails: (id: number) => void;
+  onToggleFavorite: (id: number) => void;
+}
+
+const KnowledgeBaseList: React.FC<KnowledgeBaseListProps> = ({
+  data,
+  isLoading,
+  onViewDetails,
+  onToggleFavorite,
+}) => {
+  // 转换为普通对象并添加 `key` 字段
+  const transformedData: ExtendedKnowledgeBase[] = data.map((kb) => ({
+    ...kb,
+    key: kb.id, // 使用 `id` 作为 `key`
+  }));
+
+  return (
+    <ListContainer>
+      <div>
+        <Avatar
+          style={{
+            marginRight: "10px",
+            background: "transparent",
+          }}
+          icon={<TinyGarlicIcon />}
+        />
+        <span style={{ fontWeight:"700" }}>可能相关的智能体</span>
+      </div>
+      <StyledList
+        itemLayout="vertical"
+        dataSource={isLoading ? Array(3).fill({}) : transformedData} // 如果加载中，显示 3 个骨架屏
+        renderItem={(item: any, index) =>
+          isLoading ? (
+            <SkeletonContainer key={index}>
+              <Skeleton.Avatar active size="large" />
+              <Skeleton active title paragraph={{ rows: 2 }} />
+            </SkeletonContainer>
+          ) : (
+            <StyledListItem>
+              <List.Item.Meta
+                style={{ paddingLeft:"1rem" }}
+                avatar={(
+                  <Image
+                    src={item.coverImage || "/knowledgeCover.png"} // 如果没有封面图片，使用默认图片
+                    alt="知识库封面"
+                    width={70}
+                    height={70}
+                    style={{ borderRadius: "8px" }}
+                    preview={false}
+                  />
+                )}
+                title={(
+                  <Space>
+                    <Text strong>{item.name}</Text>
+                    <FavoriteIcon
+                      onClick={() => onToggleFavorite(item.id)}
+                      isFavorite={false}
+                    >
+                      <StarOutlined />
+                    </FavoriteIcon>
+                  </Space>
+                )}
+                description={<Description>{item.description || "暂无描述"}</Description>}
+              />
+              <Footer style={{ paddingLeft: "1rem" }}>
+                <Text type="secondary">创建人: {item.username}</Text>
+                <Text type="secondary">
+                  创建时间: {item.createTime?.toLocaleDateString() || "未知"}
+                </Text>
+                <Button
+                  type="link"
+                  onClick={() => onViewDetails(item.id)}
+                  style={{ marginLeft: "auto" }}
+                >
+                  查看详情
+                </Button>
+              </Footer>
+            </StyledListItem>
+          )
+        }
+      />
+    </ListContainer>
+
+  );
+};
+
+export default KnowledgeBaseList;
+
+// Styled Components
+const ListContainer = styled.div`
+  width: 95%;
+  max-width: 800px;
+  position: relative;
+  margin: 0 auto !important;
+  top: 20px;
+  `;
+
+const StyledList = styled(List)`
+  border-radius: 8px;
+  padding: 16px;
+  position: relative,
+  top: "-30px",
+  left: "35px",
+`;
+
+const StyledListItem = styled(List.Item)`
+  padding: 16px;
+  background-color: #ffffff;
+  border: 1px solid #e6e6e6;
+  border-radius: 8px;
+  margin-bottom: 16px;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
+`;
+
+const SkeletonContainer = styled.div`
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 16px;
+  background-color: #ffffff;
+  border: 1px solid #e6e6e6;
+  border-radius: 8px;
+  margin-bottom: 16px;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
+`;
+
+const FavoriteIcon = styled.span<{ isFavorite: boolean }>`
+  cursor: pointer;
+  color: ${(props) => (props.isFavorite ? "#faad14" : "#bfbfbf")};
+  transition: color 0.3s;
+
+  &:hover {
+    color: #faad14;
+  }
+`;
+
+const Description = styled(Text)`
+  display: block;
+  margin-top: 8px;
+  color: #595959;
+`;
+
+const Footer = styled.div`
+  display: flex;
+  align-items: center;
+  margin-top: 16px;
+
+  & > span {
+    margin-right: 16px;
+  }
+`;

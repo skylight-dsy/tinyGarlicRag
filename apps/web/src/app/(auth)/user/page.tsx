@@ -10,7 +10,7 @@ import FaqSection from "src/app/(auth)/user/Components/QuestionSection";
 import TextAreaWithButton from "src/app/(auth)/user/Components/TextAreaWithButton";
 import { History,Message } from "src/models/message";
 import { trpc } from "src/server/trpc/api";
-import { SanitizedKnowledgeBase } from "src/server/trpc/route/user/getRecommandKnowledge";
+import { SanitizedKnowledgeBase } from "src/server/trpc/route/user/getRecommendKnowledge";
 import { useUserStore } from "src/store/userStore";
 import { Conversation,KnowledgeBase } from "src/types/knowledgeBase";
 import { categories } from "src/utils/chat/categories";
@@ -27,7 +27,7 @@ import { handleDislike,handleLike } from "src/utils/chat/feedBackHandler";
 import { getMessages } from "src/utils/chat/findChat";
 import styled, { createGlobalStyle } from "styled-components";
 
-import KnowledgeBaseList from "./Components/KnowledgeRecommandList";
+import KnowledgeBaseList from "./Components/KnowledgeRecommendList";
 import { handleSendMessageByType } from "./Hooks/handleSendMessageByType";
 import { isDirectModelConversation } from "./Hooks/isDirectModelConversations";
 import { useConversationActions } from "./Hooks/useConversationActions";
@@ -62,6 +62,8 @@ function Page() {
   const [hasFetchedKnowledgeBases, setHasFetchedKnowledgeBases] = useState(false);
   // 推荐的知识库
   const [recommendedKnowledgeBases, setRecommendedKnowledgeBases] = useState<SanitizedKnowledgeBase[] | null>(null);
+  // 推荐加载状态
+  const [isLoadingRecommend, setIsLoadingRecommend] = useState(false);
   // 用来引用消息列表底部的一个空 div
   const messagesEndRef = useRef<HTMLDivElement>(null);
 
@@ -160,6 +162,13 @@ function Page() {
     scrollToBottom();
   }, [messages]);
 
+  // 当有推荐的智能体时且未选中任何对话时
+  useEffect(() => {
+    if (isLoadingRecommend || (recommendedKnowledgeBases && recommendedKnowledgeBases.length > 0)) {
+      setIsFaqVisible(false);
+    }
+  }, [isLoadingRecommend, recommendedKnowledgeBases]);
+
   // 当 isTyping 变为 false 时，将 queuedMessages 中的消息添加到 messages
   useEffect(() => {
     if (!isLoading && queuedMessages.length > 0 && selectedConversationId) {
@@ -189,7 +198,7 @@ function Page() {
   const putNoAnswer = trpc.chat.createUnansweredQuestion.useMutation();
 
   // 推荐智能体
-  const recommandKnowledgeBase = trpc.user.scheduleKnowledge.useMutation();
+  const recommendKnowledgeBase = trpc.user.scheduleKnowledge.useMutation();
 
   const handleSendMessage = async (text: string, tem: number, conversationId: string | null) => {
 
@@ -199,23 +208,24 @@ function Page() {
     }
 
     if (isKnowledgeSearch) {
-      const result = await recommandKnowledgeBase.mutateAsync({
-        query: text, // 用户问题
-        remoteConversationId: selectedConversationId ?? knowledgeBases[0]?.conversations[0]?.id, // 当前对话ID
-        knowledgeIds: knowledgeBases.map((kb) => kb.id.toString()), // 知识库ID列表
+      setInputValue("");
+      setIsLoadingRecommend(true); // 开始推荐时设置加载状态为 true
+      const result = await recommendKnowledgeBase.mutateAsync({
+        query: text,
+        knowledgeIds: knowledgeBases.map((kb) => kb.id.toString()),
       });
+      setIsLoadingRecommend(false); // 推荐完成后设置加载状态为 false
 
       // 如果推荐结果有值，则渲染推荐的知识库并终止后续操作
       if (result.relatedKbs.length > 0) {
-        setRecommendedKnowledgeBases(result.relatedKbs); // 设置推荐的知识库
+        setRecommendedKnowledgeBases(result.relatedKbs);
         return; // 终止后续会话操作
       }
     }
-
     let apiKey: string | undefined = undefined;
 
     // 如果没有选中会话 ID，自动创建新会话
-    if (!conversationId) {
+    if (conversationId === null) {
       const result = await handleNewDirectModelConversation(text); // 调用创建直接与大模型对话的函数
 
       if (!result) {
@@ -517,7 +527,7 @@ function Page() {
             isSidebarCollapsed={isSidebarCollapsed}
             onCollapse={setIsSidebarCollapsed}
             onKnowledgeBaseChange={(id) => setSelectedKnowledgeBase(id)}
-            onConversationChange={(id) => setSelectedConversationId(id)}
+            onConversationChange={(id) => { setSelectedConversationId(id); setRecommendedKnowledgeBases(null); }}
             onNewConversation={(kbId) => {
               setSelectedKnowledgeBase(kbId);
               handleNewConversation();
@@ -544,9 +554,10 @@ function Page() {
               marginLeft:isConversationSidebarVisible ? "250px" : "0px",
             }}
             >
-              {recommendedKnowledgeBases ? ( // 当有推荐知识库时渲染推荐组件
+              {recommendedKnowledgeBases || isLoadingRecommend ? ( // 当有推荐知识库或正在加载时渲染推荐组件
                 <KnowledgeBaseList
-                  data={recommendedKnowledgeBases}
+                  data={recommendedKnowledgeBases || []} // 如果正在加载，传递空数组
+                  isLoading={isLoadingRecommend} // 传递加载状态
                   onViewDetails={(id) => console.log("查看详情:", id)}
                   onToggleFavorite={(id) => console.log("收藏/取消收藏:", id)}
                 />
@@ -608,6 +619,7 @@ function Page() {
                 buttonColor={buttonColor}
                 onSettingsClick={() => { setIsModalVisible(true); }}
                 isSettingDisPlay={false}
+                isLoadingRecommend={isLoadingRecommend}
               />
             </StickyInputContainer>
             <StickyDisclaimerContainer

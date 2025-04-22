@@ -22,6 +22,7 @@ interface TextAreaWithButtonProps {
   isKnowledgeSearch: boolean;
   setIsKnowledgeSearch: (isKnowledgeSearch: boolean) => void;
   hasKnowledgeBase: boolean;
+  isLoadingRecommend: boolean;
 }
 
 const TextAreaWithButton: React.FC<TextAreaWithButtonProps> = ({
@@ -35,6 +36,7 @@ const TextAreaWithButton: React.FC<TextAreaWithButtonProps> = ({
   isKnowledgeSearch,
   setIsKnowledgeSearch,
   hasKnowledgeBase,
+  isLoadingRecommend,
 }) => {
   const [internalValue, setInternalValue] = useState(value);
   const [isThinkButtonPressed, setIsThinkButtonPressed] = useState(false);
@@ -42,7 +44,7 @@ const TextAreaWithButton: React.FC<TextAreaWithButtonProps> = ({
 
   // 测试参数
   const handleThinkButtonClick = () => setIsThinkButtonPressed(!isThinkButtonPressed);
-  const handleKnowledgeSearchClick = () => setIsKnowledgeSearch(!isKnowledgeSearch);
+  const handleKnowledgeSearchClick = () => { setIsKnowledgeSearch(!isKnowledgeSearch); };
   const isDarkMode = false;
   const isMobile = false;
 
@@ -85,6 +87,7 @@ const TextAreaWithButton: React.FC<TextAreaWithButtonProps> = ({
           onChange(e);
         }}
         onKeyDown={handleKeyDown}
+        disabled={isLoadingRecommend}
       />
       <ButtonContainer>
         <ConfigProvider
