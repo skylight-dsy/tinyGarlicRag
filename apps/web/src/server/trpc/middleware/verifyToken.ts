@@ -6,6 +6,7 @@ import { middleware } from "src/server/trpc/def";
 import redis from "src/utils/redis/redis"; // 使用你项目中的 redis 客户端
 
 export const JWT_SECRET = process.env.JWT_SECRET || "";
+export const EXPIRE_TIME = Number(process.env.EXPIRE_TIME) || 36000; // JWT 密钥
 // 定义 Token 验证的中间件
 export const authMiddleware = middleware(async ({ ctx, next }) => {
   // 从请求头中获取 cookie

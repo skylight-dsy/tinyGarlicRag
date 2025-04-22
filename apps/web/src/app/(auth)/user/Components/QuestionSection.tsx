@@ -42,15 +42,13 @@ const FaqSection: React.FC<FaqSectionProps> = ({ categories, handleLinkClick, ti
   return (
     <Container>
       {!selectedCategory ? (
-        <>
-          <HeaderContainer>
-            <Title>Hi! 我是
-              <span style={{ color:fontColor, fontFamily:"源柔ゴシック-Bold", fontWeight:"bold" }}>小蒜</span>
-              <span style={{ position:"relative", top:"50px", left:"65px" }}><GarlicLogo /></span>
-            </Title>
-            <Description>我是您的小助手，请向我提问吧！</Description>
-          </HeaderContainer>
-        </>
+        <HeaderContainer>
+          <Title>
+            <span style={{ position:"relative", top:"5px", left:"-10px" }}><GarlicLogo /></span>
+            我是小蒜，欢迎你向我提问
+          </Title>
+          <Description>我可以帮你写代码、读文件、写作各种创意内容，请把你的任务交给我吧~</Description>
+        </HeaderContainer>
       ) : (
         <DetailContainer>
 
@@ -65,7 +63,7 @@ const FaqSection: React.FC<FaqSectionProps> = ({ categories, handleLinkClick, ti
             <div>
               <Avatar
                 style={{
-                  marginRight: "10px",
+                  marginRight: "20px",
                   background: "transparent",
                 }}
                 icon={<TinyGarlicIcon />}

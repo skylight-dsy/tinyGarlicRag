@@ -1,26 +1,39 @@
-import { DeleteOutlined, EditOutlined, MenuFoldOutlined, MenuUnfoldOutlined
-  , MessageOutlined, MoreOutlined, PlusOutlined } from "@ant-design/icons";
-import { Button, Dropdown, Menu, Spin } from "antd";
+import { CommentOutlined, DeleteOutlined,
+  EditOutlined, MenuFoldOutlined,
+  MenuUnfoldOutlined, MessageOutlined, MoreOutlined, SearchOutlined } from "@ant-design/icons";
+import { Button, Dropdown, Input, List,Menu, Tooltip } from "antd";
 import { Layout } from "antd";
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
+import { DEFAULT_BACKGROUND_COLOR,DEFAULT_PRIMARY_COLOR,ICON_COLOR,ICON_COLOR_HOVER } from "src/app/clientLayout";
+import {
+  KnowledgeIcon,
+} from "src/icons/tinyGarlicIcon";
+import { Conversation,KnowledgeBase } from "src/types/knowledgeBase";
 import styled from "styled-components";
+
+import ConversationSidebar from "./KnowledgeConversationSiderBar";
+import KnowledgeBaseHeader from "./KnowledgeHeader";
 
 const { Sider } = Layout;
 
 interface KnowledgeBaseSidebarProps {
-  knowledgeBases: { id: number; name: string; conversations: { id: string; name: string }[] }[];
+  directModelConversations: Conversation[]
+  knowledgeBases: KnowledgeBase[];
   selectedKnowledgeBase: number | null;
   selectedConversationId: string | null;
   isSidebarCollapsed: boolean;
   onCollapse: (collapsed: boolean) => void;
-  onKnowledgeBaseChange: (id: number) => void;
-  onConversationChange: (id: string) => void;
+  onKnowledgeBaseChange: (id: number | null) => void;
+  onConversationChange: (id: string | null) => void;
   onNewConversation: (knowledgeBaseId: number) => void;
   onRenameConversation: (conversationId: string) => void;
   onDeleteConversation: (conversationId: string) => void;
+  isConversationSidebarVisible: boolean;
+  setIsConversationSidebarVisible: (visible: boolean) => void;
 }
 
 const KnowledgeBaseSidebar: React.FC<KnowledgeBaseSidebarProps> = ({
+  directModelConversations,
   knowledgeBases,
   selectedKnowledgeBase,
   selectedConversationId,
@@ -31,13 +44,9 @@ const KnowledgeBaseSidebar: React.FC<KnowledgeBaseSidebarProps> = ({
   onNewConversation,
   onRenameConversation,
   onDeleteConversation,
+  isConversationSidebarVisible,
+  setIsConversationSidebarVisible,
 }) => {
-  const [openKeys, setOpenKeys] = useState<string[]>([]);
-
-  const handleKnowledgeBaseChange = (id: number) => {
-    onKnowledgeBaseChange(id);
-    setOpenKeys([`kb-${id}`]); // 确保选中的智能体菜单展开
-  };
 
   const handleMenuClick = (key: string, conversationId: string) => {
     if (key === "rename") {
@@ -46,132 +55,395 @@ const KnowledgeBaseSidebar: React.FC<KnowledgeBaseSidebarProps> = ({
       onDeleteConversation(conversationId);
     }
   };
+  // 搜索框的状态
+  const [searchValue, setSearchValue] = useState("");
+  // 当前显示的对话列表长度
+  const [conversationLimit, setConversationLimit] = useState(5);
+
+  // 当前显示的对话列表
+  const displayedConversations = directModelConversations.slice(0, conversationLimit);
+  // 点击“更多历史对话”加载更多
+  const handleLoadMoreConversations = () => {
+    setConversationLimit((prevLimit) => prevLimit + 5);
+  };
+  // 处理搜索框输入变化
+  const handleSearchChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    setSearchValue(e.target.value);
+  };
+  // 点击智能体，展开对话侧边栏
+  const handleKnowledgeBaseClick = (id: number) => {
+    onKnowledgeBaseChange(id);
+    setIsConversationSidebarVisible(true);
+  };
+
+
+  // 搜索智能体对话和直接与大模型的对话
+  const filteredConversations = [
+    ...directModelConversations.map((conv) => ({
+      ...conv,
+      knowledgeBaseName: "大模型对话", // 标记为大模型对话
+    })),
+    ...knowledgeBases.flatMap((kb) =>
+      kb.conversations.map((conv) => ({
+        ...conv,
+        knowledgeBaseName: kb.name, // 标记为所属智能体的名称
+      })),
+    ),
+  ].filter(
+    (conv) =>
+      conv.name.toLowerCase().includes(searchValue.toLowerCase()) || // 搜索对话名称
+      conv.knowledgeBaseName.toLowerCase().includes(searchValue.toLowerCase()), // 搜索智能体名称或大模型对话
+  );
+
+  const filteredKnowledgeBases = knowledgeBases.filter((kb) =>
+    kb.name.toLowerCase().includes(searchValue.toLowerCase()), // 搜索智能体名称
+  );
+
+  const selectedKnowledgeBaseData =
+    knowledgeBases.find((kb) => kb.id === selectedKnowledgeBase) || null;
 
   const renderDropdownMenu = (conversationId: string) => (
     <Menu
       onClick={({ key }) => handleMenuClick(key, conversationId)}
       items={[
-        { key: "rename", label: "重命名", icon: <EditOutlined /> },
-        { key: "delete", label: "删除", icon: <DeleteOutlined /> },
+        {
+          key: "rename",
+          label: "重命名",
+          icon: <EditOutlined />,
+        },
+        {
+          key: "delete",
+          label: <span style={{ color: "red" }}>删除</span>, // 设置文字为红色
+          icon: <DeleteOutlined style={{ color: "red" }} />, // 设置图标为红色
+        },
       ]}
     />
   );
 
   return (
-    <Sider
-      collapsible
-      collapsed={isSidebarCollapsed}
-      onCollapse={onCollapse}
-      width={250}
-      style={{
-        background: "#f7f7f7",
-        borderRight: "1px solid #dcdcdc",
-        position: "fixed",
-        left: 0,
-        top: 64,
-        height: "calc(100vh - 64px - 48px)", // 减去顶部导航栏的高度
-        zIndex: 10,
-        overflowY: "auto", // 添加滚动
-      }}
-      trigger={isSidebarCollapsed ? <MenuUnfoldOutlined /> : <MenuFoldOutlined />}
-    >
-      <SidebarHeader>
+    <>
+      <Sider
+        collapsible
+        collapsed={isSidebarCollapsed}
+        onCollapse={onCollapse}
+        width={250}
+        style={{
+          background: DEFAULT_BACKGROUND_COLOR,
+          borderRight: "1px solid #dcdcdc",
+          position: "fixed",
+          left: 0,
+          top: 64,
+          height: "calc(100vh - 64px)", // 减去顶部导航栏的高度
+          zIndex: 10,
+          overflowY: "auto", // 添加滚动条
+          paddingLeft: "20px",
+          paddingTop:"36px",
+          overflowX: "hidden",
+        }}
+        trigger={null} // 移除底部折叠框
+      >
+        {/* 折叠按钮 */}
         <Button
           type="text"
-          onClick={() => onCollapse(!isSidebarCollapsed)}
           icon={isSidebarCollapsed ? <MenuUnfoldOutlined /> : <MenuFoldOutlined />}
+          onClick={() => onCollapse(!isSidebarCollapsed)}
+          style={{
+            position: "absolute",
+            top: 10,
+            right: isSidebarCollapsed ? 25 : 10, // 调整位置以适应折叠状态
+            zIndex: 11,
+            fontSize: "18px",
+          }}
         />
-        {!isSidebarCollapsed && <h3>选择智能体</h3>}
-      </SidebarHeader>
 
-      <Spin
-        spinning={false}
-        tip="用户智能体加载中"
-        style={{
-          position: "absolute",
-          top: "100px",
-          left: "50%",
-          transform: "translate(-50%, -50%)",
-          zIndex: 1000,
-        }}
-      >
-        <Menu
-          mode="inline"
-          style={{ backgroundColor: "#f7f7f7", borderRight: "none" }}
-          selectedKeys={[selectedConversationId || `kb-${selectedKnowledgeBase}`]} // 设置选中项
-          openKeys={openKeys} // 设置展开项
-          onOpenChange={(keys) => setOpenKeys(keys)} // 更新展开的菜单
-        >
-          {knowledgeBases.map((kb) => {
-            const isSelected = selectedKnowledgeBase === kb.id; // 判断当前智能体是否被选中
-
-            return (
-              <Menu.SubMenu
-                key={`kb-${kb.id}`}
-                title={isSidebarCollapsed ? kb.name.charAt(0) : kb.name} // 折叠时仅显示首个字符
-                onTitleClick={() => handleKnowledgeBaseChange(kb.id)} // 切换智能体
+        {/* 顶部按钮 */}
+        {isSidebarCollapsed ? (
+          <>
+            <Tooltip title="开启新对话" placement="right">
+              <Button
+                ghost
+                type="primary"
+                shape="circle"
+                icon={<CommentOutlined size={16} />}
+                onClick={() => onConversationChange(null)}
                 style={{
-                  fontWeight: isSelected ? "bold" : "normal", // 选中时加粗文字
+                  marginTop: "26px",
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "center",
+                  border: "none",
                 }}
-              >
-                {kb.conversations.map((conv) => {
-                  const isConvSelected = selectedConversationId === conv.id; // 判断当前对话是否被选中
+              />
+            </Tooltip>
+            {/* 新增的按钮 - 和智能体对话 */}
+            <Tooltip title="和智能体对话" placement="right">
+              <Button
+                ghost
+                type="default"
+                shape="circle"
+                icon={<KnowledgeIcon />}
+                onClick={() => console.log("和智能体对话按钮被点击")}
+                style={{
+                  marginTop: "16px",
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "center",
+                  border: "none",
+                }}
+              />
+            </Tooltip>
+          </>
+        ) : (
+          <>
+            {/* 顶部按钮 */}
+            <Button
+              type="primary"
+              icon={<MessageOutlined color={DEFAULT_PRIMARY_COLOR} size={16} />}
+              style={{
+                width: "9.57rem",
+                marginBottom: "16px",
+                marginTop:"10px",
+                border: "none",
+                height: "2.85rem",
+                position: "relative",
+                left: "50%",
+                transform: "translateX(calc(-50% - 20px))",
+                background:ICON_COLOR,
+                color:DEFAULT_PRIMARY_COLOR,
+                borderRadius: "12px",
+              }}
+              onClick={() => onConversationChange(null)}
+            >
+              和大模型对话
+            </Button>
 
-                  return (
-                    <div style={{ display: "flex", alignItems: "center" }} key={conv.id}>
-                      <Menu.Item
-                        key={conv.id}
-                        onClick={() => onConversationChange(conv.id)} // 点击时更新选中的对话
-                        style={{
-                          backgroundColor: isConvSelected ? "rgba(150,0,0,0.3)" : "transparent", // 选中的背景色
-                          fontWeight: isConvSelected ? "bold" : "normal", // 选中时加粗文字
-                        }}
+            {/* 和智能体对话 */}
+            <Button
+              type="default"
+              icon={<KnowledgeIcon />}
+              style={{
+                width: "9.57rem",
+                marginBottom: "16px",
+                border: "1px solid #dcdcdc",
+                height: "2.85rem",
+                position: "relative",
+                left: "50%",
+                transform: "translateX(calc(-50% - 20px))",
+                background:ICON_COLOR,
+                color:DEFAULT_PRIMARY_COLOR,
+                borderRadius: "12px",
+              }}
+              onClick={() => console.log("和智能体对话按钮被点击")}
+            >
+              和智能体对话
+            </Button>
+            {/* 搜索框 */}
+            <Input
+              placeholder="搜索历史对话/智能体"
+              prefix={<SearchOutlined />}
+              value={searchValue}
+              onChange={handleSearchChange}
+              style={{
+                width: "12rem",
+                position: "relative",
+                left: "50%",
+                transform: "translateX(calc(-50% - 20px))",
+              }}
+            />
+
+            {searchValue ? (
+              <>
+                {/* 搜索对话结果 */}
+                <Section>
+                  <SectionTitle>搜索结果 - 对话</SectionTitle>
+                  <List
+                    dataSource={filteredConversations}
+                    renderItem={(conv) => (
+                      <StyledListItem
+                        className={selectedConversationId === conv.id ? "selected" : ""}
                       >
-                        <span>{isSidebarCollapsed ? conv.name : conv.name}</span> {/* 动态显示名称 */}
-                      </Menu.Item>
-                      {!isSidebarCollapsed && ( // 仅在未折叠状态显示更多按钮
-                        <Dropdown overlay={renderDropdownMenu(conv.id)} trigger={["click"]}>
-                          <Button
-                            type="text"
-                            icon={<MoreOutlined />}
-                            onClick={(e) => e.stopPropagation()} // 阻止事件冒泡
-                            style={{ marginLeft: "8px" }}
-                          />
-                        </Dropdown>
-                      )}
-                    </div>
-                  );
-                })}
-                <Menu.Item
-                  key={`new-conversation-${kb.id}`}
-                  onClick={() => onNewConversation(kb.id)} // 新建对话
-                >
-                  {isSidebarCollapsed ? <PlusOutlined /> : <><PlusOutlined /> 新建对话</>}
-                </Menu.Item>
-              </Menu.SubMenu>
+                        <ConversationName
+                          onClick={() => onConversationChange(conv.id)}
+                        >
+                          {conv.name} ({conv.knowledgeBaseName})
+                        </ConversationName>
+                        {selectedConversationId === conv.id && (
+                          <Dropdown
+                            overlay={renderDropdownMenu(conv.id)}
+                            trigger={["click"]}
+                            placement="bottomLeft"
+                          >
+                            <DotsButton>
+                              <MoreOutlined />
+                            </DotsButton>
+                          </Dropdown>
+                        )}
+                      </StyledListItem>
+                    )}
+                  />
+                </Section>
 
-            );
-          })}
-        </Menu>
-      </Spin>
-    </Sider>
+                {/* 搜索智能体结果 */}
+                <Section>
+                  <SectionTitle>搜索结果 - 智能体</SectionTitle>
+                  <List
+                    dataSource={filteredKnowledgeBases}
+                    renderItem={(kb) => (
+                      <StyledListItem
+                        onClick={() => onKnowledgeBaseChange(kb.id)}
+                        className={selectedKnowledgeBase === kb.id ? "selected" : ""}
+                      >
+                        {kb.name}
+                      </StyledListItem>
+                    )}
+                  />
+                </Section>
+              </>
+            ) : (
+              <>
+                {/* 默认历史对话 */}
+                <Section>
+                  <SectionTitle>大模型对话历史</SectionTitle>
+                  <List
+                    dataSource={displayedConversations} // 显示最多5条历史对话
+                    renderItem={(conv) => (
+                      <StyledListItem
+                        className={selectedConversationId === conv.id ? "selected" : ""}
+                      >
+                        <ConversationName
+                          onClick={() => {
+                            onConversationChange(conv.id);
+                            onKnowledgeBaseChange(null);
+                            setIsConversationSidebarVisible(false);
+                          }
+                          }
+                        >
+                          {conv.name}
+                        </ConversationName>
+                        {selectedConversationId === conv.id && (
+                          <Dropdown
+                            overlay={renderDropdownMenu(conv.id)}
+                            trigger={["click"]}
+                            placement="bottomLeft"
+                          >
+                            <DotsButton>
+                              <MoreOutlined />
+                            </DotsButton>
+                          </Dropdown>
+                        )}
+                      </StyledListItem>
+                    )}
+                  />
+                  <MoreLink onClick={handleLoadMoreConversations}>更多历史对话</MoreLink>
+                </Section>
+
+                {/* 最近使用 */}
+                <Section>
+                  <SectionTitle onClick={handleLoadMoreConversations}>智能体对话历史</SectionTitle>
+                  <List
+                    dataSource={knowledgeBases.slice(0, 5)}
+                    renderItem={(kb) => (
+                      <StyledListItem
+                        onClick={() => {
+                          handleKnowledgeBaseClick(kb.id);
+                          onConversationChange(null);
+                        }}
+                        className={selectedKnowledgeBase === kb.id ? "selected" : ""}
+                      >
+                        {kb.name}
+                      </StyledListItem>
+                    )}
+                  />
+                  <MoreLink>更多智能体</MoreLink>
+                </Section>
+              </>
+            )}
+          </>
+        )}
+      </Sider>
+      {/* 如果对话侧边栏展开，显示顶部 Header */}
+      {isConversationSidebarVisible && selectedKnowledgeBaseData && (
+        <KnowledgeBaseHeader
+          knowledgeBaseName={selectedKnowledgeBaseData.name}
+          knowledgeBaseDescription={selectedKnowledgeBaseData.description || "暂无描述"}
+          onViewDetails={() => console.log("查看智能体详情")}
+          knowledgeBaseCover={selectedKnowledgeBaseData.coverImage || ""}
+        />
+      )}
+      {/* 右侧对话侧边栏 */}
+      {isConversationSidebarVisible && selectedKnowledgeBase !== null && (
+        <ConversationSidebar
+          knowledgeBase={knowledgeBases.find((kb) => kb.id === selectedKnowledgeBase) || null}
+          selectedConversationId={selectedConversationId}
+          onConversationChange={onConversationChange}
+          onNewConversation={onNewConversation}
+          onRenameConversation={onRenameConversation}
+          onDeleteConversation={onDeleteConversation}
+        />
+      )}
+    </>
   );
 };
 
-// Styled Component
-const SidebarHeader = styled.div`
+// Styled Components
+const Section = styled.div`
+  margin-bottom: 24px;
+`;
+
+const SectionTitle = styled.div`
+  font-size: 12px;
+  margin-bottom: 10px;
+  color:rgba(20, 20, 20, 1) !important;
+  margin-top: 28px;
+`;
+
+const StyledListItem = styled(List.Item)`
+  width: 12rem;
+  height: 32px;
+  padding-left: 12px !important;
+  border-radius: 8px;
+  display: flex;
+  justify-content: space-between; /* 内容和按钮两端对齐 */
+  align-items: center; /* 垂直居中 */
+  cursor: pointer;
+  transition: background-color 0.3s, color 0.3s;
+  gap: 10px;
+  font-size: 12px !important;
+  border-bottom: none !important;
+  color: rgba(89, 89, 89, 1)!important;
+  &:hover {
+    background-color: ${ICON_COLOR_HOVER}; /* 鼠标悬停时的背景色 */
+  }
+
+  &.selected {
+  background-color: ${ICON_COLOR} !important; /* 使用动态透明背景 */
+}
+`;
+
+const MoreLink = styled.a`
+  font-size: 14px;
+  cursor: pointer;
+  display: block;
+  margin-top: 8px;
+  position: relative;
+  left: 48px;
+`;
+
+const DotsButton = styled.div`
+  cursor: pointer;
   display: flex;
   align-items: center;
-  padding: 10px;
-  font-size: 16px;
-  background-color: #f7f7f7;
-  border-bottom: 1px solid #dcdcdc;
-  h3 {
-    margin: 0 0 0 10px;
-    font-size: 16px;
-    font-weight: 600;
-    color: #333;
-  }
+  justify-content: center;
+  position: relative;
+  left:30px;
+`;
+
+const ConversationName = styled.div`
+  flex: 1; /* 占据剩余空间 */
+  cursor: pointer;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis; /* 超出部分显示省略号 */
 `;
 
 export default KnowledgeBaseSidebar;

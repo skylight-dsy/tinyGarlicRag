@@ -7,7 +7,7 @@ import { CURRENT_TIMESTAMP, DATETIME_TYPE } from "src/utils/orm";
 export class UserConversations {
   id!: number;
   user!: User; // 关联用户表
-  knowledgeBase!: KnowledgeBase; // 关联智能体表
+  knowledgeBase: KnowledgeBase | null; // 关联智能体表，允许为空
   question: string;
   answer: string;
   isProcessed: boolean; // 是否已处理
@@ -20,7 +20,7 @@ export class UserConversations {
 
   constructor(init: {
     user: User;
-    knowledgeBase: KnowledgeBase;
+    knowledgeBase?: KnowledgeBase | null; // 可选或为空
     question: string;
     answer: string;
     isProcessed?: boolean; // 默认为 false
@@ -32,7 +32,7 @@ export class UserConversations {
     docs?: DocItem[]; // 初始化文档数据
   }) {
     this.user = init.user;
-    this.knowledgeBase = init.knowledgeBase;
+    this.knowledgeBase = init.knowledgeBase ?? null; //
     this.question = init.question;
     this.answer = init.answer;
     this.isProcessed = init.isProcessed ?? false; // 默认未处理
@@ -82,7 +82,7 @@ conversationEntitySchema.addManyToOne("user", "User", {
 // 关联智能体表（ManyToOne）
 conversationEntitySchema.addManyToOne("knowledgeBase", "KnowledgeBase", {
   fieldName: "knowledge_base_id", // 数据库中的字段名
-  nullable: false, // 外键不能为空
+  nullable: true, // 外键允许为空
   cascade: [Cascade.PERSIST, Cascade.REMOVE],
 });
 

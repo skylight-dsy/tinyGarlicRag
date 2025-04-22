@@ -39,11 +39,13 @@ export const getUserConversationsInKnowledgeBase = authProcedure
     const conversationData = conversations
       .filter((conversation) => conversation.remoteConversationId !== undefined && conversation.apiKey !== undefined)
       .map((conversation) => ({
-        id: conversation.remoteConversationId!,
-        name: conversation.conversationName,
-        createTime: conversation.createTime,
+        id: conversation.remoteConversationId!, // 返回对话的远程 ID
+        name: conversation.conversationName, // 返回对话名称
+        createTime: conversation.createTime, // 返回对话创建时间
         apiKey: conversation.apiKey!, // 返回 API key
-        dialogId:conversation.dialogID, // 返回dialogId
+        dialogId: conversation.dialogID, // 返回 dialogId
+        llmId: conversation.llmId || null, // 返回 llmId（如果存在）
+        isDirectModelConversation: conversation.isDirectModelConversation, // 返回是否直接与大模型对话
       }));
 
     return {

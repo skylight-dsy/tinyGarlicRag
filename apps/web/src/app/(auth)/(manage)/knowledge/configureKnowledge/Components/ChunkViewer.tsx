@@ -49,7 +49,7 @@ const ChunkViewer: React.FC<ChunkViewerProps> = ({ fileId, fileName }) => {
       const fetchedChunks = response.data.chunks || [];
       setChunks(fetchedChunks);
       setTotalChunks(response.data.total || 0); // 设置总记录数
-    } catch (error) {
+    } catch {
       message.error("无法获取文件 Chunk 数据");
     } finally {
       setLoading(false);
@@ -89,7 +89,7 @@ const ChunkViewer: React.FC<ChunkViewerProps> = ({ fileId, fileName }) => {
                 : c,
             ),
           );
-        } catch (error) {
+        } catch {
           message.error(`${newState ? "启用" : "移除"} Chunk 失败，请重试`);
         }
       },

@@ -111,8 +111,8 @@ const AppHeader: React.FC = () => {
       }}
     >
       <div style={{ display: "flex", alignItems: "center", flex: "0 0 auto" }}>
-        <Avatar icon={<TinyGarlicIcon />} style={{ background: "transparent", flex: "0 0 auto", width: "40px" }} />
-        <Title level={4} style={{ margin: "0 30px 0 5px", flex: "1 0 auto" }}>未名小蒜</Title>
+        <Avatar icon={<TinyGarlicIcon />} style={{ background: "transparent", flex: "0 0 auto", width: "30px" }} />
+        <Title level={4} style={{ margin: "0 30px 0 5px", flex: "1 0 auto" }}>小蒜</Title>
         {!isCollapsed ? (
           <Menu
             mode="horizontal"

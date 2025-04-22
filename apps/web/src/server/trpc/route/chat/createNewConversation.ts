@@ -38,7 +38,6 @@ export const CreateConversationSchema = z.object({
   }).optional(),
 });
 
-
 // 定义响应模式
 export const CreateConversationResponseSchema = z.object({
   status: z.string(),
@@ -46,6 +45,8 @@ export const CreateConversationResponseSchema = z.object({
   conversationId: z.string(),
   token: z.string(),
   dialogID:z.string(),
+  llmId: z.string(),
+  isDirectModelConversation: z.boolean(),
 });
 
 // 定义远程 API 响应类型
@@ -174,15 +175,6 @@ export const createConversation = authProcedure
     }
 
     // Step 3: 使用 API Key 创建对话
-    // const conversationUrl = REMOTE_URL+"/v1/api/new_conversation";
-    // const conversationResponse = await fetch(conversationUrl, {
-    //   method: "GET",
-    //   headers: {
-    //     Authorization: `Bearer ${apiKey}`,
-    //   },
-    // });
-
-    // Step 3: 使用 API Key 创建对话
     const conversationUrl = process.env.REMOTE_URL + "/v1/conversation/set";
     const conversationResponse = await fetch(conversationUrl, {
       method: "POST",
@@ -214,6 +206,8 @@ export const createConversation = authProcedure
       remoteConversationId: conversationId, // 保存对话 ID
       apiKey: apiKey, // 保存 API Key
       dialogID:dialogId,
+      isDirectModelConversation: false,
+      llmId:input.llm_id,
     });
 
     await em.persistAndFlush(newConversation);
@@ -225,5 +219,7 @@ export const createConversation = authProcedure
       conversationId: conversationId,
       dialogID:dialogId,
       token: apiKey,
+      isDirectModelConversation: false,
+      llmId: newConversation.llmId || "Qwen2.5-72B-Instruct",
     };
   });

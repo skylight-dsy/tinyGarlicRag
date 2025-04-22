@@ -1,6 +1,7 @@
 import { router } from "../../def";
 import { changeDialogSet } from "./changeDialogSet";
 import { createConversation } from "./createNewConversation";
+import { createConversationWithModel } from "./createNewConversationWithModel";
 import { deleteConversation } from "./deleteConversation";
 import { sendFeedback } from "./feedback";
 import { getUserAccessibleKnowledgeBases } from "./getAvailableKnowLedge";
@@ -11,6 +12,7 @@ import { getConversationHistory } from "./getHistoryConversation";
 import { getUnansweredQuestions } from "./getNoAnswerDetail";
 import { getUnansweredQuestionsInRange } from "./getNoAnswerQuestion";
 import { getTokenSpeedInRange } from "./getSpeed";
+import { getUserDirectModelConversations } from "./getUserConversationWitdModel";
 import { getUserSatisfactionFeedback } from "./getUserFeedBack";
 import { getMentionedQuestionsStatistics } from "./getUserQuestion";
 import { createUnansweredQuestion } from "./putNoAnswerQuestion";
@@ -35,4 +37,6 @@ export const chat = router({
   renameConversation,
   getLastReference,
   changeDialogSet,
+  createConversationWithModel,
+  getUserDirectModelConversations,
 });

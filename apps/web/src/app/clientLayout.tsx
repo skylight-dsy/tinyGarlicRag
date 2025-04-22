@@ -12,7 +12,10 @@ import StyledComponentsRegistry from "src/components/layout/styleRegistry/Styled
 import { ServerErrorPage } from "src/components/SeverErrorPage";
 import { createTrpcClient, trpc } from "src/server/trpc/api";
 
-const DEFAULT_PRIMARY_COLOR = process.env.NEXT_PUBLIC_PRIMARY_COLOR || "#1890ff";
+export const DEFAULT_PRIMARY_COLOR = process.env.NEXT_PUBLIC_PRIMARY_COLOR || "#1890ff";
+export const ICON_COLOR = process.env.NEXT_PUBLIC_ICON_COLOR || "rgba(201, 227, 255, 0.4)";
+export const DEFAULT_BACKGROUND_COLOR = process.env.NEXT_PUBLIC_BACKGROUND_COLOR || "rgba(230, 243, 255, 0.4)";
+export const ICON_COLOR_HOVER = process.env.NEXT_PUBLIC_ICON_COLOR_HOVER || "rgba(201, 227, 255, 0.8)";
 
 export function ClientLayout(props: { children: React.ReactNode }) {
   const pathname = usePathname();

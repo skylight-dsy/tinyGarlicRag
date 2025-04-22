@@ -2,7 +2,7 @@ import { Input, message as antMessage, Modal } from "antd";
 import { useRef } from "react";
 import { trpc } from "src/server/trpc/api";// Ensure this is the correct path to your trpc instance
 import { ChangeDialogSet } from "src/server/trpc/route/chat/changeDialogSet";
-import { KnowledgeBase } from "src/types/knowledgeBase";
+import { Conversation, KnowledgeBase } from "src/types/knowledgeBase";
 import { CONVERSATION_SET } from "src/utils/constants";
 
 export const useConversationActions = ({
@@ -12,24 +12,21 @@ export const useConversationActions = ({
   setSelectedConversationId,
   setIsModalVisible,
   selectedConversationId,
-  // saveQA,
   conversationsMessages,
+  setDirectModelConversations, // 新增：用于更新直接与大模型的会话列表
 }: {
   selectedKnowledgeBase: number | null;
-  knowledgeBases: KnowledgeBase[],
+  knowledgeBases: KnowledgeBase[];
   setKnowledgeBases: React.Dispatch<
     React.SetStateAction<
-      {
-        id: number;
-        name: string;
-        conversations: { id: string; name: string; apiKey: string; dialogID: string | undefined }[];
-      }[]
+      KnowledgeBase[]
     >
   >;
   setSelectedConversationId: React.Dispatch<React.SetStateAction<string | null>>;
   setIsModalVisible: React.Dispatch<React.SetStateAction<boolean>>;
-  selectedConversationId: string | null
+  selectedConversationId: string | null;
   conversationsMessages: Map<string, { text: string; sender: string }[]>;
+  setDirectModelConversations: React.Dispatch<React.SetStateAction<Conversation[]>>; // 新增
 }) => {
   const renameRef = useRef<string>("");
   // 新建对话
@@ -42,6 +39,52 @@ export const useConversationActions = ({
   const changeConversationSet = trpc.chat.changeDialogSet.useMutation();
   // 提交答案
   const saveQA = trpc.docs.submitAnswerMethod.useMutation();
+  // 创建直接与大模型对话
+  const createConversationWithModel = trpc.chat.createConversationWithModel.useMutation();
+
+  // 新建直接与大模型的对话
+  const handleNewDirectModelConversation = async (
+    text: string,
+  ): Promise<{ conversationId: string; apiKey: string } | null> => {
+    try {
+      const conversationTitle = text.slice(0, 10); // 消息的前 10 个字符作为会话标题
+      const response = await createConversationWithModel.mutateAsync({
+        conversationName: conversationTitle,
+      });
+
+      if (response.status === "success") {
+        antMessage.success("已自动创建新会话");
+
+        // 更新直接与大模型对话的会话列表
+        setDirectModelConversations((prev) => [
+          ...prev,
+          {
+            id: response.conversationId,
+            name: conversationTitle,
+            apiKey: response.token,
+            dialogID: response.dialogID,
+            isDirectModelConversation: response.isDirectModelConversation,
+            llmId: response.llmId,
+          },
+        ]);
+
+        setSelectedConversationId(response.conversationId);
+
+        return {
+          conversationId: response.conversationId,
+          apiKey: response.token,
+        };
+      } else {
+        antMessage.error("创建直接与大模型对话失败");
+        return null;
+      }
+    } catch (error: any) {
+      antMessage.error("创建直接与大模型对话时发生错误：" + error.message);
+      return null;
+    }
+  };
+
+
   // 新建对话
   const handleNewConversation = async () => {
     try {
@@ -70,6 +113,8 @@ export const useConversationActions = ({
                     name: "新的对话",
                     apiKey: response.token,
                     dialogID: response.dialogID,
+                    isDirectModelConversation: response.isDirectModelConversation,
+                    llmId: response.llmId,
                   },
                 ],
               }
@@ -95,12 +140,12 @@ export const useConversationActions = ({
       cancelText: "取消",
       onOk: async () => {
         try {
-
           const response = await deleteConversation.mutateAsync({ conversationId });
 
           if (response.status === "success") {
             antMessage.success("对话已删除");
 
+            // 更新知识库中的对话列表
             setKnowledgeBases((prev) =>
               prev.map((kb) => ({
                 ...kb,
@@ -108,9 +153,13 @@ export const useConversationActions = ({
               })),
             );
 
-            setSelectedConversationId((prev) =>
-              prev === conversationId ? null : prev,
+            // 更新直接与大模型对话的列表
+            setDirectModelConversations((prev) =>
+              prev.filter((conv) => conv.id !== conversationId),
             );
+
+            // 如果当前选中的对话被删除，则重置选中状态
+            setSelectedConversationId((prev) => (prev === conversationId ? null : prev));
           } else {
             antMessage.error("删除失败，请稍后再试");
           }
@@ -120,6 +169,7 @@ export const useConversationActions = ({
       },
     });
   };
+
 
   // 重命名对话
   const handleRenameConversation = (conversationId: string) => {
@@ -151,6 +201,7 @@ export const useConversationActions = ({
           if (response.status === "success") {
             antMessage.success("对话名称修改成功");
 
+            // 更新知识库中的对话列表
             setKnowledgeBases((prev) =>
               prev.map((kb) => ({
                 ...kb,
@@ -158,6 +209,13 @@ export const useConversationActions = ({
                   conv.id === conversationId ? { ...conv, name: newName } : conv,
                 ),
               })),
+            );
+
+            // 更新直接与大模型对话的列表
+            setDirectModelConversations((prev) =>
+              prev.map((conv) =>
+                conv.id === conversationId ? { ...conv, name: newName } : conv,
+              ),
             );
           } else {
             antMessage.error("重命名失败，请稍后再试");
@@ -169,13 +227,12 @@ export const useConversationActions = ({
     });
   };
 
+
   // 修改对话参数
   const handleChangeConversationSet = async (dialogSet: ChangeDialogSet) => {
     const dialogId = knowledgeBases
-      .flatMap((kb) => kb.conversations) // 正确：对 knowledgeBases 调用 flatMap
+      .flatMap((kb) => kb.conversations)
       .find((conversation) => conversation.id === selectedConversationId)?.dialogID;
-
-
 
     if (!dialogId) {
       antMessage.error("此对话创建时早于数据库更新，不支持此方法!");
@@ -192,9 +249,10 @@ export const useConversationActions = ({
         ...dialogSet,
         dialogId: dialogId,
         knowledgeBaseId: selectedKnowledgeBase,
-        conversationName: knowledgeBases
-          .flatMap((kb) => kb.conversations)
-          .find((conversation) => conversation.id === selectedConversationId)?.name || "Default Name",
+        conversationName:
+          knowledgeBases
+            .flatMap((kb) => kb.conversations)
+            .find((conversation) => conversation.id === selectedConversationId)?.name || "Default Name",
       });
       antMessage.success("对话参数已成功更新！");
       setIsModalVisible(false);
@@ -206,7 +264,7 @@ export const useConversationActions = ({
   // 保存问答
   const handleSaveQA = async (message: { text: string }, messageIndex: number) => {
     const question =
-        conversationsMessages.get(selectedConversationId || "")?.[messageIndex - 1]?.text || "";
+      conversationsMessages.get(selectedConversationId || "")?.[messageIndex - 1]?.text || "";
     const answer = message.text || "";
 
     try {
@@ -221,9 +279,9 @@ export const useConversationActions = ({
     }
   };
 
-
   return {
     handleNewConversation,
+    handleNewDirectModelConversation, // 新增：创建直接与大模型对话的函数
     handleDeleteConversation,
     handleRenameConversation,
     handleChangeConversationSet,

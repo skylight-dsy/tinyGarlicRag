@@ -57,16 +57,20 @@ export const saveUserConversation = authProcedure
       throw new TRPCError({ code: "NOT_FOUND", message: "用户未找到" });
     }
 
-    // 验证智能体是否存在
-    const knowledgeBase = await em.findOne(KnowledgeBase, { name: input.knowledgeBaseName });
-    if (!knowledgeBase) {
-      throw new TRPCError({ code: "NOT_FOUND", message: "智能体未找到" });
+    let knowledgeBase: KnowledgeBase | null = null;
+
+    // 如果提供了 knowledgeBaseName，则尝试查找对应的智能体
+    if (input.knowledgeBaseName) {
+      knowledgeBase = await em.findOne(KnowledgeBase, { name: input.knowledgeBaseName });
+      if (!knowledgeBase) {
+        throw new TRPCError({ code: "NOT_FOUND", message: "智能体未找到" });
+      }
     }
 
     // 创建 UserConversations 实例
     const newConversation = new UserConversations({
       user: foundUser,
-      knowledgeBase: knowledgeBase,
+      knowledgeBase: knowledgeBase || null, // 如果没有智能体，将其设置为 null
       question: input.question,
       answer: input.answer,
       conversationId: input.conversationId,

@@ -1,8 +1,10 @@
-import { PauseCircleOutlined,SettingOutlined } from "@ant-design/icons";
-import { Button, Tooltip } from "antd";
+import { PauseCircleOutlined } from "@ant-design/icons";
+import { Button, ConfigProvider, Input, Select, Tooltip } from "antd";
 import React, { useEffect, useRef, useState } from "react";
-import SendIcon from "src/icons/send";
+import { AdminIcon,DeepSeekR1Icon, InternetSearchIcon, SendIcon, UploadIcon } from "src/icons/tinyGarlicIcon";
 import styled from "styled-components";
+
+const { TextArea } = Input;
 
 interface TextAreaWithButtonProps {
   value: string;
@@ -17,6 +19,9 @@ interface TextAreaWithButtonProps {
   buttonColor: string;
   onSettingsClick?: () => void;
   isSettingDisPlay: boolean
+  isKnowledgeSearch: boolean;
+  setIsKnowledgeSearch: (isKnowledgeSearch: boolean) => void;
+  hasKnowledgeBase: boolean;
 }
 
 const TextAreaWithButton: React.FC<TextAreaWithButtonProps> = ({
@@ -27,48 +32,25 @@ const TextAreaWithButton: React.FC<TextAreaWithButtonProps> = ({
   onPause,
   isSending,
   isPaused,
-  buttonColor,
-  onSettingsClick,
-  isSettingDisPlay,
+  isKnowledgeSearch,
+  setIsKnowledgeSearch,
+  hasKnowledgeBase,
 }) => {
   const [internalValue, setInternalValue] = useState(value);
+  const [isThinkButtonPressed, setIsThinkButtonPressed] = useState(false);
   const textAreaRef = useRef<HTMLTextAreaElement>(null);
 
-  useEffect(() => {
-    if (textAreaRef.current) {
-      textAreaRef.current.style.height = "auto";
-      textAreaRef.current.style.height = `${textAreaRef.current.scrollHeight}px`;
-    }
-  }, [internalValue]);
+  // 测试参数
+  const handleThinkButtonClick = () => setIsThinkButtonPressed(!isThinkButtonPressed);
+  const handleKnowledgeSearchClick = () => setIsKnowledgeSearch(!isKnowledgeSearch);
+  const isDarkMode = false;
+  const isMobile = false;
 
   useEffect(() => {
     setInternalValue(value);
   }, [value]);
 
   const isComposingRef = useRef(false); // 使用ref跟踪输入法状态
-
-  useEffect(() => {
-    const textarea = textAreaRef.current;
-    if (!textarea) return;
-
-    // 输入法开始合成
-    const handleCompositionStart = () => {
-      isComposingRef.current = true;
-    };
-
-    // 输入法结束合成
-    const handleCompositionEnd = () => {
-      isComposingRef.current = false;
-    };
-
-    textarea.addEventListener("compositionstart", handleCompositionStart);
-    textarea.addEventListener("compositionend", handleCompositionEnd);
-
-    return () => {
-      textarea.removeEventListener("compositionstart", handleCompositionStart);
-      textarea.removeEventListener("compositionend", handleCompositionEnd);
-    };
-  }, []);
 
   const handleKeyDown = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
     if (e.key === "Enter" && e.ctrlKey) {
@@ -83,7 +65,7 @@ const TextAreaWithButton: React.FC<TextAreaWithButtonProps> = ({
       !e.ctrlKey &&
       !isComposingRef.current // 使用ref判断输入法状态
     ) {
-      if (e.keyCode == 229) return; 
+      if (e.keyCode == 229) return;
       e.preventDefault();
       onPressEnter();
     }
@@ -91,86 +73,206 @@ const TextAreaWithButton: React.FC<TextAreaWithButtonProps> = ({
 
 
   return (
-    <Container>
-      {(onSettingsClick && isSettingDisPlay) && (
-        <Tooltip title="设置对话高级参数">
-          <SettingsButton onClick={onSettingsClick} ghost={true}>
-            <SettingOutlined />
-          </SettingsButton>
-        </Tooltip>
-      )}
+    <Container isDarkMode={isDarkMode}>
       <StyledTextArea
-        rows={1}
+        autoSize={{ minRows: 3, maxRows: 10 }}
         ref={textAreaRef}
         value={internalValue}
+        placeholder="开始问小蒜问题吧"
+        isDarkMode={isDarkMode}
         onChange={(e) => {
           setInternalValue(e.target.value);
           onChange(e);
         }}
         onKeyDown={handleKeyDown}
       />
-      <SendButton
-        onClick={isSending ? onPause : onButtonClick}
-        style={{ background: buttonColor }}
-      >
-        {isSending && !isPaused ? <PauseCircleOutlined /> : <SendIcon />}
-      </SendButton>
+      <ButtonContainer>
+        <ConfigProvider
+          theme={{
+            components: {
+              Select: {
+                selectorBg: "#e6f1fc",
+                optionSelectedColor: "#4A82EA",
+              },
+            },
+          }}
+        >
+          <LeftButtonGroup>
+            <StyledSelect
+              defaultValue={"1"}
+              options={[
+                { value: "1", label: <DeepSeekR1 /> },
+                // { value: "2", label: "TinyGarlic" },
+              ]}
+            >
+            </StyledSelect>
+            <Tooltip title={"按需联网搜索"}>
+              <SearchButton
+                type="text"
+                onClick={handleThinkButtonClick}
+                icon={<InternetSearchIcon />}
+                pressed={isThinkButtonPressed}
+                isDarkMode={isDarkMode}
+                isMobile={isMobile}
+              >
+                联网搜索
+              </SearchButton>
+            </Tooltip>
+            <Tooltip
+              title={
+                hasKnowledgeBase
+                  ? "搜索智能体"
+                  : "当前系统没有分配给您智能体"
+              } // 提示信息
+            >
+              <SearchButton
+                type="text"
+                onClick={handleKnowledgeSearchClick}
+                icon={<AdminIcon />}
+                pressed={isKnowledgeSearch}
+                isDarkMode={false}
+                isMobile={false}
+                disabled={!hasKnowledgeBase} // 禁用按钮
+              >
+                搜索智能体
+              </SearchButton>
+            </Tooltip>
+          </LeftButtonGroup>
+        </ConfigProvider>
+        <RightButtonGroup>
+          <Tooltip title={"上传文件"}>
+            <UploadButton>
+              <UploadIcon />
+            </UploadButton>
+          </Tooltip>
+          <SendButton
+            onClick={isSending ? onPause : onButtonClick}
+            disabled={!(isSending && !isPaused) && internalValue === ""}
+          >
+            {isSending && !isPaused ? <PauseCircleOutlined /> : <SendIcon />}
+          </SendButton>
+        </RightButtonGroup>
+      </ButtonContainer>
     </Container>
   );
 };
 
-const Container = styled.div`
+const Container = styled.div<{ isDarkMode: boolean }>`
   position: relative;
   display: flex;
+  flex-direction: column;
   align-items: flex-end;
-  border-radius: 10px;
+  border-radius: 24px;
   width: 100%;
+  padding: 8px 24px;
+  background-color: ${(props) => (props.isDarkMode ? "rgb(64,64,69)" : "#fafafa")} !important;
+  border: ${(props) => (props.isDarkMode ? "none" : "1px solid #f0f7ff")};
 `;
 
-const StyledTextArea = styled.textarea`
-  position:relative;
-  left:-40px;
-  flex: 1;
+const StyledTextArea = styled(TextArea)<{ isDarkMode: boolean }>`
+  background-color: #fafafa !important;
+  width: 100%;
   resize: none;
-  border: none;
+  border: none !important;
+  border-radius: 20px;
   outline: none;
-  padding-right: 60px; /* 给输入框右侧留出空间 */
-  padding-left: 10px;
-  border-radius: 10px;
-  padding-top: 14px;
-  padding-bottom: 12px;
-  max-height: 180px; /* 设置最大高度为10行 */
-  overflow-y: auto;
+  padding: 0 !important;
   display: flex;
   box-sizing: border-box; /* 确保padding不会影响textarea的整体高度 */
   color: black;
-`;
-
-const SendButton = styled.button`
-  position: absolute;
-  right: 45px;
-  bottom: 3px;
-  color: #fff;
-  border: none;
-  border-radius: 10px;
-  padding: 8px 16px;
-  cursor: pointer;
-  &:disabled {
-    background: #ccc;
-    cursor: not-allowed;
+  font-size: 16px !important;
+    &:focus {
+    border-bottom: none !important; /* 移除底部的边框 */
+    border: none !important; /* 聚焦时也移除边框 */
+    box-shadow: none !important; /* 去掉聚焦时的阴影 */
   }
 `;
 
-const SettingsButton = styled(Button)`
-  position: absolute;
-  top: -40px; /* 设置按钮在文本框上方 */
-  left:0px;
-  background: transparent;
-  border: none;
-  cursor: pointer;
-  color: #555  !important;
-  font-size: 18px;
-  border: none !important;
+const ButtonContainer = styled.div`
+  display: flex;
+  justify-content: space-between;
+  width: 100%;
+`;
+
+const LeftButtonGroup = styled.div`
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  justify-content: center;
+`;
+
+const RightButtonGroup = styled.div`
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  & button {
+    color: #fafafa;
+    background-color: transparent;
+    border: none;
+    border-radius: 10px;
+    cursor: pointer;
+    &:disabled {
+      background: #fff;
+      cursor: not-allowed;
+    }
+  }
+`;
+
+const StyledSelect = styled(Select)`
+  &&& {
+    width: 150px;
+    text-align: center;
+    .ant-select-selector {
+      color: #4A82EA;
+      border-radius: 20px;
+      .ant-select-selection-item {
+        display: flex;
+        justify-content: center;
+      }
+    }
+  }
+`;
+
+const DeepSeekR1 = () => (
+  <div style={{
+    display: "flex",
+    alignItems: "center",
+    gap: "5px",
+    fontSize: "12px",
+  }}
+  >
+    <DeepSeekR1Icon />
+    DeepSeek-R1
+  </div>
+);
+
+const SearchButton = styled(Button) <{ pressed: boolean; isDarkMode: boolean; isMobile: boolean }>`
+  &.ant-btn.ant-btn-text {
+    border-radius: 15px;
+    color: ${(props) => (props.pressed ? "#4A82EA" : "#595959")};
+    background-color: ${(props) => (
+    (props.pressed ?
+      props.isDarkMode ? "rgb(69,81,143)" : "rgb(219,234,254)"
+      : props.isDarkMode ? "rgb(64,64,69)" : "#ffffff")
+    + (props.isMobile ? " !important" : ""))}; /* 按下时变色 */
+    font-size: 12px;
+    transform: ${({ pressed }) => (pressed ? "scale(0.98)" : "scale(1)")}; /* 按下时缩小 */
+  }
+    border: ${(props) => (props.isDarkMode ? "1px solid rgb(98,98,98) !important" : "none")};
+`;
+
+const UploadButton = styled.button`
+
+`;
+
+const SendButton = styled.button`
+  &&& {
+    color: #4a82ea;
+    &:disabled {
+      color: #595959;
+      background-color: transparent;
+    }
+  }
 `;
 
 export default TextAreaWithButton;

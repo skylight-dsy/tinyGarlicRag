@@ -18,7 +18,7 @@
           "unsigned": false,
           "autoincrement": false,
           "primary": false,
-          "nullable": false,
+          "nullable": true,
           "mappedType": "integer"
         },
         "conversation_name": {
@@ -70,6 +70,25 @@
         },
         "dialog_id": {
           "name": "dialog_id",
+          "type": "varchar(255)",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": true,
+          "mappedType": "string"
+        },
+        "is_direct_model_conversation": {
+          "name": "is_direct_model_conversation",
+          "type": "tinyint(1)",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": false,
+          "default": "false",
+          "mappedType": "boolean"
+        },
+        "llm_id": {
+          "name": "llm_id",
           "type": "varchar(255)",
           "unsigned": false,
           "autoincrement": false,
@@ -1576,7 +1595,7 @@
           "unsigned": true,
           "autoincrement": false,
           "primary": false,
-          "nullable": false,
+          "nullable": true,
           "mappedType": "integer"
         },
         "question": {

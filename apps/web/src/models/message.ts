@@ -20,3 +20,9 @@ export interface DocItem {
   kb_name: string | undefined
   chunk_name: string
 }
+
+
+export interface History {
+  role: string;
+  content: string;
+}

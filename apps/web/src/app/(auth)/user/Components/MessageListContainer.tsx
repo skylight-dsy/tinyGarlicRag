@@ -4,25 +4,27 @@ import {
   CopyOutlined,
   DislikeOutlined,
   DownOutlined,
-  FileAddOutlined,
   LikeOutlined,
   RedoOutlined,
   UpOutlined,
 } from "@ant-design/icons";
-import { Avatar, Button, Card, Image,List, Tag, Tooltip } from "antd";
-import React, { useEffect, useState } from "react";
+import { Avatar, Button, Card, Image,Input,List, Tag, Tooltip } from "antd";
+import type { TextAreaRef } from "antd/es/input/TextArea";
+import React, { useEffect, useRef, useState } from "react";
 import Markdown from "react-markdown";
 import { Prism as SyntaxHighlighter } from "react-syntax-highlighter";
 import { vscDarkPlus } from "react-syntax-highlighter/dist/cjs/styles/prism";
 import rehypeKatex from "rehype-katex";
 import remarkGfm from "remark-gfm";
 import remarkMath from "remark-math";
+import { DEFAULT_BACKGROUND_COLOR,DEFAULT_PRIMARY_COLOR,ICON_COLOR,ICON_COLOR_HOVER } from "src/app/clientLayout";
 import TinyGarlicIcon from "src/icons/tinyGarlicIcon";
 import { Message } from "src/models/message";
-import { useUserStore } from "src/store/userStore";
 import styled from "styled-components";
 
+import { CopyIcon, DislikeIcon, EditIcon, LikeIcon, RetryIcon } from "./Icons";
 interface MessageListContainerProps {
+  isSending: boolean;
   messages: Message[];
   textColor: string;
   iconColor: string;
@@ -38,7 +40,11 @@ interface MessageListContainerProps {
   userName: string | null;
   handleAddAnswer: (message: Message, messageIndex: number) => void;
   messagesEndRef: React.RefObject<HTMLDivElement>; // 接收 ref
+  handleEdit: (index: number, isEditing: boolean) => void;
+  handleSendEdited: (text: string) => void;
 }
+
+const { TextArea } = Input;
 
 const MessageListContainer: React.FC<MessageListContainerProps> = ({
   messages,
@@ -50,10 +56,26 @@ const MessageListContainer: React.FC<MessageListContainerProps> = ({
   handleDislike, // 这里会传递 index
   handleRetry,
   assName,
-  userName,
-  handleAddAnswer,
   messagesEndRef,
+  handleEdit,
+  handleSendEdited,
+  isSending,
 }) => {
+  // 当前编辑框index
+  const [editIndex, setEditIndex] = useState<number | null>();
+  // 编辑框Refs
+  const textAreaRefs = useRef<Record<number, TextAreaRef | null>>({});
+  const [expandedStates, setExpandedStates] = useState<Record<number, boolean>>(
+    {},
+  );
+  const [hoveredMessageIndex, setHoveredMessageIndex] = useState<number | null>(null); // 跟踪悬停的消息索引
+  // 自动聚焦
+  useEffect(() => {
+    if (editIndex) {
+      textAreaRefs.current[editIndex]?.focus();
+      textAreaRefs.current[editIndex]?.resizableTextArea?.textArea.setSelectionRange(-1, -1);
+    }
+  }, [editIndex]);
   const [expandedDocs, setExpandedDocs] = useState<Record<string, boolean>>({});
   const [expandedDocsState, setExpandedDocsState] = useState<Record<number, boolean>>({});
   const toggleDocItem = (docIndex: number) => {
@@ -78,21 +100,17 @@ const MessageListContainer: React.FC<MessageListContainerProps> = ({
     }));
   };
 
-  // 获取用户信息
-  const { role } = useUserStore();
-
-  const handleAnswerClick = (message: Message, index: number) => {
-    // 调用父组件传递下来的 handleAddAnswer 函数
-    handleAddAnswer(message, index);
-  };
-
   return (
     <MessageContainer>
       <List
         locale={{ emptyText: " " }}
         dataSource={messages}
         renderItem={(message: Message, index: number) => (
-          <div key={message.text}>
+          <div
+            key={message.text}
+            onMouseEnter={() => setHoveredMessageIndex(index)} // 当鼠标悬停时设置索引
+            onMouseLeave={() => setHoveredMessageIndex(null)} // 当鼠标离开时重置索引
+          >
             <ListItem
               style={{
                 justifyContent:
@@ -121,16 +139,14 @@ const MessageListContainer: React.FC<MessageListContainerProps> = ({
                         }}
                         icon={<TinyGarlicIcon />}
                       />
-                      <span style={{ marginLeft: "0px", fontWeight: "bolder" }}>
-                        {assName}
-                      </span>
                     </div>
                     <MessageCard
                       style={{
-                        backgroundColor: "#fff",
                         color: textColor,
                         maxWidth: "90%",
                         position: "relative",
+                        top: "-30px",
+                        left: "35px",
                       }}
                     >
                       {message.think && (
@@ -167,22 +183,19 @@ const MessageListContainer: React.FC<MessageListContainerProps> = ({
                           },
                         }}
                       >
-                        {message.text === ""
-                          ? "Ohh，网络有问题，请稍后再试。"
-                          : message.text}
+                        {message.text}
                       </Markdown>
                       {message.sender === "assistant" && !message.error && (
                         <ButtonGroup>
                           <Tooltip title="点赞">
                             <FeedbackButton
                               size={"small"}
-                              icon={(
-                                <LikeOutlined
-                                  style={{
-                                    color: message.disliked === 0 ? "#C01920" : iconColor,
-                                  }}
-                                /> 
-                              )}
+                              icon={
+                                message.disliked === 0 ? (
+                                  <LikeIcon color={DEFAULT_PRIMARY_COLOR} filled={true} /> // 实心点赞
+                                ) : (
+                                  <LikeIcon color={ "#909090"} filled={false} />
+                                )}
                               disabled={message.feedbackGiven && (message.disliked
                                  !== undefined && message.disliked !== 0)}
                               onClick={() => handleLike(message,index)}
@@ -193,12 +206,12 @@ const MessageListContainer: React.FC<MessageListContainerProps> = ({
                               size={"small"}
                               disabled={message.feedbackGiven && message.disliked === 0}
                               icon={(
-                                <DislikeOutlined
-                                  style={{
-                                    color: (message.disliked !== undefined
-                                       && message.disliked !== 0) ? "#C01920" : iconColor,
-                                  }}
-                                />
+                                (message.disliked !== undefined
+                                  && message.disliked !== 0) ? (
+                                    <DislikeIcon color={DEFAULT_PRIMARY_COLOR} filled={true} /> // 实心点踩
+                                  ) : (
+                                    <DislikeIcon color={ "#909090"} filled={false} />
+                                  )
                               )}
                               onClick={() => handleDislike(message, index)}
                             />
@@ -206,18 +219,18 @@ const MessageListContainer: React.FC<MessageListContainerProps> = ({
                           <Tooltip title="复制">
                             <FeedbackButton
                               size={"small"}
-                              icon={copyIcons[index] || <CopyOutlined />}
+                              icon={copyIcons[index] || <CopyIcon color={ "#909090"} />}
                               onClick={() => handleCopyCode(message.text, index)}
                             />
                           </Tooltip>
                           <Tooltip title="重试">
                             <FeedbackButton
                               size={"small"}
-                              icon={<RedoOutlined />}
+                              icon={<RetryIcon color={"#909090"} />}
                               onClick={() => handleRetry(message, index)}
                             />
                           </Tooltip>
-                          {/* 只有ADMIN或智能体管理员角色才显示添加答案按钮 */}
+                          {/* 只有ADMIN或智能体管理员角色才显示添加答案按钮
                           {(role === "ADMIN" || role === "LIBRARY_ADMIN") && (
                             <Tooltip title="添加答案">
                               <FeedbackButton
@@ -226,7 +239,7 @@ const MessageListContainer: React.FC<MessageListContainerProps> = ({
                                 onClick={() => handleAnswerClick(message, index)}
                               />
                             </Tooltip>
-                          )}
+                          )} */}
                         </ButtonGroup>
                       )}
                       {/* 显示相关图片 */}
@@ -245,8 +258,8 @@ const MessageListContainer: React.FC<MessageListContainerProps> = ({
                                 {/* 显示相关图片 */}
                                 {imageDocs.length > 0 && (
                                   <>
-                                    <DocHeader style={{ marginTop: "10px", color: "#C01920" }}>
-                                      相关图片
+                                    <DocHeader style={{ marginTop: "10px", color: DEFAULT_PRIMARY_COLOR }}>
+                                      参考图片
                                     </DocHeader>
                                     <div
                                       style={{
@@ -267,6 +280,7 @@ const MessageListContainer: React.FC<MessageListContainerProps> = ({
                                             style={{
                                               objectFit: "cover",
                                               cursor: "pointer",
+                                              borderRadius: "10px", // 添加圆角样式
                                             }}
                                           />
                                         ))}
@@ -279,18 +293,28 @@ const MessageListContainer: React.FC<MessageListContainerProps> = ({
                                 {textDocs.length > 0 && (
                                   <>
                                     <Button
-                                      type="link"
+                                      type="default"
                                       onClick={() => toggleDocExpansion(index, 0)}
                                       style={{
                                         marginTop: "10px",
-                                        padding: 0,
-                                        marginBottom: "15px", // 增加按钮下方的间距
+                                        marginBottom: "15px",
+                                        width: "100%", // 宽度与 MessageCard 一致
+                                        textAlign: "center", // 文字居中
+                                        backgroundColor: DEFAULT_BACKGROUND_COLOR, // 浅蓝背景
+                                        color: DEFAULT_PRIMARY_COLOR, // 蓝色文字
+                                        borderRadius: "10px", // 圆角
+                                        border: "none", // 无边框
+                                        fontWeight: "bold", // 加粗文字
                                       }}
                                     >
                                       {expandedDocs[index + "-0"] ? (
-                                        <>收起详细信息 <UpOutlined /></>
+                                        <>
+                                          查看详细信息 <UpOutlined />
+                                        </>
                                       ) : (
-                                        <>展开详细信息 <DownOutlined /></>
+                                        <>
+                                          查看详细信息 <DownOutlined />
+                                        </>
                                       )}
                                     </Button>
                                     {expandedDocs[index + "-0"] && (
@@ -312,18 +336,13 @@ const MessageListContainer: React.FC<MessageListContainerProps> = ({
                                                 {doc.chunk_name ? (
                                                   <>
                                                     <span>{doc.chunk_name}</span>
-                                                    <Tag color="green" style={{ marginLeft: "10px" }}>
+                                                    <Tag style={{ marginLeft: "10px" }}>
                                                       {doc.docName}
                                                     </Tag>
                                                   </>
                                                 ) : (
                                                   <span>{doc.docName}</span>
                                                 )}
-
-                                                {/* 确保 kb_name 始终显示 */}
-                                                <Tag color="blue" style={{ marginLeft: "10px" }}>
-                                                  {doc.kb_name}
-                                                </Tag>
                                               </span>
 
                                               {expandedDocsState[docIndex] ? (
@@ -368,47 +387,96 @@ const MessageListContainer: React.FC<MessageListContainerProps> = ({
               )}
               {/* 用户消息 */}
               {message.sender === "user" && (
-                <div
-                  style={{
-                    display: "flex",
-                    alignItems: "flex-end",
-                    flexDirection: "column-reverse",
-                    gap: "10px",
-                    width: "90%",
-                  }}
-                >
-                  <>
-                    <MessageCard
-                      style={{
-                        background: "#F6D8C8",
-                        maxWidth: "90%",
-                        marginRight: "10px",
-                        color: textColor,
-                      }}
-                    >
-                      {message.text.split("\n").map((line, index,lines) => (
-                        <React.Fragment key={index}>
-                          {line}
-                          {index < lines.length - 1 && <br />}
-                        </React.Fragment>
-                      ))}
-                    </MessageCard>
-                    <div>
-                      <span
+                <>
+                  {message.isEditing ? (
+                    <EditArea>
+                      <StyledTextArea
+                        autoSize={{ minRows: 3, maxRows: 10 }}
+                        defaultValue={message.text}
+                        ref={(el) => { textAreaRefs.current[index] = el; }}
+                      />
+                      <div
                         style={{
-                          marginLeft: "5px",
-                          fontWeight: "bolder",
-                          marginRight: "5px",
+                          display: "flex",
+                          gap: "10px",
+
                         }}
                       >
-                        {userName ?? "用户"}
-                      </span>
-                      <Avatar style={{ background: "#E35213" }}>
-                        {userName?.[0] ?? "您"}
-                      </Avatar>
+                        <CancelButton
+                          type="default"
+                          onClick={() => {
+                            handleEdit(index, false);
+                            setEditIndex(null);
+                          }}
+                        >
+                          取消
+                        </CancelButton>
+                        <SendButton
+                          type="primary"
+                          disabled={isSending}
+                          onClick={() => {
+                            handleSendEdited(textAreaRefs.current[index]!.resizableTextArea!.textArea.value);
+                            handleEdit(index, false);
+                          }}
+                        >
+                          发送
+                        </SendButton>
+                      </div>
+                    </EditArea>
+                  ) : (
+                    <div
+                      style={{
+                        display: "flex",
+                        alignItems: "flex-end",
+                        flexDirection: "column-reverse",
+                        gap: "10px",
+                        width: "90%",
+                        wordBreak: "break-word",
+                      }}
+                    >
+                      <>
+                        <UserMessageCard
+                          style={{
+                            maxWidth: "90%",
+                            marginRight: "10px",
+                            color: textColor,
+                            fontSize: "16px",
+                          }}
+                        >
+                          {hoveredMessageIndex === index && ( // 判断是否悬停
+                            <UserButtonGroup>
+                              <Tooltip>
+                                <FeedbackButton
+                                  size={"small"}
+                                  icon={copyIcons[index] || <CopyIcon color={"rgba(89, 89, 89, 1)"} />}
+                                  onClick={() => handleCopyCode(message.text, index)}
+                                />
+                              </Tooltip>
+                              <Tooltip>
+                                <FeedbackButton
+                                  size={"small"}
+                                  icon={<EditIcon color={"rgba(89, 89, 89, 1)"} />}
+                                  onClick={() => {
+                                    handleEdit(index, true);
+                                    setEditIndex(index);
+                                  }}
+                                />
+                              </Tooltip>
+                            </UserButtonGroup>
+                          )}
+                          {message.text.split("\n").map((line, index, lines) => (
+                            <React.Fragment key={index}>
+                              {line}
+                              {index < lines.length - 1 && <br />}
+                            </React.Fragment>
+                          ))}
+                        </UserMessageCard>
+                        <></>
+                        <div></div>
+                      </>
                     </div>
-                  </>
-                </div>
+                  )}
+                </>
               )}
             </ListItem>
             <div ref={messagesEndRef} />
@@ -439,6 +507,22 @@ const MessageContainer = styled.div`
 
 
 const MessageCard = styled(Card)`
+  border:none !important;
+  & > .ant-card-body {
+    padding-top: 0px !important;
+    padding-left: 0px !important;
+    padding-right: 0px !important;
+    padding-bottom: 8px !important;
+    & > p {
+      margin-block-end: 0px;
+    }
+  }
+`;
+
+const UserMessageCard = styled(Card)`
+  background: ${DEFAULT_BACKGROUND_COLOR} !important;
+  box-shadow: none !important; /* 移除阴影 */
+  border: none !important; /* 去除边框 */
   & > .ant-card-body {
     padding: 12px !important;
     & > p {
@@ -458,24 +542,25 @@ const CodeBlockContainer = styled.div`
 const ButtonGroup = styled.div`
   position: absolute;
   bottom: -30px;
-  right: 5px;
+  left: 5px;
   display: flex;
   gap: 8px;
 `;
 
-const FeedbackButton = styled(Button)`
-  border-radius: 50% !important;
-  border: none !important;
+const UserButtonGroup = styled.div`
   display: flex;
-  align-items: center;
-  justify-content: center;
-  background-color: rgba(249, 251, 248, 0.5) !important; /* 设置按钮的背景颜色 */
-  width: 40px; /* 设置按钮的宽度 */
-  height: 40px; /* 设置按钮的高度 */
-  padding: 0;
-  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1); /* 给按钮添加轻微的阴影 */
-  &:hover {
-    background-color: #e0e0e0; /* 悬停时的背景颜色 */
+  position: absolute;
+  right: calc(100% + 18px);
+  top: 12px;
+  gap: 12px;
+`;
+
+const FeedbackButton = styled(Button)`
+  & {
+    border-radius: 50%;
+    border: none !important;
+    background-color: transparent  !important;
+    box-shadow: none;
   }
 `;
 
@@ -495,7 +580,6 @@ const DocsContainer = styled.div`
   margin-top: 12px;
   padding: 8px;
   border-top: 1px solid #f0f0f0;
-  background: #fafafa; /* 调整背景颜色 */
 `;
 
 const DocItem = styled.div`
@@ -506,5 +590,61 @@ const DocContent = styled.div`
   margin-top: 8px;
   color: #444; /* 文本颜色 */
 `;
+
+const EditArea = styled.div`
+  width: 93%;
+  display: flex;
+  flex-wrap: wrap;
+  flex-direction: row-reverse;
+  gap: 10px;
+`;
+
+const StyledTextArea = styled(TextArea)`
+  &&& {
+    &:focus {
+      box-shadow: inset 0 0 0 2px #4d6bfe;
+    }
+    border: none;
+    box-shadow:  "#e5e5e5";
+    padding-top: 10px;
+    padding-left: 15px;
+    border-radius: 14px;
+    font-size: 16px;
+    transition: box-shadow 0.2s cubic-bezier(.4,0,.2,1);
+  }
+`;
+
+const CancelButton = styled(Button)`
+  &&& {
+    color: black;
+    border-radius: 14px;
+    background-color:  "#ededed";
+    border: none;
+    &&:hover {
+      color: black;
+      background-color: "#f5f5f5"
+    }
+  }
+`;
+
+const SendButton = styled(Button)`
+  &&& {
+    background-color: #4d6bfe;
+    border: none;
+    border-radius: 14px;
+    padding: 8px 16px;
+    &&:hover {
+      background-color: #2563eb;
+    }
+  }
+  &&&:disabled {
+    background-color: #afbcfe;
+    color: #fff;
+    &&:hover {
+      background-color: #9db9f6;
+    }
+  }
+`;
+
 
 export default MessageListContainer;

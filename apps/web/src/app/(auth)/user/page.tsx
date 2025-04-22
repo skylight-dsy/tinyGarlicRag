@@ -3,18 +3,16 @@
 import { Layout, message as antMessage,
   Watermark }
   from "antd";
-import { useSearchParams } from "next/navigation";
 import { Suspense,useEffect, useRef, useState } from "react";
 import KnowledgeBaseSidebar from "src/app/(auth)/user/Components/KnowledgeBaseSidebar";
 import MessageListContainer from "src/app/(auth)/user/Components/MessageListContainer";
 import FaqSection from "src/app/(auth)/user/Components/QuestionSection";
 import TextAreaWithButton from "src/app/(auth)/user/Components/TextAreaWithButton";
-import NewConversationModal from "src/components/chat/NewChatModal";
-import { NotFoundPage } from "src/components/NotFoundPage";
-import { Message } from "src/models/message";
+import { History,Message } from "src/models/message";
 import { trpc } from "src/server/trpc/api";
+import { SanitizedKnowledgeBase } from "src/server/trpc/route/user/getRecommandKnowledge";
 import { useUserStore } from "src/store/userStore";
-import { KnowledgeBase } from "src/types/knowledgeBase";
+import { Conversation,KnowledgeBase } from "src/types/knowledgeBase";
 import { categories } from "src/utils/chat/categories";
 import {
   assName,
@@ -27,18 +25,15 @@ import {
 } from "src/utils/chat/chatStyle";
 import { handleDislike,handleLike } from "src/utils/chat/feedBackHandler";
 import { getMessages } from "src/utils/chat/findChat";
-import { handleSend } from "src/utils/chatHandler";
 import styled, { createGlobalStyle } from "styled-components";
 
+import KnowledgeBaseList from "./Components/KnowledgeRecommandList";
+import { handleSendMessageByType } from "./Hooks/handleSendMessageByType";
+import { isDirectModelConversation } from "./Hooks/isDirectModelConversations";
 import { useConversationActions } from "./Hooks/useConversationActions";
 import { useMessageActions } from "./Hooks/useMessageActions";
-interface History {
-  role: string;
-  content: string;
-}
 
 function Page() {
-  const searchParams = useSearchParams();
   const [inputValue, setInputValue] = useState("");
   // 控制消息暂停/继续
   const [isPaused, setIsPaused] = useState(false);
@@ -56,15 +51,17 @@ function Page() {
 
   // 记录选择的智能体
   const [selectedKnowledgeBase, setSelectedKnowledgeBase] = useState<number | null>(null);
-  const [knowledgeBases, setKnowledgeBases] = useState<
-    KnowledgeBase[]
-  >([]);
+  // 记录和大模型直接对话的列表
+  const [directModelConversations, setDirectModelConversations] = useState<Conversation[]>([]);
+  // 记录所有知识库有关的对话列表
+  const [knowledgeBases, setKnowledgeBases] = useState<KnowledgeBase[]>([]);
   const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(false);
   const [isModalVisible, setIsModalVisible] = useState(false);
   const [selectedConversationId, setSelectedConversationId] = useState<string | null>(null);
   const [loadedKnowledgeBases, setLoadedKnowledgeBases] = useState<number[]>([]);
   const [hasFetchedKnowledgeBases, setHasFetchedKnowledgeBases] = useState(false);
-
+  // 推荐的知识库
+  const [recommendedKnowledgeBases, setRecommendedKnowledgeBases] = useState<SanitizedKnowledgeBase[] | null>(null);
   // 用来引用消息列表底部的一个空 div
   const messagesEndRef = useRef<HTMLDivElement>(null);
 
@@ -80,11 +77,9 @@ function Page() {
 
   const abortControllerRef = useRef<AbortController | null>(null);
 
-  // 背景图片自适应
-  const [backgroundSize, setBackgroundSize] = useState<string>("auto");
-
   const { username } = useUserStore(); // 获取用户名、角色和清除用户状态的方法
-
+  const [isConversationSidebarVisible, setIsConversationSidebarVisible] = useState(false);
+  const [isKnowledgeSearch, setIsKnowledgeSearch] = useState(false);
   const { data: conversationMessages } =
   trpc.knowledge.getUserConversation.useQuery(
     { conversationId: selectedConversationId ?? "" },
@@ -187,10 +182,15 @@ function Page() {
   // 计算Token生成
   const putSpeed = trpc.chat.createTokenSpeedEntry.useMutation();
 
-  // 储存未回答问题记录
-  const putNoAnswer = trpc.chat.createUnansweredQuestion.useMutation();
   // 重命名对话
   const renameConversation = trpc.chat.renameConversation.useMutation();
+
+  // 储存未回答问题记录
+  const putNoAnswer = trpc.chat.createUnansweredQuestion.useMutation();
+
+  // 推荐智能体
+  const recommandKnowledgeBase = trpc.user.scheduleKnowledge.useMutation();
+
   const handleSendMessage = async (text: string, tem: number, conversationId: string | null) => {
 
     if (!text.trim()) {
@@ -198,91 +198,54 @@ function Page() {
       return;
     }
 
+    if (isKnowledgeSearch) {
+      const result = await recommandKnowledgeBase.mutateAsync({
+        query: text, // 用户问题
+        remoteConversationId: selectedConversationId ?? knowledgeBases[0]?.conversations[0]?.id, // 当前对话ID
+        knowledgeIds: knowledgeBases.map((kb) => kb.id.toString()), // 知识库ID列表
+      });
+
+      // 如果推荐结果有值，则渲染推荐的知识库并终止后续操作
+      if (result.relatedKbs.length > 0) {
+        setRecommendedKnowledgeBases(result.relatedKbs); // 设置推荐的知识库
+        return; // 终止后续会话操作
+      }
+    }
+
     let apiKey: string | undefined = undefined;
 
     // 如果没有选中会话 ID，自动创建新会话
     if (!conversationId) {
-      const targetKnowledgeBase = selectedKnowledgeBase
-        ? knowledgeBases.find((kb) => kb.id === selectedKnowledgeBase)
-        : knowledgeBases[0]; // 如果没有选中智能体，使用第一个智能体
-      if (!targetKnowledgeBase) {
-        antMessage.error("智能体列表为空，无法创建会话");
+      const result = await handleNewDirectModelConversation(text); // 调用创建直接与大模型对话的函数
+
+      if (!result) {
+      // 如果创建失败，则直接返回
         return;
       }
 
-      try {
-        const conversationTitle = text.slice(0, 10); // 消息的前 10 个字符作为会话标题
-        const response = await createConversation.mutateAsync({
-          conversationName: conversationTitle,
-          knowledgeBaseId: targetKnowledgeBase.id,
-          top_n: 6, // 默认值，按需调整
-          top_k: 1024, // 默认值，按需调整
-          similarity_threshold: 0.1, // 默认值，按需调整
-          vector_similarity_weight: 0.3, // 默认值，按需调整
-        });
-
-        if (response.status === "success") {
-          antMessage.success("已自动创建新会话");
-          setSelectedKnowledgeBase(targetKnowledgeBase.id); // 将目标智能体设置为当前选中
-          setSelectedConversationId(response.conversationId);
-
-          // 更新智能体的会话列表
-          setKnowledgeBases((prev) =>
-            prev.map((kb) =>
-              kb.id === targetKnowledgeBase.id
-                ? {
-                  ...kb,
-                  conversations: [
-                    ...kb.conversations,
-                    { id: response.conversationId, name: conversationTitle,
-                      apiKey: response.token,dialogID:response.dialogID },
-                  ],
-                }
-                : kb,
-            ),
-          );
-          conversationId = response.conversationId; // 使用新创建的会话 ID
-          apiKey = response.token;
-        } else {
-          antMessage.error("自动创建会话失败");
-          return;
-        }
-      } catch (error) {
-        antMessage.error("创建会话时发生错误，请稍后再试");
-        return;
-      }
+      conversationId = result.conversationId; // 使用新创建的会话 ID
+      apiKey = result.apiKey; // 获取会话的 API Key
     }
-    const currentMessages = messages.get(conversationId) || [];
 
-    // 构造历史记录
+    const currentMessages = messages.get(conversationId) || [];
+    // 检查是否为直接与大模型对话
+    const isDirectModel = isDirectModelConversation(
+      selectedConversationId,
+      directModelConversations,
+      knowledgeBases,
+    );
     const history: History[] = currentMessages
       .filter((msg) => msg.sender !== "loading")
       .map((msg) => ({ role: msg.sender === "user" ? "user" : "assistant", content: msg.text }));
-
-    if (currentMessages.length <= 2) {
-      const newConversationName = text.slice(0, 10);
-      await renameConversation.mutateAsync({
-        conversationId,
-        newName: newConversationName,
-      });
-      setKnowledgeBases((prev) =>
-        prev.map((kb) => ({
-          ...kb,
-          conversations: kb.conversations.map((conv) =>
-            conv.id === conversationId ? { ...conv, name: newConversationName } : conv,
-          ),
-        })),
-      );
-    }
-
-    handleSend(
+    await handleSendMessageByType({
       text,
+      isDirectModelConversation:isDirectModel,
       isProcessing,
       setIsLoading,
       setIsProcessing,
       setInputValue,
       isPausedRef,
-      (updateCallback) => {
+      updateMessagesCallback: (updateCallback) => {
         // 更新特定对话的消息列表
         setMessages((prevConversations) => {
           const updatedMessages = updateCallback(currentMessages);
@@ -294,16 +257,18 @@ function Page() {
       abortControllerRef,
       scrollToBottom,
       setIsPaused,
-      knowledgeBases.find((kb) => kb.id === selectedKnowledgeBase)?.name ?? "",
+      knowledgeBases,
+      selectedKnowledgeBase,
       putQuestion,
       putSpeed,
       putNoAnswer,
-      conversationId ?? "",
-      apiKey ?? knowledgeBases
-        .find((kb) => kb.id === selectedKnowledgeBase)
-        ?.conversations.find((conv) => conv.id === conversationId)?.apiKey ?? "",
+      conversationId,
+      apiKey: apiKey ?? " ",
       history,
-    );
+      model: "deepseek-r1", // 模型名称（可以根据需要调整）
+      setKnowledgeBases,
+      renameConversation,
+    });
   };
 
 
@@ -336,14 +301,11 @@ function Page() {
       const knowledgeBaseList = knowledgeBaseData.data.map((kb) => ({
         id: kb.id,
         name: kb.name,
+        description: kb.description,
+        coverImage: kb.coverImage,
         conversations: [], // 初始时没有对话
       }));
       setKnowledgeBases(knowledgeBaseList);
-
-      if (!selectedKnowledgeBase) {
-        setSelectedKnowledgeBase(knowledgeBaseList[0]?.id || null);
-      }
-
       setHasFetchedKnowledgeBases(true); // 确保不会再次触发
     } else if (knowledgeBaseStatus === "error") {
       antMessage.error("加载智能体失败");
@@ -358,6 +320,26 @@ function Page() {
     },
   );
 
+  const { data: directModelConversationsData, status: directModelConversationsStatus } =
+  trpc.chat.getUserDirectModelConversations.useQuery(
+    {
+      onSuccess: (data) => {
+        setDirectModelConversations(data.data); // 更新状态
+      },
+      onError: (error) => {
+        console.error("加载直接与大模型对话失败:", error.message);
+        antMessage.error("加载直接与大模型对话失败");
+      },
+    },
+  );
+
+  useEffect(() => {
+    if (directModelConversationsStatus === "success" && directModelConversationsData) {
+      setDirectModelConversations(directModelConversationsData.data); // 更新状态
+    }
+  }, [directModelConversationsData, directModelConversationsStatus]);
+
+
   useEffect(() => {
     if (conversationStatus === "success" && conversationData) {
       setKnowledgeBases((prev) =>
@@ -370,6 +352,8 @@ function Page() {
                 name: conv.name,
                 apiKey: conv.apiKey,
                 dialogID:conv.dialogId,
+                isDirectModelConversation: conv.isDirectModelConversation,
+                llmId: conv.llmId,
               })),
             }
             : kb,
@@ -480,32 +464,33 @@ function Page() {
     setExpanded(expanded === key ? null : key);
   };
 
-  // 背景图片的自适应
-  useEffect(() => {
-    const updateBackgroundSize = () => {
-      if (window.innerWidth <= 768) {
-        setBackgroundSize("contain");
-      } else {
-        setBackgroundSize("auto");
-      }
-    };
+  const handleEdit = (index: number, isEditing: boolean) => {
+    if (!selectedConversationId) {
+      console.warn("未选中会话");
+      return;
+    }
+    // 获取当前会话的消息
+    const currentMessages = getMessages(selectedConversationId, messages);
+    // 启动目标消息的编辑模式
+    currentMessages[index].isEditing = isEditing;
+    // 更新本地状态
+    setMessages((prev) => {
+      const updatedMap = new Map(prev);
+      updatedMap.set(selectedConversationId, currentMessages);
+      return updatedMap;
+    });
+  };
 
-    updateBackgroundSize();
-
-    window.addEventListener("resize", updateBackgroundSize);
-
-    return () => window.removeEventListener("resize", updateBackgroundSize);
-  }, []);
-
-  // 新建对话
-  const createConversation = trpc.chat.createConversation.useMutation();
+  const handleSendEdited = (text: string) => {
+    handleSendMessage(text, 0.1, selectedConversationId);
+  };
 
   const {
     handleNewConversation,
     handleDeleteConversation,
     handleRenameConversation,
-    handleChangeConversationSet,
     handleSaveQA,
+    handleNewDirectModelConversation,
   } = useConversationActions({
     selectedKnowledgeBase,
     setKnowledgeBases,
@@ -514,105 +499,124 @@ function Page() {
     setIsModalVisible,
     selectedConversationId,
     conversationsMessages:messages,
+    setDirectModelConversations,
   });
 
   return (
     <Layout style={{ marginLeft: isSidebarCollapsed ? "80px" : "250px",height:"calc(100vh - 64px)" }}>
       <GlobalStyle />
       <div style={{ background: backgroundColor, width:"100%" }}>
-        <Watermark style={{ height: "100%" }} content={""}>
-          <div style={{
-            height: "100%", backgroundImage:"url('/学长.png')",
-            backgroundRepeat:"no-repeat", backgroundPosition:"0 70%,100% 100%",
-            backgroundSize: backgroundSize,backgroundAttachment:"fixed",
-            overflow: "auto",
-          }}
-          >
+        <Watermark style={{ height: "80%", overflow: "auto" }} content={""}>
+          <KnowledgeBaseSidebar
+            isConversationSidebarVisible={isConversationSidebarVisible}
+            setIsConversationSidebarVisible={setIsConversationSidebarVisible}
+            directModelConversations={directModelConversations}
+            knowledgeBases={knowledgeBases}
+            selectedKnowledgeBase={selectedKnowledgeBase}
+            selectedConversationId={selectedConversationId}
+            isSidebarCollapsed={isSidebarCollapsed}
+            onCollapse={setIsSidebarCollapsed}
+            onKnowledgeBaseChange={(id) => setSelectedKnowledgeBase(id)}
+            onConversationChange={(id) => setSelectedConversationId(id)}
+            onNewConversation={(kbId) => {
+              setSelectedKnowledgeBase(kbId);
+              handleNewConversation();
+            }}
+            onDeleteConversation={handleDeleteConversation}
+            onRenameConversation={handleRenameConversation}
+          />
 
-            <KnowledgeBaseSidebar
-              knowledgeBases={knowledgeBases}
-              selectedKnowledgeBase={selectedKnowledgeBase}
-              selectedConversationId={selectedConversationId}
-              isSidebarCollapsed={isSidebarCollapsed}
-              onCollapse={setIsSidebarCollapsed}
-              onKnowledgeBaseChange={(id) => setSelectedKnowledgeBase(id)}
-              onConversationChange={(id) => setSelectedConversationId(id)}
-              onNewConversation={(kbId) => {
-                setSelectedKnowledgeBase(kbId);
-                handleNewConversation();
-              }}
-              onDeleteConversation={handleDeleteConversation}
-              onRenameConversation={handleRenameConversation}
-            />
-
-            <ChatContainer>
-              {isFaqVisible && (
+          <ChatContainer>
+            {isFaqVisible && (
+              <div style={{ position: "absolute",
+                top: isConversationSidebarVisible ? "calc(45% + 11.14rem)" : "45%",
+                left:  isConversationSidebarVisible ? "calc(50% + 125px)" : "50%", transform: "translate(-50%,-130%)" }}
+              >
                 <FaqSection
                   categories={categories}
                   handleLinkClick={handleLinkClick}
                   titleColor={titleColor}
                   fontColor={fontColor}
                 />
-              )}
-
-              <MessageListContainer
-                messagesEndRef={messagesEndRef}
-                messages={getMessages(selectedConversationId, messages)}
-                textColor={textColor}
-                iconColor={iconColor}
-                copyIcons={copyIcons}
-                handleCopyCode={handleCopyCode}
-                handleLike={(message, index) =>
-                  handleLike(
-                    message,
-                    handleFeedback,
-                    index,
-                    getMessages(selectedConversationId, messages),
-                    updateMessageFeedback,
-                    selectedKnowledgeBase ?? 0,
-                  )
-                }
-                handleDislike={(message, index) =>
-                  handleDislike(message, index, messages.get(selectedConversationId || "")
-                   || [], updateMessageFeedback,
-                  putDislikeQuestion, deleteDislikeQuestion,
-                  selectedKnowledgeBase ?? 0)
-                }
-                setHoveredCodeBlock={setHoveredCodeBlock}
-                assName={assName}
-                handleRetry={ handleRetry }
-                togglePanel={togglePanel}
-                expanded={expanded}
-                userName={username}
-                handleAddAnswer={handleSaveQA}
-              />
-
-              <StickyInputContainer isSidebarCollapsed={isSidebarCollapsed}>
-                <TextAreaWithButton
-                  value={inputValue}
-                  onChange={(e) => setInputValue(e.target.value)}
-                  onPressEnter={() => handleSendMessage(inputValue,0,selectedConversationId)}
-                  onButtonClick={() => handleSendMessage(inputValue,0,selectedConversationId)}
-                  onPause={handlePauseResume}
-                  isLoading={isLoading}
-                  isProcessing={isProcessing}
-                  isSending={!isPaused && isProcessing}
-                  isPaused={isPaused}
-                  buttonColor={buttonColor}
-                  onSettingsClick={() => { setIsModalVisible(true); }}
-                  isSettingDisPlay={false}
+              </div>
+            )}
+            <div style={{ marginTop:isConversationSidebarVisible ? "calc(11.14rem - 64px)" : "0px",
+              marginLeft:isConversationSidebarVisible ? "250px" : "0px",
+            }}
+            >
+              {recommendedKnowledgeBases ? ( // 当有推荐知识库时渲染推荐组件
+                <KnowledgeBaseList
+                  data={recommendedKnowledgeBases}
+                  onViewDetails={(id) => console.log("查看详情:", id)}
+                  onToggleFavorite={(id) => console.log("收藏/取消收藏:", id)}
                 />
-              </StickyInputContainer>
-              <StickyDisclaimerContainer isSidebarCollapsed={isSidebarCollapsed}>
-                小蒜提供的信息仅供参考，还请您仔细甄别核实。
-              </StickyDisclaimerContainer>
-            </ChatContainer>
-            <NewConversationModal
-              visible={isModalVisible}
-              onOk={handleChangeConversationSet}
-              onCancel={() => setIsModalVisible(false)}
-            />
-          </div>
+              ) : (
+                <MessageListContainer
+                  handleSendEdited={handleSendEdited}
+                  handleEdit={handleEdit}
+                  isSending={!isPaused && isProcessing}
+                  messagesEndRef={messagesEndRef}
+                  messages={getMessages(selectedConversationId, messages)}
+                  textColor={textColor}
+                  iconColor={iconColor}
+                  copyIcons={copyIcons}
+                  handleCopyCode={handleCopyCode}
+                  handleLike={(message, index) =>
+                    handleLike(
+                      message,
+                      handleFeedback,
+                      index,
+                      getMessages(selectedConversationId, messages),
+                      updateMessageFeedback,
+                      selectedKnowledgeBase ?? 0,
+                    )
+                  }
+                  handleDislike={(message, index) =>
+                    handleDislike(message, index, messages.get(selectedConversationId || "")
+                 || [], updateMessageFeedback,
+                    putDislikeQuestion, deleteDislikeQuestion,
+                    selectedKnowledgeBase ?? 0)
+                  }
+                  setHoveredCodeBlock={setHoveredCodeBlock}
+                  assName={assName}
+                  handleRetry={ handleRetry }
+                  togglePanel={togglePanel}
+                  expanded={expanded}
+                  userName={username}
+                  handleAddAnswer={handleSaveQA}
+                />
+              )}
+            </div>
+            <StickyInputContainer
+              isSidebarCollapsed={isSidebarCollapsed}
+              isFaqVisible={isFaqVisible}
+              isConversationSidebarVisible={isConversationSidebarVisible}
+            >
+              <TextAreaWithButton
+                hasKnowledgeBase={knowledgeBases.length > 0}
+                isKnowledgeSearch={isKnowledgeSearch}
+                setIsKnowledgeSearch={setIsKnowledgeSearch}
+                value={inputValue}
+                onChange={(e) => setInputValue(e.target.value)}
+                onPressEnter={() => handleSendMessage(inputValue,0,selectedConversationId)}
+                onButtonClick={() => handleSendMessage(inputValue,0,selectedConversationId)}
+                onPause={handlePauseResume}
+                isLoading={isLoading}
+                isProcessing={isProcessing}
+                isSending={!isPaused && isProcessing}
+                isPaused={isPaused}
+                buttonColor={buttonColor}
+                onSettingsClick={() => { setIsModalVisible(true); }}
+                isSettingDisPlay={false}
+              />
+            </StickyInputContainer>
+            <StickyDisclaimerContainer
+              isSidebarCollapsed={isSidebarCollapsed}
+              isConversationSidebarVisible={isConversationSidebarVisible}
+            >
+              内容由AI生成，请仔细甄别
+            </StickyDisclaimerContainer>
+          </ChatContainer>
         </Watermark>
       </div>
     </Layout>
@@ -647,15 +651,20 @@ const ChatContainer = styled.div`
 `;
 
 const StickyInputContainer = styled.div<{
-  isSidebarCollapsed: boolean
+  isSidebarCollapsed: boolean;
+  isFaqVisible: boolean;
+  isConversationSidebarVisible: boolean
 }>`
   position: fixed;
-  bottom: 33px;
-  transform: translateX(-50%);
+  bottom:${(props) => (props.isFaqVisible ? props.isConversationSidebarVisible ? "38%" : "60%"
+    : props.isConversationSidebarVisible ? "33px" : "33px")};
+  transform: ${(props) => (props.isFaqVisible ? "translate(-50%,100%)" : "translateX(-50%)")};
+  align-items: end;
   align-items: end;
   border-radius: 15px;
   width: 55%;
-  left: calc(50% + ${(props) => (props.isSidebarCollapsed ? "30px" : "125px")});
+  left: calc(50% + ${(props) => (props.isSidebarCollapsed ? props.isConversationSidebarVisible ? "280px" : "30px"
+    : props.isConversationSidebarVisible ? "250px" : "125px")});
   transition: left 0.3s ease;
   @media (max-width: 768px) {
     width: 95%;
@@ -663,15 +672,16 @@ const StickyInputContainer = styled.div<{
     max-width:800px;
 `;
 
-const StickyDisclaimerContainer = styled.div<{ isSidebarCollapsed: boolean }>`
+const StickyDisclaimerContainer = styled.div<{ isSidebarCollapsed: boolean;isConversationSidebarVisible: boolean }>`
   position: fixed;
   bottom: -10px;
-  color: #3d3d3d;
+  color: #8C8C8C;
   font-weight: lighter;
   font-size: 1em;
   margin: 0 auto;
   text-align: center;
-  left: calc(50% + ${(props) => (props.isSidebarCollapsed ? "30px" : "125px")});
+  left: calc(50% + ${(props) => (props.isSidebarCollapsed ? props.isConversationSidebarVisible ? "280px" : "30px"
+    : props.isConversationSidebarVisible ? "250px" : "125px")});
   transform: translateX(-50%);
   transition: left 0.3s ease;
   padding: 10px 20px;
