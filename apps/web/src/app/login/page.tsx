@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { setCookie } from "nookies";
 import { parseCookies } from "nookies";
 import { useEffect, useState } from "react";
+import GarlicLogo from "src/icons/tinyGarlicIcon";
 import { trpc } from "src/server/trpc/api";
 import { useUserStore } from "src/store/userStore"; // 导入 zustand store
 import styled from "styled-components";
@@ -37,11 +38,16 @@ const StyledFormItem = styled(Form.Item)`
   .ant-input-password {
     border-radius: 8px;
     height: 42px;
+    max-height: 100%;
     font-size: 16px;
     transition: all 0.3s ease-in-out;
     &:hover {
       border-color: #d32f2f;
     }
+  }
+
+  .ant-input-suffix {
+    font-size: 16px;
   }
 
   .ant-input-password {
@@ -60,17 +66,10 @@ const StyledFormItem = styled(Form.Item)`
 `;
 
 const StyledButton = styled(Button)`
-  width: 100%;
-  height: 42px;
-  font-size: 16px;
-  font-weight: bold;
-  border-radius: 8px;
-  background-color: #d32f2f;
-  color: white;
-  border: none;
-  transition: all 0.3s ease;
-  &:hover {
-    background-color: #b71c1c;
+  &&& {
+    width: 100%;
+    height: 42px;
+    font-size: 16px;
   }
 `;
 
@@ -111,6 +110,19 @@ export default function LoginPage() {
   const envQuery = trpc.login.envRouter.getEnvVariables.useQuery(undefined, {
     enabled: false, // 默认禁用查询
   });
+
+  // 修改背景图片
+  useEffect(() => {
+    const layout = document.querySelector<HTMLElement>(".ant-layout");
+    const footer = document.querySelector("footer");
+    layout!.style.backgroundImage = "url('/登录.png')";
+    footer!.style.backgroundColor = "transparent";
+
+    return () => {
+      layout!.style.backgroundImage = "";
+      footer!.style.backgroundColor = "";
+    };
+  }, []);
 
   // 倒计时计时器
   useEffect(() => {
@@ -228,8 +240,17 @@ export default function LoginPage() {
 
   return (
     <LoginContainer>
+      <div
+        style={{
+          position: "absolute",
+          top: "27px",
+          left: "43px",
+        }}
+      >
+        <GarlicLogo />
+      </div>
       <LoginBox>
-        <LoginTitle>登录</LoginTitle>
+        <LoginTitle>欢迎登录小蒜</LoginTitle>
         <Form
           name="basic"
           initialValues={{ remember: false }}
