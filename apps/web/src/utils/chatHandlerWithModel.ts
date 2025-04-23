@@ -1,4 +1,5 @@
 import { Message } from "src/models/message";
+import { Conversation } from "src/types/knowledgeBase";
 import { formatToValidJSON,isValidJSON } from "src/utils/jsonUtils";
 
 const MAX_TOKEN_LENGTH = Number(process.env.NEXT_PUBLIC_MAX_TOKEN_LENGTH) || 53000;
@@ -30,6 +31,7 @@ export const handleSendWithModel = async (
   model: string,
   renameConversation: any,
   setKnowledgeBases: any,
+  setDirectModelConversations: React.Dispatch<React.SetStateAction<Conversation[]>>,
 ) => {
   if (!text.trim() || isProcessing) return;
 
@@ -259,13 +261,10 @@ export const handleSendWithModel = async (
             newName: data.title,
           });
 
-          setKnowledgeBases((prev) =>
-            prev.map((kb) => ({
-              ...kb,
-              conversations: kb.conversations.map((conv) =>
-                conv.id === conversationId ? { ...conv, name: data.title } : conv,
-              ),
-            })),
+          setDirectModelConversations((prevConversations: Conversation[]) =>
+            prevConversations.map((conv) =>
+              conv.id === conversationId ? { ...conv, name: data.title } : conv,
+            ),
           );
         }
       } catch (error) {
@@ -275,20 +274,7 @@ export const handleSendWithModel = async (
 
     setIsProcessing(false);
     setIsPaused(false);
-    const tokenGenerationSpeed = 0;
-
-    // await putSpeed.mutateAsync({
-    //   knowledgeBaseName,
-    //   conversationCreateTime: new Date(),
-    //   tokenGenerationSpeed,
-    // });
-
-  } catch (error) {
-    // await putNoAnswer.mutateAsync({
-    //   question: text,
-    //   knowledgeBaseName,
-    // });
-
+  } catch {
     setIsLoading(false);
     setIsProcessing(false);
     setIsPaused(false);

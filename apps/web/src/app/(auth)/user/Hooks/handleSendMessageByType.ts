@@ -1,5 +1,5 @@
 import { History,Message } from "src/models/message";
-import { KnowledgeBase } from "src/types/knowledgeBase";
+import { Conversation, KnowledgeBase } from "src/types/knowledgeBase";
 import { handleSend } from "src/utils/chatHandler";
 import { handleSendWithModel } from "src/utils/chatHandlerWithModel";
 
@@ -28,6 +28,7 @@ export const handleSendMessageByType = async ({
   model,
   setKnowledgeBases,
   renameConversation,
+  setDirectModelConversations,
 }: {
   text: string;
   isDirectModelConversation: boolean;
@@ -51,8 +52,9 @@ export const handleSendMessageByType = async ({
   apiKey: string;
   history: History[];
   model: string;
-  setKnowledgeBases: any;
+  setKnowledgeBases: React.Dispatch<React.SetStateAction<KnowledgeBase[]>>
   renameConversation: any;
+  setDirectModelConversations: React.Dispatch<React.SetStateAction<Conversation[]>>,
 }) => {
   if (isDirectModelConversation) {
     // 如果是直接与大模型对话，调用 handleSendWithModel
@@ -79,6 +81,7 @@ export const handleSendMessageByType = async ({
       model,
       renameConversation,
       setKnowledgeBases,
+      setDirectModelConversations,
     );
   } else {
     // 如果是知识库相关对话，调用默认的 handleSend
@@ -104,6 +107,8 @@ export const handleSendMessageByType = async ({
         .find((kb) => kb.id === selectedKnowledgeBase)
         ?.conversations.find((conv) => conv.id === conversationId)?.apiKey ?? "",
       history,
+      renameConversation,
+      setKnowledgeBases,
     );
   }
 };

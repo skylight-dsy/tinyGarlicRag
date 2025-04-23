@@ -1,24 +1,7 @@
-import jwt from "jsonwebtoken";
-import redis from "src/utils/redis/redis";
-
 export default async function handler(req, res) {
   if (req.method !== "POST") {
     res.status(405).json({ error: "Method Not Allowed" });
     return;
-  }
-
-  const cookieHeader = req.headers.cookie || "";
-  const cookies = Object.fromEntries(
-    cookieHeader.split("; ").map((c) => {
-      const [key, ...value] = c.split("=");
-      return [key, value.join("=")];
-    }),
-  );
-
-  const token = cookies.token;
-
-  if (!token) {
-    return res.status(401).json({ error: "未提供身份验证 Token" });
   }
 
 
@@ -30,21 +13,6 @@ export default async function handler(req, res) {
   }
 
   try {
-    // **🔹 解析 JWT**
-    const decoded = jwt.verify(token, process.env.JWT_SECRET || "") as { id: number; sessionId: string; exp: number };
-
-    if (!decoded.sessionId) {
-      return res.status(401).json({ error: "无效的 Token: sessionId 缺失" });
-    }
-
-    // **🔹 从 Redis 获取会话信息**
-    const sessionKey = `sessions:${decoded.id}`;
-    const activeSessions = await redis.lrange(sessionKey, 0, -1);
-
-    if (!activeSessions.includes(decoded.sessionId)) {
-      return res.status(401).json({ error: "Session 已过期或无效" });
-    }
-
     const prompt = `
       你是一个智能助手，请根据以下对话生成一个简洁的标题：
       - 用户提问: ${question}

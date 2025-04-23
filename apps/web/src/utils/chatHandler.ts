@@ -1,4 +1,5 @@
-import { Message } from "src/models/message";
+import { DocItem, Message } from "src/models/message";
+import { KnowledgeBase } from "src/types/knowledgeBase";
 import { formatToValidJSON,isValidJSON } from "src/utils/jsonUtils";
 
 interface History {
@@ -26,6 +27,8 @@ export const handleSend = async (
   conversationId: string,
   apiKey: string,
   history: History[],
+  renameConversation: any,
+  setKnowledgeBases: React.Dispatch<React.SetStateAction<KnowledgeBase[]>>,
 ) => {
   if (!text.trim() || isProcessing) {
     return;
@@ -147,17 +150,57 @@ export const handleSend = async (
       }
     }
 
-    const docsResponse = await fetch(`/api/getLastReference?conversationId=${conversationId}`, {
-      method: "GET",
-    });
 
-    // const docsResponse = {};
+    if (messages.length == 0) {
+      try {
+        const titleResponse = await fetch("/api/getConversationSummary", {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({ question:text, conversation: allAnswer }),
+        });
 
-    if (!docsResponse.ok) {
-      throw new Error(`获取引用数据失败: ${docsResponse.statusText}`);
+        const data = await titleResponse.json();
+
+        if (titleResponse.ok && data.title) {
+          await renameConversation.mutateAsync({
+            conversationId,
+            newName: data.title,
+          });
+
+          setKnowledgeBases((prev) =>
+            prev.map((kb) => ({
+              ...kb,
+              conversations: kb.conversations.map((conv) =>
+                conv.id === conversationId ? { ...conv, name: data.title } : conv,
+              ),
+            })),
+          );
+        }
+      } catch (error) {
+        console.error("生成标题失败:", error);
+      }
     }
 
-    const docsData = await docsResponse.json();
+    let docsData: DocItem[] | undefined = undefined;
+
+    try {
+      const docsResponse = await fetch(`/api/getLastReference?conversationId=${conversationId}`, {
+        method: "GET",
+      });
+
+      if (!docsResponse.ok) {
+        throw new Error(`获取引用数据失败: ${docsResponse.statusText}`);
+      }
+
+      docsData = await docsResponse.json();
+    } catch (error) {
+      console.error("获取引用数据时发生错误:", error);
+
+      // 即使引用数据获取失败，也不会影响其他流程
+      docsData = undefined; // 设置引用数据为 null，继续后续流程
+    }
 
     // const docsData = undefined;
 
@@ -186,12 +229,14 @@ export const handleSend = async (
       conversationCreateTime: new Date(),
       tokenGenerationSpeed,
     });
-
+    let sanitizedDocs;
+    if (docsData) {
     // 处理引用数据
-    const sanitizedDocs = docsData.map((doc: any) => ({
-      ...doc,
-      image_base64: "", // 清空 Base64 数据
-    }));
+      sanitizedDocs = docsData.map((doc: any) => ({
+        ...doc,
+        image_base64: "", // 清空 Base64 数据
+      }));
+    }
 
     // 处理最终答案
     await putQuestion.mutateAsync({

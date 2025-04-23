@@ -199,7 +199,8 @@ function Page() {
 
   // 推荐智能体
   const recommendKnowledgeBase = trpc.user.scheduleKnowledge.useMutation();
-
+  // 新建对话
+  const createConversation = trpc.chat.createConversation.useMutation();
   const handleSendMessage = async (text: string, tem: number, conversationId: string | null) => {
 
     if (!text.trim()) {
@@ -226,23 +227,59 @@ function Page() {
 
     // 如果没有选中会话 ID，自动创建新会话
     if (conversationId === null) {
-      const result = await handleNewDirectModelConversation(text); // 调用创建直接与大模型对话的函数
+      try {
+        let result;
+        if (selectedKnowledgeBase === null) {
+        // 没有选中知识库时，直接与大模型对话
+          result = await handleNewDirectModelConversation(text);
+        } else {
+        // 如果选中了知识库，则创建一个新对话
+          result = await createConversation.mutateAsync({
+            conversationName: "新的对话",
+            knowledgeBaseId: selectedKnowledgeBase,
+          });
+        }
 
-      if (!result) {
-      // 如果创建失败，则直接返回
-        return;
+        conversationId = result.conversationId; // 使用新创建的会话 ID
+        setSelectedConversationId(conversationId); // 设置当前选中的会话
+        apiKey = result.apiKey; // 获取会话的 API Key
+
+        // 更新知识库的对话列表
+        if (selectedKnowledgeBase !== null) {
+          setKnowledgeBases((prevKnowledgeBases) =>
+            prevKnowledgeBases.map((kb) =>
+              kb.id === selectedKnowledgeBase
+                ? {
+                  ...kb,
+                  conversations: [
+                    ...kb.conversations,
+                    {
+                      id: result.conversationId,
+                      name: "新的对话",
+                      apiKey: result.apiKey,
+                      dialogID: result.dialogId,
+                      isDirectModelConversation: result.isDirectModelConversation,
+                      llmId: result.llmId,
+                    },
+                  ],
+                }
+                : kb,
+            ),
+          );
+        }
+      } catch (error: any) {
+        antMessage.error("新建对话失败：" + error.message);
+        return; // 终止后续操作
       }
-
-      conversationId = result.conversationId; // 使用新创建的会话 ID
-      apiKey = result.apiKey; // 获取会话的 API Key
     }
 
-    const currentMessages = messages.get(conversationId) || [];
+    const currentMessages = messages.get(conversationId || "") || [];
     // 检查是否为直接与大模型对话
     const isDirectModel = isDirectModelConversation(
       selectedConversationId,
       directModelConversations,
       knowledgeBases,
+      selectedKnowledgeBase,
     );
     const history: History[] = currentMessages
       .filter((msg) => msg.sender !== "loading")
@@ -259,7 +296,7 @@ function Page() {
         // 更新特定对话的消息列表
         setMessages((prevConversations) => {
           const updatedMessages = updateCallback(currentMessages);
-          return new Map(prevConversations.set(conversationId, updatedMessages));
+          return new Map(prevConversations.set(conversationId || "", updatedMessages));
         });
       },
       currentMessages,
@@ -272,12 +309,13 @@ function Page() {
       putQuestion,
       putSpeed,
       putNoAnswer,
-      conversationId,
+      conversationId:conversationId ?? "",
       apiKey: apiKey ?? " ",
       history,
-      model: "deepseek-r1", // 模型名称（可以根据需要调整）
+      model: "deepseek-r1", // 模型名称
       setKnowledgeBases,
       renameConversation,
+      setDirectModelConversations,
     });
   };
 
@@ -530,7 +568,7 @@ function Page() {
             onConversationChange={(id) => { setSelectedConversationId(id); setRecommendedKnowledgeBases(null); }}
             onNewConversation={(kbId) => {
               setSelectedKnowledgeBase(kbId);
-              handleNewConversation();
+              setSelectedConversationId(null);
             }}
             onDeleteConversation={handleDeleteConversation}
             onRenameConversation={handleRenameConversation}
