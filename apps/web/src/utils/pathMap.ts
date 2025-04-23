@@ -8,6 +8,7 @@ export const pathMap = new Map<string, string>([
   ["manage.removeUserFromKnowledgeBase","从智能体中移除用户"],
   ["manage.updateKnowledgeBasePermission","更新智能体权限"],
   ["manage.updateUserPasswordRouter","更新用户密码"],
+  ["manage.updateUserRoleRouter","更新用户角色"],
   ["knowledge.createKnowledgeBase","创建智能体"],
   ["knowledge.deleteKnowledgeBase","删除智能体"],
   ["knowledge.getKnowledgeBases","获取现有智能体"],
