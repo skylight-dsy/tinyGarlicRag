@@ -34,6 +34,7 @@ export const pathMap = new Map<string, string>([
   ["chat.renameConversation","重命名会话"],
   ["chat.createConversation","新建对话"],
   ["chat.deleteConversation","删除对话"],
+  ["chat.createConversationWithModel","新建智能体对话"],
   ["user.deleteUser","删除用户"],
   ["user.checkUserIdentityUnique","校验用户ID是否唯一"],
   ["docs.getDocChunksWithImages","获取文档的chunk的预览图"],

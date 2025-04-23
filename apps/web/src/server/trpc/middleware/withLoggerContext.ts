@@ -56,32 +56,34 @@ export const withLoggerContext = middleware(async (opts) => {
     ip: ip ? ip.toString() : "unknown",
   };
 
-  try {
-    const em = await forkEntityManager();
-    const operator = await em.findOne(User, { id: operatorId });
+  // 查询请求不记录日志
+  if (meta.type !== "query") {
+    try {
+      const em = await forkEntityManager();
+      const operator = await em.findOne(User, { id: operatorId });
 
-    if (!operator) {
-      console.error("Operator not found");
-      return result;
+      if (!operator) {
+        console.error("Operator not found");
+        return result;
+      }
+
+      const operationLog = new OperationLog({
+        path: meta.path,
+        type: meta.type,
+        input: meta.input.length > 200 ? meta.path : meta.input,
+        output: meta.output,
+        durationMs: meta.durationMs,
+        status: meta.status,
+        ip: meta.ip,
+        timestamp: new Date(),
+        operator,
+      });
+
+      await em.persistAndFlush(operationLog);
+    } catch (error) {
+      console.error("Failed to persist operation log:", error);
     }
-
-    const operationLog = new OperationLog({
-      path: meta.path,
-      type: meta.type,
-      input: meta.input.length > 200 ? meta.path : meta.input,
-      output: meta.output,
-      durationMs: meta.durationMs,
-      status: meta.status,
-      ip: meta.ip,
-      timestamp: new Date(),
-      operator,
-    });
-
-    await em.persistAndFlush(operationLog);
-  } catch (error) {
-    console.error("Failed to persist operation log:", error);
   }
-
   if (result.ok) {
     console.log("OK request timing:", meta);
   } else {
