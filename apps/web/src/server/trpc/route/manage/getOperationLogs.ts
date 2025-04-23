@@ -14,6 +14,7 @@ export const GetOperationLogsSchema = z.object({
   endTime: z.string().optional(), // 结束时间，可选
   userName: z.string().optional(), // 操作者名字，模糊匹配，可选
   path: z.string().optional(), // 请求路径
+  status: z.string().optional(), // 操作状态
 });
 
 // 定义响应模式
@@ -82,6 +83,11 @@ export const getOperationLogs = adminAuthProcedure
     // 模糊匹配请求路径，如果传入 path，则模糊匹配 path 字段
     if (input.path) {
       whereClause.path = { $like: `%${input.path}%` }; // 使用 $like 进行模糊匹配
+    }
+
+    // 精确匹配操作状态，如果传入 status，则模糊匹配 status 字段
+    if (input.status) {
+      whereClause.status = input.status; // 使用 $like 进行模糊匹配
     }
 
     // 查询操作日志，并关联查询 user 实体

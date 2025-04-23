@@ -56,7 +56,7 @@ export const authRouter = router({
             input: `尝试登录用户ID: ${input.identity}`, // 记录尝试的用户ID
             output: "用户未找到", // 输出错误信息
             durationMs,
-            status: "FAILED", // 状态为失败
+            status: "NON-OK", // 状态为失败
             ip: ip ? ip.toString() : "unknown", // 如果 IP 不存在，记录为 'unknown'
             timestamp: new Date(),
             operator: null, // 没有找到用户，操作人设置为 null
@@ -75,7 +75,7 @@ export const authRouter = router({
             input: `尝试登录用户ID: ${input.identity}`, // 记录尝试的用户ID
             output: "用户已被删除", // 输出错误信息
             durationMs,
-            status: "FAILED", // 状态为失败
+            status: "NON-OK", // 状态为失败
             ip: ip ? ip.toString() : "unknown",
             operator: user, // 将尝试登录的用户关联到日志
             timestamp: new Date(),
@@ -95,7 +95,7 @@ export const authRouter = router({
             input: `尝试登录用户ID: ${input.identity}`, // 记录尝试的用户ID
             output: "密码错误", // 输出错误信息
             durationMs,
-            status: "FAILED", // 状态为失败
+            status: "NON-OK", // 状态为失败
             ip: ip ? ip.toString() : "unknown",
             operator: user, // 将尝试登录的用户关联到日志
             timestamp: new Date(),
