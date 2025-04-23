@@ -3,7 +3,7 @@ import { TRPCError } from "@trpc/server";
 import { KnowledgeBase } from "src/server/db/entities/knowledgeBase";
 import { KnowledgeBaseUserRelation } from "src/server/db/entities/knowledgeBaseUserRelation";
 import { User } from "src/server/db/entities/user";
-import { authProcedure } from "src/server/trpc/procedure/base";
+import { libraryAdminAuthProcedure } from "src/server/trpc/procedure/base";
 import { forkEntityManager } from "src/utils/getOrm";
 import { z } from "zod";
 
@@ -19,7 +19,7 @@ export const RemoveUserFromKnowledgeBaseResponse = z.object({
   message: z.string(),
 });
 
-export const removeUserFromKnowledgeBase = authProcedure
+export const removeUserFromKnowledgeBase = libraryAdminAuthProcedure
   .meta({
     openapi: {
       method: "POST",
@@ -33,10 +33,9 @@ export const removeUserFromKnowledgeBase = authProcedure
   .mutation(async ({ input, ctx: { user } }) => {
     const em: EntityManager = await forkEntityManager();
 
-    // 验证当前用户是否为管理员
-    const foundUser = await em.findOne(User, { id: user?.id });
-    if (!foundUser) {
-      throw new TRPCError({ code: "NOT_FOUND", message: "用户未找到" });
+    // 添加限制：不能移除自己
+    if (input.userId === user?.id) {
+      throw new TRPCError({ code: "BAD_REQUEST", message: "不能移除自己" });
     }
 
     // 查找指定智能体

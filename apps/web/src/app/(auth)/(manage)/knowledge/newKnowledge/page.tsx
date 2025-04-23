@@ -203,7 +203,8 @@ const KnowledgeBaseEditPage = () => {
     else {
       setActiveTab(initialTab);
       setCurrentStep(0);
-      setStepStatus(["process", "wait", "wait", "wait", "wait"]);
+      // setStepStatus(["process", "wait", "wait", "wait", "wait"]);
+      setStepStatus(["process", "wait", "wait", "wait"]);
       setRemoteId("");
     }
   }, []);
@@ -585,7 +586,7 @@ const KnowledgeBaseEditPage = () => {
                 updateStepStatus(2,"process");
               }}
             >权限管理</Menu.Item>
-            <Menu.Item
+            {/* <Menu.Item
               key="searchTest"
               onClick={() => {
                 handleTabChange("searchTest");
@@ -593,13 +594,13 @@ const KnowledgeBaseEditPage = () => {
                 updateStepStatus(3,"finish");
               }}
             >测试
-            </Menu.Item>
+            </Menu.Item> */}
             <Menu.Item
               key="publish"
               onClick={() => {
                 handleTabChange("publish");
-                setCurrentStep(4);
-                updateStepStatus(4,"process");
+                setCurrentStep(3);
+                updateStepStatus(3,"process");
               }}
             >发布
             </Menu.Item>

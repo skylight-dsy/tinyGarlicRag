@@ -183,7 +183,7 @@ export default function LoginPage() {
 
   const redirectUser = (role: string) => {
     if (role === "ADMIN") {
-      router.push("/knowledge");
+      router.push("/user");
     } else {
       router.push("/user");
     }

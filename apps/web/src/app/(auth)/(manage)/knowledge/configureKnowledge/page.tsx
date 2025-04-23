@@ -530,7 +530,7 @@ const KnowledgeBaseEditPage = () => {
           </SubMenu>
           <SubMenu key="2" title="智能体配置">
             <Menu.Item key="dataset" onClick={() => handleTabChange("dataset")}>数据集</Menu.Item>
-            <Menu.Item key="searchTest" onClick={() => handleTabChange("searchTest")}>检索测试</Menu.Item>
+            {/* <Menu.Item key="searchTest" onClick={() => handleTabChange("searchTest")}>检索测试</Menu.Item> */}
             <Menu.Item key="config" onClick={() => handleTabChange("config")}>配置</Menu.Item>
             <Menu.Item key="permission" onClick={() => handleTabChange("permission")}>权限管理</Menu.Item>
           </SubMenu>

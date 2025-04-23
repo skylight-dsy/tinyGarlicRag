@@ -17,8 +17,8 @@ const StepsNavigation: React.FC<StepsNavigationProps> = ({ currentStep = 0, step
       <Step title="基础信息配置" status={stepStatus[0]} />
       <Step title="数据集" status={stepStatus[1]} />
       <Step title="权限管理" status={stepStatus[2]} />
-      <Step title="测试" status={stepStatus[3]} />
-      <Step title="发布" status={stepStatus[4]} />
+      {/* <Step title="测试" status={stepStatus[3]} /> */}
+      <Step title="发布" status={stepStatus[3]} />
     </Steps>
   );
 };

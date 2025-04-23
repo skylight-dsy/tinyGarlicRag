@@ -5,6 +5,7 @@ import { Alert, Button, Input, Layout, message, Modal, Pagination, Radio, Space,
 import React, { useState } from "react";
 import SectionWrapper from
   "src/app/(auth)/(manage)/knowledge/newKnowledge/Components/knowledge/HeaderSection/SectionWrapper";
+import { User } from "src/server/db/entities/user";
 import { trpc } from "src/server/trpc/api";
 
 const { Content } = Layout;
@@ -35,7 +36,7 @@ const PermissionManagementPage: React.FC<PermissionManagementPageProps> = ({
   const itemsPerPage = 10; // 每页显示的数据条数
   const [isModalVisible, setIsModalVisible] = useState(false); // 控制弹框显示
   const [selectedRowKeys, setSelectedRowKeys] = useState<React.Key[]>([]); // 选择的Key
-  const [selectedUsers, setSelectedUsers] = useState<any[]>([]); // 选择的用户
+  const [selectedUsers, setSelectedUsers] = useState<User[]>([]); // 选择的用户
   const [modalPage, setModalPage] = useState<number>(1); // 模态框表格的分页
   const [loading, setLoading] = useState<boolean>(false);
   const [permissionType, setPermissionType] = useState<"team" | "public">(); // 新增权限选择状态
@@ -173,12 +174,6 @@ const PermissionManagementPage: React.FC<PermissionManagementPageProps> = ({
     }
   };
 
-  const fetchPermission = trpc.knowledge.getKnowledgeBases.useQuery(knowledgeBaseId, {
-    onSuccess: (res) => {
-      setPermissionType(res.data[0].permission);
-    },
-  });
-
   // 获取平台用户列表
   const fetchUsers = trpc.manage.userRouter.useQuery(
     {
@@ -211,9 +206,14 @@ const PermissionManagementPage: React.FC<PermissionManagementPageProps> = ({
   };
 
   // 选择用户
-  const handleSelectUsers = (selectedRowKeys: React.Key[], selectedRows: any[]) => {
-    setSelectedRowKeys(selectedRowKeys);
-    setSelectedUsers(selectedRows);
+  const handleSelectUsers = (newSelectedRowKeys: React.Key[], newSelectedRows: any[]) => {
+    // 合并当前页和之前已选中的用户
+    const allSelectedKeys = Array.from(new Set([...selectedRowKeys, ...newSelectedRowKeys]));
+    const allSelectedUsers = Array.from(new Map([...selectedUsers, ...newSelectedRows]
+      .map((user) => [user.id, user])).values());
+
+    setSelectedRowKeys(allSelectedKeys);
+    setSelectedUsers(allSelectedUsers);
   };
 
   const addUserToKnowledgeBase = trpc.manage.addUserToKnowledgeBase.useMutation();
@@ -275,7 +275,7 @@ const PermissionManagementPage: React.FC<PermissionManagementPageProps> = ({
   };
 
   const handleNextClick = () => {
-    handleTabChange?.("searchTest");
+    handleTabChange?.("publish");
     onStepChange?.(3);
     updateStepStatus?.(3, "process");
   };
