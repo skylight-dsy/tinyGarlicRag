@@ -27,38 +27,27 @@ interface ChunkViewerProps {
 
 const ChunkViewer: React.FC<ChunkViewerProps> = ({ fileId, fileName }) => {
   const [chunks, setChunks] = useState<ChunkData[]>([]);
-  const [loading, setLoading] = useState(false);
   const [currentPage, setCurrentPage] = useState(1);
   const [pageSize, setPageSize] = useState(5);
   const [totalChunks, setTotalChunks] = useState(0); // 总记录数
   const [isModalVisible, setIsModalVisible] = useState(false);
   const [selectedChunk, setSelectedChunk] = useState<ChunkData | null>(null);
 
-  const getDocChunksWithImages = trpc.docs.getDocChunksWithImages.useMutation();
   const enableChunks = trpc.docs.enableChunksMethod.useMutation();
   const removeChunks = trpc.docs.removeChunksMethod.useMutation();
 
-  const fetchChunks = async (page: number, size: number) => {
-    setLoading(true);
-    try {
-      const response = await getDocChunksWithImages.mutateAsync({
-        docId: fileId,
-        page,
-        size,
-      });
-      const fetchedChunks = response.data.chunks || [];
+  const fetchChunks = trpc.docs.getDocChunksWithImages.useQuery({
+    docId: fileId,
+    page: currentPage,
+    size: pageSize,
+  },{
+    onSuccess: (data) => {
+      const fetchedChunks = data.data.chunks || [];
       setChunks(fetchedChunks);
-      setTotalChunks(response.data.total || 0); // 设置总记录数
-    } catch {
-      message.error("无法获取文件 Chunk 数据");
-    } finally {
-      setLoading(false);
-    }
-  };
+      setTotalChunks(data.data.total || 0); // 设置总记录数
+    },
+  });
 
-  useEffect(() => {
-    fetchChunks(currentPage, pageSize);
-  }, [fileId, currentPage]);
 
   // 启用/禁用 Chunk
   const handleToggle = async (chunk: ChunkData, newState: boolean) => {
@@ -124,7 +113,7 @@ const ChunkViewer: React.FC<ChunkViewerProps> = ({ fileId, fileName }) => {
   return (
     <div style={{ overflowY: "auto", height: "100%", padding: "16px" }}>
       <h3>{`文件 "${fileName}" 的 Chunk 数据`}</h3>
-      {loading ? (
+      {fetchChunks.isLoading ? (
         Array.from({ length: pageSize }).map((_, idx) => (
           <StyledCard key={idx}>
             <div className="image-container">
@@ -199,11 +188,9 @@ const ChunkViewer: React.FC<ChunkViewerProps> = ({ fileId, fileName }) => {
             onShowSizeChange={(current, size) => {
               setPageSize(size);
               setCurrentPage(1);
-              fetchChunks(1, size);
             }}
             onChange={(page) => {
               setCurrentPage(page);
-              fetchChunks(page, pageSize);
             }}
             style={{ textAlign: "center", marginTop: "16px" }}
           />

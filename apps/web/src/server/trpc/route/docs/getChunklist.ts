@@ -55,7 +55,7 @@ export const GetDocChunksResponseSchema = z.object({
 export const getDocChunksWithImages = authProcedure
   .meta({
     openapi: {
-      method: "POST",
+      method: "GET",
       path: "/chunk/get_chunks_with_images",
       tags: ["chunk"],
       summary: "获取文档的所有 Chunks 并包含 Base64 转换的图像",
@@ -63,7 +63,7 @@ export const getDocChunksWithImages = authProcedure
   })
   .input(GetDocChunksSchema)
   .output(GetDocChunksResponseSchema)
-  .mutation(async ({ input, ctx: { user } }) => {
+  .query(async ({ input, ctx: { user } }) => {
     if (!user) {
       throw new TRPCError({ code: "UNAUTHORIZED", message: "用户未登录" });
     }
