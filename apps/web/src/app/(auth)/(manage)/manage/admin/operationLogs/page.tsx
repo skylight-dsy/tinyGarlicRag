@@ -1,21 +1,24 @@
 "use client";
 
-import { DatePicker, Input, Space, Table, Tag, Typography } from "antd";
+import { DatePicker, Input, Select, Space, Table, Tag, theme, Typography } from "antd";
 import dayjs from "dayjs"; // 使用 dayjs
 import React, { useEffect, useState } from "react";
 import useResponsiveTable from "src/hooks/useResponsiveTable";
 import { trpc } from "src/server/trpc/api"; // 调用 trpc API
 import styled from "styled-components";
 
+import PageWrapper from "../Components/PageWrapper";
+
 const { RangePicker } = DatePicker;
 
-const Dot = styled.span`
-  display: inline-block;
-  width: 10px;
-  height: 10px;
-  background-color: #08979c;
-  border-radius: 50%;
-  margin-right:1em;
+const InputWrapper = styled.div`
+  display: flex;
+  align-items: center;
+  gap: 15px;
+`;
+
+const Prefix = styled.span`
+  color: #595959;
 `;
 
 // 定义日志条目的类型
@@ -98,6 +101,7 @@ const OperationLogPage: React.FC = () => {
   const [endTime, setEndTime] = useState<string | undefined>(undefined); // 筛选的结束时间
   const [userName, setUserName] = useState<string | undefined>(undefined); // 筛选的操作者名字
   const [path, setPath] = useState<string | undefined>(undefined); // 筛选的请求路径
+  const [status, setStatus] = useState<string | undefined>(undefined); // 筛选的操作状态
 
   const GlobalStyle = useResponsiveTable(setPageSize);
 
@@ -109,6 +113,7 @@ const OperationLogPage: React.FC = () => {
     endTime,
     userName,
     path, // 传递 pathSearch 参数
+    status,
   });
 
   useEffect(() => {
@@ -146,36 +151,52 @@ const OperationLogPage: React.FC = () => {
   return (
     <>
       <GlobalStyle />
-      <div style={{ margin: "28px", backgroundColor: "#fff", borderRadius: "15px", padding: "20px 34px" }}>
-        <h2 style={{ fontSize: 16 }}>
-          <Dot />操作日志
-        </h2>
-
-        {/* 快捷时间筛选和时间范围选择 */}
+      <PageWrapper title="操作日志">
         <Space style={{ marginBottom: 16 }} direction="horizontal" size="middle">
-          {/* 用户名搜索框 */}
-          <Input.Search
-            placeholder="搜索操作员名字"
-            onChange={handleSearchChange}
-            allowClear
-            size="large"
-            style={{ width: 200 }}
-          />
+          <InputWrapper>
+            <Prefix>
+              操作员名字
+            </Prefix>
+            <Input
+              onChange={handleSearchChange}
+              allowClear
+              style={{ width: 150 }}
+            />
+          </InputWrapper>
 
-          {/* 请求路径搜索框 */}
-          <Input.Search
-            placeholder="搜索请求路径"
-            onChange={handlePathSearchChange}
-            allowClear
-            size="large"
-            style={{ width: 200 }}
-          />
+          <InputWrapper>
+            <Prefix>
+              请求路径
+            </Prefix>
+            <Input
+              onChange={handlePathSearchChange}
+              allowClear
+              style={{ width: 150 }}
+            />
+          </InputWrapper>
 
-          <Space>
+          <InputWrapper>
+            <Prefix>
+              操作状态
+            </Prefix>
+            <Select
+              onChange={setStatus}
+              allowClear
+              style={{ width: 150 }}
+            >
+              <Select.Option value="OK">OK</Select.Option>
+              <Select.Option value="NON-OK">NON-OK</Select.Option>
+            </Select>
+          </InputWrapper>
+
+          <InputWrapper>
+            <Prefix>
+              时间段
+            </Prefix>
             <RangePicker
               showTime
               onChange={handleDateChange}
-              size="large"
+              style={{ width: 330 }}
               presets={[
                 {
                   label: "最近1天",
@@ -191,7 +212,7 @@ const OperationLogPage: React.FC = () => {
                 },
               ]}
             />
-          </Space>
+          </InputWrapper>
         </Space>
 
         <Table
@@ -207,7 +228,7 @@ const OperationLogPage: React.FC = () => {
           }}
           onChange={handleTableChange} // 处理分页变化
         />
-      </div>
+      </PageWrapper>
     </>
   );
 };
