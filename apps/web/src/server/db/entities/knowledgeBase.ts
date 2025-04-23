@@ -13,6 +13,7 @@ export class KnowledgeBase {
   isPublished: boolean = true; // 标记是否已发布，默认值为 true
   knowledgeBaseId?: string; // 远程后端返回的智能体唯一ID
   permission: "team" | "public"; // 智能体的权限类型
+  favoriteCount: number = 0; // 用户收藏该知识库的次数，默认值为 0
 
   // 构造函数，用于初始化智能体实例
   constructor(init: {
@@ -25,6 +26,7 @@ export class KnowledgeBase {
     isPublished?: boolean;
     knowledgeBaseId?: string;
     permission?: "team" | "public";
+    favoriteCount?: number;
   }) {
     this.name = init.name;
     this.userId = init.userId;
@@ -35,6 +37,7 @@ export class KnowledgeBase {
     this.isPublished = init.isPublished ?? true; // 默认为 true
     this.knowledgeBaseId = init.knowledgeBaseId;
     this.permission = init.permission ?? "team";
+    this.favoriteCount = init.favoriteCount ?? 0; // 默认为 0
   }
 }
 
@@ -84,4 +87,10 @@ knowledgeBaseEntitySchema.addProperty("isPublished", Boolean, {
 // 添加 permission 字段，类型为 String，默认值为 team
 knowledgeBaseEntitySchema.addProperty("permission", String, {
   default: "team",
+});
+
+// 添加 favoriteCount 字段，类型为 Number，默认值为 0
+knowledgeBaseEntitySchema.addProperty("favoriteCount", Number, {
+  default: 0,
+  nullable: false,
 });

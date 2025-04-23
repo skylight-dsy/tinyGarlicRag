@@ -11,6 +11,7 @@ import { agreementEntitySchema } from "src/server/db/entities/protocol";
 import { satisfactoryQuestionEntitySchema } from "src/server/db/entities/satisfactoryQuestion";
 import { tokenSpeedEntitySchema } from "src/server/db/entities/tokenSpeed";
 import { userAgreementEntitySchema } from "src/server/db/entities/userAgreement";
+import { userFavoriteKnowledgeBaseEntitySchema } from "src/server/db/entities/userFavoriteKnowledgeBase";
 
 export const entities = [
   roleEntitySchema,
@@ -26,6 +27,7 @@ export const entities = [
   unansweredQuestionEntitySchema,
   conversationListEntitySchema,
   knowledgeBaseLLMEntitySchema,
+  userFavoriteKnowledgeBaseEntitySchema,
 ];
 
 

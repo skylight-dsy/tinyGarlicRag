@@ -1,12 +1,15 @@
 import { router } from "../../def";
+import { addUserFavoriteKnowledgeBase } from "./addUserFavoriteKnowledgeBase";
 import { updateUserDepartment } from "./changeUserDepartment";
 import { checkUserIdentityUnique } from "./checkUserIdentityUnique";
 import { deleteUser } from "./deleteUser";
 import { scheduleKnowledge } from "./getRecommendKnowledge";
+import { getUserAndTopKnowledgeBases } from "./getUserAndTopKnowledgeBases";
 import { getUserKnowledgeBaseConfig } from "./getUserKnowledgeBaseConfig";
 import { checkAdminExists } from "./hasAdmin";
 import { logoutRouter } from "./logout";
 import { removeKnowledgeBaseAdmin } from "./removeUserAsKnowledgeAdmin";
+import { removeUserFavoriteKnowledgeBase } from "./removeUserFavoriteKnowledgeBase";
 import { setKnowledgeBaseAdmin } from "./setUserAsKnowledgeAdmin";
 import { list } from "./user";
 import { verifyToken } from "./verify";
@@ -23,4 +26,7 @@ export const user = router({
   updateUserDepartment,
   checkUserIdentityUnique,
   scheduleKnowledge,
+  addUserFavoriteKnowledgeBase,
+  removeUserFavoriteKnowledgeBase,
+  getUserAndTopKnowledgeBases,
 });

@@ -1,5 +1,5 @@
 import { StarOutlined } from "@ant-design/icons";
-import { Avatar, Button, Image,List, Skeleton,Space, Typography } from "antd";
+import { Avatar, Button, Image, List, Skeleton, Space, Typography } from "antd";
 import React from "react";
 import TinyGarlicIcon from "src/icons/tinyGarlicIcon";
 import { SanitizedKnowledgeBase } from "src/server/trpc/route/user/getRecommendKnowledge";
@@ -16,7 +16,7 @@ interface KnowledgeBaseListProps {
   data: SanitizedKnowledgeBase[];
   isLoading: boolean; // 加载状态
   onViewDetails: (id: number) => void;
-  onToggleFavorite: (id: number) => void;
+  onToggleFavorite: (id: number, isFavorite: boolean) => void; // 传递是否收藏的状态
 }
 
 const KnowledgeBaseList: React.FC<KnowledgeBaseListProps> = ({
@@ -41,7 +41,7 @@ const KnowledgeBaseList: React.FC<KnowledgeBaseListProps> = ({
           }}
           icon={<TinyGarlicIcon />}
         />
-        <span style={{ fontWeight:"700" }}>可能相关的智能体</span>
+        <span style={{ fontWeight: "700" }}>可能相关的智能体</span>
       </div>
       <StyledList
         itemLayout="vertical"
@@ -55,7 +55,7 @@ const KnowledgeBaseList: React.FC<KnowledgeBaseListProps> = ({
           ) : (
             <StyledListItem>
               <List.Item.Meta
-                style={{ paddingLeft:"1rem" }}
+                style={{ paddingLeft: "1rem" }}
                 avatar={(
                   <Image
                     src={item.coverImage || "/knowledgeCover.png"} // 如果没有封面图片，使用默认图片
@@ -70,8 +70,8 @@ const KnowledgeBaseList: React.FC<KnowledgeBaseListProps> = ({
                   <Space>
                     <Text strong>{item.name}</Text>
                     <FavoriteIcon
-                      onClick={() => onToggleFavorite(item.id)}
-                      isFavorite={false}
+                      onClick={() => onToggleFavorite(item.id, item.isFavorite)} // 将当前收藏状态传递给回调函数
+                      isFavorite={item.isFavorite} // 根据后端返回的收藏状态设置颜色
                     >
                       <StarOutlined />
                     </FavoriteIcon>
@@ -82,7 +82,7 @@ const KnowledgeBaseList: React.FC<KnowledgeBaseListProps> = ({
               <Footer style={{ paddingLeft: "1rem" }}>
                 <Text type="secondary">创建人: {item.username}</Text>
                 <Text type="secondary">
-                  创建时间: {item.createTime?.toLocaleDateString() || "未知"}
+                  创建时间: {item.createTime ? new Date(item.createTime).toLocaleDateString() : "未知"}
                 </Text>
                 <Button
                   type="link"
@@ -97,7 +97,6 @@ const KnowledgeBaseList: React.FC<KnowledgeBaseListProps> = ({
         }
       />
     </ListContainer>
-
   );
 };
 
@@ -110,14 +109,14 @@ const ListContainer = styled.div`
   position: relative;
   margin: 0 auto !important;
   top: 20px;
-  `;
+`;
 
 const StyledList = styled(List)`
   border-radius: 8px;
   padding: 16px;
-  position: relative,
-  top: "-30px",
-  left: "35px",
+  position: relative;
+  top: "-30px";
+  left: "35px";
 `;
 
 const StyledListItem = styled(List.Item)`

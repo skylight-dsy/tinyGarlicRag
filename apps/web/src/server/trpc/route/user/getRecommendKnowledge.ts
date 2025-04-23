@@ -3,7 +3,8 @@ import { TRPCError } from "@trpc/server";
 import axios from "axios";
 import { KnowledgeBase } from "src/server/db/entities/knowledgeBase";
 import { KnowledgeBaseLLM } from "src/server/db/entities/knowledgeBaseLLM";
-import { User } from "src/server/db/entities/user"; // 引入 User 实体
+import { User } from "src/server/db/entities/user";
+import { UserFavoriteKnowledgeBase } from "src/server/db/entities/userFavoriteKnowledgeBase";
 import { authProcedure } from "src/server/trpc/procedure/base";
 import { forkEntityManager } from "src/utils/getOrm";
 import { z } from "zod";
@@ -19,6 +20,7 @@ export interface SanitizedKnowledgeBase {
   updateTime?: Date;
   knowledgeBaseId?: string;
   coverImage?: string;
+  isFavorite: boolean; // 新增字段：是否被用户收藏
 }
 
 // 知识库调度功能
@@ -40,7 +42,7 @@ export const scheduleKnowledge = authProcedure
   .mutation<{
   mostRelevantKb: SanitizedKnowledgeBase | null;
   relatedKbs: SanitizedKnowledgeBase[];
-}>(async ({ input }) => {
+}>(async ({ input, ctx: { user } }) => {
     const { query, knowledgeIds } = input;
 
     // 初始化 EntityManager
@@ -56,12 +58,21 @@ export const scheduleKnowledge = authProcedure
       throw new TRPCError({ code: "NOT_FOUND", message: "未找到对应的知识库" });
     }
 
+    // 获取当前用户的收藏记录
+    const favoriteRecords = await em.find(UserFavoriteKnowledgeBase, {
+      user: { id: user!.id },
+      knowledgeBase: { id: { $in: knowledgeBases.map((kb) => kb.id) } },
+    });
+
+    // 创建一个 Map，用于快速判断知识库是否被用户收藏
+    const favoriteKnowledgeBaseIds = new Set(favoriteRecords.map((record) => record.knowledgeBase.id));
+
     // 获取第一个知识库的 userId
     const userId = knowledgeBases[0].userId;
 
     // 查询用户信息
-    const user = await em.findOne(User, { id: userId });
-    if (!user) {
+    const userEntity = await em.findOne(User, { id: userId });
+    if (!userEntity) {
       throw new TRPCError({ code: "NOT_FOUND", message: "未找到知识库关联的用户" });
     }
 
@@ -82,7 +93,7 @@ export const scheduleKnowledge = authProcedure
     const dialogPayload = {
       name: "Default Conversation", // 默认会话名称
       kb_ids: [remoteKnowledgeBaseId], // 使用智能体 ID
-      llm_id: knowledgeBaseLLM?.llmId || "gpt-4o", // 默认 LLM 模型为
+      llm_id: knowledgeBaseLLM?.llmId || "gpt-4o", // 默认 LLM 模型
     };
 
     const dialogResponse = await fetch(dialogUrl, {
@@ -137,6 +148,7 @@ export const scheduleKnowledge = authProcedure
         return {
           ...rest,
           username: userMap.get(kb.userId), // 根据 userId 获取用户名
+          isFavorite: favoriteKnowledgeBaseIds.has(kb.id), // 判断是否被用户收藏
         };
       };
 

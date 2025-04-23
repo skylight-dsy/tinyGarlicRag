@@ -25,6 +25,7 @@ class KnowledgeBase {
     department: string;
   }; // 新增发布者信息
   isPublished: boolean | undefined;
+  isFavorite?: boolean; // 是否已收藏
 }
 
 // 智能体页面组件
@@ -204,6 +205,40 @@ function KnowledgeBasePage() {
     return getSortedKnowledgeBases(filtered);
   };
 
+  // 收藏知识库的 mutation
+  const addFavoriteMutation = trpc.user.addUserFavoriteKnowledgeBase.useMutation();
+
+  // 取消收藏知识库的 mutation
+  const removeFavoriteMutation = trpc.user.removeUserFavoriteKnowledgeBase.useMutation();
+
+  // 收藏知识库
+  const handleFavorite = async (id: number) => {
+    try {
+      await addFavoriteMutation.mutateAsync({ knowledgeBaseId: id });
+      setKnowledgeBases((prev) =>
+        prev.map((kb) => (kb.id === id ? { ...kb, isFavorite: true } : kb)),
+      );
+      message.success("收藏成功");
+    } catch (error) {
+      message.error("收藏失败，请稍后再试");
+      console.error("Error favoriting knowledge base:", error);
+    }
+  };
+
+  // 取消收藏知识库
+  const handleUnfavorite = async (id: number) => {
+    try {
+      await removeFavoriteMutation.mutateAsync({ knowledgeBaseId: id });
+      setKnowledgeBases((prev) =>
+        prev.map((kb) => (kb.id === id ? { ...kb, isFavorite: false } : kb)),
+      );
+      message.success("取消收藏成功");
+    } catch (error) {
+      message.error("取消收藏失败，请稍后再试");
+      console.error("Error unfavoriting knowledge base:", error);
+    }
+  };
+
   return (
     <PageContainer>
       <HeaderContainer>
@@ -268,11 +303,18 @@ function KnowledgeBasePage() {
                     <ContentArea>
                       <TitleRow>
                         <Title>{kb.name}</Title>
-                        <CollectButton onClick={(e) => {
-                          e.stopPropagation(); // 阻止收藏按钮点击事件冒泡到卡片
-                        }}
+                        <CollectButton
+                          onClick={(e) => {
+                            e.stopPropagation(); // 阻止点击事件冒泡到卡片
+                            if (kb.isFavorite) {
+                              handleUnfavorite(kb.id); // 取消收藏
+                            } else {
+                              handleFavorite(kb.id); // 收藏
+                            }
+                          }}
                         >
-                          <StarOutlined /> 收藏
+                          <StarOutlined style={{ color: kb.isFavorite ? "#FFD700" : "#8C8C8C" }} />
+                          {kb.isFavorite ? "已收藏" : "收藏"}
                         </CollectButton>
                       </TitleRow>
                       <Description>{kb.description || "无描述"}</Description>
