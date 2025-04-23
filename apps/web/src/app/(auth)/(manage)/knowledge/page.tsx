@@ -1,7 +1,7 @@
 "use client";
 
-import { EllipsisOutlined, PlusOutlined } from "@ant-design/icons";
-import { Button, Card, Col, Dropdown, Menu, message, Modal, Row, Switch, Tabs } from "antd";
+import { EllipsisOutlined, PlusOutlined, SearchOutlined,StarOutlined } from "@ant-design/icons";
+import { Button, Card, Col, Dropdown, Input, Menu, message, Modal, Row, Select,Switch, Tabs } from "antd";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { trpc } from "src/server/trpc/api";
@@ -9,6 +9,8 @@ import styled from "styled-components";
 
 const { Meta } = Card;
 const { TabPane } = Tabs;
+
+type SortType = "default" | "createTime" | "department" | "creator";
 
 class KnowledgeBase {
   id!: number;
@@ -24,62 +26,6 @@ class KnowledgeBase {
   }; // 新增发布者信息
   isPublished: boolean | undefined;
 }
-
-// 样式组件
-const HeaderContainer = styled.div`
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  padding: 20px;
-  background: white;
-  border-bottom: 1px solid #f0f0f0;
-`;
-
-const KnowledgeBaseCardLayout = styled.div`
-  display: flex;
-  align-items: center;
-  gap: 16px; /* 图片和文字之间的间距 */
-  height: 100%;
-`;
-
-const CoverContainer = styled.div`
-  flex: 6;
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  text-align: center;
-  border-radius: 8px;
-  overflow: hidden;
-  min-height: 150px;
-`;
-
-const NoImageText = styled.div`
-  font-size: 16px;
-  color: #999;
-`;
-
-const TextContainer = styled.div`
-  flex: 4;
-  display: flex;
-  flex-direction: column;
-  justify-content: space-between; /* 上下均匀分布 */
-  overflow: hidden;
-  max-width: 100%;
-  width: 100%;
-`;
-
-const Description = styled.div`
-  display: -webkit-box;
-  -webkit-line-clamp: 3; /* 限制最多显示 3 行 */
-  -webkit-box-orient: vertical;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  font-size: 14px;
-  color: #666;
-  max-width: 100%;
-`;
-
 
 // 智能体页面组件
 function KnowledgeBasePage() {
@@ -199,8 +145,67 @@ function KnowledgeBasePage() {
       ? knowledgeBases.filter((kb) => kb.isPublished)
       : knowledgeBases;
 
+  const [searchValue, setSearchValue] = useState("");
+  const [sortBy, setSortBy] = useState<SortType>("default");
+
+  // 排序选项
+  const sortOptions = [
+    { label: "默认排序", value: "default" },
+    { label: "创建时间排序", value: "createTime" },
+    { label: "部门排序", value: "department" },
+    { label: "发布者排序", value: "creator" },
+  ];
+
+  // 处理排序逻辑
+  const getSortedKnowledgeBases = (kbs: KnowledgeBase[]) => {
+    const sorted = [...kbs];
+    switch (sortBy) {
+      case "createTime":
+        sorted.sort((a, b) => {
+          if (!a.createTime || !b.createTime) return 0;
+          return new Date(b.createTime).getTime() - new Date(a.createTime).getTime();
+        });
+        break;
+      case "department":
+        sorted.sort((a, b) => {
+          const deptA = a.creator?.department || "";
+          const deptB = b.creator?.department || "";
+          return deptA.localeCompare(deptB);
+        });
+        break;
+      case "creator":
+        sorted.sort((a, b) => {
+          const creatorA = a.creator?.name || "";
+          const creatorB = b.creator?.name || "";
+          return creatorA.localeCompare(creatorB);
+        });
+        break;
+      default:
+        break;
+    }
+    return sorted;
+  };
+
+  // 处理搜索逻辑
+  const getFilteredKnowledgeBases = () => {
+    let filtered = activeTab === "published"
+      ? knowledgeBases.filter((kb) => kb.isPublished)
+      : knowledgeBases;
+
+    if (searchValue) {
+      filtered = filtered.filter((kb) =>
+        kb.name.toLowerCase().includes(searchValue.toLowerCase()) ||
+        kb.description?.toLowerCase().includes(searchValue.toLowerCase()) ||
+        kb.creator?.name.toLowerCase().includes(searchValue.toLowerCase()) ||
+        kb.creator?.department.toLowerCase().includes(searchValue.toLowerCase()),
+      );
+    }
+
+    return getSortedKnowledgeBases(filtered);
+  };
+
   return (
-    <div>
+    <PageContainer>
       <HeaderContainer>
         <h2>智能体列表</h2>
         <Button type="primary" icon={<PlusOutlined />} onClick={handleCreateKnowledgeBase}>
@@ -208,77 +213,263 @@ function KnowledgeBasePage() {
         </Button>
       </HeaderContainer>
 
-      <div style={{ padding: "20px" }}>
-        <Tabs activeKey={activeTab} onChange={setActiveTab}>
-          <TabPane tab="全部智能体列表" key="all" />
-          <TabPane tab="已发布的智能体列表" key="published" />
-        </Tabs>
+      <ContentContainer style={{ padding: "20px" }}>
+        <TabsAndSearchContainer>
+          <Tabs
+            activeKey={activeTab}
+            onChange={setActiveTab}
+            items={[
+              { key: "all", label: "全部智能体列表" },
+              { key: "published", label: "已发布的智能体列表" },
+            ]}
+            style={{ marginBottom: 0 }} // 移除 Tabs 的底部边距
+          />
+          <SearchAndFilterContainer>
+            <Select<SortType>
+              placeholder="选择排序方式"
+              options={sortOptions}
+              value={sortBy}
+              onChange={(value) => setSortBy(value)}
+              style={{
+                width: "260px",
+                borderRadius: "8px",
+              }}
+              className="styled-select"
+            />
+            <StyledSearch
+              placeholder="搜索智能体"
+              prefix={<SearchOutlined style={{ color: "#595959" }} />}
+              value={searchValue}
+              onChange={(e) => setSearchValue(e.target.value)}
+              allowClear
+            />
+          </SearchAndFilterContainer>
+        </TabsAndSearchContainer>
 
-        <Row gutter={[16, 16]}>
-          {filteredKnowledgeBases.map((kb) => (
-            <Col key={kb.id} xs={24} sm={24} md={12} lg={8} xl={6}>
-              <Card
-                hoverable
-                style={{ width: "100%", maxWidth: "100%" }}
-                actions={[
-                  <Dropdown key="ellipsis" overlay={menu(kb.id, kb.name,kb.knowledgeBaseId ?? "")} trigger={["click"]}>
-                    <div onClick={(e) => e.stopPropagation()} style={{ display: "inline-block" }}>
-                      <EllipsisOutlined style={{ fontSize: "24px" }} />
-                    </div>
-                  </Dropdown>,
-                ]}
-                onClick={() => handleEdit(kb.id, kb.name,kb.knowledgeBaseId ?? "")}
+        <CardGrid gutter={[24, 24]}>
+          {getFilteredKnowledgeBases().map((kb) => (
+            <CardCol key={kb.id} xs={24} sm={12} md={8} xl={6}>
+              <StyledCard
+                bordered={false}
+                onClick={() => handleEdit(kb.id, kb.name, kb.knowledgeBaseId ?? "")}
               >
-                <KnowledgeBaseCardLayout>
-                  <CoverContainer>
-                    {kb.coverImage ? (
-                      <img
-                        src={kb.coverImage}
-                        alt="cover"
-                        style={{
-                          maxHeight: "100%",
-                          maxWidth: "100%",
-                          objectFit: "cover",
-                          width: "100%",
-                          height: "100%",
+                <CardContent>
+                  <TopSection>
+                    <ImageWrapper>
+                      <CardImage
+                        src={kb.coverImage || "/default_agent.jpg"}
+                        alt={kb.name}
+                        onError={(e) => {
+                          const img = e.target as HTMLImageElement;
+                          img.src = "/default_agent.jpg";
                         }}
                       />
-                    ) : (
-                      <NoImageText>无图片</NoImageText>
-                    )}
-                  </CoverContainer>
-                  <TextContainer>
-                    <Meta
-                      title={(
-                        <span style={{ fontSize: kb.name.length > 6 ? "12px" : "16px",
-                          whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}
-                        >{kb.name}</span>
-                      )}
-                      description={<Description style={{ height: "66px" }}>{kb.description || "无描述"}</Description>}
-                    />
-                    <div>
-                      <p>{kb.createTime ? new Date(kb.createTime).toLocaleDateString() : "未知日期"}</p>
-                      <p>发布者: {kb.creator?.name || "未知"}</p>
-                      <p>部门: {kb.creator?.department || "未知"}</p>
-                      <p>
-                        <Switch
-                          checked={kb.isPublished}
-                          onClick={(checked, event) => event.stopPropagation()}
-                          onChange={(checked) => handleTogglePublish(kb.id, checked)}
-                          checkedChildren="已发布"
-                          unCheckedChildren="未发布"
-                        />
-                      </p>
-                    </div>
-                  </TextContainer>
-                </KnowledgeBaseCardLayout>
-              </Card>
-            </Col>
+                    </ImageWrapper>
+                    <ContentArea>
+                      <TitleRow>
+                        <Title>{kb.name}</Title>
+                        <CollectButton onClick={(e) => {
+                          e.stopPropagation(); // 阻止收藏按钮点击事件冒泡到卡片
+                        }}
+                        >
+                          <StarOutlined /> 收藏
+                        </CollectButton>
+                      </TitleRow>
+                      <Description>{kb.description || "无描述"}</Description>
+                    </ContentArea>
+                  </TopSection>
+                  <BottomSection>
+                    <InfoColumn>
+                      <span>创建人：{kb.creator?.name || "未知"}</span>
+                      <span>创建时间：{kb.createTime ? new Date(kb.createTime).toLocaleDateString() : "未知"}</span>
+                    </InfoColumn>
+                    <InfoColumn>
+                      <span>所属部门：{kb.creator?.department || "未知"}</span>
+                      <span>修改时间：{kb.createTime ? new Date(kb.createTime).toLocaleDateString() : "未知"}</span>
+                    </InfoColumn>
+                  </BottomSection>
+                </CardContent>
+              </StyledCard>
+            </CardCol>
           ))}
-        </Row>
-      </div>
-    </div>
+        </CardGrid>
+      </ContentContainer>
+    </PageContainer>
   );
 }
 
 export default KnowledgeBasePage;
+
+const CardGrid = styled(Row)`
+  margin: 0 -12px; // 增加外边距，为更大的间距做准备
+`;
+
+const CardCol = styled(Col)`
+  padding: 12px; // 增加内边距，使卡片间距变大
+  @media (min-width: 1200px) { // xl
+    flex: 0 0 18%; // 改为18%，让卡片更窄
+    max-width: 18%;
+  }
+`;
+
+const StyledCard = styled(Card)`
+  border-radius: 12px;
+  overflow: hidden;
+  transition: transform 0.2s, box-shadow 0.3s; // 增加过渡时间
+  border: 1px solid #E8E8E8;
+  padding: 12px;
+  height: 220px;
+  cursor: pointer;
+
+  &:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 12px 24px rgba(0, 0, 0, 0.2); // 加深阴影颜色和范围
+  }
+`;
+
+const CardContent = styled.div`
+  display: flex;
+  flex-direction: column;
+  gap: 16px; // 增加间距
+  height: 100%; // 占满卡片高度
+`;
+
+const TopSection = styled.div`
+  display: flex;
+  gap: 12px;
+  flex: 1; // 让上半部分占据剩余空间
+`;
+
+const ImageWrapper = styled.div`
+  width: 80px;
+  height: 80px;
+  border-radius: 8px;
+  overflow: hidden;
+  flex-shrink: 0;
+`;
+
+const CardImage = styled.img`
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+`;
+
+const ContentArea = styled.div`
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0; // 防止文本溢出
+`;
+
+const BottomSection = styled.div`
+  display: flex;
+  gap: 12px;
+`;
+
+const InfoColumn = styled.div`
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  font-size: 12px;
+  color: #BFBFBF;
+`;
+
+const TitleRow = styled.div`
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+`;
+
+const Title = styled.h3`
+  font-size: 16px;
+  font-weight: 500;
+  margin: 0;
+  color: #1F1F1F;
+`;
+
+const Description = styled.p`
+  font-size: 14px;
+  color: #595959;
+  margin: 0;
+  line-height: 1.5;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+`;
+
+const CollectButton = styled.button`
+  background: transparent;
+  border: none;
+  color: #8C8C8C;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 8px;
+  border-radius: 4px;
+
+  &:hover {
+    background: #F5F5F5;
+  }
+`;
+
+const TabsAndSearchContainer = styled.div`
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 20px;
+`;
+
+const SearchAndFilterContainer = styled.div`
+  display: flex;
+  gap: 12px;
+  align-items: center;
+`;
+
+const StyledSearch = styled(Input)`
+  width: 240px;
+  border-radius: 16px;
+
+  .ant-input {
+    background: #F5F5F5;
+  }
+
+  &.ant-input-affix-wrapper {
+    background: #F5F5F5;
+    border: none;
+
+    &:hover, &:focus {
+      background: #F0F0F0;
+    }
+  }
+`;
+
+const StyledSelect = styled(Select)<{ value?: SortType }>`
+  width: 260px;
+
+  .ant-select-selector {
+    border-radius: 8px !important;
+  }
+`;
+
+const HeaderContainer = styled.div`
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 20px;
+  background: white;
+  border-bottom: 1px solid #f0f0f0;
+`;
+
+const PageContainer = styled.div`
+  background: white;
+  min-height: 100vh;
+`;
+
+const ContentContainer = styled.div`
+  padding: 20px;
+  background: white;
+`;
