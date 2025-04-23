@@ -263,7 +263,17 @@ const KnowledgeBaseSidebar: React.FC<KnowledgeBaseSidebarProps> = ({
                         className={selectedConversationId === conv.id ? "selected" : ""}
                       >
                         <ConversationName
-                          onClick={() => onConversationChange(conv.id)}
+                            onClick={() => {
+                              onConversationChange(conv.id); // 更新选中的对话 ID
+                              const knowledgeBase = knowledgeBases.find(
+                                (kb) => kb.name === conv.knowledgeBaseName
+                                );
+                              if (knowledgeBase) {
+                            onKnowledgeBaseChange(knowledgeBase.id); // 更新选中的智能体 ID
+                        } else {
+                    onKnowledgeBaseChange(null); // 如果是大模型对话，清空选中的智能体
+                            }
+                            }}
                         >
                           {conv.name} ({conv.knowledgeBaseName})
                         </ConversationName>
@@ -290,7 +300,10 @@ const KnowledgeBaseSidebar: React.FC<KnowledgeBaseSidebarProps> = ({
                     dataSource={filteredKnowledgeBases}
                     renderItem={(kb) => (
                       <StyledListItem
-                        onClick={() => onKnowledgeBaseChange(kb.id)}
+                        onClick={() => {
+                          handleKnowledgeBaseClick(kb.id);
+                          onConversationChange(null);
+                        }}
                         className={selectedKnowledgeBase === kb.id ? "selected" : ""}
                       >
                         {kb.name}
