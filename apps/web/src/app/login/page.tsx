@@ -115,12 +115,29 @@ export default function LoginPage() {
   useEffect(() => {
     const layout = document.querySelector<HTMLElement>(".ant-layout");
     const footer = document.querySelector("footer");
-    layout!.style.backgroundImage = "url('/登录.png')";
-    footer!.style.backgroundColor = "transparent";
+
+    if (layout) {
+      layout.style.backgroundImage = "url('/登录.png')";
+      layout.style.backgroundSize = "cover"; // 拉伸背景图片以覆盖整个区域
+      layout.style.backgroundRepeat = "no-repeat"; // 禁止重复
+      layout.style.backgroundPosition = "center"; // 居中显示背景图片
+    }
+
+    if (footer) {
+      footer.style.backgroundColor = "transparent";
+    }
 
     return () => {
-      layout!.style.backgroundImage = "";
-      footer!.style.backgroundColor = "";
+      if (layout) {
+        layout.style.backgroundImage = "";
+        layout.style.backgroundSize = "";
+        layout.style.backgroundRepeat = "";
+        layout.style.backgroundPosition = "";
+      }
+
+      if (footer) {
+        footer.style.backgroundColor = "";
+      }
     };
   }, []);
 
