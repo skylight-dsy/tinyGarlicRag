@@ -70,7 +70,8 @@ export const withLoggerContext = middleware(async (opts) => {
       const operationLog = new OperationLog({
         path: meta.path,
         type: meta.type,
-        input: meta.input.length > 200 ? meta.path : meta.input,
+        // 限制输入长度，防止部分请求带了提问及回答导致插入日志出错
+        input: meta.input.length > 300 ? meta.input.slice(0, 300) + "......" : meta.input, 
         output: meta.output,
         durationMs: meta.durationMs,
         status: meta.status,

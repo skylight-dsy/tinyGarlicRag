@@ -523,10 +523,14 @@ const Section = styled.div`
 `;
 
 const SectionTitle = styled.div`
-  font-size: 12px;
+  font-size: 14px;
   margin-bottom: 10px;
   color:rgba(20, 20, 20, 1) !important;
   margin-top: 28px;
+
+  @media (max-width: 1535px) {
+    font-size: 12px;
+  }
 `;
 
 const StyledListItem = styled(List.Item)`
@@ -540,7 +544,7 @@ const StyledListItem = styled(List.Item)`
   cursor: pointer;
   transition: background-color 0.3s, color 0.3s;
   gap: 10px;
-  font-size: 12px !important;
+  font-size: 14px !important;
   border-bottom: none !important;
   color: rgba(89, 89, 89, 1)!important;
   &:hover {
@@ -549,6 +553,11 @@ const StyledListItem = styled(List.Item)`
 
   &.selected {
   background-color: ${ICON_COLOR} !important; /* 使用动态透明背景 */
+
+  // 响应式暂时以 Tailwind CSS 的xxl 作为区分，后续考虑使用rem
+  @media (max-width: 1535px) {
+    font-size: 12px !important;
+  }
 }
 `;
 

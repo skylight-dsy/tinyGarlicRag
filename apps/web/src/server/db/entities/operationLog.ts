@@ -47,7 +47,7 @@ export const operationLogEntitySchema = new EntitySchema({
 operationLogEntitySchema.addPrimaryKey("id", Number);
 operationLogEntitySchema.addProperty("path", String);
 operationLogEntitySchema.addProperty("type", String);
-operationLogEntitySchema.addProperty("input", String);
+operationLogEntitySchema.addProperty("input", "text");
 operationLogEntitySchema.addProperty("output", String);
 operationLogEntitySchema.addProperty("durationMs", Number);
 operationLogEntitySchema.addProperty("status", String);

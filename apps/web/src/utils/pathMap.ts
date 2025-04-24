@@ -53,12 +53,16 @@ export const pathMap = new Map<string, string>([
   ["chat.createUnansweredQuestion","添加未回复问题记录并归类"],
   ["user.deleteUser","删除用户"],
   ["user.checkUserIdentityUnique","校验用户ID是否唯一"],
-  ["user.scheduleKnowledge","智能体知识库调度"],
+  ["user.scheduleKnowledge","请求推荐智能体知识库"],
   ["user.removeKnowledgeBaseAdmin","取消某用户在某智能体中的管理员权限"],
   ["user.setKnowledgeBaseAdmin","设置某用户在某智能体中的管理员权限"],
+  ["user.updateUserDepartment","修改用户组织"],
+  ["user.removeUserFavoriteKnowledgeBase","用户取消收藏某智能体"],
+  ["user.addUserFavoriteKnowledgeBase","用户收藏智能体"],
   ["docs.getDocChunksWithImages","获取文档的chunk的预览图"],
   ["docs.changeParserMethod","更改文档解析方式"],
   ["docs.submitAnswerMethod","提交答案并上传到智能体"],
+  ["docs.renameDocument","重命名文档"],
   ["agreement.getUserAgreementsStatus","获取用户签署平台协议情况"],
 ]);
 

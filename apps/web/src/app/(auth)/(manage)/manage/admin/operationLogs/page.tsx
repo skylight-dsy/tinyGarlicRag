@@ -44,12 +44,12 @@ const columns = [
   //     <Tag color={type === "query" ? "blue" : "green"}>{type.toUpperCase()}</Tag>
   //   ),
   // },
-  // {
-  //   title: "输入",
-  //   dataIndex: "input",
-  //   key: "input",
-  //   ellipsis: true,
-  // },
+  {
+    title: "输入",
+    dataIndex: "input",
+    key: "input",
+    ellipsis: true,
+  },
   // {
   //   title: "输出",
   //   dataIndex: "output",

@@ -552,7 +552,8 @@ const ThinkContainer = styled.div`
   
   // 响应式暂时以 Tailwind CSS 的xxl 作为区分，后续考虑使用rem
   @media (max-width: 1535px) {
-    font-size: 12px;}
+    font-size: 12px;
+  }
 `;
 
 const ThinkButton = styled.div`
