@@ -305,7 +305,7 @@ const KnowledgeBaseSidebar = forwardRef<KnowledgeBaseSidebarRef, KnowledgeBaseSi
                 borderRadius: "12px",
               }}
               onClick={() => { onConversationChange(null);
-                onKnowledgeBaseChange(null); setIsConversationSidebarVisible(false); }}
+                onKnowledgeBaseChange(null); setIsConversationSidebarVisible(false); setShowChatWithAgent(false); }}
             >
               和大模型对话
             </Button>

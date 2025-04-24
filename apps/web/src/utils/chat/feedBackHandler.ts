@@ -47,6 +47,11 @@ export const handleDislike = async (
         let dislikeId = 0;
 
         try {
+          if (knowledgeBaseId === 0) {
+            antMessage.success("反馈成功");
+            updateMessageFeedback(message.text, true, 99999);
+            return;
+          }
           const response = await putDislikeQuestion.mutateAsync({
             question: userQuery.text,
             unsatisfactoryAnswer: message.text,
@@ -66,6 +71,11 @@ export const handleDislike = async (
     }
   } else if (message.disliked !== 0 && message.disliked) {
     try {
+      if (knowledgeBaseId === 0) {
+        antMessage.success("反馈成功");
+        updateMessageFeedback(message.text, false,undefined);
+        return;
+      }
       const response = await deleteDislikeQuestion.mutateAsync({
         dislikeId: message.disliked,
       });
