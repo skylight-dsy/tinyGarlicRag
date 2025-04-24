@@ -3,18 +3,34 @@ import { CommentOutlined, DeleteOutlined,
   MenuUnfoldOutlined, MessageOutlined, MoreOutlined, SearchOutlined } from "@ant-design/icons";
 import { Button, Dropdown, Input, List,Menu, Tooltip } from "antd";
 import { Layout } from "antd";
-import React, { useEffect, useState } from "react";
+import React, { forwardRef, useEffect, useImperativeHandle, useState } from "react";
 import { DEFAULT_BACKGROUND_COLOR,DEFAULT_PRIMARY_COLOR,ICON_COLOR,ICON_COLOR_HOVER } from "src/app/clientLayout";
 import {
   KnowledgeIcon,
 } from "src/icons/tinyGarlicIcon";
+import { trpc } from "src/server/trpc/api";
 import { Conversation,KnowledgeBase } from "src/types/knowledgeBase";
 import styled from "styled-components";
 
+import AgentDetailModal from "./AgentDetailModal";
 import ConversationSidebar from "./KnowledgeConversationSiderBar";
 import KnowledgeBaseHeader from "./KnowledgeHeader";
 
 const { Sider } = Layout;
+
+interface KnowledgeBaseData {
+  id: number;
+  name: string;
+  description: string;
+  isPublished: boolean;
+  createTime: Date | undefined;
+  coverImage: string | null;
+  knowledgeBaseId: string | undefined;
+  creator: {
+    name: string;
+    department: string;
+  };
+}
 
 interface KnowledgeBaseSidebarProps {
   directModelConversations: Conversation[]
@@ -30,23 +46,34 @@ interface KnowledgeBaseSidebarProps {
   onDeleteConversation: (conversationId: string) => void;
   isConversationSidebarVisible: boolean;
   setIsConversationSidebarVisible: (visible: boolean) => void;
+  onChatWithAgent: () => void;
+  setShowChatWithAgent: (show: boolean) => void;
 }
 
-const KnowledgeBaseSidebar: React.FC<KnowledgeBaseSidebarProps> = ({
-  directModelConversations,
-  knowledgeBases,
-  selectedKnowledgeBase,
-  selectedConversationId,
-  isSidebarCollapsed,
-  onCollapse,
-  onKnowledgeBaseChange,
-  onConversationChange,
-  onNewConversation,
-  onRenameConversation,
-  onDeleteConversation,
-  isConversationSidebarVisible,
-  setIsConversationSidebarVisible,
-}) => {
+interface KnowledgeBaseSidebarRef {
+  handleKnowledgeBaseClick: (id: number) => void;
+}
+
+const KnowledgeBaseSidebar = forwardRef<KnowledgeBaseSidebarRef, KnowledgeBaseSidebarProps>((
+  {
+    directModelConversations,
+    knowledgeBases,
+    selectedKnowledgeBase,
+    selectedConversationId,
+    isSidebarCollapsed,
+    onCollapse,
+    onKnowledgeBaseChange,
+    onConversationChange,
+    onNewConversation,
+    onRenameConversation,
+    onDeleteConversation,
+    isConversationSidebarVisible,
+    setIsConversationSidebarVisible,
+    onChatWithAgent,
+    setShowChatWithAgent,
+  },
+  ref,
+) => {
 
   const handleMenuClick = (key: string, conversationId: string) => {
     if (key === "rename") {
@@ -59,6 +86,49 @@ const KnowledgeBaseSidebar: React.FC<KnowledgeBaseSidebarProps> = ({
   const [searchValue, setSearchValue] = useState("");
   // 当前显示的对话列表长度
   const [conversationLimit, setConversationLimit] = useState(5);
+
+  const [modalVisible, setModalVisible] = useState(false);
+
+  const [activeKnowledgeBaseId, setActiveKnowledgeBaseId] = useState<number | null>(null);
+
+  const [conversationCount, setConversationCount] = useState(0);
+
+
+  // 添加获取智能体详情的 query
+  const { data: knowledgeBaseDetail } = trpc.knowledge.getKnowledgeBases.useQuery(
+    activeKnowledgeBaseId || 0,
+    {
+      enabled: !!activeKnowledgeBaseId,
+    },
+  );
+
+  // 获取对话列表的 query
+  const { data: conversationsData } = trpc.chat.getUserConversationsInKnowledgeBase.useQuery(
+    { knowledgeBaseId: activeKnowledgeBaseId || 0 },
+    { enabled: !!activeKnowledgeBaseId },
+  );
+
+  // 监听对话数量
+  useEffect(() => {
+    if (conversationsData?.data) {
+      setConversationCount(conversationsData.data.length);
+    }
+  }, [conversationsData]);
+
+  const handleListItemClick = (kb: { id: number }) => {
+    handleKnowledgeBaseClick(kb.id);
+    onConversationChange(null);
+    setModalVisible(false);
+  };
+
+  const openDetailModal = (kbId: number) => {
+    setActiveKnowledgeBaseId(kbId);
+    setModalVisible(true);
+  };
+
+  const handleViewDetails = (kb: { id: number }) => {
+    openDetailModal(kb.id);
+  };
 
   // 当前显示的对话列表
   const displayedConversations = directModelConversations.slice(0, conversationLimit);
@@ -74,7 +144,13 @@ const KnowledgeBaseSidebar: React.FC<KnowledgeBaseSidebarProps> = ({
   const handleKnowledgeBaseClick = (id: number) => {
     onKnowledgeBaseChange(id);
     setIsConversationSidebarVisible(true);
+    setShowChatWithAgent(false);
   };
+
+  // 暴露方法给父组件
+  useImperativeHandle(ref, () => ({
+    handleKnowledgeBaseClick,
+  }));
 
 
   // 搜索智能体对话和直接与大模型的对话
@@ -119,6 +195,11 @@ const KnowledgeBaseSidebar: React.FC<KnowledgeBaseSidebarProps> = ({
       ]}
     />
   );
+
+  const handleChatWithKB = () => {
+    onChatWithAgent();
+    setIsConversationSidebarVisible(false);
+  };
 
   return (
     <>
@@ -182,7 +263,7 @@ const KnowledgeBaseSidebar: React.FC<KnowledgeBaseSidebarProps> = ({
                 type="default"
                 shape="circle"
                 icon={<KnowledgeIcon />}
-                onClick={() => console.log("和智能体对话按钮被点击")}
+                onClick={handleChatWithKB}
                 style={{
                   marginTop: "16px",
                   display: "flex",
@@ -233,7 +314,7 @@ const KnowledgeBaseSidebar: React.FC<KnowledgeBaseSidebarProps> = ({
                 color:DEFAULT_PRIMARY_COLOR,
                 borderRadius: "12px",
               }}
-              onClick={() => console.log("和智能体对话按钮被点击")}
+              onClick={handleChatWithKB}
             >
               和智能体对话
             </Button>
@@ -263,17 +344,17 @@ const KnowledgeBaseSidebar: React.FC<KnowledgeBaseSidebarProps> = ({
                         className={selectedConversationId === conv.id ? "selected" : ""}
                       >
                         <ConversationName
-                            onClick={() => {
-                              onConversationChange(conv.id); // 更新选中的对话 ID
-                              const knowledgeBase = knowledgeBases.find(
-                                (kb) => kb.name === conv.knowledgeBaseName
-                                );
-                              if (knowledgeBase) {
-                            onKnowledgeBaseChange(knowledgeBase.id); // 更新选中的智能体 ID
-                        } else {
-                    onKnowledgeBaseChange(null); // 如果是大模型对话，清空选中的智能体
+                          onClick={() => {
+                            onConversationChange(conv.id); // 更新选中的对话 ID
+                            const knowledgeBase = knowledgeBases.find(
+                              (kb) => kb.name === conv.knowledgeBaseName,
+                            );
+                            if (knowledgeBase) {
+                              onKnowledgeBaseChange(knowledgeBase.id); // 更新选中的智能体 ID
+                            } else {
+                              onKnowledgeBaseChange(null); // 如果是大模型对话，清空选中的智能体
                             }
-                            }}
+                          }}
                         >
                           {conv.name} ({conv.knowledgeBaseName})
                         </ConversationName>
@@ -357,10 +438,7 @@ const KnowledgeBaseSidebar: React.FC<KnowledgeBaseSidebarProps> = ({
                     dataSource={knowledgeBases.slice(0, 5)}
                     renderItem={(kb) => (
                       <StyledListItem
-                        onClick={() => {
-                          handleKnowledgeBaseClick(kb.id);
-                          onConversationChange(null);
-                        }}
+                        onClick={() => handleListItemClick(kb)}
                         className={selectedKnowledgeBase === kb.id ? "selected" : ""}
                       >
                         {kb.name}
@@ -379,10 +457,36 @@ const KnowledgeBaseSidebar: React.FC<KnowledgeBaseSidebarProps> = ({
         <KnowledgeBaseHeader
           knowledgeBaseName={selectedKnowledgeBaseData.name}
           knowledgeBaseDescription={selectedKnowledgeBaseData.description || "暂无描述"}
-          onViewDetails={() => console.log("查看智能体详情")}
-          knowledgeBaseCover={selectedKnowledgeBaseData.coverImage || ""}
+          onViewDetails={() => handleViewDetails(selectedKnowledgeBaseData)}
+          knowledgeBaseCover={selectedKnowledgeBaseData.coverImage || "/default_agent.jpg"}
         />
       )}
+      {/* 添加 AgentDetailModal */}
+      <AgentDetailModal
+        visible={modalVisible}
+        agent={knowledgeBaseDetail?.data?.[0] ? {
+          id: knowledgeBaseDetail.data[0].id,
+          name: knowledgeBaseDetail.data[0].name,
+          description: knowledgeBaseDetail.data[0].description,
+          coverImage: knowledgeBaseDetail.data[0].coverImage,
+          createTime: knowledgeBaseDetail.data[0].createTime,
+          creator: {
+            name: knowledgeBaseDetail.data[0].creator.name,
+            department: knowledgeBaseDetail.data[0].creator.department,
+          },
+        } : null}
+        conversationCount={conversationCount}
+        onClose={() => {
+          setModalVisible(false);
+          setActiveKnowledgeBaseId(null);
+        }}
+        onStartChat={(id) => {
+          handleKnowledgeBaseClick(id);
+          onConversationChange(null);
+          setModalVisible(false);
+        }}
+      />
+
       {/* 右侧对话侧边栏 */}
       {isConversationSidebarVisible && selectedKnowledgeBase !== null && (
         <ConversationSidebar
@@ -396,7 +500,7 @@ const KnowledgeBaseSidebar: React.FC<KnowledgeBaseSidebarProps> = ({
       )}
     </>
   );
-};
+});
 
 // Styled Components
 const Section = styled.div`

@@ -1,0 +1,465 @@
+import { FireOutlined, SearchOutlined, StarOutlined } from "@ant-design/icons";
+import { Input, message, Spin } from "antd";
+import { useEffect, useState } from "react";
+import { useCallback } from "react";
+import AgentDetailModal from "src/app/(auth)/user/Components/AgentDetailModal";
+import { trpc } from "src/server/trpc/api";
+import styled from "styled-components";
+
+interface KnowledgeBaseData {
+  id: number;
+  name: string;
+  description: string;
+  isPublished: boolean;
+  createTime: Date | undefined;
+  coverImage: string | null;
+  knowledgeBaseId: string | undefined;
+  creator: {
+    name: string;
+    department: string;
+  };
+  isFavorite?: boolean; // 是否已收藏
+}
+
+interface AgentCardProps {
+  agent: KnowledgeBaseData;
+  onViewDetails: (agent: KnowledgeBaseData) => void;
+  onFavorite: (id: number) => Promise<void>;
+  onUnfavorite: (id: number) => Promise<void>;
+}
+
+const DEFAULT_AGENT_IMAGE = "/default_agent.jpg"; // 添加默认图片路径
+
+const AgentCard: React.FC<AgentCardProps> = ({
+  agent,
+  onViewDetails,
+  onFavorite,
+  onUnfavorite ,
+}) => {
+  return (
+    <CardWrapper>
+      {/* 上部分用 Grid 布局 */}
+      <CardContentGrid>
+        {/* 左上：图片 */}
+        <ImageArea>
+          <CardImage
+            src={agent.coverImage || DEFAULT_AGENT_IMAGE}
+            alt={agent.name}
+            onError={(e) => {
+              const img = e.target as HTMLImageElement;
+              img.src = DEFAULT_AGENT_IMAGE;
+            }}
+          />
+        </ImageArea>
+
+        {/* 右上：标题、描述、收藏 */}
+        <ContentArea>
+          <TitleRow>
+            <CardTitle>{agent.name}</CardTitle>
+            <CollectButton
+              onClick={(e) => {
+                e.stopPropagation();
+                if (agent.isFavorite) {
+                  onUnfavorite(agent.id);
+                } else {
+                  onFavorite(agent.id);
+                }
+              }}
+            >
+              <StarOutlined style={{ color: agent.isFavorite ? "#FFD700" : "#8C8C8C" }} />
+              {agent.isFavorite ? "已收藏" : "收藏"}
+            </CollectButton>
+          </TitleRow>
+          <CardDescription>{agent.description}</CardDescription>
+        </ContentArea>
+        {/* 左下：热度 */}
+        <HeatLevel>
+          <FireOutlined style={{ color: "#FF4D4F" }} />
+          <FireOutlined style={{ color: "#FF4D4F" }} />
+          <FireOutlined style={{ color: "#FF4D4F" }} />
+        </HeatLevel>
+
+        {/* 右下：创建信息 */}
+        <InfoArea>
+          <CreatorInfo>创建人：{agent.creator.name}</CreatorInfo>
+          <DepartmentInfo>所属部门：{agent.creator.department}</DepartmentInfo>
+        </InfoArea>
+      </CardContentGrid>
+
+      {/* 下部分：查看详情按钮 */}
+      <CardBottom>
+        <ViewDetailsButton onClick={() => onViewDetails(agent)}>
+          查看详情
+        </ViewDetailsButton>
+      </CardBottom>
+    </CardWrapper>
+  );
+};
+
+interface ChatWithAgentContainerProps {
+  onKnowledgeBaseClick: (id: number) => void;
+}
+
+const ChatWithAgentContainer: React.FC<ChatWithAgentContainerProps> = ({
+  onKnowledgeBaseClick,
+}) => {
+  const [selectedAgent, setSelectedAgent] = useState<KnowledgeBaseData | null>(null);
+  const [modalVisible, setModalVisible] = useState(false);
+  const [conversationCount, setConversationCount] = useState(0);
+
+  const [knowledgeBases, setKnowledgeBases] = useState<KnowledgeBaseData[]>([]);
+
+  // 获取知识库数据时初始化
+  const { data: knowledgeBaseData, isLoading } = trpc.knowledge.getManageableKnowledgeBases.useQuery(
+    undefined,
+    {
+      onSuccess: (data) => {
+        if (data?.data) {
+          setKnowledgeBases(data.data);
+        }
+      },
+    },
+  );
+
+  const addFavoriteMutation = trpc.user.addUserFavoriteKnowledgeBase.useMutation();
+  const removeFavoriteMutation = trpc.user.removeUserFavoriteKnowledgeBase.useMutation();
+
+  const handleFavorite = async (id: number) => {
+    try {
+      await addFavoriteMutation.mutateAsync({ knowledgeBaseId: id });
+      setKnowledgeBases((prev) =>
+        prev.map((kb) => (kb.id === id ? { ...kb, isFavorite: true } : kb)),
+      );
+      message.success("收藏成功");
+    } catch (error) {
+      message.error("收藏失败，请稍后再试");
+    }
+  };
+
+  const handleUnfavorite = async (id: number) => {
+    try {
+      await removeFavoriteMutation.mutateAsync({ knowledgeBaseId: id });
+      setKnowledgeBases((prev) =>
+        prev.map((kb) => (kb.id === id ? { ...kb, isFavorite: false } : kb)),
+      );
+      message.success("取消收藏成功");
+    } catch (error) {
+      message.error("取消收藏失败，请稍后再试");
+    }
+  };
+
+  // 获取对话列表的 query
+  const { data: conversationsData } = trpc.chat.getUserConversationsInKnowledgeBase.useQuery(
+    { knowledgeBaseId: selectedAgent?.id || 0 },
+    { enabled: !!selectedAgent },
+  );
+
+  // 更新对话数量
+  useEffect(() => {
+    if (conversationsData?.data) {
+      setConversationCount(conversationsData.data.length);
+    }
+  }, [conversationsData]);
+
+  const handleViewDetails = useCallback(async (agent: KnowledgeBaseData) => {
+    setSelectedAgent(agent);
+    setModalVisible(true);
+    // 对话数量会通过 query 自动更新
+  }, []);
+
+  const [searchValue, setSearchValue] = useState("");
+
+  // 使用 TRPC query hook 获取数据
+  // const { data: knowledgeBaseData, isLoading } = trpc.knowledge.getManageableKnowledgeBases.useQuery();
+
+  // 过滤搜索结果
+  const filteredKnowledgeBases = knowledgeBases?.filter((kb) =>
+    kb.name.toLowerCase().includes(searchValue.toLowerCase()) ||
+    kb.description.toLowerCase().includes(searchValue.toLowerCase()),
+  ) || [];
+
+  // 热门智能体（这里可以根据实际需求添加热门逻辑）
+  const hotAgents = filteredKnowledgeBases.slice(0, 4);
+
+  // 获取收藏的智能体
+  const collectedAgents = filteredKnowledgeBases.filter((kb) => kb.isFavorite);
+
+  if (isLoading) {
+    return (
+      <LoadingContainer>
+        <Spin size="large" />
+      </LoadingContainer>
+    );
+  }
+
+  return (
+    <Container>
+      <Header>
+        <Title>和智能体对话</Title>
+        <SearchWrapper>
+          <StyledInput
+            placeholder="搜索智能体"
+            prefix={<SearchOutlined style={{ color: "#595959" }} />}
+            value={searchValue}
+            onChange={(e) => setSearchValue(e.target.value)}
+          />
+        </SearchWrapper>
+      </Header>
+
+      <Section>
+        <SectionTitle>热门智能体</SectionTitle>
+        <CardGrid>
+          {hotAgents.map((agent) => (
+            <AgentCard
+              key={agent.id}
+              agent={agent}
+              onViewDetails={handleViewDetails}
+              onFavorite={handleFavorite}
+              onUnfavorite={handleUnfavorite}
+            />
+          ))}
+        </CardGrid>
+      </Section>
+
+      <Section>
+        <SectionTitle>收藏的智能体</SectionTitle>
+        <CardGrid>
+          {collectedAgents.map((agent) => (
+            <AgentCard
+              key={agent.id}
+              agent={agent}
+              onViewDetails={handleViewDetails}
+              onFavorite={handleFavorite}
+              onUnfavorite={handleUnfavorite}
+            />
+          ))}
+        </CardGrid>
+      </Section>
+
+      <AgentDetailModal
+        visible={modalVisible}
+        agent={selectedAgent}
+        conversationCount={conversationCount}
+        onClose={() => {
+          setModalVisible(false);
+          setSelectedAgent(null);
+        }}
+        onStartChat={() => {
+          if (selectedAgent) {
+            onKnowledgeBaseClick(selectedAgent.id);
+            setModalVisible(false);
+          }
+        }}
+      />
+    </Container>
+  );
+};
+
+const CreatorInfo = styled.div`
+  font-size: 12px;
+  color: #8c8c8c;
+`;
+
+const DepartmentInfo = styled.div`
+  font-size: 12px;
+  color: #8c8c8c;
+`;
+
+// Styled Components
+const CardWrapper = styled.div`
+  border: 1px solid #E8E8E8;
+  border-radius: 12px;
+  background: white;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  transition: transform 0.2s, box-shadow 0.2s;
+  width: 100%;  // 确保卡片占满网格单元格
+  min-width: 360px; // 设置最小宽度
+
+  &:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+  }
+`;
+
+const CardContentGrid = styled.div`
+  display: grid;
+  grid-template-columns: 80px 1fr;
+  grid-template-rows: auto auto;
+  gap: 12px;
+  padding: 16px;
+  width: 100%;
+`;
+
+const ImageArea = styled.div`
+  grid-column: 1;
+  grid-row: 1;
+  width: 80px;
+  height: 80px;
+  border-radius: 8px;
+  overflow: hidden;
+`;
+
+const CardImage = styled.img`
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+`;
+
+
+const InfoArea = styled.div`
+  grid-column: 2;
+  grid-row: 2;
+  display: flex;
+  gap: 16px;
+  align-items: center;
+`;
+
+const TitleRow = styled.div`
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+`;
+
+const CardTitle = styled.h3`
+  font-size: 14px;
+  font-weight: 500;
+  margin: 0;
+  color: #1F1F1F;
+`;
+
+const CardDescription = styled.p`
+  font-size: 12px;
+  color: #595959;
+  margin: 0;
+  line-height: 1.5;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+`;
+
+const ContentArea = styled.div`
+  grid-column: 2;
+  grid-row: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+`;
+
+const HeatLevel = styled.div`
+  grid-column: 1;
+  grid-row: 2;
+  display: flex;
+  gap: 2px;
+  align-items: center;
+`;
+
+const CardBottom = styled.div`
+  padding: 0 16px 16px;
+  display: flex;
+  justify-content: flex-end;
+`;
+
+const ViewDetailsButton = styled.button`
+  background: rgba(24, 144, 255, 0.1); // 淡蓝色背景
+  border: none;
+  color: #1890FF;
+  cursor: pointer;
+  padding: 4px 12px;
+  font-size: 12px;
+  border-radius: 12px; // 圆角
+  transition: background-color 0.2s;
+
+  &:hover {
+    background: rgba(24, 144, 255, 0.2); // 悬停时背景色稍深
+  }
+`;
+
+const CollectButton = styled.button`
+  background: transparent;
+  border: none;
+  color: #8C8C8C;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 8px;
+  border-radius: 4px;
+
+  &:hover {
+    background: #F5F5F5;
+  }
+`;
+
+const LoadingContainer = styled.div`
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  height: 100vh;
+`;
+
+const Container = styled.div`
+  padding: 24px;
+  max-width: 1200px;
+  margin: 0 auto;
+  width: 100%;
+`;
+
+const Header = styled.div`
+  display: flex;
+  justify-content: space-between; // 让标题和搜索框分别在两端
+  align-items: center; // 垂直居中对齐
+  margin-bottom: 32px;
+`;
+
+const Title = styled.h1`
+  font-size: 24px;
+  font-weight: 500;
+  margin: 0; // 移除默认margin
+`;
+
+const SearchWrapper = styled.div`
+  width: 240px; // 设置搜索框宽度更小
+`;
+
+const StyledInput = styled(Input)`
+  background: #F5F5F5; // 浅灰色背景
+  border: none; // 移除边框
+  border-radius: 16px;
+
+
+  &:hover,
+  &:focus-within {
+    background: #F0F0F0; // 悬停时稍微深一点的背景色
+    box-shadow: none; // 移除 antd 默认的蓝色聚焦阴影
+  }
+`;
+
+const Section = styled.div`
+  margin-bottom: 32px;
+`;
+
+const SectionTitle = styled.h2`
+  font-size: 18px;
+  font-weight: 500;
+  margin-bottom: 16px;
+`;
+
+const CardGrid = styled.div`
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(360px, 1fr)); // 设置最小宽度为360px
+  gap: 24px;
+  width: 100%;
+`;
+
+
+const TextCard = styled.div`
+  border: 1px solid #e8e8e8;
+  border-radius: 12px;
+  background: white;
+  height: 100%;
+`;
+
+export default ChatWithAgentContainer;

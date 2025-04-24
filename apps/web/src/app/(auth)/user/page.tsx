@@ -4,6 +4,7 @@ import { Layout, message as antMessage,
   Watermark }
   from "antd";
 import { Suspense,useEffect, useRef, useState } from "react";
+import ChatWithAgentContainer from "src/app/(auth)/user/Components/ChatWithAgentContainer";
 import KnowledgeBaseSidebar from "src/app/(auth)/user/Components/KnowledgeBaseSidebar";
 import MessageListContainer from "src/app/(auth)/user/Components/MessageListContainer";
 import FaqSection from "src/app/(auth)/user/Components/QuestionSection";
@@ -34,6 +35,8 @@ import { useConversationActions } from "./Hooks/useConversationActions";
 import { useMessageActions } from "./Hooks/useMessageActions";
 
 function Page() {
+  const sidebarRef = useRef<{ handleKnowledgeBaseClick: (id: number) => void }>(null);
+
   const [inputValue, setInputValue] = useState("");
   // 控制消息暂停/继续
   const [isPaused, setIsPaused] = useState(false);
@@ -73,6 +76,9 @@ function Page() {
 
   // 新增：维护一个状态对象来记录每条消息的复制按钮状态
   const [copyIcons, setCopyIcons] = useState<Record<number, React.ReactNode>>({});
+
+  // 是否显示和智能体对话
+  const [showChatWithAgent, setShowChatWithAgent] = useState(false);
 
   // 创建一个 useRef 来保存 isPaused 的状态
   const isPausedRef = useRef(false);
@@ -550,6 +556,10 @@ function Page() {
     setDirectModelConversations,
   });
 
+  const handleChatWithAgent = () => {
+    setShowChatWithAgent(true);
+  };
+
   return (
     <Layout style={{ marginLeft: isSidebarCollapsed ? "80px" : "250px",height:"calc(100vh - 64px)" }}>
       <GlobalStyle />
@@ -572,101 +582,113 @@ function Page() {
             }}
             onDeleteConversation={handleDeleteConversation}
             onRenameConversation={handleRenameConversation}
+            onChatWithAgent={handleChatWithAgent}
+            setShowChatWithAgent={setShowChatWithAgent}
+            ref={sidebarRef}
           />
 
-          <ChatContainer>
-            {isFaqVisible && (
-              <div style={{ position: "absolute",
-                top: isConversationSidebarVisible ? "calc(45% + 11.14rem)" : "45%",
-                left:  isConversationSidebarVisible ? "calc(50% + 125px)" : "50%", transform: "translate(-50%,-130%)" }}
-              >
-                <FaqSection
-                  categories={categories}
-                  handleLinkClick={handleLinkClick}
-                  titleColor={titleColor}
-                  fontColor={fontColor}
-                />
-              </div>
-            )}
-            <div style={{ marginTop:isConversationSidebarVisible ? "calc(11.14rem - 64px)" : "0px",
-              marginLeft:isConversationSidebarVisible ? "250px" : "0px",
-            }}
-            >
-              {recommendedKnowledgeBases || isLoadingRecommend ? ( // 当有推荐知识库或正在加载时渲染推荐组件
-                <KnowledgeBaseList
-                  data={recommendedKnowledgeBases || []} // 如果正在加载，传递空数组
-                  isLoading={isLoadingRecommend} // 传递加载状态
-                  onViewDetails={(id) => console.log("查看详情:", id)}
-                  onToggleFavorite={(id) => console.log("收藏/取消收藏:", id)}
-                />
-              ) : (
-                <MessageListContainer
-                  handleSendEdited={handleSendEdited}
-                  handleEdit={handleEdit}
-                  isSending={!isPaused && isProcessing}
-                  messagesEndRef={messagesEndRef}
-                  messages={getMessages(selectedConversationId, messages)}
-                  textColor={textColor}
-                  iconColor={iconColor}
-                  copyIcons={copyIcons}
-                  handleCopyCode={handleCopyCode}
-                  handleLike={(message, index) =>
-                    handleLike(
-                      message,
-                      handleFeedback,
-                      index,
-                      getMessages(selectedConversationId, messages),
-                      updateMessageFeedback,
-                      selectedKnowledgeBase ?? 0,
-                    )
-                  }
-                  handleDislike={(message, index) =>
-                    handleDislike(message, index, messages.get(selectedConversationId || "")
-                 || [], updateMessageFeedback,
-                    putDislikeQuestion, deleteDislikeQuestion,
-                    selectedKnowledgeBase ?? 0)
-                  }
-                  setHoveredCodeBlock={setHoveredCodeBlock}
-                  assName={assName}
-                  handleRetry={ handleRetry }
-                  togglePanel={togglePanel}
-                  expanded={expanded}
-                  userName={username}
-                  handleAddAnswer={handleSaveQA}
-                />
+          {showChatWithAgent ? (
+            <ChatWithAgentContainer
+              onKnowledgeBaseClick={(id) => {
+                sidebarRef.current?.handleKnowledgeBaseClick(id);
+              }}
+            />
+          ) : (
+            <ChatContainer>
+              {isFaqVisible && (
+                <div style={{ position: "absolute",
+                  top: isConversationSidebarVisible ? "calc(45% + 11.14rem)" : "45%",
+                  left:  isConversationSidebarVisible ?
+                    "calc(50% + 125px)" : "50%", transform: "translate(-50%,-130%)" }}
+                >
+                  <FaqSection
+                    categories={categories}
+                    handleLinkClick={handleLinkClick}
+                    titleColor={titleColor}
+                    fontColor={fontColor}
+                  />
+                </div>
               )}
-            </div>
-            <StickyInputContainer
-              isSidebarCollapsed={isSidebarCollapsed}
-              isFaqVisible={isFaqVisible}
-              isConversationSidebarVisible={isConversationSidebarVisible}
-            >
-              <TextAreaWithButton
-                hasKnowledgeBase={knowledgeBases.length > 0}
-                isKnowledgeSearch={isKnowledgeSearch}
-                setIsKnowledgeSearch={setIsKnowledgeSearch}
-                value={inputValue}
-                onChange={(e) => setInputValue(e.target.value)}
-                onPressEnter={() => handleSendMessage(inputValue,0,selectedConversationId)}
-                onButtonClick={() => handleSendMessage(inputValue,0,selectedConversationId)}
-                onPause={handlePauseResume}
-                isLoading={isLoading}
-                isProcessing={isProcessing}
-                isSending={!isPaused && isProcessing}
-                isPaused={isPaused}
-                buttonColor={buttonColor}
-                onSettingsClick={() => { setIsModalVisible(true); }}
-                isSettingDisPlay={false}
-                isLoadingRecommend={isLoadingRecommend}
-              />
-            </StickyInputContainer>
-            <StickyDisclaimerContainer
-              isSidebarCollapsed={isSidebarCollapsed}
-              isConversationSidebarVisible={isConversationSidebarVisible}
-            >
-              内容由AI生成，请仔细甄别
-            </StickyDisclaimerContainer>
-          </ChatContainer>
+              <div style={{ marginTop:isConversationSidebarVisible ? "calc(11.14rem - 64px)" : "0px",
+                marginLeft:isConversationSidebarVisible ? "250px" : "0px",
+              }}
+              >
+                {recommendedKnowledgeBases || isLoadingRecommend ? ( // 当有推荐知识库或正在加载时渲染推荐组件
+                  <KnowledgeBaseList
+                    data={recommendedKnowledgeBases || []} // 如果正在加载，传递空数组
+                    isLoading={isLoadingRecommend} // 传递加载状态
+                    onViewDetails={(id) => console.log("查看详情:", id)}
+                    onToggleFavorite={(id) => console.log("收藏/取消收藏:", id)}
+                  />
+                ) : (
+                  <MessageListContainer
+                    handleSendEdited={handleSendEdited}
+                    handleEdit={handleEdit}
+                    isSending={!isPaused && isProcessing}
+                    messagesEndRef={messagesEndRef}
+                    messages={getMessages(selectedConversationId, messages)}
+                    textColor={textColor}
+                    iconColor={iconColor}
+                    copyIcons={copyIcons}
+                    handleCopyCode={handleCopyCode}
+                    handleLike={(message, index) =>
+                      handleLike(
+                        message,
+                        handleFeedback,
+                        index,
+                        getMessages(selectedConversationId, messages),
+                        updateMessageFeedback,
+                        selectedKnowledgeBase ?? 0,
+                      )
+                    }
+                    handleDislike={(message, index) =>
+                      handleDislike(message, index, messages.get(selectedConversationId || "")
+                 || [], updateMessageFeedback,
+                      putDislikeQuestion, deleteDislikeQuestion,
+                      selectedKnowledgeBase ?? 0)
+                    }
+                    setHoveredCodeBlock={setHoveredCodeBlock}
+                    assName={assName}
+                    handleRetry={ handleRetry }
+                    togglePanel={togglePanel}
+                    expanded={expanded}
+                    userName={username}
+                    handleAddAnswer={handleSaveQA}
+                  />
+                )}
+              </div>
+              <StickyInputContainer
+                isSidebarCollapsed={isSidebarCollapsed}
+                isFaqVisible={isFaqVisible}
+                isConversationSidebarVisible={isConversationSidebarVisible}
+              >
+                <TextAreaWithButton
+                  hasKnowledgeBase={knowledgeBases.length > 0}
+                  isKnowledgeSearch={isKnowledgeSearch}
+                  setIsKnowledgeSearch={setIsKnowledgeSearch}
+                  value={inputValue}
+                  onChange={(e) => setInputValue(e.target.value)}
+                  onPressEnter={() => handleSendMessage(inputValue,0,selectedConversationId)}
+                  onButtonClick={() => handleSendMessage(inputValue,0,selectedConversationId)}
+                  onPause={handlePauseResume}
+                  isLoading={isLoading}
+                  isProcessing={isProcessing}
+                  isSending={!isPaused && isProcessing}
+                  isPaused={isPaused}
+                  buttonColor={buttonColor}
+                  onSettingsClick={() => { setIsModalVisible(true); }}
+                  isSettingDisPlay={false}
+                  isLoadingRecommend={isLoadingRecommend}
+                />
+              </StickyInputContainer>
+              <StickyDisclaimerContainer
+                isSidebarCollapsed={isSidebarCollapsed}
+                isConversationSidebarVisible={isConversationSidebarVisible}
+              >
+                内容由AI生成，请仔细甄别
+              </StickyDisclaimerContainer>
+            </ChatContainer>
+          )}
         </Watermark>
       </div>
     </Layout>
