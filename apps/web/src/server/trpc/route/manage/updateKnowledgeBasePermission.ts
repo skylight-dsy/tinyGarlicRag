@@ -10,7 +10,7 @@ import { z } from "zod";
 // **定义权限更新的输入模式**
 export const UpdateKnowledgeBasePermissionSchema = z.object({
   kb_id: z.number().min(1, "智能体 ID 不能为空"),
-  permission: z.enum(["team", "public"]),
+  permission: z.enum(["team", "public","me"]),
 });
 
 // **定义响应模式**
@@ -44,8 +44,8 @@ export const updateKnowledgeBasePermission = authProcedure
       throw new TRPCError({ code: "NOT_FOUND", message: "智能体未找到" });
     }
 
-    // **3. 处理 `team`，仅保留操作者的访问权限**
-    if (input.permission === "team") {
+    // **3. 处理 `me`，仅保留操作者的访问权限**
+    if (input.permission === "me") {
 
       // 查找所有有权限的用户
       const relations = (await em.find(KnowledgeBaseUserRelation, { knowledgeBase }))
@@ -55,12 +55,12 @@ export const updateKnowledgeBasePermission = authProcedure
       await em.removeAndFlush(relations);
 
       // 修改智能体权限状态
-      knowledgeBase.permission = "team";
+      knowledgeBase.permission = "me";
       await em.flush();
 
       return {
         status: "success",
-        message: "智能体权限已修改为团队",
+        message: "智能体权限已修改为仅自己",
         knowledgeBaseId: knowledgeBase.id,
       };
     }
@@ -101,6 +101,20 @@ export const updateKnowledgeBasePermission = authProcedure
       return {
         status: "success",
         message: "智能体权限已修改为公开",
+        knowledgeBaseId: knowledgeBase.id,
+      };
+    }
+
+    //  **5. 处理 `team`*
+    if (input.permission === "team") {
+
+      // 修改智能体权限状态
+      knowledgeBase.permission = "team";
+      await em.flush();
+
+      return {
+        status: "success",
+        message: "智能体权限已修改为团队",
         knowledgeBaseId: knowledgeBase.id,
       };
     }

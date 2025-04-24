@@ -12,7 +12,7 @@ export class KnowledgeBase {
   updateTime?: Date; // 智能体的更新时间
   isPublished: boolean = true; // 标记是否已发布，默认值为 true
   knowledgeBaseId?: string; // 远程后端返回的智能体唯一ID
-  permission: "team" | "public"; // 智能体的权限类型
+  permission: "team" | "public" | "me"; // 智能体的权限类型
   favoriteCount: number = 0; // 用户收藏该知识库的次数，默认值为 0
 
   // 构造函数，用于初始化智能体实例
@@ -25,7 +25,7 @@ export class KnowledgeBase {
     updateTime?: Date;
     isPublished?: boolean;
     knowledgeBaseId?: string;
-    permission?: "team" | "public";
+    permission?: "team" | "public" | "me";
     favoriteCount?: number;
   }) {
     this.name = init.name;

@@ -9,6 +9,7 @@ import { getManageableKnowledgeBases } from "./getAdminKnowledge";
 import { getKnowledgeBaseDocuments } from "./getFileList";
 import { getKnowledgeBases } from "./getKnowledge";
 import { getLLMSettings } from "./getKnowledgeLmmset";
+import { getKnowledgeBasePermission } from "./getKnowledgePression";
 import { getUserConversation } from "./getUserConversation";
 import { getKnowledgeBaseQuestions } from "./getUserQuestion";
 import { getUserSatisfaction } from "./getUserSatisfactionRate";
@@ -45,4 +46,5 @@ export const knowledge = router({
   deleteDislikeQuestion,
   getUserConversation,
   updateUserConversation,
+  getKnowledgeBasePermission,
 });

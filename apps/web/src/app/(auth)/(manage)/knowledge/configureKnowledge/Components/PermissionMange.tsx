@@ -2,7 +2,7 @@
 
 import { ExclamationCircleOutlined, PlusOutlined } from "@ant-design/icons";
 import { Alert, Button, Input, Layout, message, Modal, Pagination, Radio, Space, Table } from "antd";
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import SectionWrapper from
   "src/app/(auth)/(manage)/knowledge/newKnowledge/Components/knowledge/HeaderSection/SectionWrapper";
 import { User } from "src/server/db/entities/user";
@@ -39,7 +39,7 @@ const PermissionManagementPage: React.FC<PermissionManagementPageProps> = ({
   const [selectedUsers, setSelectedUsers] = useState<User[]>([]); // 选择的用户
   const [modalPage, setModalPage] = useState<number>(1); // 模态框表格的分页
   const [loading, setLoading] = useState<boolean>(false);
-  const [permissionType, setPermissionType] = useState<"team" | "public">(); // 新增权限选择状态
+  const [permissionType, setPermissionType] = useState<"team" | "public" | "me">(); // 新增权限选择状态
 
   const columns = [
     {
@@ -72,11 +72,28 @@ const PermissionManagementPage: React.FC<PermissionManagementPageProps> = ({
       ),
     },
   ];
+  // 使用 TRPC 查询智能体权限状态
+  const { data: permissionData, error: permissionError, isLoading: isPermissionLoading } =
+    trpc.knowledge.getKnowledgeBasePermission.useQuery(
+      { knowledgeBaseId },
+      { enabled: !isNew }, // 只有在非新创建智能体时才启用查询
+    );
+
+  // 监听查询结果并更新状态
+  useEffect(() => {
+    if (permissionData?.data?.permission) {
+      setPermissionType(permissionData.data.permission); // 设置权限状态
+    } else if (permissionError) {
+      message.error(`获取智能体权限状态失败：${permissionError.message}`);
+    }
+  }, [permissionData, permissionError]);
 
   const handlePermissionChange = (e: any) => {
     const selectedPermission = e.target.value;
-
-    if (selectedPermission === "team") {
+    if (selectedPermission === "me") {
+      // 如果选择 "团队" 直接更新权限
+      updateKnowledgeBasePermission("me");
+    } else if (selectedPermission === "team") {
       // 如果选择 "团队" 直接更新权限
       updateKnowledgeBasePermission("team");
     } else {
@@ -97,18 +114,28 @@ const PermissionManagementPage: React.FC<PermissionManagementPageProps> = ({
   };
 
   // 调用 TRPC 更新权限
-  const updateKnowledgeBasePermission = async (permission: "team" | "public") => {
+  const updateKnowledgeBasePermission = async (permission: "team" | "public" | "me") => {
     try {
       await updatePermissionMutation.mutateAsync({
         kb_id: knowledgeBaseId,
         permission,
       });
       setPermissionType(permission);
-      message.success(`智能体权限已更新为 ${permission === "team" ? "团队" : "公开"}`);
+
+      // 根据不同的权限类型设置成功消息
+      const permissionText = {
+        "team": "团队（仅团队成员可访问）",
+        "public": "公开（全体平台注册用户可访问）",
+        "me": "仅自己（仅自己可访问）",
+      };
+
+      message.success(`智能体权限已成功更新为【${permissionText[permission]}】`);
+
+      // 重新获取成员数据
       const updatedMembers = await knowledgeBaseMembersQuery.refetch();
       setData(updatedMembers.data?.data || []);
     } catch (error: any) {
-      message.error(`权限更新失败: ${error.message}`);
+      message.error(`权限更新失败：${error.message}`);
     }
   };
 
@@ -315,6 +342,11 @@ const PermissionManagementPage: React.FC<PermissionManagementPageProps> = ({
             </p>
             <Radio.Group value={permissionType} onChange={handlePermissionChange}>
               <Space direction="vertical">
+                <Radio value="me">
+                  <span style={{ fontSize: "14px" }}>
+                    <b>仅自己</b>（仅自己可访问）
+                  </span>
+                </Radio>
                 <Radio value="team">
                   <span style={{ fontSize: "14px" }}>
                     <b>团队</b>（仅团队成员可访问，默认仅包含当前用户，可在下方搜索添加成员到团队中）
@@ -334,8 +366,13 @@ const PermissionManagementPage: React.FC<PermissionManagementPageProps> = ({
               value={mainSearchQuery}
               onChange={(e) => setMainSearchQuery(e.target.value)}
               style={{ width: 200 }}
+              disabled={permissionType !== "team"}
             />
-            <Button onClick={showAddUserModal} icon={<PlusOutlined />}>添加用户到智能体</Button>
+            <Button
+              onClick={showAddUserModal}
+              icon={<PlusOutlined />}
+              disabled={permissionType !== "team"}
+            >添加用户到智能体</Button>
           </Space>
 
           {permissionType === "team" && (
