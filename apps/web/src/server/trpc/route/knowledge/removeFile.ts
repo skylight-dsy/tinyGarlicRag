@@ -23,7 +23,6 @@ export const deleteKnowledgeBaseDocument = libraryAdminAuthProcedure
   })
   .input(
     z.object({
-      kb_name: z.string().min(1, "智能体名称不能为空"),
       doc_id: z.string().min(1, "文档ID不能为空"),
     }),
   )
