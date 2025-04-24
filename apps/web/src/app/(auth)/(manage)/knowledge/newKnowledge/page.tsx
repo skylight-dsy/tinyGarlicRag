@@ -254,12 +254,12 @@ const KnowledgeBaseEditPage = () => {
   };
 
 
-  const handleDelete = async (index: number) => {
-    const document = fileList[index];
+  const handleDelete = async (id: string) => {
     try {
-      await deleteDocumentMutation.mutateAsync({ kb_name: name, doc_id: document.id });
-      const newList = fileList.filter((_, i) => i !== index);
+      await deleteDocumentMutation.mutateAsync({ doc_id: id });
+      const newList = fileList.filter((i) => i.id !== id);
       setFileList(newList);
+      setCurrentPage(1); // 删除后重置页码
       message.success("文件已成功删除");
     } catch (error) {
       const errorMessage = error instanceof Error ? error.message : "未知错误";
@@ -414,7 +414,7 @@ const KnowledgeBaseEditPage = () => {
           <Popconfirm
             title="确认删除?"
             onConfirm={(e) =>
-            { e?.stopPropagation(); handleDelete(index); }}
+            { e?.stopPropagation(); handleDelete(record.id); }}
             onCancel={(e) => e?.stopPropagation()}
           >
             <Button icon={<DeleteOutlined />} type="link" onClick={(e) => e.stopPropagation()} />
