@@ -53,7 +53,7 @@ export const handleDislike = async (
             knowledgeBaseID: knowledgeBaseId, // 使用传入的智能体 ID
           });
           if (response.status === "success") {
-            antMessage.success("反馈已提交");
+            antMessage.success("反馈成功");
             dislikeId = response.dislikeId;
             updateMessageFeedback(message.text, true, dislikeId);
           } else {
@@ -70,13 +70,13 @@ export const handleDislike = async (
         dislikeId: message.disliked,
       });
       if (response.status === "success") {
-        antMessage.success("成功取消不喜欢");
+        antMessage.success("反馈成功");
         updateMessageFeedback(message.text, false,undefined);
       } else {
-        antMessage.error("取消不喜欢出错，请稍后再试");
+        antMessage.error("反馈出错，请稍后再试");
       }
     } catch (error: any) {
-      antMessage.error("取消不喜欢出错，请稍后再试" + error.message);
+      antMessage.error("反馈出错，请稍后再试" + error.message);
     }
   }
 };

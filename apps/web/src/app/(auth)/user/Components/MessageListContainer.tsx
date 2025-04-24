@@ -193,7 +193,7 @@ const MessageListContainer: React.FC<MessageListContainerProps> = ({
                         </ThinkContainer>
                       )}
                       
-                      <MarkdownFc content={message.text} />
+                      <MarkdownFc content={message.text} fontSize={window.innerWidth > 1535 ? 16 : 14} />
                       {message.sender === "assistant" && !message.error && message.isEnd && (
                         <ButtonGroup>
                           <Tooltip title="点赞">
@@ -355,9 +355,9 @@ const MessageListContainer: React.FC<MessageListContainerProps> = ({
                                               </span>
 
                                               {expandedDocsState[docIndex] ? (
-                                                <UpOutlined style={{ marginLeft: 8 }} />
+                                                <UpOutlined style={{ marginRight: 8 }} />
                                               ) : (
-                                                <DownOutlined style={{ marginLeft: 8 }} />
+                                                <DownOutlined style={{ marginRight: 8 }} />
                                               )}
                                             </DocHeader>
                                             {/* 根据状态决定是否显示内容 */}
@@ -371,11 +371,12 @@ const MessageListContainer: React.FC<MessageListContainerProps> = ({
                                                   border: "1px solid #ddd", // 添加边框
                                                 }}
                                               >
-                                                <Markdown remarkPlugins={[remarkGfm]}>
-                                                  {doc.content_ltks?.includes("text content")
+                                                <MarkdownFc 
+                                                  content={doc.content_ltks?.includes("text content")
                                                     ? doc.content_ltks.slice(14)
                                                     : doc.content_ltks || "无内容"}
-                                                </Markdown>
+                                                  fontSize={window.innerWidth > 1535 ? 16 : 14}
+                                                />
                                               </DocContent>
                                             )}
                                           </DocItem>
@@ -548,6 +549,10 @@ const ThinkContainer = styled.div`
   padding-left: 10px;
   position: relative;
   line-height: 1.8;
+  
+  // 响应式暂时以 Tailwind CSS 的xxl 作为区分，后续考虑使用rem
+  @media (max-width: 1535px) {
+    font-size: 12px;}
 `;
 
 const ThinkButton = styled.div`
