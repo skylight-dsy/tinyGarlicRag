@@ -1,19 +1,13 @@
 import "katex/dist/katex.min.css";
 
 import {
-  CopyOutlined,
-  DislikeOutlined,
   DownOutlined,
-  LikeOutlined,
-  RedoOutlined,
   UpOutlined,
 } from "@ant-design/icons";
 import { Avatar, Button, Card, Image,Input,List, Tag, Tooltip } from "antd";
 import type { TextAreaRef } from "antd/es/input/TextArea";
 import React, { useEffect, useRef, useState } from "react";
 import Markdown from "react-markdown";
-import { Prism as SyntaxHighlighter } from "react-syntax-highlighter";
-import { vscDarkPlus } from "react-syntax-highlighter/dist/cjs/styles/prism";
 import rehypeKatex from "rehype-katex";
 import remarkGfm from "remark-gfm";
 import remarkMath from "remark-math";
@@ -23,6 +17,8 @@ import { Message } from "src/models/message";
 import styled from "styled-components";
 
 import { CopyIcon, DislikeIcon, EditIcon, LikeIcon, RetryIcon } from "./Icons";
+import { MarkdownFc } from "./Markdown";
+
 interface MessageListContainerProps {
   isSending: boolean;
   messages: Message[];
@@ -167,31 +163,9 @@ const MessageListContainer: React.FC<MessageListContainerProps> = ({
                     >
                       
                       {message.think && (
-                        <div
-                          style={{
-                            color: "gray",
-                            fontSize: "14px",
-                            marginBottom: "10px",
-                            borderLeft: "solid 1px gray",
-                            paddingLeft: "10px",
-                            position: "relative",
-                          }}
-                        >
+                        <ThinkContainer>
                           {/* 折叠/展开控制按钮 */}
-                          <div
-                            style={{
-                              color: "#6B7280",
-                              fontSize: "10px",
-                              padding: "4px 8px",
-                              borderRadius: "8px",
-                              display: "flex",
-                              alignItems: "center",
-                              boxShadow: "0 1px 3px rgba(0,0,0,0.1)",
-                              cursor: "pointer",
-                              userSelect: "none",
-                              background: "#F3F4F6",
-                              width: "fit-content",
-                            }}
+                          <ThinkButton
                             onClick={() => toggleExpand(index)}
                           >
                             {message.thinkTime
@@ -202,7 +176,7 @@ const MessageListContainer: React.FC<MessageListContainerProps> = ({
                             ) : (
                               <DownOutlined style={{ marginLeft: 5 }} />
                             )}
-                          </div>
+                          </ThinkButton>
 
                           {/* 折叠/展开 think 内容 */}
                           {expandedStates[index] && (
@@ -216,37 +190,10 @@ const MessageListContainer: React.FC<MessageListContainerProps> = ({
                               {message.think}
                             </Markdown>
                           )}
-                        </div>
+                        </ThinkContainer>
                       )}
-                      <Markdown
-                        remarkPlugins={[remarkGfm, remarkMath,rehypeKatex]}
-                        components={{
-                          code({ children, className, node, ...props }) {
-                            const match = /language-(\w+)/.exec(className || "");
-                            return match ? (
-                              <CodeBlockContainer>
-                                <SyntaxHighlighter
-                                  language={match[1]}
-                                  PreTag="div"
-                                  customStyle={{
-                                    display: "block",
-                                    maxWidth: "100%",
-                                  }}
-                                  style={vscDarkPlus}
-                                >
-                                  {String(children).replace(/\n$/, "")}
-                                </SyntaxHighlighter>
-                              </CodeBlockContainer>
-                            ) : (
-                              <code className={className} {...props}>
-                                {children}
-                              </code>
-                            );
-                          },
-                        }}
-                      >
-                        {message.text}
-                      </Markdown>
+                      
+                      <MarkdownFc content={message.text} />
                       {message.sender === "assistant" && !message.error && message.isEnd && (
                         <ButtonGroup>
                           <Tooltip title="点赞">
@@ -593,12 +540,33 @@ const UserMessageCard = styled(Card)`
   }
 `;
 
-const CodeBlockContainer = styled.div`
-  background: #282c34; /* 设置背景颜色以匹配代码块样式 */
-  border-radius: 5px;
-  overflow-x: auto; /* 允许代码块水平滚动 */
-  max-width: 100%; /* 最大宽度为父容器的 100% */
-  word-break: break-word; /* 防止单词超出容器 */
+const ThinkContainer = styled.div`
+  color: gray;
+  font-size: 14px;
+  margin-bottom: 10px;
+  border-left: solid 1px #D9D9D9;
+  padding-left: 10px;
+  position: relative;
+  line-height: 1.8;
+`;
+
+const ThinkButton = styled.div`
+  color: #6B7280;
+  font-size: 10px;
+  padding: 4px 8px;
+  border-radius: 8px;
+  display: flex;
+  align-items: center;
+  box-shadow: 0 1px 3px #D9D9D9;
+  cursor: pointer;
+  user-select: none;
+  background: #F3F4F6;
+  width: -moz-fit-content;
+  width: fit-content;
+  cursor: pointer;
+  &:hover {
+    background: #E5E7EB;
+  }
 `;
 
 const ButtonGroup = styled.div`
