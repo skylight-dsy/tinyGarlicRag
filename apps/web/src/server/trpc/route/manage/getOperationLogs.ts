@@ -87,7 +87,7 @@ export const getOperationLogs = adminAuthProcedure
 
     // 精确匹配操作状态，如果传入 status，则模糊匹配 status 字段
     if (input.status) {
-      whereClause.status = input.status; // 使用 $like 进行模糊匹配
+      whereClause.status = input.status;
     }
 
     // 查询操作日志，并关联查询 user 实体

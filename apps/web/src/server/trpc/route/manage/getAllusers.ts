@@ -8,8 +8,10 @@ import { z } from "zod";
 // 定义用户分页查询的输入模式
 export const QueryUsersInput = z.object({
   page: z.number().min(1).default(1), // 页码，最小值为1，默认值为1
-  limit: z.number().min(1).max(100).default(10), // 每页条数，最小值为1，最大值为100，默认值为10
-  search: z.string().optional(), // 可选的搜索字段，用于模糊匹配用户名
+  pageSize: z.number().min(1).max(100).default(10), // 每页条数，最小值为1，最大值为100，默认值为10
+  identity: z.string().optional(), // 可选筛选项，模糊匹配用户ID
+  name: z.string().optional(), // 可选筛选项，模糊匹配用户名
+  role: z.string().optional(), // 可选筛选项，匹配角色
 });
 
 // 定义用户分页查询的输出模式
@@ -29,7 +31,7 @@ export const QueryUsersResponseSchema = z.object({
   ),
   total: z.number(), // 总用户数
   page: z.number(), // 当前页码
-  limit: z.number(), // 每页条数
+  pageSize: z.number(), // 每页条数
   totalPages: z.number(), // 总页数
 });
 
@@ -54,13 +56,26 @@ export const userRouter = libraryAdminAuthProcedure
       throw new TRPCError({ code: "NOT_FOUND", message: "用户未找到" });
     }
 
-    const { page, limit, search } = input;
+    const { page, pageSize, identity, name, role } = input;
 
     try {
-      // 构造查询条件，添加 delete: false 过滤条件
-      const whereClause = search
-        ? { identity: { $like: `%${search}%` }, delete: false }
-        : { delete: false }; // 确保只查询未被标记为删除的用户
+      // 创建查询条件
+      const whereClause: Record<string, any> = { delete: false }; // 确保只查询未被标记为删除的用户
+
+      // 模糊匹配 identity 字段
+      if (identity) {
+        whereClause.identity = { $like: `%${identity}%` };
+      }
+
+      // 模糊匹配 name 字段
+      if (name) {
+        whereClause.name = { $like: `%${name}%` };
+      }
+
+      // 精确匹配 role 字段
+      if (role) {
+        whereClause.role = role;
+      }
 
       // 计算符合条件的总用户数
       const total = await em.count(User, whereClause);
@@ -70,14 +85,14 @@ export const userRouter = libraryAdminAuthProcedure
         User,
         whereClause,
         {
-          limit,
-          offset: (page - 1) * limit,
+          limit: pageSize,
+          offset: (page - 1) * pageSize,
           orderBy: { createTime: "DESC" }, // 根据创建时间降序排列
         },
       );
 
       // 计算总页数
-      const totalPages = Math.ceil(total / limit);
+      const totalPages = Math.ceil(total / pageSize);
 
       // 返回分页数据
       return {
@@ -94,7 +109,7 @@ export const userRouter = libraryAdminAuthProcedure
         })),
         total,
         page,
-        limit,
+        pageSize,
         totalPages,
       };
     } catch (error) {

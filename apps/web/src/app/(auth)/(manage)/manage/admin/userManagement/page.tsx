@@ -7,12 +7,15 @@ import {
   SearchOutlined,
   UserSwitchOutlined,
 } from "@ant-design/icons";
-import { Button, Form, Input, message, Modal, Pagination, Select, Table } from "antd";
+import { Button, Form, Input, message, Modal, Pagination, Select, Space, Table } from "antd";
 import { useRouter } from "next/navigation";
 import React, { useEffect, useState } from "react";
 import useResponsiveTable from "src/hooks/useResponsiveTable";
 import { trpc } from "src/server/trpc/api";
-import { styled } from "styled-components";
+import styled from "styled-components";
+
+import InputWithPrefix from "../Components/InputWithPrefix";
+import PageWrapper from "../Components/PageWrapper";
 
 const { Option } = Select;
 
@@ -26,21 +29,14 @@ interface User {
   department?: string;
 }
 
-const Dot = styled.span`
-  display: inline-block;
-  width: 10px;
-  height: 10px;
-  background-color: #08979c;
-  border-radius: 50%;
-  margin-right:1em;
-`;
-
 const UserManagement: React.FC = () => {
   const [users, setUsers] = useState<User[]>([]);
   const [total, setTotal] = useState(0);
   const [page, setPage] = useState(1);
-  const [limit, setLimit] = useState(10);
-  const [search, setSearch] = useState<string>(""); // 搜索框的值
+  const [pageSize, setPageSize] = useState(10); // 每页显示的条数
+  const [identity, setIdentity] = useState<string | undefined>(undefined); // 筛选用户ID
+  const [name, setName] = useState<string | undefined>(undefined); // 筛选用户名
+  const [role, setRole] = useState<string | undefined>(undefined); // 筛选角色
   const [isModalVisible, setIsModalVisible] = useState(false);
   const [modalType, setModalType] =
     useState<"editRole" | "changePassword" | "addUser" | "changeDepartment" | null>(null);
@@ -48,7 +44,7 @@ const UserManagement: React.FC = () => {
   const [form] = Form.useForm();
   const router = useRouter();
 
-  const GlobalStyle = useResponsiveTable(setLimit);
+  const GlobalStyle = useResponsiveTable(setPageSize);
 
   const verifyTokenMutation = trpc.user.verifyToken.verifyToken.useMutation();
   const updateUserRoleMutation = trpc.manage.updateUserRoleRouter.useMutation();
@@ -57,32 +53,19 @@ const UserManagement: React.FC = () => {
 
   const roleMapping = {
     ADMIN: "管理员",
-    LIBRARY_ADMIN: "知识库管理员",
+    LIBRARY_ADMIN: "智能体管理员",
     USER: "普通用户",
   };
 
-  const { data, isLoading, refetch } = trpc.manage.userRouter.useQuery(
-    { page, limit, search }, // 添加 search 参数
+  const { data, isLoading } = trpc.manage.userRouter.useQuery(
+    { page, pageSize, identity, name, role }, // 添加筛选参数
     {
       onSuccess: (data) => {
-        const processedData = data.data.map((user) => ({
-          ...user,
-          role: roleMapping[user.role] || user.role, // 如果 role 不在映射中，保留原值
-        }));
-        setUsers(processedData);
+        setUsers(data.data);
         setTotal(data.total);
       },
     },
   );
-
-  useEffect(() => {
-    refetch();
-  }, [page, limit, search]);
-
-  const handleSearch = () => {
-    setPage(1); // 搜索时重置到第一页
-    refetch();
-  };
 
   const showAddUserModal = () => {
     setCurrentUser(null);
@@ -103,6 +86,34 @@ const UserManagement: React.FC = () => {
     form.resetFields();
     setModalType("changePassword");
     setIsModalVisible(true);
+  };
+
+  // 处理输入框变化
+  const handleIdentityChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    setIdentity(e.target.value || undefined);
+    setPage(1);
+  };
+  const handleNameChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    setName(e.target.value || undefined);
+    setPage(1);
+  };
+  const handleRoleChange = (value: string) => {
+    setRole(value || undefined);
+    setPage(1);
+  };
+
+  // 重置按钮
+  const handleReset = () => {
+    setIdentity(undefined);
+    setName(undefined);
+    setRole(undefined);
+    setPage(1);
+  };
+
+  // 处理分页
+  const handleTableChange = (pagination: any) => {
+    setPage(pagination.current); // 更新当前页
+    setPageSize(pagination.pageSize); // 更新每页显示的条数
   };
 
   // 在模态框确认操作中添加处理逻辑
@@ -190,7 +201,7 @@ const UserManagement: React.FC = () => {
       title: "角色",
       dataIndex: "role",
       key: "role",
-      render: (role: string) => role === "USER" ? "普通用户" : role === "LIBRARY_ADMIN" ? "智能体管理员" : "管理员",
+      render: (role: string) => roleMapping[role],
     },
     { title: "部门", dataIndex: "department", key: "department" },
     { title: "邮箱", dataIndex: "email", key: "email" },
@@ -198,39 +209,32 @@ const UserManagement: React.FC = () => {
     {
       title: "操作",
       key: "action",
+      width: "30%",
       render: (_: any, record: User) => (
         <>
           <Button
-            type="default" // 让按钮带边框
-            icon={<UserSwitchOutlined />}
+            type="link"
             onClick={() => showEditRoleModal(record)}
-            style={{ marginRight: "5px", color: "#08979C", border: "1px solid #08979C" }}
           >
             更改用户权限
           </Button>
 
           <Button
-            type="default"
-            icon={<KeyOutlined />}
+            type="link"
             onClick={() => showChangePasswordModal(record)}
-            style={{ marginRight: "5px", color: "#08979C", border: "1px solid #08979C" }}
           >
             修改密码
           </Button>
 
           <Button
-            type="default"
-            icon={<UserSwitchOutlined />}
+            type="link"
             onClick={() => showChangeDepartmentModal(record)}
-            style={{ marginRight: "5px", color: "#08979C", border: "1px solid #08979C" }}
           >
             更改部门
           </Button>
           <Button
             type="link"
-            danger
             onClick={() => showDeleteConfirmModal(record)} // 调用删除确认对话框
-            style={{ color: "#595959" }}
           >
             删除
           </Button>
@@ -273,55 +277,62 @@ const UserManagement: React.FC = () => {
   return (
     <>
       <GlobalStyle />
-      <div style={{ margin: "28px", backgroundColor: "#fff", borderRadius: "15px", padding: "20px 34px" }}>
-        <h2 style={{ fontSize: 16 }}>
-          <Dot />用户管理
-        </h2>
-        <div style={{ display: "flex", marginBottom: "20px", alignItems: "center" }}>
-          <Input
-            placeholder="请输入用户名进行搜索"
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            size="large"
-            style={{ width: "300px", marginRight: "10px" }}
-          />
-          <Button
-            type="primary"
-            icon={<SearchOutlined />}
-            onClick={handleSearch}
-            style={{ background: "linear-gradient(180deg, #69B1FF 0%, #08979c 100%)" }}
+      <PageWrapper
+        title="用户管理"
+        rightButton={{
+          content: "添加用户",
+          icon: <PlusOutlined />,
+          onClick: showAddUserModal,
+        }}
+      >
+        <Space style={{ marginBottom: 16 }} direction="horizontal" size="middle">
+          <InputWithPrefix prefix="用户ID">
+            <Input
+              allowClear
+              value={identity}
+              onChange={handleIdentityChange}
+              style={{ width: "150px" }}
+            />
+          </InputWithPrefix>
+          <InputWithPrefix prefix="用户名">
+            <Input
+              allowClear
+              value={name}
+              onChange={handleNameChange}
+              style={{ width: "150px" }}
+            />
+          </InputWithPrefix>
+          <InputWithPrefix prefix="角色">
+            <Select
+              value={role}
+              allowClear
+              onChange={handleRoleChange}
+              style={{ width: "150px" }}
+            >
+              <Select.Option value="ADMIN">{roleMapping.ADMIN}</Select.Option>
+              <Select.Option value="LIBRARY_ADMIN">{roleMapping.LIBRARY_ADMIN}</Select.Option>
+              <Select.Option value="USER">{roleMapping.USER}</Select.Option>
+            </Select>
+          </InputWithPrefix>
+          <ResetButton
+            type="text"
+            onClick={handleReset}
           >
-            搜索
-          </Button>
-          <Button
-            type="primary"
-            icon={<PlusOutlined />}
-            onClick={showAddUserModal}
-            size="large"
-            style={{
-              marginLeft: "auto",
-              background: "linear-gradient(180deg, #69B1FF 0%, #08979c 100%)",
-            }}
-          >
-            添加用户
-          </Button>
-        </div>
+            重置
+          </ResetButton>
+        </Space>
         <Table
           columns={columns}
           dataSource={users}
           rowKey="id"
-          pagination={false}
-          loading={isLoading}
-        />
-        <Pagination
-          style={{ marginTop: "20px", textAlign: "right" }}
-          current={page}
-          pageSize={limit}
-          total={total}
-          onChange={(page, pageSize) => {
-            setPage(page);
-            setLimit(pageSize);
+          pagination={{
+            current: page,
+            pageSize,
+            total,
+            showSizeChanger: true, // 允许用户修改每页显示的条数
           }}
+          onChange={handleTableChange} // 处理分页变化
+          loading={isLoading}
         />
         <Modal
           title={
@@ -351,9 +362,9 @@ const UserManagement: React.FC = () => {
                 rules={[{ required: true, message: "请选择角色" }]}
               >
                 <Select>
-                  <Option value="USER">普通用户</Option>
-                  <Option value="LIBRARY_ADMIN">智能体管理员</Option>
-                  <Option value="ADMIN">管理员</Option>
+                  <Option value="USER">{roleMapping.USER}</Option>
+                  <Option value="LIBRARY_ADMIN">{roleMapping.LIBRARY_ADMIN}</Option>
+                  <Option value="ADMIN">{roleMapping.ADMIN}</Option>
                 </Select>
               </Form.Item>
             )}
@@ -457,9 +468,9 @@ const UserManagement: React.FC = () => {
                   rules={[{ required: true, message: "请选择角色" }]}
                 >
                   <Select>
-                    <Option value="USER">普通用户</Option>
-                    <Option value="LIBRARY_ADMIN">智能体管理员</Option>
-                    <Option value="ADMIN">管理员</Option>
+                    <Option value="USER">{roleMapping.USER}</Option>
+                    <Option value="LIBRARY_ADMIN">{roleMapping.LIBRARY_ADMIN}</Option>
+                    <Option value="ADMIN">{roleMapping.ADMIN}</Option>
                   </Select>
                 </Form.Item>
                 <Form.Item
@@ -487,9 +498,20 @@ const UserManagement: React.FC = () => {
           </Form>
         </Modal>
 
-      </div>
+      </PageWrapper>
     </>
   );
 };
+
+const ResetButton = styled(Button)`
+  &&& {
+    margin-left: 15px;
+    background-color: #F0F0F0;
+
+    &:hover {
+      background-color: #F0F0F0;
+    }
+  }
+`;
 
 export default UserManagement;

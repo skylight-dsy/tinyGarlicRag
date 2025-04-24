@@ -1,25 +1,15 @@
 "use client";
 
-import { DatePicker, Input, Select, Space, Table, Tag, theme, Typography } from "antd";
+import { DatePicker, Input, Select, Space, Table, Tag } from "antd";
 import dayjs from "dayjs"; // 使用 dayjs
 import React, { useEffect, useState } from "react";
 import useResponsiveTable from "src/hooks/useResponsiveTable";
 import { trpc } from "src/server/trpc/api"; // 调用 trpc API
-import styled from "styled-components";
 
+import InputWithPrefix from "../Components/InputWithPrefix";
 import PageWrapper from "../Components/PageWrapper";
 
 const { RangePicker } = DatePicker;
-
-const InputWrapper = styled.div`
-  display: flex;
-  align-items: center;
-  gap: 15px;
-`;
-
-const Prefix = styled.span`
-  color: #595959;
-`;
 
 // 定义日志条目的类型
 interface LogItem {
@@ -153,32 +143,23 @@ const OperationLogPage: React.FC = () => {
       <GlobalStyle />
       <PageWrapper title="操作日志">
         <Space style={{ marginBottom: 16 }} direction="horizontal" size="middle">
-          <InputWrapper>
-            <Prefix>
-              操作员名字
-            </Prefix>
+          <InputWithPrefix prefix="操作员名字">
             <Input
               onChange={handleSearchChange}
               allowClear
               style={{ width: 150 }}
             />
-          </InputWrapper>
+          </InputWithPrefix>
 
-          <InputWrapper>
-            <Prefix>
-              请求路径
-            </Prefix>
+          <InputWithPrefix prefix="请求路径">
             <Input
               onChange={handlePathSearchChange}
               allowClear
               style={{ width: 150 }}
             />
-          </InputWrapper>
+          </InputWithPrefix>
 
-          <InputWrapper>
-            <Prefix>
-              操作状态
-            </Prefix>
+          <InputWithPrefix prefix="操作状态">
             <Select
               onChange={setStatus}
               allowClear
@@ -187,12 +168,9 @@ const OperationLogPage: React.FC = () => {
               <Select.Option value="OK">OK</Select.Option>
               <Select.Option value="NON-OK">NON-OK</Select.Option>
             </Select>
-          </InputWrapper>
+          </InputWithPrefix>
 
-          <InputWrapper>
-            <Prefix>
-              时间段
-            </Prefix>
+          <InputWithPrefix prefix="时间段">
             <RangePicker
               showTime
               onChange={handleDateChange}
@@ -212,7 +190,7 @@ const OperationLogPage: React.FC = () => {
                 },
               ]}
             />
-          </InputWrapper>
+          </InputWithPrefix>
         </Space>
 
         <Table

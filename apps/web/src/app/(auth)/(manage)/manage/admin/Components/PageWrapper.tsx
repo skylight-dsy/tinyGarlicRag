@@ -1,13 +1,20 @@
-import { ConfigProvider, theme } from "antd";
+import { Button, ConfigProvider } from "antd";
 import React from "react";
 import styled from "styled-components";
 
 interface PageWrapperProps {
   title: string;
+  rightButton?: RightButton;
   children: React.ReactNode;
 }
 
-const PageWrapper: React.FC<PageWrapperProps> = ({ title, children }) => {
+interface RightButton {
+  content: string;
+  icon: React.ReactNode;
+  onClick: () => void;
+}
+
+const PageWrapper: React.FC<PageWrapperProps> = ({ title, rightButton, children }) => {
 
   return (
     <ConfigProvider
@@ -29,39 +36,56 @@ const PageWrapper: React.FC<PageWrapperProps> = ({ title, children }) => {
       }}
     >
       <div style={{ backgroundColor: "#ffffff" }}>
-        <StyledTitle>
+        <Header>
           {title}
-        </StyledTitle>
-        <StyledContent>
+          {rightButton && (
+            <Button type="primary" icon={rightButton.icon} onClick={rightButton.onClick}>
+              {rightButton.content}
+            </Button>
+          )}
+        </Header>
+        <Content>
           {children}
-        </StyledContent>
+        </Content>
       </div>
     </ConfigProvider>
   );
 };
 
-const StyledTitle = styled.h2`
+const Header = styled.h2`
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  height: 85px;
   margin: 0;
-  padding: 30px 70px;
+  padding: 0 70px;
   border-bottom: 1px solid #D9D9D9;
   font-size: 16px;
   color: ${({ theme }) => theme.token.colorPrimary};
 `;
 
-const StyledContent = styled.div`
+const Content = styled.div`
   padding: 25px 70px;
 
-  &&& .ant-input-clear-icon,
-  &&& .ant-select-arrow,
-  &&& .ant-picker-separator,
-  &&& .ant-picker-suffix,
-  &&& .ant-select-clear,
-  &&& .ant-picker-clear,
-   {
-    color: ${({ theme }) => theme.token.colorPrimary};
-
-    &:hover {
+  &&& {
+    .ant-input-clear-icon,
+    .ant-select-arrow,
+    .ant-picker-separator,
+    .ant-picker-suffix,
+    .ant-select-clear,
+    .ant-picker-clear {
       color: ${({ theme }) => theme.token.colorPrimary};
+
+      &:hover {
+        color: ${({ theme }) => theme.token.colorPrimary};
+      }
+    }
+    .ant-table-wrapper table {
+      overflow: hidden;
+      border-radius: 12px;
+      border-top: 1px solid #ECECEC;
+      border-left: 1px solid #ECECEC;
+      border-right: 1px solid #ECECEC;
     }
   }
 `;
