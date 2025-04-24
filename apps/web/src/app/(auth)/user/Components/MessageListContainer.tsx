@@ -100,6 +100,22 @@ const MessageListContainer: React.FC<MessageListContainerProps> = ({
     }));
   };
 
+  // 监听 messages 变化，确保默认展开
+  useEffect(() => {
+    const initialStates: Record<number, boolean> = {};
+    messages.forEach((_, index) => {
+      initialStates[index] = true; // 默认展开
+    });
+    setExpandedStates(initialStates);
+  }, [messages]); // 监听 messages 变化
+  
+  const toggleExpand = (index: number) => {
+    setExpandedStates((prev) => ({
+      ...prev,
+      [index]: prev[index] !== undefined ? !prev[index] : false, // 避免 undefined
+    }));
+  };
+
   return (
     <MessageContainer>
       <List
@@ -149,11 +165,57 @@ const MessageListContainer: React.FC<MessageListContainerProps> = ({
                         left: "35px",
                       }}
                     >
+                      
                       {message.think && (
-                        <div style={{ color: "gray", fontStyle: "italic", marginBottom: "10px" }}>
-                          <Markdown remarkPlugins={[remarkGfm, remarkMath, rehypeKatex]}>
-                            {message.think}
-                          </Markdown>
+                        <div
+                          style={{
+                            color: "gray",
+                            fontSize: "14px",
+                            marginBottom: "10px",
+                            borderLeft: "solid 1px gray",
+                            paddingLeft: "10px",
+                            position: "relative",
+                          }}
+                        >
+                          {/* 折叠/展开控制按钮 */}
+                          <div
+                            style={{
+                              color: "#6B7280",
+                              fontSize: "10px",
+                              padding: "4px 8px",
+                              borderRadius: "8px",
+                              display: "flex",
+                              alignItems: "center",
+                              boxShadow: "0 1px 3px rgba(0,0,0,0.1)",
+                              cursor: "pointer",
+                              userSelect: "none",
+                              background: "#F3F4F6",
+                              width: "fit-content",
+                            }}
+                            onClick={() => toggleExpand(index)}
+                          >
+                            {message.thinkTime
+                              ? `⏳ 已深度思考（用时 ${message.thinkTime} 秒）`
+                              : "思考中"}
+                            {expandedStates[index] ? (
+                              <UpOutlined style={{ marginLeft: 5 }} />
+                            ) : (
+                              <DownOutlined style={{ marginLeft: 5 }} />
+                            )}
+                          </div>
+
+                          {/* 折叠/展开 think 内容 */}
+                          {expandedStates[index] && (
+                            <Markdown
+                              remarkPlugins={[
+                                remarkGfm,
+                                remarkMath,
+                                rehypeKatex,
+                              ]}
+                            >
+                              {message.think}
+                            </Markdown>
+                          )}
                         </div>
                       )}
                       <Markdown
@@ -185,7 +247,7 @@ const MessageListContainer: React.FC<MessageListContainerProps> = ({
                       >
                         {message.text}
                       </Markdown>
-                      {message.sender === "assistant" && !message.error && (
+                      {message.sender === "assistant" && !message.error && message.isEnd && (
                         <ButtonGroup>
                           <Tooltip title="点赞">
                             <FeedbackButton
