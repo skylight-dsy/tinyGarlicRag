@@ -178,8 +178,8 @@ const PermissionManagementPage: React.FC<PermissionManagementPageProps> = ({
   const fetchUsers = trpc.manage.userRouter.useQuery(
     {
       page: modalPage, // 使用模态框表格的分页
-      limit: itemsPerPage,
-      search: modalSearchQuery,
+      pageSize: itemsPerPage,
+      name: modalSearchQuery,
     },
     {
       onSuccess: (response) => {
