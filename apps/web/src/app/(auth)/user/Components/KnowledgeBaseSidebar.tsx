@@ -92,7 +92,7 @@ const KnowledgeBaseSidebar = forwardRef<KnowledgeBaseSidebarRef, KnowledgeBaseSi
   const [activeKnowledgeBaseId, setActiveKnowledgeBaseId] = useState<number | null>(null);
 
   const [conversationCount, setConversationCount] = useState(0);
-
+  const [knowledgeBaseLimit, setKnowledgeBaseLimit] = useState(5); // 默认显示5个智能体
 
   // 添加获取智能体详情的 query
   const { data: knowledgeBaseDetail } = trpc.knowledge.getKnowledgeBases.useQuery(
@@ -131,11 +131,16 @@ const KnowledgeBaseSidebar = forwardRef<KnowledgeBaseSidebarRef, KnowledgeBaseSi
   };
 
   // 当前显示的对话列表
-  const displayedConversations = directModelConversations.slice(0, conversationLimit);
+  const displayedConversations = [...directModelConversations]
+    .sort((a, b) => new Date(b.createTime).getTime() - new Date(a.createTime).getTime()) // 根据 createTime 降序排序
+    .slice(0, conversationLimit); // 显示前 conversationLimit 个对话
   // 点击“更多历史对话”加载更多
   const handleLoadMoreConversations = () => {
     setConversationLimit((prevLimit) => prevLimit + 5);
   };
+  // 显示的智能体列表
+  const displayKnowledgeBaseList = [...knowledgeBases]
+    .sort((a, b) => new Date(b.createTime).getTime() - new Date(a.createTime).getTime()).slice(0, knowledgeBaseLimit);
   // 处理搜索框输入变化
   const handleSearchChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     setSearchValue(e.target.value);
@@ -165,15 +170,17 @@ const KnowledgeBaseSidebar = forwardRef<KnowledgeBaseSidebarRef, KnowledgeBaseSi
         knowledgeBaseName: kb.name, // 标记为所属智能体的名称
       })),
     ),
-  ].filter(
-    (conv) =>
-      conv.name.toLowerCase().includes(searchValue.toLowerCase()) || // 搜索对话名称
-      conv.knowledgeBaseName.toLowerCase().includes(searchValue.toLowerCase()), // 搜索智能体名称或大模型对话
-  );
+  ]
+    .filter(
+      (conv) =>
+        conv.name.toLowerCase().includes(searchValue.toLowerCase()) || // 搜索对话名称
+        conv.knowledgeBaseName.toLowerCase().includes(searchValue.toLowerCase()), // 搜索智能体名称或大模型对话
+    )
+    .sort((a, b) => new Date(b.createTime).getTime() - new Date(a.createTime).getTime()); // 根据 createTime 降序排序
 
-  const filteredKnowledgeBases = knowledgeBases.filter((kb) =>
-    kb.name.toLowerCase().includes(searchValue.toLowerCase()), // 搜索智能体名称
-  );
+
+  const filteredKnowledgeBases = knowledgeBases
+    .filter((kb) => kb.name.toLowerCase().includes(searchValue.toLowerCase())); // 搜索智能体名称
 
   const selectedKnowledgeBaseData =
     knowledgeBases.find((kb) => kb.id === selectedKnowledgeBase) || null;
@@ -195,6 +202,10 @@ const KnowledgeBaseSidebar = forwardRef<KnowledgeBaseSidebarRef, KnowledgeBaseSi
       ]}
     />
   );
+
+  const handleLoadMoreKnowledgeBases = () => {
+    setKnowledgeBaseLimit((prevLimit) => prevLimit + 5); // 每次加载5个智能体
+  };
 
   const handleChatWithKB = () => {
     onChatWithAgent();
@@ -293,19 +304,19 @@ const KnowledgeBaseSidebar = forwardRef<KnowledgeBaseSidebarRef, KnowledgeBaseSi
                 color:DEFAULT_PRIMARY_COLOR,
                 borderRadius: "12px",
               }}
-              onClick={() => onConversationChange(null)}
+              onClick={() => { onConversationChange(null);
+                onKnowledgeBaseChange(null); setIsConversationSidebarVisible(false); }}
             >
               和大模型对话
             </Button>
 
             {/* 和智能体对话 */}
             <Button
-              type="default"
+              type="primary"
               icon={<KnowledgeIcon />}
               style={{
                 width: "9.57rem",
                 marginBottom: "16px",
-                border: "1px solid #dcdcdc",
                 height: "2.85rem",
                 position: "relative",
                 left: "50%",
@@ -428,14 +439,16 @@ const KnowledgeBaseSidebar = forwardRef<KnowledgeBaseSidebarRef, KnowledgeBaseSi
                       </StyledListItem>
                     )}
                   />
-                  <MoreLink onClick={handleLoadMoreConversations}>更多历史对话</MoreLink>
+                  {conversationLimit < directModelConversations.length && ( // 如果还有更多对话未显示，显示“更多历史对话”链接
+                    <MoreLink onClick={handleLoadMoreConversations}>更多历史对话</MoreLink>
+                  )}
                 </Section>
 
                 {/* 最近使用 */}
                 <Section>
                   <SectionTitle onClick={handleLoadMoreConversations}>智能体对话历史</SectionTitle>
                   <List
-                    dataSource={knowledgeBases.slice(0, 5)}
+                    dataSource={displayKnowledgeBaseList}
                     renderItem={(kb) => (
                       <StyledListItem
                         onClick={() => handleListItemClick(kb)}
@@ -445,7 +458,9 @@ const KnowledgeBaseSidebar = forwardRef<KnowledgeBaseSidebarRef, KnowledgeBaseSi
                       </StyledListItem>
                     )}
                   />
-                  <MoreLink>更多智能体</MoreLink>
+                  {knowledgeBaseLimit < knowledgeBases.length && ( // 如果还有更多智能体未显示，显示“更多智能体”链接
+                    <MoreLink onClick={handleLoadMoreKnowledgeBases}>更多智能体</MoreLink>
+                  )}
                 </Section>
               </>
             )}
@@ -552,7 +567,7 @@ const DotsButton = styled.div`
   align-items: center;
   justify-content: center;
   position: relative;
-  left:30px;
+  left:25px;
 `;
 
 const ConversationName = styled.div`

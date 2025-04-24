@@ -5,6 +5,7 @@ export interface Conversation {
   dialogID: string | undefined; // 对话的唯一标识符（可选）
   llmId: string | null; // 大模型的 ID（可选）
   isDirectModelConversation: boolean; // 是否直接与大模型对话
+  createTime: Date
 }
 
 export interface KnowledgeBase {
@@ -13,4 +14,5 @@ export interface KnowledgeBase {
   description?: string | undefined; // 智能体描述
   coverImage?: string | undefined; // 智能体封面图片
   conversations: Conversation[]; // 对应的对话列表
+  createTime: Date
 }

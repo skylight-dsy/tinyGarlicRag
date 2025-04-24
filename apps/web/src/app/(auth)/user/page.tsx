@@ -258,7 +258,6 @@ function Page() {
                 ? {
                   ...kb,
                   conversations: [
-                    ...kb.conversations,
                     {
                       id: result.conversationId,
                       name: "新的对话",
@@ -266,7 +265,9 @@ function Page() {
                       dialogID: result.dialogId,
                       isDirectModelConversation: result.isDirectModelConversation,
                       llmId: result.llmId,
+                      createTime:result.createTime,
                     },
+                    ...kb.conversations,
                   ],
                 }
                 : kb,
@@ -358,6 +359,7 @@ function Page() {
         description: kb.description,
         coverImage: kb.coverImage,
         conversations: [], // 初始时没有对话
+        createTime:kb.createTime,
       }));
       setKnowledgeBases(knowledgeBaseList);
       setHasFetchedKnowledgeBases(true); // 确保不会再次触发
@@ -408,6 +410,7 @@ function Page() {
                 dialogID:conv.dialogId,
                 isDirectModelConversation: conv.isDirectModelConversation,
                 llmId: conv.llmId,
+                createTime:conv.createTime ?? new Date(),
               })),
             }
             : kb,

@@ -47,6 +47,7 @@ export const CreateConversationResponseSchema = z.object({
   dialogID:z.string(),
   llmId: z.string(),
   isDirectModelConversation: z.boolean(),
+  createTime:z.date(),
 });
 
 // 定义远程 API 响应类型
@@ -221,5 +222,6 @@ export const createConversation = authProcedure
       token: apiKey,
       isDirectModelConversation: false,
       llmId: newConversation.llmId || "Qwen2.5-72B-Instruct",
+      createTime:newConversation.createTime ?? new Date(),
     };
   });

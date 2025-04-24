@@ -1,6 +1,7 @@
 import { PauseCircleOutlined } from "@ant-design/icons";
 import { Button, ConfigProvider, Input, Select, Tooltip } from "antd";
 import React, { useEffect, useRef, useState } from "react";
+import { ICON_COLOR, ICON_COLOR_HOVER } from "src/app/clientLayout";
 import { AdminIcon,DeepSeekR1Icon, InternetSearchIcon, SendIcon, UploadIcon } from "src/icons/tinyGarlicIcon";
 import styled from "styled-components";
 
@@ -109,7 +110,7 @@ const TextAreaWithButton: React.FC<TextAreaWithButtonProps> = ({
               ]}
             >
             </StyledSelect>
-            <Tooltip title={"按需联网搜索"}>
+            {/* <Tooltip title={"按需联网搜索"}>
               <SearchButton
                 type="text"
                 onClick={handleThinkButtonClick}
@@ -120,7 +121,7 @@ const TextAreaWithButton: React.FC<TextAreaWithButtonProps> = ({
               >
                 联网搜索
               </SearchButton>
-            </Tooltip>
+            </Tooltip> */}
             <Tooltip
               title={
                 hasKnowledgeBase
@@ -143,11 +144,11 @@ const TextAreaWithButton: React.FC<TextAreaWithButtonProps> = ({
           </LeftButtonGroup>
         </ConfigProvider>
         <RightButtonGroup>
-          <Tooltip title={"上传文件"}>
+          {/* <Tooltip title={"上传文件"}>
             <UploadButton>
               <UploadIcon />
             </UploadButton>
-          </Tooltip>
+          </Tooltip> */}
           <SendButton
             onClick={isSending ? onPause : onButtonClick}
             disabled={!(isSending && !isPaused) && internalValue === ""}
@@ -226,6 +227,7 @@ const StyledSelect = styled(Select)`
     width: 150px;
     text-align: center;
     .ant-select-selector {
+    border:none !important;
       color: #4A82EA;
       border-radius: 20px;
       .ant-select-selection-item {
@@ -250,12 +252,16 @@ const DeepSeekR1 = () => (
 );
 
 const SearchButton = styled(Button) <{ pressed: boolean; isDarkMode: boolean; isMobile: boolean }>`
+  &:hover {
+    background-color: ${ICON_COLOR_HOVER} !important; /* 鼠标悬停时的背景色 */
+    color: ${(props) => (props.pressed ? "#4A82EA" : "#595959")}  !important;
+  }
   &.ant-btn.ant-btn-text {
     border-radius: 15px;
     color: ${(props) => (props.pressed ? "#4A82EA" : "#595959")};
     background-color: ${(props) => (
     (props.pressed ?
-      props.isDarkMode ? "rgb(69,81,143)" : "rgb(219,234,254)"
+      props.isDarkMode ? "rgb(69,81,143)" : ICON_COLOR
       : props.isDarkMode ? "rgb(64,64,69)" : "#ffffff")
     + (props.isMobile ? " !important" : ""))}; /* 按下时变色 */
     font-size: 12px;

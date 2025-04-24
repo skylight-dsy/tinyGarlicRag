@@ -57,7 +57,6 @@ export const useConversationActions = ({
 
         // 更新直接与大模型对话的会话列表
         setDirectModelConversations((prev) => [
-          ...prev,
           {
             id: response.conversationId,
             name: conversationTitle,
@@ -65,7 +64,9 @@ export const useConversationActions = ({
             dialogID: response.dialogID,
             isDirectModelConversation: response.isDirectModelConversation,
             llmId: response.llmId,
+            createTime:response.createTime,
           },
+          ...prev,
         ]);
 
         setSelectedConversationId(response.conversationId);
@@ -107,7 +108,6 @@ export const useConversationActions = ({
               ? {
                 ...kb,
                 conversations: [
-                  ...kb.conversations,
                   {
                     id: response.conversationId,
                     name: "新的对话",
@@ -115,7 +115,9 @@ export const useConversationActions = ({
                     dialogID: response.dialogID,
                     isDirectModelConversation: response.isDirectModelConversation,
                     llmId: response.llmId,
+                    createTime: response.createTime,
                   },
+                  ...kb.conversations,
                 ],
               }
               : kb,
