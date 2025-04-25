@@ -62,27 +62,30 @@ export const getUserSatisfactionFeedback = authProcedure
     let results: any[] = [];
     let total = 0;
 
+    const offset = (input.page - 1) * input.pageSize;
+
     if (input.isSatisfied === undefined) {
-      // 查询两个实体的组合
+      // 查询两个实体的组合（分页）
       const [satisfiedResults, satisfiedTotal] = await em.findAndCount(SatisfactoryQuestion, filters, {
-        offset: (input.page - 1) * input.pageSize,
+        offset,
         limit: input.pageSize,
         populate: ["user"],
       });
 
       const [unsatisfiedResults, unsatisfiedTotal] = await em.findAndCount(UnsatisfactoryAnswer, filters, {
-        offset: (input.page - 1) * input.pageSize,
+        offset,
         limit: input.pageSize,
         populate: ["user"],
       });
 
+      // 合并结果
       results = [...satisfiedResults, ...unsatisfiedResults];
       total = satisfiedTotal + unsatisfiedTotal;
     } else {
-      // 查询单一实体
+      // 查询单一实体（分页）
       const entity = input.isSatisfied ? SatisfactoryQuestion : UnsatisfactoryAnswer;
       const [entityResults, entityTotal] = await em.findAndCount(entity, filters, {
-        offset: (input.page - 1) * input.pageSize,
+        offset,
         limit: input.pageSize,
         populate: ["user"],
       });
@@ -92,9 +95,10 @@ export const getUserSatisfactionFeedback = authProcedure
     }
 
     // 格式化返回数据
-    const data = results.map((item) => ({
+    const data = results.map((item, index) => ({
       question: item.question,
       key: item.id,
+      index: index + 1 + offset,
       username: item.user.id,
       asker: item.user.name,
       date: toEastEight(item.feedbackTime), // 调用转换为东八区时间

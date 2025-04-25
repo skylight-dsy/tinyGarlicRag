@@ -66,8 +66,8 @@ const UserSatisfactionStatistics: React.FC<UserSatisfactionStatisticsProps> = ({
         if (responseData) {
           const { data: items, pagination } = responseData;
           setData(
-            items.map((item,index) => ({
-              index:index + 1,
+            items.map((item) => ({
+              index: item.index,
               question: item.question,
               key: item.key,
               username: item.username,
@@ -95,11 +95,16 @@ const UserSatisfactionStatistics: React.FC<UserSatisfactionStatisticsProps> = ({
   };
 
   const handleDateChange = (dates: any) => {
-    setFilters({
-      ...filters,
+    handleFilter({
       startDate: dates ? dates[0]?.toDate() : undefined,
       endDate: dates ? dates[1]?.toDate() : undefined,
     });
+  };
+
+  // 处理筛选
+  const handleFilter = (newFilters: Partial<typeof filters>) => {
+    setFilters({ ...filters, ...newFilters });
+    setCurrentPage(1);
   };
 
   // 更新筛选条件并重置页码
@@ -228,13 +233,13 @@ const UserSatisfactionStatistics: React.FC<UserSatisfactionStatisticsProps> = ({
           placeholder="用户名或姓名"
           style={{ width: "200px" }}
           value={filters.userSearch}
-          onChange={(e) => setFilters({ ...filters, userSearch: e.target.value })}
+          onChange={(e) => handleFilter({ userSearch: e.target.value })}
         />
         <Select
           placeholder="结果"
           style={{ width: "120px" }}
           value={filters.isSatisfied}
-          onChange={(value) => setFilters({ ...filters, isSatisfied: value })}
+          onChange={(value) => handleFilter({ isSatisfied: value })}
           allowClear
         >
           <Option value={true}>满意</Option>
@@ -244,7 +249,7 @@ const UserSatisfactionStatistics: React.FC<UserSatisfactionStatisticsProps> = ({
           placeholder="反馈"
           style={{ width: "120px" }}
           value={filters.isProcessed}
-          onChange={(value) => setFilters({ ...filters, isProcessed: value })}
+          onChange={(value) => handleFilter({ isProcessed: value })}
           allowClear
         >
           <Option value={true}>已处理</Option>
