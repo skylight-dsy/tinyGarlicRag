@@ -126,7 +126,7 @@ const ConfigForm: React.FC<ConfigFormProps> = ({
           ? {
             use_raptor: true,
             prompt: values.prompt,
-            max_token: values.maxToken || 1000, // 默认最大token数
+            max_token: values.maxToken || 1024, // 默认最大token数
             threshold: values.threshold || 0.1, // 默认阈值
             max_cluster: values.maxCluster || 64, // 默认最大聚类数
             random_seed: randomSeed || 0, // 默认随机种子

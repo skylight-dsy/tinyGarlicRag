@@ -1,21 +1,12 @@
 import { Modal } from "antd";
+import { KnowledgeBaseData } from "src/server/trpc/route/chat/getAvailableKnowLedge";
 import styled from "styled-components";
 
 const DEFAULT_AGENT_IMAGE = "/default_agent.jpg";
 
 interface AgentDetailModal {
   visible: boolean;
-  agent: {
-    id: number;
-    name: string;
-    description: string;
-    coverImage: string | null;
-    createTime: Date | undefined;
-    creator: {
-      name: string;
-      department: string;
-    };
-  } | null;
+  agent: KnowledgeBaseData | null;
   conversationCount: number;
   onClose: () => void;
   onStartChat: (id: number) => void;

@@ -78,8 +78,6 @@ export const scheduleKnowledge = authProcedure
 
     const remoteKnowledgeBaseIds = knowledgeBases.map((kb) => kb.knowledgeBaseId);
 
-    const knowledgeBaseLLM = await em.findOne(KnowledgeBaseLLM, { knowledgeBase: knowledgeBases[0] });
-
     // 提取所有知识库的 knowledgeBaseId
     const remoteKnowledgeBaseId = knowledgeBases[0].knowledgeBaseId;
 
@@ -93,7 +91,7 @@ export const scheduleKnowledge = authProcedure
     const dialogPayload = {
       name: "Default Conversation", // 默认会话名称
       kb_ids: [remoteKnowledgeBaseId], // 使用智能体 ID
-      llm_id: knowledgeBaseLLM?.llmId || "gpt-4o", // 默认 LLM 模型
+      llm_id: process.env.NEXT_PUBLIC_DEEPSEEKV3 || "gpt-4o", // 默认 LLM 模型
     };
 
     const dialogResponse = await fetch(dialogUrl, {

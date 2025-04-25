@@ -18,20 +18,6 @@ import KnowledgeBaseHeader from "./KnowledgeHeader";
 
 const { Sider } = Layout;
 
-interface KnowledgeBaseData {
-  id: number;
-  name: string;
-  description: string;
-  isPublished: boolean;
-  createTime: Date | undefined;
-  coverImage: string | null;
-  knowledgeBaseId: string | undefined;
-  creator: {
-    name: string;
-    department: string;
-  };
-}
-
 interface KnowledgeBaseSidebarProps {
   directModelConversations: Conversation[]
   knowledgeBases: KnowledgeBase[];
@@ -486,11 +472,12 @@ const KnowledgeBaseSidebar = forwardRef<KnowledgeBaseSidebarRef, KnowledgeBaseSi
           name: knowledgeBaseDetail.data[0].name,
           description: knowledgeBaseDetail.data[0].description,
           coverImage: knowledgeBaseDetail.data[0].coverImage,
-          createTime: knowledgeBaseDetail.data[0].createTime,
+          createTime: knowledgeBaseDetail.data[0].createTime ?? new Date(),
           creator: {
             name: knowledgeBaseDetail.data[0].creator.name,
             department: knowledgeBaseDetail.data[0].creator.department,
           },
+          isPublished: knowledgeBaseDetail.data[0].isPublished,
         } : null}
         conversationCount={conversationCount}
         onClose={() => {

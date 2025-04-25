@@ -1,8 +1,10 @@
 import { StarOutlined } from "@ant-design/icons";
 import { Avatar, Button, Image, List, Skeleton, Space, Typography } from "antd";
-import React from "react";
+import React, { useState } from "react";
+import AgentDetailModal from "src/app/(auth)/user/Components/AgentDetailModal";
 import TinyGarlicIcon from "src/icons/tinyGarlicIcon";
 import { SanitizedKnowledgeBase } from "src/server/trpc/route/user/getRecommendKnowledge";
+import { KnowledgeBase } from "src/types/knowledgeBase";
 import styled from "styled-components";
 
 const { Text } = Typography;
@@ -16,15 +18,23 @@ interface KnowledgeBaseListProps {
   data: SanitizedKnowledgeBase[];
   isLoading: boolean; // 加载状态
   onViewDetails: (id: number) => void;
-  onToggleFavorite: (id: number, isFavorite: boolean) => void; // 传递是否收藏的状态
+  activeKnowledgeBase: KnowledgeBase | null;
+  handleKnowledgeBaseClick: (id: number) => void | undefined;
+  onConversationChange: (id: number) => void;
+  setIsKnowledgeSearch: (isSearch: boolean) => void
 }
 
 const KnowledgeBaseList: React.FC<KnowledgeBaseListProps> = ({
   data,
   isLoading,
   onViewDetails,
-  onToggleFavorite,
+  activeKnowledgeBase,
+  handleKnowledgeBaseClick,
+  onConversationChange,
+  setIsKnowledgeSearch,
 }) => {
+  const [modalVisible, setModalVisible] = useState(false);
+
   // 转换为普通对象并添加 `key` 字段
   const transformedData: ExtendedKnowledgeBase[] = data.map((kb) => ({
     ...kb,
@@ -70,7 +80,6 @@ const KnowledgeBaseList: React.FC<KnowledgeBaseListProps> = ({
                   <Space>
                     <Text strong>{item.name}</Text>
                     <FavoriteIcon
-                      onClick={() => onToggleFavorite(item.id, item.isFavorite)} // 将当前收藏状态传递给回调函数
                       isFavorite={item.isFavorite} // 根据后端返回的收藏状态设置颜色
                     >
                       <StarOutlined />
@@ -86,7 +95,7 @@ const KnowledgeBaseList: React.FC<KnowledgeBaseListProps> = ({
                 </Text>
                 <Button
                   type="link"
-                  onClick={() => onViewDetails(item.id)}
+                  onClick={() => { onViewDetails(item.id); setModalVisible(true); }}
                   style={{ marginLeft: "auto" }}
                 >
                   查看详情
@@ -95,6 +104,20 @@ const KnowledgeBaseList: React.FC<KnowledgeBaseListProps> = ({
             </StyledListItem>
           )
         }
+      />
+      <AgentDetailModal
+        visible={modalVisible}
+        agent={activeKnowledgeBase}
+        conversationCount={activeKnowledgeBase?.conversations.length ?? 0}
+        onClose={() => {
+          setModalVisible(false);
+        }}
+        onStartChat={(id) => {
+          handleKnowledgeBaseClick(id);
+          onConversationChange(id);
+          setModalVisible(false);
+          setIsKnowledgeSearch(false);
+        }}
       />
     </ListContainer>
   );

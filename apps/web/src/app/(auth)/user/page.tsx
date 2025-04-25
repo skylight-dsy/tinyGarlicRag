@@ -93,7 +93,7 @@ function Page() {
     { conversationId: selectedConversationId ?? "" },
     { enabled: !!selectedConversationId }, // 仅在 conversationId 存在时请求数据
   );
-
+  const [activeKnowledgeBase, setActiveKnowledgeBase] = useState<KnowledgeBase | null>(null);
   // 更新特定会话的消息
   const updateMessages = (conversationId: string, newMessages: Message[]) => {
     setMessages((prev) => {
@@ -111,6 +111,14 @@ function Page() {
       updatedMessages.set(conversationId, [...existingMessages, newMessage]);
       return updatedMessages;
     });
+  };
+
+  // 打开知识库详情卡片
+  const handleViewDetails = (id: number) => {
+    const kb = knowledgeBases.find((kb) => kb.id === id);
+    if (kb) {
+      setActiveKnowledgeBase(kb);
+    }
   };
 
   // **转换后端数据为 Message 格式**
@@ -365,15 +373,24 @@ function Page() {
         name: kb.name,
         description: kb.description,
         coverImage: kb.coverImage ?? "",
+        isPublished: kb.isPublished, // 是否已发布
+        createTime: kb.createTime ?? new Date(), // 创建时间
+        knowledgeBaseId: kb.knowledgeBaseId, // 知识库外部 ID
+        creator: {
+          name: kb.creator.name, // 创建者姓名
+          department: kb.creator.department, // 创建者部门
+        },
+        isFavorite: kb.isFavorite ?? false, // 是否收藏
         conversations: [], // 初始时没有对话
-        createTime:kb.createTime ?? new Date(),
       }));
+
       setKnowledgeBases(knowledgeBaseList);
       setHasFetchedKnowledgeBases(true); // 确保不会再次触发
     } else if (knowledgeBaseStatus === "error") {
       antMessage.error("加载智能体失败");
     }
   }, [knowledgeBaseData, knowledgeBaseStatus]);
+
 
   // 获取选定智能体的对话
   const { data: conversationData, status: conversationStatus } = trpc.chat.getUserConversationsInKnowledgeBase.useQuery(
@@ -625,10 +642,16 @@ function Page() {
               >
                 {recommendedKnowledgeBases || isLoadingRecommend ? ( // 当有推荐知识库或正在加载时渲染推荐组件
                   <KnowledgeBaseList
-                    data={recommendedKnowledgeBases || []} // 如果正在加载，传递空数组
-                    isLoading={isLoadingRecommend} // 传递加载状态
-                    onViewDetails={(id) => console.log("查看详情:", id)}
-                    onToggleFavorite={(id) => console.log("收藏/取消收藏:", id)}
+                    data={recommendedKnowledgeBases || []}
+                    isLoading={isLoadingRecommend}
+                    onViewDetails={handleViewDetails}
+                    activeKnowledgeBase={activeKnowledgeBase}
+                    handleKnowledgeBaseClick={sidebarRef.current?.handleKnowledgeBaseClick ?? (() => {})}
+                    onConversationChange={(id: number) => {
+                      setSelectedKnowledgeBase(id);
+                      setRecommendedKnowledgeBases(null);
+                    }}
+                    setIsKnowledgeSearch={((isSearch: boolean) => setIsKnowledgeSearch(isSearch))}
                   />
                 ) : (
                   <MessageListContainer
