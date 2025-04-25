@@ -31,6 +31,7 @@ export const GetOperationLogsResponseSchema = z.object({
       ip: z.string(),
       timestamp: z.string(),
       userName: z.string(), // 用户的姓名
+      userId: z.string(), // 用户的 ID
     }),
   ),
   count: z.number(),
@@ -114,6 +115,7 @@ export const getOperationLogs = adminAuthProcedure
       ip: log.ip,
       timestamp: log.timestamp.toISOString(),
       userName: log.operator?.name || "Unknown", // 获取用户的 name
+      userId: log.operator?.identity || "Unknown", // 获取用户的 id
     }));
 
     return {

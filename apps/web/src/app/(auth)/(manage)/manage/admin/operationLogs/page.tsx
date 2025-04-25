@@ -2,6 +2,7 @@
 
 import { DatePicker, Input, Select, Space, Table, Tag } from "antd";
 import dayjs from "dayjs"; // 使用 dayjs
+import { render } from "mermaid/dist/rendering-util/render";
 import React, { useEffect, useState } from "react";
 import useResponsiveTable from "src/hooks/useResponsiveTable";
 import { trpc } from "src/server/trpc/api"; // 调用 trpc API
@@ -27,9 +28,10 @@ interface LogItem {
 
 const columns = [
   {
-    title: "操作员",
+    title: "操作员(ID)",
     dataIndex: "userName",
     key: "userName",
+    render: (text, record) => <span>{text}({record.userId})</span>,
   },
   {
     title: "请求路径",
