@@ -591,7 +591,7 @@ function Page() {
     <Layout style={{ marginLeft: isSidebarCollapsed ? "80px" : "250px",height:"calc(100vh - 64px)" }}>
       <GlobalStyle />
       <div style={{ background: backgroundColor, width:"100%" }}>
-        <Watermark style={{ height: "80%", overflow: "auto" }} content={""}>
+        <Watermark style={{ height: showChatWithAgent ? "100%" : "80%", overflow: "auto" }} content={""}>
           <KnowledgeBaseSidebar
             isConversationSidebarVisible={isConversationSidebarVisible}
             setIsConversationSidebarVisible={setIsConversationSidebarVisible}

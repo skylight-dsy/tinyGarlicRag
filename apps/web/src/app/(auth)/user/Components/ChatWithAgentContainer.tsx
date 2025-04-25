@@ -23,7 +23,7 @@ const AgentCard: React.FC<AgentCardProps> = ({
   onUnfavorite ,
 }) => {
   return (
-    <CardWrapper>
+    <CardWrapper onClick={() => onViewDetails(agent)}>
       {/* 上部分用 Grid 布局 */}
       <CardContentGrid>
         {/* 左上：图片 */}
@@ -170,6 +170,9 @@ const ChatWithAgentContainer: React.FC<ChatWithAgentContainerProps> = ({
   // 获取收藏的智能体
   const collectedAgents = filteredKnowledgeBases.filter((kb) => kb.isFavorite);
 
+  // 跟多智能体
+  const moreAgents = filteredKnowledgeBases.slice(4);
+
   if (isLoading) {
     return (
       <LoadingContainer>
@@ -222,6 +225,23 @@ const ChatWithAgentContainer: React.FC<ChatWithAgentContainerProps> = ({
         </CardGrid>
       </Section>
 
+      {moreAgents.length !== 0 && (
+        <Section>
+          <SectionTitle>更多智能体</SectionTitle>
+          <CardGrid>
+            {moreAgents.map((agent) => (
+              <AgentCard
+                key={agent.id}
+                agent={agent}
+                onViewDetails={handleViewDetails}
+                onFavorite={handleFavorite}
+                onUnfavorite={handleUnfavorite}
+              />
+            ))}
+          </CardGrid>
+        </Section>
+      )}
+
       <AgentDetailModal
         visible={modalVisible}
         agent={selectedAgent}
@@ -262,6 +282,7 @@ const CardWrapper = styled.div`
   transition: transform 0.2s, box-shadow 0.2s;
   width: 100%;  // 确保卡片占满网格单元格
   min-width: 360px; // 设置最小宽度
+  cursor: pointer;
 
   &:hover {
     transform: translateY(-2px);

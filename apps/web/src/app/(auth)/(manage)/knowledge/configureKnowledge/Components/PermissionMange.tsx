@@ -404,17 +404,17 @@ const PermissionManagementPage: React.FC<PermissionManagementPageProps> = ({
               style={{ marginBottom: 16 }}
             />
             <Table
-              rowKey="id"
+              rowKey="identity"
               columns={[
                 {
                   title: "用户ID",
-                  dataIndex: "id",
-                  key: "id",
+                  dataIndex: "identity",
+                  key: "identity",
                 },
                 {
                   title: "姓名",
-                  dataIndex: "identity",
-                  key: "identity",
+                  dataIndex: "name",
+                  key: "name",
                 },
               ]}
               dataSource={fetchUsers.data?.data || []}

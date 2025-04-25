@@ -52,7 +52,7 @@ export const withLoggerContext = middleware(async (opts) => {
     input: JSON.stringify(translatedInput), // 使用转换后的中文描述的 input
     output: result.ok ? "Success" : "Error",
     durationMs,
-    status: result.ok ? "OK" : "NON-OK",
+    status: result.ok ? "OK" : "NOT-OK",
     ip: ip ? ip.toString() : "unknown",
   };
 
@@ -71,7 +71,7 @@ export const withLoggerContext = middleware(async (opts) => {
         path: meta.path,
         type: meta.type,
         // 限制输入长度，防止部分请求带了提问及回答导致插入日志出错
-        input: meta.input.length > 300 ? meta.input.slice(0, 300) + "......" : meta.input, 
+        input: meta.input.length > 300 ? meta.input.slice(0, 300) + "......" : meta.input,
         output: meta.output,
         durationMs: meta.durationMs,
         status: meta.status,
@@ -88,7 +88,7 @@ export const withLoggerContext = middleware(async (opts) => {
   if (result.ok) {
     console.log("OK request timing:", meta);
   } else {
-    console.error("Non-OK request timing", meta);
+    console.error("NOT-OK request timing", meta);
   }
 
   return result;

@@ -9,7 +9,7 @@ export class OperationLog {
   input!: string; // 请求输入的数据，JSON 字符串
   output!: string; // 请求输出的数据，JSON 字符串
   durationMs!: number; // 请求耗时（毫秒）
-  status!: string; // 请求状态 (OK, NON-OK)
+  status!: string; // 请求状态 (OK, NOT-OK)
   ip!: string; // 操作者的 IP 地址
   timestamp!: Date; // 记录请求的时间
   operator: User | null; // 操作者（与 User 实体关联）

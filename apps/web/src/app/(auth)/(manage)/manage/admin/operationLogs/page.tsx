@@ -168,7 +168,7 @@ const OperationLogPage: React.FC = () => {
               style={{ width: 150 }}
             >
               <Select.Option value="OK">OK</Select.Option>
-              <Select.Option value="NON-OK">NON-OK</Select.Option>
+              <Select.Option value="NOT-OK">NOT-OK</Select.Option>
             </Select>
           </InputWithPrefix>
 

@@ -331,6 +331,7 @@ const DashboardPage = () => {
         },
       },
     ],
+    color: ["#9fe080", "#ffdc60"],
   };
 
   const knowledgeBarChartConfig = {

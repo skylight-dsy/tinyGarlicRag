@@ -10,7 +10,7 @@ interface PublishPageProps {
   knowledgeBaseName: string; // 智能体名称
 }
 
-const PublishPage: React.FC<PublishPageProps> = ({ stepStatus, knowledgeBaseId }) => {
+const PublishPage: React.FC<PublishPageProps> = ({ stepStatus, knowledgeBaseId, knowledgeBaseName }) => {
   const router = useRouter();
 
   // **检测是否 KnowledgeBaseId 有效**
@@ -56,10 +56,19 @@ const PublishPage: React.FC<PublishPageProps> = ({ stepStatus, knowledgeBaseId }
       });
 
       message.success("智能体发布成功！");
-      message.info("即将跳转至智能体管理界面...");
-      setTimeout(() => {
-        router.push("/knowledge");
-      }, 3000);
+      message.info("即将进入管理界面...");
+
+      // 跳转至该智能体的管理界面
+      const _ = sessionStorage.getItem("step");
+      if (_) {
+        const { remoteID } = JSON.parse(_);
+        setTimeout(() => {
+          router.push(
+            `/knowledge/configureKnowledge?remoteId=${remoteID}&id=${knowledgeBaseId}&name=${knowledgeBaseName}`,
+          );
+        }, 3000);
+      }
+
     } catch (error: any) {
       message.error("发布失败，请检查配置！" + error.message);
     }
