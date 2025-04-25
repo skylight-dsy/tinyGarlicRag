@@ -1,10 +1,34 @@
 import { EntityManager } from "@mikro-orm/core";
 import { KnowledgeBase } from "src/server/db/entities/knowledgeBase";
 import { KnowledgeBaseUserRelation } from "src/server/db/entities/knowledgeBaseUserRelation";
+import { User } from "src/server/db/entities/user";
+import { UserFavoriteKnowledgeBase } from "src/server/db/entities/userFavoriteKnowledgeBase";
 import { authProcedure } from "src/server/trpc/procedure/base";
 import { forkEntityManager } from "src/utils/getOrm";
+import { z } from "zod";
 
-// 获取用户可用的智能体
+export const KnowledgeBaseDataSchema = z.object({
+  id: z.number(),
+  name: z.string(),
+  description: z.string(),
+  isPublished: z.boolean(),
+  createTime: z.date(),
+  coverImage: z.string().nullable(),
+  knowledgeBaseId: z.string().optional(),
+  creator: z.object({
+    name: z.string(),
+    department: z.string(),
+  }),
+  isFavorite: z.boolean().optional(),
+});
+
+export const GetUserAccessibleKnowledgeBasesResponseSchema = z.object({
+  status: z.string(),
+  data: z.array(KnowledgeBaseDataSchema),
+});
+
+export type KnowledgeBaseData = z.infer<typeof KnowledgeBaseDataSchema>;
+
 export const getUserAccessibleKnowledgeBases = authProcedure
   .meta({
     openapi: {
@@ -14,55 +38,75 @@ export const getUserAccessibleKnowledgeBases = authProcedure
       summary: "获取用户可访问的智能体列表",
     },
   })
+// 没有输入参数，所以不用 .input()
+  .output(GetUserAccessibleKnowledgeBasesResponseSchema)
   .query(async ({ ctx: { user } }) => {
     const em: EntityManager = await forkEntityManager();
 
-    // 获取与当前用户相关的所有 KnowledgeBaseUserRelation 实体
+    // 1. 获取与当前用户相关的所有 KnowledgeBaseUserRelation 实体
     const userRelations = await em.find(
       KnowledgeBaseUserRelation,
       { user: user!.id },
       { populate: ["knowledgeBase"]},
     );
 
-    // 使用 Map 去重（用户关联的知识库）
-    const knowledgeBaseMap =
-    new Map<number, { id: number; name: string;
-      description?: string; coverImage?: string; isAdmin: boolean; createTime: Date }>();
-
+    // 2. 使用 Map 去重
+    const knowledgeBaseMap = new Map<number, KnowledgeBase>();
     userRelations.forEach((relation) => {
       const kb = relation.knowledgeBase;
       if (kb.isPublished && !knowledgeBaseMap.has(kb.id)) {
-        knowledgeBaseMap.set(kb.id, {
-          id: kb.id,
-          name: kb.name,
-          isAdmin: relation.isAdmin,
-          createTime: relation.createTime || new Date(),
-        });
+        knowledgeBaseMap.set(kb.id, kb);
       }
     });
 
-    // 获取所有 `isPublished` 为 true 且 `permission` 为 "public" 的知识库
+    // 3. 获取所有公开知识库
     const publicKnowledgeBases = await em.find(
       KnowledgeBase,
       { isPublished: true, permission: "public" },
     );
-
-    // 将 `publicKnowledgeBases` 添加到 Map 中（避免重复）
     publicKnowledgeBases.forEach((kb) => {
       if (!knowledgeBaseMap.has(kb.id)) {
-        knowledgeBaseMap.set(kb.id, {
-          id: kb.id,
-          name: kb.name,
-          description: kb.description,
-          coverImage: kb.coverImage,
-          isAdmin: false, // 公共知识库默认没有管理员权限
-          createTime: kb.createTime || new Date(),
-        });
+        knowledgeBaseMap.set(kb.id, kb);
       }
+    });
+
+    // 4. 收集所有创建者 userId
+    const creatorUserIds = Array.from(knowledgeBaseMap.values())
+      .map((kb) => kb.userId)
+      .filter(Boolean);
+
+    // 5. 批量查找 User 信息
+    const users = await em.find(User, { id: { $in: creatorUserIds } });
+    const userMap = new Map<number, User>();
+    users.forEach((u) => userMap.set(u.id, u));
+
+    // 6. 查找用户已收藏的知识库id
+    const favorites = await em.find(UserFavoriteKnowledgeBase, {
+      user: user!.id,
+    }, { populate: ["knowledgeBase"]});
+    const favoriteKbIds = new Set(favorites.map((f) => f.knowledgeBase.id));
+
+    // 7. 组装返回数据
+    const data = Array.from(knowledgeBaseMap.values()).map((kb) => {
+      const creator = userMap.get(kb.userId);
+      return {
+        id: kb.id,
+        name: kb.name,
+        description: kb.description,
+        isPublished: kb.isPublished,
+        createTime: kb.createTime,
+        coverImage: kb.coverImage ?? null,
+        knowledgeBaseId: kb.knowledgeBaseId ?? undefined,
+        creator: {
+          name: creator?.name ?? "",
+          department: creator?.department ?? "",
+        },
+        isFavorite: favoriteKbIds.has(kb.id),
+      } as KnowledgeBaseData;
     });
 
     return {
       status: "success",
-      data: Array.from(knowledgeBaseMap.values()),
+      data,
     };
   });

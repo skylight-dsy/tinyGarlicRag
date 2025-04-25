@@ -74,7 +74,6 @@ const KnowledgeBaseSidebar = forwardRef<KnowledgeBaseSidebarRef, KnowledgeBaseSi
   },
   ref,
 ) => {
-
   const handleMenuClick = (key: string, conversationId: string) => {
     if (key === "rename") {
       onRenameConversation(conversationId);
@@ -210,6 +209,8 @@ const KnowledgeBaseSidebar = forwardRef<KnowledgeBaseSidebarRef, KnowledgeBaseSi
   const handleChatWithKB = () => {
     onChatWithAgent();
     setIsConversationSidebarVisible(false);
+    onKnowledgeBaseChange(null);
+    onConversationChange(null);
   };
 
   return (
@@ -420,6 +421,7 @@ const KnowledgeBaseSidebar = forwardRef<KnowledgeBaseSidebarRef, KnowledgeBaseSi
                             onConversationChange(conv.id);
                             onKnowledgeBaseChange(null);
                             setIsConversationSidebarVisible(false);
+                            setShowChatWithAgent(false);
                           }
                           }
                         >

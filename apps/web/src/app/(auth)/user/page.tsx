@@ -115,6 +115,13 @@ function Page() {
 
   // **转换后端数据为 Message 格式**
   useEffect(() => {
+    // 未选中对话时展示FAQ
+    if (selectedConversationId) {
+      setIsFaqVisible(false);
+    }
+    else {
+      setIsFaqVisible(true);
+    }
     if (conversationMessages?.data && selectedConversationId) {
     // 将后端数据转换为 Message 格式
       const formattedMessages: Message[] = conversationMessages.data.flatMap(
@@ -357,9 +364,9 @@ function Page() {
         id: kb.id,
         name: kb.name,
         description: kb.description,
-        coverImage: kb.coverImage,
+        coverImage: kb.coverImage ?? "",
         conversations: [], // 初始时没有对话
-        createTime:kb.createTime,
+        createTime:kb.createTime ?? new Date(),
       }));
       setKnowledgeBases(knowledgeBaseList);
       setHasFetchedKnowledgeBases(true); // 确保不会再次触发
@@ -600,9 +607,9 @@ function Page() {
             <ChatContainer>
               {isFaqVisible && (
                 <div style={{ position: "absolute",
-                  top: isConversationSidebarVisible ? "calc(45% + 11.14rem)" : "45%",
+                  top: isConversationSidebarVisible ? "65%" : "50%",
                   left:  isConversationSidebarVisible ?
-                    "calc(50% + 125px)" : "50%", transform: "translate(-50%,-130%)" }}
+                    "calc(50% + 125px)" : "50%", transform: "translate(-50%,-100%)" }}
                 >
                   <FaqSection
                     categories={categories}
@@ -731,14 +738,14 @@ const StickyInputContainer = styled.div<{
   isConversationSidebarVisible: boolean
 }>`
   position: fixed;
-  bottom:${(props) => (props.isFaqVisible ? props.isConversationSidebarVisible ? "38%" : "60%"
+  bottom:${(props) => (props.isFaqVisible ? props.isConversationSidebarVisible ? "50%" : "60%"
     : props.isConversationSidebarVisible ? "33px" : "33px")};
-  transform: ${(props) => (props.isFaqVisible ? "translate(-50%,100%)" : "translateX(-50%)")};
+  transform: ${(props) => (props.isFaqVisible ? "translate(-50%,120%)" : "translateX(-50%)")};
   align-items: end;
   align-items: end;
   border-radius: 15px;
   width: 55%;
-  left: calc(50% + ${(props) => (props.isSidebarCollapsed ? props.isConversationSidebarVisible ? "280px" : "30px"
+  left: calc(50% + ${(props) => (props.isSidebarCollapsed ? props.isConversationSidebarVisible ? "160px" : "30px"
     : props.isConversationSidebarVisible ? "250px" : "125px")});
   transition: left 0.3s ease;
   @media (max-width: 768px) {
@@ -755,7 +762,7 @@ const StickyDisclaimerContainer = styled.div<{ isSidebarCollapsed: boolean;isCon
   font-size: 1em;
   margin: 0 auto;
   text-align: center;
-  left: calc(50% + ${(props) => (props.isSidebarCollapsed ? props.isConversationSidebarVisible ? "280px" : "30px"
+  left: calc(50% + ${(props) => (props.isSidebarCollapsed ? props.isConversationSidebarVisible ? "160px" : "30px"
     : props.isConversationSidebarVisible ? "250px" : "125px")});
   transform: translateX(-50%);
   transition: left 0.3s ease;

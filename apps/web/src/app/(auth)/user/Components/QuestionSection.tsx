@@ -108,6 +108,9 @@ const Container = styled.div`
 `;
 
 const HeaderContainer = styled.div`
+  display: flex;
+  flex-direction: column;
+  gap: 15px;
   text-align: center;
   margin-bottom: 16px;
 `;

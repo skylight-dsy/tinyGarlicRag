@@ -4,22 +4,8 @@ import { useEffect, useState } from "react";
 import { useCallback } from "react";
 import AgentDetailModal from "src/app/(auth)/user/Components/AgentDetailModal";
 import { trpc } from "src/server/trpc/api";
+import { KnowledgeBaseData } from "src/server/trpc/route/chat/getAvailableKnowLedge";
 import styled from "styled-components";
-
-interface KnowledgeBaseData {
-  id: number;
-  name: string;
-  description: string;
-  isPublished: boolean;
-  createTime: Date | undefined;
-  coverImage: string | null;
-  knowledgeBaseId: string | undefined;
-  creator: {
-    name: string;
-    department: string;
-  };
-  isFavorite?: boolean; // 是否已收藏
-}
 
 interface AgentCardProps {
   agent: KnowledgeBaseData;
@@ -110,8 +96,8 @@ const ChatWithAgentContainer: React.FC<ChatWithAgentContainerProps> = ({
   const [knowledgeBases, setKnowledgeBases] = useState<KnowledgeBaseData[]>([]);
 
   // 获取知识库数据时初始化
-  const { data: knowledgeBaseData, isLoading } = trpc.knowledge.getManageableKnowledgeBases.useQuery(
-    undefined,
+  const { data: knowledgeBaseData, isLoading } = trpc.chat.getUserAccessibleKnowledgeBases.useQuery(
+    undefined, // 无需传递参数
     {
       onSuccess: (data) => {
         if (data?.data) {
