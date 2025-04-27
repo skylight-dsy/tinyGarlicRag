@@ -63,7 +63,11 @@ const KnowledgeBaseList: React.FC<KnowledgeBaseListProps> = ({
               <Skeleton active title paragraph={{ rows: 2 }} />
             </SkeletonContainer>
           ) : (
-            <StyledListItem>
+            <StyledListItem onClick={() => {
+              handleKnowledgeBaseClick(item.id);
+              setIsKnowledgeSearch(false);
+            }}
+            >
               <List.Item.Meta
                 style={{ paddingLeft: "1rem" }}
                 avatar={(
@@ -132,6 +136,8 @@ const ListContainer = styled.div`
   position: relative;
   margin: 0 auto !important;
   top: 20px;
+  border-bottom: 1px solid #e6e6e6  !important;
+  min-height: 510px;
 `;
 
 const StyledList = styled(List)`
@@ -140,14 +146,19 @@ const StyledList = styled(List)`
   position: relative;
   top: "-30px";
   left: "35px";
+  border: 1px solid #e6e6e6 !important;
+    &.ant-list-item{
+      border-bottom:1px solid #e6e6e6  !important;
+    }
 `;
 
 const StyledListItem = styled(List.Item)`
   padding: 16px;
   background-color: #ffffff;
-  border: 1px solid #e6e6e6;
+  border: 1px solid #e6e6e6 !important;
+  border-bottom: 1px solid #e6e6e6  !important;
   border-radius: 8px;
-  margin-bottom: 16px;
+  margin-bottom: 8px;
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
 `;
 
@@ -157,10 +168,10 @@ const SkeletonContainer = styled.div`
   gap: 16px;
   padding: 16px;
   background-color: #ffffff;
-  border: 1px solid #e6e6e6;
   border-radius: 8px;
-  margin-bottom: 16px;
+  margin-bottom: 20px;
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
+  border-bottom: 1px solid #e6e6e6  !important;
 `;
 
 const FavoriteIcon = styled.span<{ isFavorite: boolean }>`

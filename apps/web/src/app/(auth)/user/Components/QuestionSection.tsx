@@ -13,9 +13,11 @@ interface FaqSectionProps {
   handleLinkClick: (e: React.MouseEvent<HTMLAnchorElement>) => void;
   titleColor: string;
   fontColor: string
+  selectedKnowledgeBase: number | null;
 }
 
-const FaqSection: React.FC<FaqSectionProps> = ({ categories, handleLinkClick, titleColor, fontColor }) => {
+const FaqSection: React.FC<FaqSectionProps> = ({ categories,
+  handleLinkClick, titleColor, fontColor,selectedKnowledgeBase }) => {
   const [selectedCategory, setSelectedCategory] = useState<string | null>(null);
   const [imageSuffix, setImageSuffix] = useState("");
 
@@ -47,7 +49,8 @@ const FaqSection: React.FC<FaqSectionProps> = ({ categories, handleLinkClick, ti
             <span style={{ position:"relative", top:"5px", left:"-10px" }}><GarlicLogo /></span>
             我是小蒜，欢迎你向我提问
           </Title>
-          <Description>我可以帮你了解规章制度、写作各种创意内容，请把你的任务交给我吧~</Description>
+          <Description>{selectedKnowledgeBase ? "我加载了领域专业知识，请你把任务交给我吧~" :
+            "我可以帮你了解规章制度、写作各种创意内容，请把你的任务交给我吧~"}</Description>
         </HeaderContainer>
       ) : (
         <DetailContainer>

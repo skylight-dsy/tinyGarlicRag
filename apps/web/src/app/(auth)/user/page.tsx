@@ -167,6 +167,13 @@ function Page() {
     }
   }, [conversationMessages, selectedConversationId]);
 
+  useEffect(() => {
+    if (selectedKnowledgeBase) {
+      if (selectedConversationId) {
+        setIsFaqVisible(false);
+      } else { setIsFaqVisible(true); }
+    } 
+  }, [selectedKnowledgeBase]);
 
   // 滚动到最底部
   const scrollToBottom = () => {
@@ -361,9 +368,6 @@ function Page() {
   // 加载智能体和对话
   const { data: knowledgeBaseData, status: knowledgeBaseStatus } = trpc.chat.getUserAccessibleKnowledgeBases.useQuery(
     undefined, // 无需传递参数
-    {
-      enabled: !hasFetchedKnowledgeBases, // 仅在页面初次加载时启用
-    },
   );
 
   useEffect(() => {
@@ -407,7 +411,6 @@ function Page() {
         setDirectModelConversations(data.data); // 更新状态
       },
       onError: (error) => {
-        console.error("加载直接与大模型对话失败:", error.message);
         antMessage.error("加载直接与大模型对话失败");
       },
     },
@@ -582,7 +585,7 @@ function Page() {
     conversationsMessages:messages,
     setDirectModelConversations,
   });
-
+  console.log(knowledgeBases);
   const handleChatWithAgent = () => {
     setShowChatWithAgent(true);
   };
@@ -591,7 +594,7 @@ function Page() {
     <Layout style={{ marginLeft: isSidebarCollapsed ? "80px" : "250px",height:"calc(100vh - 64px)" }}>
       <GlobalStyle />
       <div style={{ background: backgroundColor, width:"100%" }}>
-        <Watermark style={{ height: showChatWithAgent ? "100%" : "80%", overflow: "auto" }} content={""}>
+        <Watermark style={{ height: "82%", overflow: "auto" }} content={""}>
           <KnowledgeBaseSidebar
             isConversationSidebarVisible={isConversationSidebarVisible}
             setIsConversationSidebarVisible={setIsConversationSidebarVisible}
@@ -633,6 +636,7 @@ function Page() {
                     handleLinkClick={handleLinkClick}
                     titleColor={titleColor}
                     fontColor={fontColor}
+                    selectedKnowledgeBase={selectedKnowledgeBase}
                   />
                 </div>
               )}
@@ -646,7 +650,11 @@ function Page() {
                     isLoading={isLoadingRecommend}
                     onViewDetails={handleViewDetails}
                     activeKnowledgeBase={activeKnowledgeBase}
-                    handleKnowledgeBaseClick={sidebarRef.current?.handleKnowledgeBaseClick ?? (() => {})}
+                    handleKnowledgeBaseClick={(id: number) => {
+                      sidebarRef.current?.handleKnowledgeBaseClick(id);
+                      setRecommendedKnowledgeBases(null); 
+                      setSelectedConversationId(null); // 清除选中的对话
+                    }}
                     onConversationChange={(id: number) => {
                       setSelectedKnowledgeBase(id);
                       setRecommendedKnowledgeBases(null);

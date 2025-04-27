@@ -138,7 +138,7 @@ export const handleSend = async (
                 ...nonLoadingMessages,
                 { sender: "user", text, isEnd: true },
                 { sender: "assistant", text: isThinkCompleted || !thinkContent ?
-                  allAnswer.replace(/<think>.*?<\/think>/s, "") : "思考过程",
+                  allAnswer.replace(/<think>.*?<\/think>/s, "") : "",
                 docs: undefined, think: thinkContent, isEnd: false },
               ];
             });

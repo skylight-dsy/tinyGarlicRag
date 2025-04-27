@@ -125,7 +125,17 @@ const KnowledgeBaseSidebar = forwardRef<KnowledgeBaseSidebarRef, KnowledgeBaseSi
   };
   // 显示的智能体列表
   const displayKnowledgeBaseList = [...knowledgeBases]
-    .sort((a, b) => new Date(b.createTime).getTime() - new Date(a.createTime).getTime()).slice(0, knowledgeBaseLimit);
+    .sort((a, b) => {
+      const aLatest = a.conversations.length
+        ? Math.max(...a.conversations.map((c) => new Date(c.createTime).getTime()))
+        : -Infinity; // 没有对话的知识库，时间为 -Infinity
+      const bLatest = b.conversations.length
+        ? Math.max(...b.conversations.map((c) => new Date(c.createTime).getTime()))
+        : -Infinity;
+      return bLatest - aLatest;
+    })
+    .slice(0, knowledgeBaseLimit);
+
   // 处理搜索框输入变化
   const handleSearchChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     setSearchValue(e.target.value);
