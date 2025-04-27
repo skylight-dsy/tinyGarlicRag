@@ -41,6 +41,11 @@ export const useConversationActions = ({
   const saveQA = trpc.docs.submitAnswerMethod.useMutation();
   // 创建直接与大模型对话
   const createConversationWithModel = trpc.chat.createConversationWithModel.useMutation();
+  // 清空所有直接与大模型的对话
+  const clearAllDirectModelConversations = trpc.chat.clearAllDirectModelConversations.useMutation();
+  // 清空所有与智能体相关（非大模型）的对话
+  const clearAllAgentConversations = trpc.chat.clearAllAgentConversations.useMutation();
+
 
   // 新建直接与大模型的对话
   const handleNewDirectModelConversation = async (
@@ -281,6 +286,60 @@ export const useConversationActions = ({
     }
   };
 
+  // 清空所有大模型对话
+  const handleClearAllDirectModelConversations = () => {
+    Modal.confirm({
+      title: "确认清空所有大模型对话？",
+      content: "此操作将删除所有与大模型的对话，无法恢复，是否确认？",
+      okText: "确认清空",
+      cancelText: "取消",
+      onOk: async () => {
+        try {
+          const response = await clearAllDirectModelConversations.mutateAsync();
+          if (response.status === "success") {
+            antMessage.success("已清空所有大模型对话");
+            // 清空本地大模型对话列表
+            setDirectModelConversations([]);
+            setSelectedConversationId(null);
+          } else {
+            antMessage.error("清空失败，请稍后再试");
+          }
+        } catch (error: any) {
+          antMessage.error(`清空操作发生错误：${error.message || error}`);
+        }
+      },
+    });
+  };
+
+  const handleClearAllAgentConversations = () => {
+    Modal.confirm({
+      title: "确认清空所有智能体对话？",
+      content: "此操作将删除所有与智能体的对话，无法恢复，是否确认？",
+      okText: "确认清空",
+      cancelText: "取消",
+      onOk: async () => {
+        try {
+          const response = await clearAllAgentConversations.mutateAsync();
+          if (response.status === "success") {
+            antMessage.success("已清空所有智能体对话");
+            // 清空本地智能体对话列表
+            setKnowledgeBases((prev) =>
+              prev.map((kb) => ({
+                ...kb,
+                conversations: [],
+              })),
+            );
+            setSelectedConversationId(null);
+          } else {
+            antMessage.error("清空失败，请稍后再试");
+          }
+        } catch (error: any) {
+          antMessage.error(`清空操作发生错误：${error.message || error}`);
+        }
+      },
+    });
+  };
+  
   return {
     handleNewConversation,
     handleNewDirectModelConversation, // 新增：创建直接与大模型对话的函数
@@ -288,5 +347,7 @@ export const useConversationActions = ({
     handleRenameConversation,
     handleChangeConversationSet,
     handleSaveQA,
+    handleClearAllDirectModelConversations,
+    handleClearAllAgentConversations,
   };
 };

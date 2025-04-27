@@ -1,7 +1,7 @@
 import { CommentOutlined, DeleteOutlined,
   EditOutlined, MenuFoldOutlined,
   MenuUnfoldOutlined, MessageOutlined, MoreOutlined, SearchOutlined } from "@ant-design/icons";
-import { Button, Dropdown, Input, List,Menu, Tooltip } from "antd";
+import { Button, Dropdown, Input, List,Menu, Modal, Tooltip } from "antd";
 import { Layout } from "antd";
 import React, { forwardRef, useEffect, useImperativeHandle, useState } from "react";
 import { DEFAULT_BACKGROUND_COLOR,DEFAULT_PRIMARY_COLOR,ICON_COLOR,ICON_COLOR_HOVER } from "src/app/clientLayout";
@@ -34,6 +34,8 @@ interface KnowledgeBaseSidebarProps {
   setIsConversationSidebarVisible: (visible: boolean) => void;
   onChatWithAgent: () => void;
   setShowChatWithAgent: (show: boolean) => void;
+  handleClearAllDirectModelConversations: () => void;
+  handleClearAllAgentConversations: () => void;
 }
 
 interface KnowledgeBaseSidebarRef {
@@ -57,6 +59,8 @@ const KnowledgeBaseSidebar = forwardRef<KnowledgeBaseSidebarRef, KnowledgeBaseSi
     setIsConversationSidebarVisible,
     onChatWithAgent,
     setShowChatWithAgent,
+    handleClearAllDirectModelConversations,
+    handleClearAllAgentConversations,
   },
   ref,
 ) => {
@@ -405,7 +409,24 @@ const KnowledgeBaseSidebar = forwardRef<KnowledgeBaseSidebarRef, KnowledgeBaseSi
               <>
                 {/* 默认历史对话 */}
                 <Section>
-                  <SectionTitle>大模型对话历史</SectionTitle>
+                  <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between"
+                    ,marginBottom: "10px",marginTop:"28px" }}
+                  >
+                    <SectionTitle>大模型对话历史</SectionTitle>
+                    {directModelConversations.length > 0 && (
+                      <a
+                        style={{
+                          color: DEFAULT_PRIMARY_COLOR,
+                          marginRight: "10px",
+                          cursor: "pointer",
+                          userSelect: "none",
+                        }}
+                        onClick={handleClearAllDirectModelConversations}
+                      >
+                        清空
+                      </a>
+                    )}
+                  </div>
                   <List
                     dataSource={displayedConversations} // 显示最多5条历史对话
                     renderItem={(conv) => (
@@ -444,7 +465,24 @@ const KnowledgeBaseSidebar = forwardRef<KnowledgeBaseSidebarRef, KnowledgeBaseSi
 
                 {/* 最近使用 */}
                 <Section>
-                  <SectionTitle onClick={handleLoadMoreConversations}>智能体对话历史</SectionTitle>
+                  <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between"
+                    ,marginBottom: "10px",marginTop:"28px" }}
+                  >
+                    <SectionTitle onClick={handleClearAllAgentConversations}>智能体对话历史</SectionTitle>
+                    {knowledgeBases.some((kb) => kb.conversations.length > 0) && (
+                      <a
+                        style={{
+                          color: DEFAULT_PRIMARY_COLOR,
+                          marginRight: "10px",
+                          cursor: "pointer",
+                          userSelect: "none",
+                        }}
+                        onClick={handleClearAllAgentConversations}
+                      >
+                        清空
+                      </a>
+                    )}
+                  </div>
                   <List
                     dataSource={displayKnowledgeBaseList}
                     renderItem={(kb) => (
@@ -522,11 +560,8 @@ const Section = styled.div`
 `;
 
 const SectionTitle = styled.div`
-  font-size: 14px;
-  margin-bottom: 10px;
   color:rgba(20, 20, 20, 1) !important;
-  margin-top: 28px;
-
+  font-size: 14px;
   @media (max-width: 1535px) {
     font-size: 12px;
   }
@@ -552,11 +587,6 @@ const StyledListItem = styled(List.Item)`
 
   &.selected {
   background-color: ${ICON_COLOR} !important; /* 使用动态透明背景 */
-
-  // 响应式暂时以 Tailwind CSS 的xxl 作为区分，后续考虑使用rem
-  @media (max-width: 1535px) {
-    font-size: 12px !important;
-  }
 }
 `;
 

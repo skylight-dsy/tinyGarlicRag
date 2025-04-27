@@ -172,7 +172,7 @@ function Page() {
       if (selectedConversationId) {
         setIsFaqVisible(false);
       } else { setIsFaqVisible(true); }
-    } 
+    }
   }, [selectedKnowledgeBase]);
 
   // 滚动到最底部
@@ -368,6 +368,9 @@ function Page() {
   // 加载智能体和对话
   const { data: knowledgeBaseData, status: knowledgeBaseStatus } = trpc.chat.getUserAccessibleKnowledgeBases.useQuery(
     undefined, // 无需传递参数
+    {
+      enabled: !hasFetchedKnowledgeBases, // 仅在页面初次加载时启用
+    },
   );
 
   useEffect(() => {
@@ -400,7 +403,7 @@ function Page() {
   const { data: conversationData, status: conversationStatus } = trpc.chat.getUserConversationsInKnowledgeBase.useQuery(
     { knowledgeBaseId: selectedKnowledgeBase ?? 0 },
     {
-      enabled: selectedKnowledgeBase !== null && !loadedKnowledgeBases.includes(selectedKnowledgeBase),
+      enabled: selectedKnowledgeBase !== null,
     },
   );
 
@@ -575,6 +578,8 @@ function Page() {
     handleRenameConversation,
     handleSaveQA,
     handleNewDirectModelConversation,
+    handleClearAllDirectModelConversations,
+    handleClearAllAgentConversations,
   } = useConversationActions({
     selectedKnowledgeBase,
     setKnowledgeBases,
@@ -615,6 +620,8 @@ function Page() {
             onChatWithAgent={handleChatWithAgent}
             setShowChatWithAgent={setShowChatWithAgent}
             ref={sidebarRef}
+            handleClearAllDirectModelConversations={handleClearAllDirectModelConversations}
+            handleClearAllAgentConversations={handleClearAllAgentConversations}
           />
 
           {showChatWithAgent ? (
@@ -652,7 +659,7 @@ function Page() {
                     activeKnowledgeBase={activeKnowledgeBase}
                     handleKnowledgeBaseClick={(id: number) => {
                       sidebarRef.current?.handleKnowledgeBaseClick(id);
-                      setRecommendedKnowledgeBases(null); 
+                      setRecommendedKnowledgeBases(null);
                       setSelectedConversationId(null); // 清除选中的对话
                     }}
                     onConversationChange={(id: number) => {

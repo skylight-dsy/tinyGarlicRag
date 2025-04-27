@@ -51,6 +51,8 @@ export const pathMap = new Map<string, string>([
   ["chat.createConversationWithModel","新建智能体对话"],
   ["chat.sendFeedback","发送反馈信息"],
   ["chat.createUnansweredQuestion","添加未回复问题记录并归类"],
+  ["chat.clearAllAgentConversations","清除智能体所有对话"],
+  ["chat.clearAllDirectModelConversations","清除用户与大模型的所有会话"],
   ["user.deleteUser","删除用户"],
   ["user.checkUserIdentityUnique","校验用户ID是否唯一"],
   ["user.scheduleKnowledge","请求推荐智能体知识库"],
