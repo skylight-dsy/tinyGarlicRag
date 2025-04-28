@@ -1,5 +1,6 @@
 import { EntityManager } from "@mikro-orm/core";
 import { TRPCError } from "@trpc/server";
+import { idea } from "react-syntax-highlighter/dist/esm/styles/hljs";
 import { KnowledgeBase } from "src/server/db/entities/knowledgeBase";
 import { KnowledgeBaseUserRelation } from "src/server/db/entities/knowledgeBaseUserRelation";
 import { Role, User } from "src/server/db/entities/user";
@@ -15,16 +16,19 @@ export const GetKnowledgeBaseMembersInput = z.object({
   query: z.string().optional(), // 模糊搜索用户ID或姓名
 });
 
+export const KnowledgeBaseMemberSchema = z.object({
+  id: z.number(), // 数据库ID
+  identity: z.string(), // 用户ID，类型为字符串
+  name: z.string(), // 用户姓名
+  role: z.string(), // 用户角色
+  isAdmin: z.boolean(), // 是否为管理员
+});
+
+export type KnowledgeBaseMember = z.infer<typeof KnowledgeBaseMemberSchema>;
+
 // 定义获取智能体成员的输出模式
 export const GetKnowledgeBaseMembersResponse = z.object({
-  data: z.array(
-    z.object({
-      id: z.string(), // 用户ID，类型为字符串
-      name: z.string(), // 用户姓名
-      role: z.string(), // 用户角色
-      isAdmin: z.boolean(), // 是否为管理员
-    }),
-  ),
+  data: z.array(KnowledgeBaseMemberSchema),
   totalCount: z.number(), // 总成员数
   totalPages: z.number(), // 总页数
   currentPage: z.number(), // 当前页码
@@ -96,7 +100,8 @@ export const getKnowledgeBaseMembers = authProcedure
         : "普通用户";
 
       return {
-        id: user.id.toString(), // 将 id 转换为字符串
+        id: user.id,
+        identity: user.identity, 
         name: user.name,
         role,
         isAdmin: relation.isAdmin,

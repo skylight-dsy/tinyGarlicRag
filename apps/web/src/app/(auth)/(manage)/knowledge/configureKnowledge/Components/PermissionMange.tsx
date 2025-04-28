@@ -2,11 +2,13 @@
 
 import { ExclamationCircleOutlined, PlusOutlined } from "@ant-design/icons";
 import { Alert, Button, Input, Layout, message, Modal, Pagination, Radio, Space, Table } from "antd";
+import { ColumnsType } from "antd/es/table/InternalTable";
 import React, { useEffect, useState } from "react";
 import SectionWrapper from
   "src/app/(auth)/(manage)/knowledge/newKnowledge/Components/knowledge/HeaderSection/SectionWrapper";
 import { User } from "src/server/db/entities/user";
 import { trpc } from "src/server/trpc/api";
+import { KnowledgeBaseMember } from "src/server/trpc/route/manage/getAllusersByKnowledge";
 
 const { Content } = Layout;
 const { confirm } = Modal;
@@ -28,9 +30,7 @@ const PermissionManagementPage: React.FC<PermissionManagementPageProps> = ({
   updateStepStatus }) => {
   const [mainSearchQuery, setMainSearchQuery] = useState<string>("");
   const [modalSearchQuery, setModalSearchQuery] = useState<string>("");
-  const [data, setData] = useState<{ id: string; name: string; role: string; isAdmin: boolean }[]>([]); // 主表格数据
-  const [modalData, setModalData] =
-    useState<{ id: string; name: string; role: string; isAdmin: boolean }[]>([]); // 模态框数据
+  const [data, setData] = useState<KnowledgeBaseMember[]>([]); // 主表格数据
   const [currentPage, setCurrentPage] = useState<number>(1);
   const [totalItems, setTotalItems] = useState<number>(0);
   const itemsPerPage = 10; // 每页显示的数据条数
@@ -41,11 +41,11 @@ const PermissionManagementPage: React.FC<PermissionManagementPageProps> = ({
   const [loading, setLoading] = useState<boolean>(false);
   const [permissionType, setPermissionType] = useState<"team" | "public" | "me">(); // 新增权限选择状态
 
-  const columns = [
+  const columns: ColumnsType<KnowledgeBaseMember> = [
     {
       title: "用户ID",
-      dataIndex: "id",
-      key: "id",
+      dataIndex: "identity",
+      key: "identity",
     },
     {
       title: "姓名",
@@ -62,10 +62,18 @@ const PermissionManagementPage: React.FC<PermissionManagementPageProps> = ({
       key: "action",
       render: (text, record) => (
         <Space>
-          <Button type="default" onClick={() => removeUser(record.id, record.name)} style={{ color: "#08979c" }}>
+          <Button
+            type="default" 
+            onClick={() => removeUser(record.id, record.name, record.identity)}
+            style={{ color: "#08979c" }}
+          >
             移除该用户
           </Button>
-          <Button type="default" onClick={() => toggleAdmin(record.id, record.isAdmin)} style={{ color: "#08979c" }}>
+          <Button 
+            type="default"
+            onClick={() => toggleAdmin(record.id, record.isAdmin, record.name)}
+            style={{ color: "#08979c" }}
+          >
             {record.isAdmin ? "取消智能体管理员权限" : "设为智能体管理员"}
           </Button>
         </Space>
@@ -168,24 +176,24 @@ const PermissionManagementPage: React.FC<PermissionManagementPageProps> = ({
   const removeKnowledgeBaseAdmin = trpc.user.removeKnowledgeBaseAdmin.useMutation();
   const updatePermissionMutation = trpc.manage.updateKnowledgeBasePermission.useMutation();
 
-  const toggleAdmin = async (id: string, isAdmin: boolean) => {
+  const toggleAdmin = async (id: number, isAdmin: boolean, name: string) => {
     try {
       if (isAdmin) {
         // 调用取消管理员权限的后端函数
         await removeKnowledgeBaseAdmin.mutateAsync({
           knowledgeBaseId: knowledgeBaseId,
-          userId: parseInt(id, 10),
+          userId: id,
         });
         knowledgeBaseMembersQuery.refetch();
-        message.success(`用户 ${id} 的管理员权限已取消`);
+        message.success(`用户 ${name} 的管理员权限已取消`);
       } else {
         // 调用设置管理员权限的后端函数
         await setKnowledgeBaseAdmin.mutateAsync({
           knowledgeBaseId: knowledgeBaseId,
-          userId: parseInt(id, 10),
+          userId: id,
         });
         knowledgeBaseMembersQuery.refetch();
-        message.success(`用户 ${id} 已设为管理员`);
+        message.success(`用户 ${name} 已设为管理员`);
       }
 
       // 更新本地状态
@@ -209,16 +217,6 @@ const PermissionManagementPage: React.FC<PermissionManagementPageProps> = ({
       name: modalSearchQuery,
     },
     {
-      onSuccess: (response) => {
-        const users = response.data.map((user) => ({
-          id: user.id.toString(), // 将id转为字符串
-          name: user.identity, // 使用identity作为name
-          role: user.role,
-          isAdmin: false,
-        }));
-
-        setModalData(users); // 只更新模态框的用户列表数据
-      },
       onError: (error) => {
         if (!isNew) {
           message.error("获取用户失败: " + error.message);
@@ -254,7 +252,7 @@ const PermissionManagementPage: React.FC<PermissionManagementPageProps> = ({
         userId: user.id,
       })
         .then(() => {
-          message.success(`用户【${user.identity}】（ID：${user.id}）已成功添加`);
+          message.success(`用户【${user.identity}】（ID：${user.identity}）已成功添加`);
           setIsModalVisible(false);
           setSelectedRowKeys([]);
           setSelectedUsers([]);
@@ -281,14 +279,14 @@ const PermissionManagementPage: React.FC<PermissionManagementPageProps> = ({
 
   const removeUserFromKnowledgeBase = trpc.manage.removeUserFromKnowledgeBase.useMutation();
 
-  const removeUser = async (id: string, name: string) => {
+  const removeUser = async (id: number, name: string, identity: string) => {
     try {
       // 调用后端 API 移除用户
       await removeUserFromKnowledgeBase.mutateAsync({
         knowledgeBaseId: knowledgeBaseId,
-        userId: parseInt(id, 10),
+        userId: id,
       });
-      message.success(`用户【${name}】（ID：${id}）已成功移除`);
+      message.success(`用户【${name}】（ID：${identity}）已成功移除`);
 
       // 在本地数据中删除用户
       setData(data.filter((user) => user.id !== id));
