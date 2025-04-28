@@ -12,6 +12,8 @@ import { Button, Collapse, Form, Input, Select, Slider, Switch, Tooltip } from "
 import { useSearchParams } from "next/navigation";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
+import Cropper from "react-easy-crop";
+import ImageCropModal from "src/components/ImageCropModal";
 import { trpc } from "src/server/trpc/api";
 import { DEFAULT_FORM_VALUES } from "src/utils/constants";
 
@@ -45,6 +47,11 @@ const ConfigForm: React.FC<ConfigFormProps> = ({
 
   const [useRaptor, setUseRaptor] = useState(true);
   const [isLoading, setIsLoading] = useState(false);
+
+  // 图片裁剪相关的state
+  const [cropModalVisible, setCropModalVisible] = useState(false);
+  const [cropImage, setCropImage] = useState<string | null>(null);
+
   const router = useRouter();
 
   const [form] = Form.useForm();
@@ -278,6 +285,13 @@ const ConfigForm: React.FC<ConfigFormProps> = ({
   }, [knowledgeBaseId]);
 
   const handleCoverUpload = (info: any) => {
+    console.log("handleCoverUpload called!");
+    console.log(info);
+    if (info.file.status === "removed") {
+      setFileList([]);
+      return;
+    }
+
     // 如果文件列表为空，说明用户删除了图片
     if (info.fileList.length === 0) {
       setFileList([]); // 清空文件列表
@@ -287,21 +301,51 @@ const ConfigForm: React.FC<ConfigFormProps> = ({
     // 限制只保留一个文件
     setFileList(info.fileList.slice(-1));
 
-    // 如果文件上传成功，转换为 Base64 格式
-    if (info.file.status === "done") {
-      convertFileToBase64(info.file.originFileObj)
-        .then((base64) => {
-          // 将 Base64 数据存储到 fileList 中
-          setFileList([{ ...info.file, thumbUrl: base64, status: "done" }]);
-          message.success(`${info.file.name} 文件上传成功`);
-        })
-        .catch(() => {
-          message.error(`${info.file.name} 文件上传失败`);
-        });
+    const file = info.file.originFileObj;
+    if (file) {
+      convertFileToBase64(file).then((base64) => {
+        setCropImage(base64);
+        setCropModalVisible(true);
+      });
     }
+
+    // // 如果文件上传成功，转换为 Base64 格式
+    // if (info.file.status === "done") {
+    //   convertFileToBase64(info.file.originFileObj)
+    //     .then((base64) => {
+    //       // 将 Base64 数据存储到 fileList 中
+    //       setFileList([{ ...info.file, thumbUrl: base64, status: "done" }]);
+    //       message.success(`${info.file.name} 文件上传成功`);
+    //     })
+    //     .catch(() => {
+    //       message.error(`${info.file.name} 文件上传失败`);
+    //     });
+    // }
+  };
+
+  // 裁剪弹框确认
+  const handleCropOk = (croppedUrl: string) => {
+    setFileList([
+      {
+        uid: `${Date.now()}`,
+        name: "智能体图片",
+        status: "done",
+        thumbUrl: croppedUrl,
+      },
+    ]);
+    setCropModalVisible(false);
+    setCropImage(null);
+    message.success("图片裁剪并上传成功");
+  };
+
+  // 裁剪弹框取消
+  const handleCropCancel = () => {
+    setCropModalVisible(false);
+    setCropImage(null);
   };
 
   const handlePreview = async (file: UploadFile) => {
+    console.log("preview called!");
     if (!file.url && !file.thumbUrl) {
       file.thumbUrl = await convertFileToBase64(file.originFileObj as Blob);
     }
@@ -363,7 +407,12 @@ const ConfigForm: React.FC<ConfigFormProps> = ({
                   message.error("仅支持 JPG/PNG 格式的图片!");
                   return Upload.LIST_IGNORE;
                 }
-                return false; // 取消自动上传，让 handleCoverUpload 控制
+                // 这里直接处理，不让Upload接管
+                convertFileToBase64(file).then((base64) => {
+                  setCropImage(base64);
+                  setCropModalVisible(true);
+                });
+                return Upload.LIST_IGNORE; // 阻止Upload自动处理
               }}
             >
               {fileList.length < 1 && (
@@ -373,10 +422,20 @@ const ConfigForm: React.FC<ConfigFormProps> = ({
                 </div>
               )}
             </Upload>
-            <Modal visible={previewVisible} footer={null} onCancel={() => setPreviewVisible(false)}>
+            <Modal open={previewVisible} footer={null} onCancel={() => setPreviewVisible(false)}>
               <img alt="预览" style={{ width: "100%" }} src={previewImage} />
             </Modal>
           </Form.Item>
+
+          {cropImage && (
+            <ImageCropModal
+              open={cropModalVisible}
+              image={cropImage}
+              onOk={handleCropOk}
+              onCancel={handleCropCancel}
+              aspect={1}
+            />
+          )}
 
           <Collapse>
             {/* 折叠的面板 */}
