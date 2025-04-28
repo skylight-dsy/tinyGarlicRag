@@ -29,17 +29,22 @@ export const handleSend = async (
   history: History[],
   renameConversation: any,
   setKnowledgeBases: React.Dispatch<React.SetStateAction<KnowledgeBase[]>>,
+  setUploadedFiles: React.Dispatch<React.SetStateAction<any[]>>,
+  uploadedFiles: any[],
 ) => {
   if (!text.trim() || isProcessing) {
     return;
   }
 
+  // 提取文件名
+  const fileNames = uploadedFiles.map((f) => f.name);
+
   updateMessagesCallback((prevMessages) => [
     ...prevMessages,
-    { sender: "user", text, isEnd: true },
+    { sender: "user", text, isEnd: true,fileNames: fileNames },
     { sender: "loading", text: "...", isEnd: false },
   ]);
-
+  setUploadedFiles([]);
   scrollToBottom();
 
   isPausedRef.current = false;
@@ -76,7 +81,7 @@ export const handleSend = async (
     if (response.body === null) {
       updateMessagesCallback((prevMessages) => [
         ...prevMessages,
-        { sender: "user", text, isEnd: true },
+        { sender: "user", text, isEnd: true,fileNames:fileNames },
         { sender: "loading",
           text: "似乎是您的参数设置或是智能体文档尚未解析成功，请检查智能体是否有解析成功的文档或者重新设置对话参数！" ,isEnd: true },
       ]);
@@ -136,7 +141,7 @@ export const handleSend = async (
               const nonLoadingMessages = prevMessages.filter((msg) => msg.sender !== "loading");
               return [
                 ...nonLoadingMessages,
-                { sender: "user", text, isEnd: true },
+                { sender: "user", text, isEnd: true,fileNames:fileNames },
                 { sender: "assistant", text: isThinkCompleted || !thinkContent ?
                   allAnswer.replace(/<think>.*?<\/think>/s, "") : "",
                 docs: undefined, think: thinkContent, isEnd: false },
@@ -209,7 +214,7 @@ export const handleSend = async (
       const nonLoadingMessages = prevMessages.filter((msg) => msg.sender !== "loading");
       return [
         ...nonLoadingMessages,
-        { sender: "user", text, isEnd: true },
+        { sender: "user", text, isEnd: true,fileNames:fileNames },
         { sender: "assistant",
           text: allAnswer.replace(/<think>.*?<\/think>/s, ""), docs: docsData, think: thinkContent,isEnd: true },
       ];
@@ -246,6 +251,7 @@ export const handleSend = async (
       conversationId,
       think: thinkContent,
       docs: sanitizedDocs, // 确保 image_base64 已清空
+      fileNames:fileNames,
     });
 
   } catch (error) {

@@ -17,6 +17,7 @@ export class UserConversations {
   disliked?: number; // 点赞或点踩
   createTime?: Date;
   docs?: DocItem[]; // 新增字段：文档数组
+  fileNames?: string[]; // 新增字段：文件名数组
 
   constructor(init: {
     user: User;
@@ -30,6 +31,7 @@ export class UserConversations {
     disliked?: number;
     createTime?: Date;
     docs?: DocItem[]; // 初始化文档数据
+    fileNames?: string[]; // 初始化文件名数组
   }) {
     this.user = init.user;
     this.knowledgeBase = init.knowledgeBase ?? null; //
@@ -42,6 +44,7 @@ export class UserConversations {
     this.thinkTime = init.thinkTime;
     this.createTime = init.createTime || new Date();
     this.docs = init.docs; // 初始化文档数据
+    this.fileNames = init.fileNames; // 初始化文件名数组
   }
 }
 
@@ -111,5 +114,9 @@ conversationEntitySchema.addProperty("createTime", Date, {
 });
 
 conversationEntitySchema.addProperty("docs", "json", {
+  nullable: true, // 可为空
+});
+
+conversationEntitySchema.addProperty("fileNames", "json", {
   nullable: true, // 可为空
 });

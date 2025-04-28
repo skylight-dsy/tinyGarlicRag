@@ -82,7 +82,8 @@ function Page() {
 
   // 创建一个 useRef 来保存 isPaused 的状态
   const isPausedRef = useRef(false);
-
+  // 记录聊天上传的文件
+  const [uploadedFiles, setUploadedFiles] = useState<any[]>([]);
   const abortControllerRef = useRef<AbortController | null>(null);
 
   const { username } = useUserStore(); // 获取用户名、角色和清除用户状态的方法
@@ -139,6 +140,7 @@ function Page() {
             text: conv.question,
             isEnd: true,
             isEditing: false,
+            fileNames: conv.fileNames ?? [],
           },
           {
             id: conv.id,
@@ -230,6 +232,11 @@ function Page() {
   // 新建对话
   const createConversation = trpc.chat.createConversation.useMutation();
   const handleSendMessage = async (text: string, tem: number, conversationId: string | null) => {
+
+    if (uploadedFiles.some((f) => f.status !== "done")) {
+      antMessage.warning("请等待文件解析完成");
+      return;
+    }
 
     if (!text.trim()) {
       antMessage.warning("不能发送空消息哦");
@@ -345,6 +352,8 @@ function Page() {
       setKnowledgeBases,
       renameConversation,
       setDirectModelConversations,
+      setUploadedFiles,
+      uploadedFiles,
     });
   };
 
@@ -590,7 +599,6 @@ function Page() {
     conversationsMessages:messages,
     setDirectModelConversations,
   });
-  console.log(knowledgeBases);
   const handleChatWithAgent = () => {
     setShowChatWithAgent(true);
   };
@@ -727,6 +735,12 @@ function Page() {
                   onSettingsClick={() => { setIsModalVisible(true); }}
                   isSettingDisPlay={false}
                   isLoadingRecommend={isLoadingRecommend}
+                  selectedKnowledgeBase={selectedKnowledgeBase}
+                  knowledgeBases={knowledgeBases}
+                  selectedConversationId={selectedConversationId}
+                  uploadedFiles={uploadedFiles}
+                  setUploadedFiles={setUploadedFiles}
+                  handleNewConversation={handleNewConversation}
                 />
               </StickyInputContainer>
               <StickyDisclaimerContainer

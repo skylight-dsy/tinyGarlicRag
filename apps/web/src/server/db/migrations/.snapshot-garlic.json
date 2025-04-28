@@ -1691,6 +1691,15 @@
           "primary": false,
           "nullable": true,
           "mappedType": "json"
+        },
+        "file_names": {
+          "name": "file_names",
+          "type": "json",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": true,
+          "mappedType": "json"
         }
       },
       "name": "user_conversations",

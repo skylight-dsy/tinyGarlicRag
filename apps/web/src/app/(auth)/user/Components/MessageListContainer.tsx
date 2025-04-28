@@ -80,7 +80,6 @@ const MessageListContainer: React.FC<MessageListContainerProps> = ({
       [docIndex]: !prevState[docIndex], // 切换当前状态
     }));
   };
-
   useEffect(() => {
     if (messagesEndRef.current) {
       messagesEndRef.current.scrollIntoView({ behavior: "smooth" });
@@ -104,7 +103,7 @@ const MessageListContainer: React.FC<MessageListContainerProps> = ({
     });
     setExpandedStates(initialStates);
   }, [messages]); // 监听 messages 变化
-  
+
   const toggleExpand = (index: number) => {
     setExpandedStates((prev) => ({
       ...prev,
@@ -161,7 +160,7 @@ const MessageListContainer: React.FC<MessageListContainerProps> = ({
                         left: "35px",
                       }}
                     >
-                      
+
                       {message.think && (
                         <ThinkContainer>
                           {/* 折叠/展开控制按钮 */}
@@ -192,7 +191,7 @@ const MessageListContainer: React.FC<MessageListContainerProps> = ({
                           )}
                         </ThinkContainer>
                       )}
-                      
+
                       <MarkdownFc content={message.text} fontSize={window.innerWidth > 1535 ? 16 : 14} />
                       {message.sender === "assistant" && !message.error && message.isEnd && (
                         <ButtonGroup>
@@ -371,7 +370,7 @@ const MessageListContainer: React.FC<MessageListContainerProps> = ({
                                                   border: "1px solid #ddd", // 添加边框
                                                 }}
                                               >
-                                                <MarkdownFc 
+                                                <MarkdownFc
                                                   content={doc.content_ltks?.includes("text content")
                                                     ? doc.content_ltks.slice(14)
                                                     : doc.content_ltks || "无内容"}
@@ -434,57 +433,69 @@ const MessageListContainer: React.FC<MessageListContainerProps> = ({
                       </div>
                     </EditArea>
                   ) : (
-                    <div
-                      style={{
-                        display: "flex",
-                        alignItems: "flex-end",
-                        flexDirection: "column-reverse",
-                        gap: "10px",
-                        width: "90%",
-                        wordBreak: "break-word",
-                      }}
-                    >
-                      <>
-                        <UserMessageCard
-                          style={{
-                            maxWidth: "90%",
-                            marginRight: "10px",
-                            color: textColor,
-                            fontSize: "16px",
-                          }}
-                        >
-                          {hoveredMessageIndex === index && ( // 判断是否悬停
-                            <UserButtonGroup>
-                              <Tooltip>
-                                <FeedbackButton
-                                  size={"small"}
-                                  icon={copyIcons[index] || <CopyIcon color={"rgba(89, 89, 89, 1)"} />}
-                                  onClick={() => handleCopyCode(message.text, index)}
-                                />
-                              </Tooltip>
-                              <Tooltip>
-                                <FeedbackButton
-                                  size={"small"}
-                                  icon={<EditIcon color={"rgba(89, 89, 89, 1)"} />}
-                                  onClick={() => {
-                                    handleEdit(index, true);
-                                    setEditIndex(index);
-                                  }}
-                                />
-                              </Tooltip>
-                            </UserButtonGroup>
-                          )}
-                          {message.text.split("\n").map((line, index, lines) => (
-                            <React.Fragment key={index}>
-                              {line}
-                              {index < lines.length - 1 && <br />}
-                            </React.Fragment>
-                          ))}
-                        </UserMessageCard>
-                        <></>
-                        <div></div>
-                      </>
-                    </div>
+                    <>
+                      <div
+                        style={{
+                          display: "flex",
+                          alignItems: "flex-end",
+                          flexDirection: "column-reverse",
+                          gap: "10px",
+                          width: "90%",
+                          wordBreak: "break-word",
+                        }}
+                      >
+                        {message.fileNames && message.fileNames.length > 0 && (
+                          <UserFileListContainer>
+                            {message.fileNames.map((fileName, i) => (
+                              <UserFileItem key={fileName + i}>
+                                <FileIcon />
+                                <FileInfo>
+                                  <FileName title={fileName}>{fileName}</FileName>
+                                </FileInfo>
+                              </UserFileItem>
+                            ))}
+                          </UserFileListContainer>
+                        )}
+                        <>
+                          <UserMessageCard
+                            style={{
+                              maxWidth: "90%",
+                              marginRight: "10px",
+                              color: textColor,
+                              fontSize: "16px",
+                            }}
+                          >
+                            {hoveredMessageIndex === index && ( // 判断是否悬停
+                              <UserButtonGroup>
+                                <Tooltip>
+                                  <FeedbackButton
+                                    size={"small"}
+                                    icon={copyIcons[index] || <CopyIcon color={"rgba(89, 89, 89, 1)"} />}
+                                    onClick={() => handleCopyCode(message.text, index)}
+                                  />
+                                </Tooltip>
+                                <Tooltip>
+                                  <FeedbackButton
+                                    size={"small"}
+                                    icon={<EditIcon color={"rgba(89, 89, 89, 1)"} />}
+                                    onClick={() => {
+                                      handleEdit(index, true);
+                                      setEditIndex(index);
+                                    }}
+                                  />
+                                </Tooltip>
+                              </UserButtonGroup>
+                            )}
+                            {message.text.split("\n").map((line, index, lines) => (
+                              <React.Fragment key={index}>
+                                {line}
+                                {index < lines.length - 1 && <br />}
+                              </React.Fragment>
+                            ))}
+                          </UserMessageCard>
+                        </>
+                      </div>
+                    </>
                   )}
                 </>
               )}
@@ -549,7 +560,7 @@ const ThinkContainer = styled.div`
   padding-left: 10px;
   position: relative;
   line-height: 1.8;
-  
+
   // 响应式暂时以 Tailwind CSS 的xxl 作为区分，后续考虑使用rem
   @media (max-width: 1535px) {
     font-size: 12px;
@@ -680,6 +691,52 @@ const SendButton = styled(Button)`
       background-color: #9db9f6;
     }
   }
+`;
+
+const UserFileListContainer = styled.div`
+  display: flex;
+  gap: 8px;
+  margin-bottom: 8px;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+`;
+
+const UserFileItem = styled.div`
+  display: flex;
+  align-items: center;
+  background: #f5f8fd;
+  border-radius: 12px;
+  padding: 6px 14px 6px 8px;
+  min-width: 120px;
+  max-width: 220px;
+  position: relative;
+  box-shadow: 0 2px 8px #e6eaf0;
+`;
+
+const FileIcon = styled.div`
+  width: 28px;
+  height: 28px;
+  background: url('/fileBackground.png') no-repeat center center/contain;
+  margin-right: 8px;
+`;
+
+const FileInfo = styled.div`
+  flex: 1;
+  min-width: 0;
+`;
+
+const FileName = styled.div`
+  font-size: 14px;
+  color: #222;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  overflow: hidden;
+  max-width: 110px;
+`;
+
+const FileMeta = styled.div`
+  font-size: 12px;
+  color: #888;
 `;
 
 

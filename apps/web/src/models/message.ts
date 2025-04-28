@@ -10,6 +10,7 @@ export interface Message {
   thinkTime?: number
   isEnd: boolean
   isEditing?: boolean
+  fileNames?: string[]
 }
 
 export interface DocItem {

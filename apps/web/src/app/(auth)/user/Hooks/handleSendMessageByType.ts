@@ -29,6 +29,8 @@ export const handleSendMessageByType = async ({
   setKnowledgeBases,
   renameConversation,
   setDirectModelConversations,
+  setUploadedFiles,
+  uploadedFiles,
 }: {
   text: string;
   isDirectModelConversation: boolean;
@@ -55,6 +57,8 @@ export const handleSendMessageByType = async ({
   setKnowledgeBases: React.Dispatch<React.SetStateAction<KnowledgeBase[]>>
   renameConversation: any;
   setDirectModelConversations: React.Dispatch<React.SetStateAction<Conversation[]>>,
+  setUploadedFiles: React.Dispatch<React.SetStateAction<any[]>>,
+  uploadedFiles: any[]
 }) => {
   if (isDirectModelConversation) {
     // 如果是直接与大模型对话，调用 handleSendWithModel
@@ -109,6 +113,8 @@ export const handleSendMessageByType = async ({
       history,
       renameConversation,
       setKnowledgeBases,
+      setUploadedFiles,
+      uploadedFiles,
     );
   }
 };

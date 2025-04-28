@@ -1,8 +1,9 @@
 import { PauseCircleOutlined } from "@ant-design/icons";
-import { Button, ConfigProvider, Input, Select, Tooltip } from "antd";
+import { Button, ConfigProvider, Input, message,Select, Tooltip,Upload } from "antd";
 import React, { useEffect, useRef, useState } from "react";
 import { ICON_COLOR, ICON_COLOR_HOVER } from "src/app/clientLayout";
 import { AdminIcon,DeepSeekR1Icon, InternetSearchIcon, SendIcon, UploadIcon } from "src/icons/tinyGarlicIcon";
+import { KnowledgeBase } from "src/types/knowledgeBase";
 import styled from "styled-components";
 
 const { TextArea } = Input;
@@ -24,6 +25,12 @@ interface TextAreaWithButtonProps {
   setIsKnowledgeSearch: (isKnowledgeSearch: boolean) => void;
   hasKnowledgeBase: boolean;
   isLoadingRecommend: boolean;
+  selectedKnowledgeBase: number | null
+  knowledgeBases: KnowledgeBase[]
+  selectedConversationId: string | null
+  uploadedFiles: any[];
+  setUploadedFiles: React.Dispatch<React.SetStateAction<any[]>>;
+  handleNewConversation: () => void;
 }
 
 const TextAreaWithButton: React.FC<TextAreaWithButtonProps> = ({
@@ -38,16 +45,18 @@ const TextAreaWithButton: React.FC<TextAreaWithButtonProps> = ({
   setIsKnowledgeSearch,
   hasKnowledgeBase,
   isLoadingRecommend,
+  selectedKnowledgeBase,
+  knowledgeBases,
+  selectedConversationId,
+  uploadedFiles,
+  setUploadedFiles,
+  handleNewConversation,
 }) => {
   const [internalValue, setInternalValue] = useState(value);
-  const [isThinkButtonPressed, setIsThinkButtonPressed] = useState(false);
   const textAreaRef = useRef<HTMLTextAreaElement>(null);
 
-  // 测试参数
-  const handleThinkButtonClick = () => setIsThinkButtonPressed(!isThinkButtonPressed);
   const handleKnowledgeSearchClick = () => { setIsKnowledgeSearch(!isKnowledgeSearch); };
   const isDarkMode = false;
-  const isMobile = false;
 
   useEffect(() => {
     setInternalValue(value);
@@ -77,6 +86,22 @@ const TextAreaWithButton: React.FC<TextAreaWithButtonProps> = ({
 
   return (
     <Container isDarkMode={isDarkMode}>
+      {uploadedFiles.length > 0 && (
+        <FileListContainer>
+          {uploadedFiles.map((file) => (
+            <FileItem key={file.uid} $status={file.status}>
+              <FileIcon />
+              <FileInfo>
+                <FileName title={file.name}>{file.name}</FileName>
+                <FileSize>{(file.size / 1024).toFixed(2)}kb</FileSize>
+              </FileInfo>
+              {file.status === "uploading" && <UploadingDot />}
+              {file.status === "error" && <ErrorTip>上传失败</ErrorTip>}
+            </FileItem>
+          ))}
+        </FileListContainer>
+      )}
+
       <StyledTextArea
         autoSize={{ minRows: 3, maxRows: 10 }}
         ref={textAreaRef}
@@ -144,11 +169,61 @@ const TextAreaWithButton: React.FC<TextAreaWithButtonProps> = ({
           </LeftButtonGroup>
         </ConfigProvider>
         <RightButtonGroup>
-          {/* <Tooltip title={"上传文件"}>
-            <UploadButton>
-              <UploadIcon />
-            </UploadButton>
-          </Tooltip> */}
+          {selectedKnowledgeBase !== null && (
+            <Tooltip title={"上传文件"}>
+              <Upload
+                action="http://10.129.227.177:7861/v1/document/upload_and_parse"
+                multiple
+                maxCount={3}
+                showUploadList={false}
+                beforeUpload={(file, fileList) => {
+                  // 最多3个文件
+                  if (uploadedFiles.length >= 3) {
+                    message.error("最多只能上传3个文件");
+                    return Upload.LIST_IGNORE;
+                  }
+                  if (!selectedConversationId) {
+                    handleNewConversation();
+                  }
+                  // 立即添加到已上传文件列表，状态为 uploading
+                  setUploadedFiles((prev) => [
+                    ...prev,
+                    {
+                      uid: file.uid,
+                      name: file.name,
+                      size: file.size,
+                      status: "uploading",
+                    },
+                  ]);
+                  return true; // 继续上传
+                }}
+                data={() => ({
+                  conversation_id: selectedConversationId,
+                })}
+                onChange={(info) => {
+                  const { file } = info;
+                  setUploadedFiles((prev) => prev.map((f) => {
+                    if (f.uid === file.uid) {
+                      if (file.status === "done") {
+                        message.success(`${file.name} 上传成功`);
+                        return { ...f, status: "done", url: file.response?.url };
+                      } else if (file.status === "error") {
+                        message.error(`${file.name} 上传失败`);
+                        return { ...f, status: "error" };
+                      } else if (file.status === "uploading") {
+                        return { ...f, status: "uploading" };
+                      }
+                    }
+                    return f;
+                  }));
+                }}
+              >
+                <UploadButton type="button">
+                  <UploadIcon />
+                </UploadButton>
+              </Upload>
+            </Tooltip>
+          )}
           <SendButton
             onClick={isSending ? onPause : onButtonClick}
             disabled={!(isSending && !isPaused) && internalValue === ""}
@@ -165,7 +240,7 @@ const Container = styled.div<{ isDarkMode: boolean }>`
   position: relative;
   display: flex;
   flex-direction: column;
-  align-items: flex-end;
+  align-items: flex-start;
   border-radius: 24px;
   width: 100%;
   padding: 8px 24px;
@@ -282,6 +357,71 @@ const SendButton = styled.button`
       background-color: transparent;
     }
   }
+`;
+
+const FileListContainer = styled.div`
+  display: flex;
+  gap: 8px;
+  margin-bottom: 12px;
+  flex-wrap: wrap;
+`;
+
+const FileItem = styled.div<{ $status?: string }>`
+  background: #f5f8fd;
+  border-radius: 12px;
+  display: flex;
+  align-items: center;
+  padding: 6px 12px 6px 8px;
+  min-width: 120px;
+  max-width: 200px;
+  position: relative;
+  opacity: ${({ $status }) => $status === "uploading" ? 0.5 : 1};
+  /* 可根据 $status 显示不同边框或背景色 */
+`;
+
+const UploadingDot = styled.div`
+  width: 16px;
+  height: 16px;
+  margin-left: 5px;
+  border-radius: 50%;
+  border: 2px solid #4a82ea;
+  border-top: 2px solid transparent;
+  animation: spin 0.8s linear infinite;
+  @keyframes spin {
+    100% { transform: rotate(360deg); }
+  }
+`;
+
+const ErrorTip = styled.div`
+  color: #f5222d;
+  font-size: 12px;
+  margin-left: 6px;
+`;
+
+const FileIcon = styled.div`
+  width: 28px;
+  height: 28px;
+  background: url('/fileBackground.png') no-repeat center center/contain;
+  margin-right: 8px;
+`;
+
+const FileInfo = styled.div`
+  flex: 1;
+  min-width: 0;
+`;
+
+const FileName = styled.div`
+  font-size: 14px;
+  color: #222;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  overflow: hidden;
+  max-width: 100px;
+`;
+
+const FileSize = styled.div`
+  font-size: 12px;
+  color: #888;
 `;
 
 export default TextAreaWithButton;

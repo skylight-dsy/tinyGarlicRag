@@ -27,6 +27,7 @@ export const SaveUserConversationSchema = z.object({
       }),
     )
     .optional(), // 新增字段：文档数组
+  fileNames:z.array(z.string()).optional(),
 });
 
 // 定义响应模式
@@ -66,7 +67,6 @@ export const saveUserConversation = authProcedure
         throw new TRPCError({ code: "NOT_FOUND", message: "智能体未找到" });
       }
     }
-
     // 创建 UserConversations 实例
     const newConversation = new UserConversations({
       user: foundUser,
@@ -80,6 +80,7 @@ export const saveUserConversation = authProcedure
         ...doc,
         kb_name: doc.kb_name ?? "", // Ensure kb_name is set to an empty string if undefined
       })), // 处理新增的 docs 字段
+      fileNames: input.fileNames ?? [],
     });
 
     // 将对话记录保存到数据库
