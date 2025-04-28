@@ -125,7 +125,7 @@ const TextAreaWithButton: React.FC<TextAreaWithButtonProps> = ({
             <Tooltip
               title={
                 hasKnowledgeBase
-                  ? "搜索智能体"
+                  ? ""
                   : "当前系统没有分配给您智能体"
               } // 提示信息
             >
