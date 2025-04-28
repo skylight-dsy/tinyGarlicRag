@@ -1,6 +1,7 @@
 // 重新选择解析方法的弹出遮罩框
 
 import { Form, Input, message,Modal, Select,Slider, Switch } from "antd";
+import { useEffect } from "react";
 
 const { Option } = Select;
 
@@ -36,6 +37,18 @@ const parserOptions = [
 const ParserConfigModal: React.FC<ParserConfigModalProps> = ({ visible, onCancel, onSubmit,
   parserConfig: initialConfig }) => {
 
+  useEffect(() => {
+    if (visible) {
+      document.body.style.overflow = "hidden";
+    } else {
+      document.body.style.overflow = "";
+    }
+    // 组件卸载时恢复
+    return () => {
+      document.body.style.overflow = "";
+    };
+  }, [visible]);
+
   const [form] = Form.useForm();
 
   form.setFieldsValue(initialConfig ?? {
@@ -61,7 +74,7 @@ const ParserConfigModal: React.FC<ParserConfigModalProps> = ({ visible, onCancel
   return (
     <Modal
       title="选择解析方法"
-      visible={visible}
+      open={visible}
       onOk={handleConfigSubmit}
       onCancel={onCancel}
       okText="确认"
@@ -69,7 +82,9 @@ const ParserConfigModal: React.FC<ParserConfigModalProps> = ({ visible, onCancel
     >
       <Form layout="vertical" form={form}>
         <Form.Item label="解析方法" name="parserId">
-          <Select>
+          <Select
+            getPopupContainer={(triggerNode) => triggerNode.parentElement}
+          >
             {parserOptions.map((option) => (
               <Option key={option.value} value={option.value}>
                 {option.label}
