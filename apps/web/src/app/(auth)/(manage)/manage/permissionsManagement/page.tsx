@@ -2,8 +2,10 @@
 
 import { ExportOutlined, SearchOutlined } from "@ant-design/icons";
 import { Button, Input, Layout, message, Pagination, Radio, Space, Table } from "antd";
+import { ColumnsType } from "antd/es/table/InternalTable";
 import React, { useEffect, useState } from "react";
 import { trpc } from "src/server/trpc/api";
+import { KnowledgeBaseMember } from "src/server/trpc/route/manage/getAllusersByKnowledge";
 
 const { Sider, Content } = Layout;
 
@@ -11,17 +13,17 @@ const PermissionManagementPage = () => {
   const [selectedTab, setSelectedTab] = useState<string>("public");
   const [searchQuery, setSearchQuery] = useState<string>("");
   const [knowledgeBases, setKnowledgeBases] = useState<any[]>([]);
-  const [data, setData] = useState<{ id: string; name: string; role: string; isAdmin: boolean }[]>([]);
+  const [data, setData] = useState<KnowledgeBaseMember[]>([]);
   const [currentPage, setCurrentPage] = useState<number>(1);
   const [totalItems, setTotalItems] = useState<number>(0);
   const [knowledgeBaseId, setKnowledgeBaseId] = useState<number | null>(null); // 当前选中的智能体 ID
   const itemsPerPage = 10; // 每页显示的数据条数
 
-  const columns = [
+  const columns: ColumnsType<KnowledgeBaseMember> = [
     {
       title: "用户ID",
-      dataIndex: "id",
-      key: "id",
+      dataIndex: "identity",
+      key: "identity",
     },
     {
       title: "姓名",
@@ -38,10 +40,10 @@ const PermissionManagementPage = () => {
       key: "action",
       render: (text, record) => (
         <Space>
-          <Button type="link" danger onClick={() => removeUser(record.id)}>
+          <Button type="link" danger onClick={() => removeUser(record.id, record.name)}>
             移除该用户
           </Button>
-          <Button type="link" onClick={() => toggleAdmin(record.id,record.isAdmin)}>
+          <Button type="link" onClick={() => toggleAdmin(record.id, record.isAdmin, record.name)}>
             {record.isAdmin ? "取消智能体管理员权限" : "设为智能体管理员"}
           </Button>
         </Space>
@@ -88,30 +90,30 @@ const PermissionManagementPage = () => {
     message.success("数据已导出");
   };
 
-  const removeUser = (id) => {
+  const removeUser = (id, name) => {
     setData(data.filter((user) => user.id !== id));
-    message.success(`用户 ${id} 已移除`);
+    message.success(`用户 ${name} 已移除`);
   };
 
   const setKnowledgeBaseAdmin = trpc.user.setKnowledgeBaseAdmin.useMutation();
   const removeKnowledgeBaseAdmin = trpc.user.removeKnowledgeBaseAdmin.useMutation();
 
-  const toggleAdmin = async (id: string, isAdmin: boolean) => {
+  const toggleAdmin = async (id: number, isAdmin: boolean, name: string) => {
     try {
       if (isAdmin) {
         // 调用取消管理员权限的后端函数
         await removeKnowledgeBaseAdmin.mutateAsync({
           knowledgeBaseId: knowledgeBaseId!,
-          userId: parseInt(id, 10),
+          userId: id,
         });
-        message.success(`用户 ${id} 的管理员权限已取消`);
+        message.success(`用户 ${name} 的管理员权限已取消`);
       } else {
         // 调用设置管理员权限的后端函数
         await setKnowledgeBaseAdmin.mutateAsync({
           knowledgeBaseId: knowledgeBaseId!,
-          userId: parseInt(id, 10),
+          userId: id,
         });
-        message.success(`用户 ${id} 已设为管理员`);
+        message.success(`用户 ${name} 已设为管理员`);
       }
 
       // 更新本地状态
