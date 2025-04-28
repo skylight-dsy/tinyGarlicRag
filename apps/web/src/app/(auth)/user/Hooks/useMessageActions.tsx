@@ -40,11 +40,12 @@ export const useMessageActions = ({
   const handleCopyCode = useCallback(
     async (code: string, index: number | undefined = undefined) => {
       try {
+        const cleanedCode = code.replace(/^\s*\n+/g, "");
         if (navigator.clipboard) {
-          await navigator.clipboard.writeText(code);
+          await navigator.clipboard.writeText(cleanedCode);
         } else {
           const textarea = document.createElement("textarea");
-          textarea.value = code;
+          textarea.value = cleanedCode;
           document.body.appendChild(textarea);
           textarea.select();
           document.execCommand("copy");
