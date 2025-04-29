@@ -1,26 +1,30 @@
 "use client";
-
-import {
-  BookOutlined,
-  CarryOutOutlined,
-  RetweetOutlined,
-  TeamOutlined,
-  UserOutlined,
-} from "@ant-design/icons";
 import {
   Button,
   Card,
   Col,
   DatePicker,
   Row,
+  Space,
   Statistic,
+  theme,
   Tooltip,
 } from "antd";
 import dayjs, { Dayjs } from "dayjs";
 import ReactECharts from "echarts-for-react";
 import React, { useEffect, useState } from "react";
+import {
+  ActiveUserIcon,
+  NewKnowledgeBaseIcon,
+  NewQAIcon,
+  NewUserIcon,
+  RetentionRateIcon,
+} from "src/icons/tinyGarlicIcon";
 import { trpc } from "src/server/trpc/api";
 import { styled } from "styled-components";
+
+import InputWithPrefix from "../Components/InputWithPrefix";
+import PageWrapper from "../Components/PageWrapper";
 
 const { RangePicker } = DatePicker;
 
@@ -28,29 +32,65 @@ const Dot = styled.span`
   display: inline-block;
   width: 10px;
   height: 10px;
-  background-color: #08979c;
+  background-color: ${({ theme }) => theme.token.colorPrimary};
   border-radius: 50%;
   margin-right:1em;
 `;
 
 const OnlineBadge = styled.span`
-  background-color:#F6FFED;
-  color: rgb(222, 111, 0);
+  background-color: rgba(56, 158, 13, 0.1);
+  color: #389E0D;
   padding: 5px 10px;
-  border-radius: 8px;
-  font-size: 16px;
-  font-weight: 500;
-  margin-left: 3em;
+  border-radius: 4px;
+  font-size: 12px;
+  font-weight: 400;
+  margin-left: 20px;
 `;
 
 const IconWrapper = styled.span`
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 46px;
-  height: 46px;
   color:#69B1FF;
   font-size: 24px;
+`;
+
+const ChartCard = styled.div`
+  border: 1px solid #F0F0F0;
+  border-radius: 12px;
+  box-shadow: 0px 4px 4px 0px rgba(0, 0, 0, 0.05);
+`;
+
+const ChartTitle = styled.h3`
+  padding: 8px 24px;
+  border-bottom:1px solid #F0F0F0;
+`;
+
+const PieContent = styled.div`
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+`;
+
+const PiePercentage = styled.div`
+  font-size: 32px;
+  color: ${({ theme }) => theme.token.colorPrimary};
+  border-bottom: 1px solid #ECECEC;
+`;
+
+const PieNumber = styled.div`
+  font-size: 20px;
+  color: ${({ theme }) => theme.token.colorPrimary};
+  border-bottom: 1px solid #ECECEC;
+`;
+
+const PieLabel = styled.div`
+  font-size: 14px;
+  color: #8C8C8C;
 `;
 
 interface SummaryData {
@@ -67,6 +107,7 @@ const initDate: [Dayjs, Dayjs] = [
 ];
 
 const DashboardPage = () => {
+  const { token } = theme.useToken();
   const [selectedDateRange, setSelectedDateRange] = useState<[Dayjs | null, Dayjs | null] | null>(initDate);
 
   // 日期快捷选项
@@ -86,11 +127,11 @@ const DashboardPage = () => {
   ];
 
   const [summaryData, setSummaryData] = useState<SummaryData[]>([
-    { title: "新增用户", value: 0, total: 0, icon: <UserOutlined /> },
-    { title: "新增问答", value: 0, total: 0, icon: <CarryOutOutlined /> },
-    { title: "活跃用户", value: 0, total: 0, icon: <TeamOutlined /> },
-    { title: "新增智能体", value: 0, total: 0, icon: <BookOutlined /> },
-    { title: "用户留存率", value: "0%", icon: <RetweetOutlined /> },
+    { title: "新增用户", value: 0, total: 0, icon: <NewUserIcon /> },
+    { title: "新增问答", value: 0, total: 0, icon: <NewQAIcon /> },
+    { title: "活跃用户", value: 0, total: 0, icon: <ActiveUserIcon /> },
+    { title: "新增智能体", value: 0, total: 0, icon: <NewKnowledgeBaseIcon /> },
+    { title: "用户留存率", value: "0%", icon: <RetentionRateIcon /> },
   ]);
 
   const [activeUserData, setActiveUserData] = useState<{ date: string; value: number }[]>([]);
@@ -104,6 +145,19 @@ const DashboardPage = () => {
   // **存储已回答和未回答的问题数**
   const [answeredCount, setAnsweredCount] = useState(0);
   const [unansweredCount, setUnansweredCount] = useState(0);
+
+  // 控制饼图样式
+  const [pieDataIndex, setPieDataIndex] = useState(0);
+  const pieSeries = [
+    {
+      label: "已回答",
+      value: answeredCount,
+    },
+    {
+      label: "未回答",
+      value: unansweredCount,
+    },
+  ];
 
   const { data: retentionRateByDayData, isLoading: isLoadingRetentionRateByDayData } =
   trpc.statistics.getDailyUserRetentionRate.useQuery({
@@ -156,30 +210,30 @@ const DashboardPage = () => {
         title: "新增用户",
         value: getUserStatistics?.newTotalUsers ?? 0,
         total: getUserStatistics?.totalUsers ?? 0,
-        icon: <UserOutlined />,
+        icon: <NewUserIcon />,
       },
       {
         title: "活跃用户",
         value: activeUsersDataSum?.activeUserCount ?? 0,
         total: activeUsersDataSum?.totalActiveUserCount ?? 0,
-        icon: <TeamOutlined />,
+        icon: <NewQAIcon />,
       },
       {
         title: "新增问答",
         value: conversationData?.conversationCount ?? 0,
         total: conversationData?.totalConversationsCount ?? 0,
-        icon: <CarryOutOutlined />,
+        icon: <ActiveUserIcon />,
       },
       {
         title: "新增智能体",
         value: knowledgeBaseData?.newKnowledgeBaseCount ?? 0,
         total: knowledgeBaseData?.totalKnowledgeBaseCount ?? 0,
-        icon: <BookOutlined />,
+        icon: <NewKnowledgeBaseIcon />,
       },
       {
         title: "用户留存率",
         value: retentionRateData ? `${(retentionRateData.retentionRate * 100).toFixed(2)}%` : "加载中...",
-        icon: <RetweetOutlined />,
+        icon: <RetentionRateIcon />,
       },
     ]);
   }, [getUserStatistics, conversationData, knowledgeBaseData, activeUsersDataSum, retentionRateData]);
@@ -282,6 +336,7 @@ const DashboardPage = () => {
       },
     },
     series: [{ data: data.map((d) => d.value), type: "line" }],
+    color: [`${token.colorPrimary}`],
   });
 
   const barChartConfig = (data: any[], xField: string, yField: string) => ({
@@ -300,6 +355,7 @@ const DashboardPage = () => {
       },
     },
     series: [{ data: data.map((d) => d[yField]), type: "bar" }],
+    color: [`${token.colorPrimary}`],
   });
 
   // **饼图配置**
@@ -308,16 +364,14 @@ const DashboardPage = () => {
       trigger: "item",
       formatter: "{b}: {c} ({d}%)", // 显示数据和占比
     },
-    legend: {
-      bottom: 10,
-      left: "center",
-      data: ["已回答", "未回答", "总数"], // 图例显示三个项
-    },
     series: [
       {
         name: "问题统计",
         type: "pie",
-        radius: "60%", // 饼图大小
+        radius: ["50%", "70%"], // 环形图
+        label: {
+          show: false,
+        },
         data: [
           { value: answeredCount, name: "已回答" },
           { value: unansweredCount, name: "未回答" },
@@ -331,7 +385,7 @@ const DashboardPage = () => {
         },
       },
     ],
-    color: ["#9fe080", "#ffdc60"],
+    color: [`${token.colorPrimary}`, "#D9D9D9"],
   };
 
   const knowledgeBarChartConfig = {
@@ -345,10 +399,6 @@ const DashboardPage = () => {
         return tooltipContent; // 返回自定义的提示框内容
       },
     },
-    legend: {
-      data: ["总计", "已回答", "未回答"],
-      itemGap: 40,
-    },
     xAxis: {
       type: "category",
       data: dailyQuestionStats.map((d) => d.date),
@@ -361,8 +411,13 @@ const DashboardPage = () => {
       { name: "已回答", type: "bar", data: dailyQuestionStats.map((d) => d.answeredCount) },
       { name: "未回答", type: "bar", data: dailyQuestionStats.map((d) => d.unansweredCount) },
     ],
+    color: [`${token.colorPrimary}`, "#91CC75", "#FAC858"],
   };
 
+  const handlePieClick = (params) => {
+    const { dataIndex } = params;
+    setPieDataIndex(dataIndex);
+  };
 
   const handleDateChange = (dates: [Dayjs | null, Dayjs | null] | null) => {
     if (dates?.[1]) {
@@ -372,33 +427,29 @@ const DashboardPage = () => {
   };
 
   return (
-    <div style={{ padding:"0 32px" }}>
-      <Card style={{
-        marginTop:"18px",
-        borderRadius: "12px",
-        boxShadow: "0 2px 5px rgba(0, 0, 0, 0.1)" }}
-      >
-        <h2 style={{ display: "flex", alignItems: "center", gap: "10px", marginBottom: "15px" }}>
-          <Dot />
-          数据总览
-          <OnlineBadge style={{ color:"#389E0D" }}>当前在线人数: {onlineUsersData?.onlineCount || 0}</OnlineBadge>
-        </h2>
-
+    <PageWrapper
+      title="数据总览"
+      after={
+        <OnlineBadge>当前在线人数: {onlineUsersData?.onlineCount || 0}</OnlineBadge>
+      }
+    >
+      <Space style={{ marginBottom: 36 }} direction="horizontal" size="middle">
         {/* 时间筛选 */}
-        <div style={{ display: "flex", alignItems: "center", gap: "15px", marginBottom: "20px" }}>
-          <span style={{ fontSize: "16px", fontWeight: "500" }}>按时间段查询</span>
+        <InputWithPrefix prefix="时间段">
           <RangePicker
             value={selectedDateRange}
             onChange={handleDateChange}
             presets={predefinedPresets}
             allowClear={false}
           />
-          <Button type="primary" style={{ background: "linear-gradient(180deg, #69B1FF 0%, #08979c 100%)" }}>
+          <Button type="primary">
             查询
           </Button>
-        </div>
+        </InputWithPrefix>
+      </Space>
 
-        {/* 统计数据 */}
+      {/* 统计数据 */}
+      <div style={{ marginBottom: 50 }}>
         <Row gutter={[{ sm: 64, md: 32, lg: 128, xl: 16 }, 16]} justify="space-around">
           {summaryData.map((item, index) => (
             <Col xs={24} sm={12} md={8} lg={8} xl={{ flex: "20%" }} key={index}>
@@ -411,18 +462,22 @@ const DashboardPage = () => {
               >
                 <Card
                   size={"small"}
-                  style={{ cursor: item.title === "用户留存率" ? "pointer"
-                    : "default", borderRadius: "8px", boxShadow: "0 1px 3px rgba(0, 0, 0, 0.1)" }}
+                  style={{
+                    cursor: item.title === "用户留存率" ? "pointer"
+                      : "default", borderRadius: "8px", boxShadow: "0 1px 3px rgba(0, 0, 0, 0.1)",
+                  }}
                 >
-                  <div style={{ display: "flex", alignItems: "center",
-                    width: "100%", justifyContent: "space-between", gap: "15px" }}
+                  <div style={{
+                    display: "flex", alignItems: "center",
+                    width: "100%", justifyContent: "space-between", gap: "15px",
+                  }}
                   >
                     <IconWrapper>{item.icon}</IconWrapper>
                     <Statistic
-                      style={{ flex: 2 }}
+                      style={{ flex: 2, whiteSpace: "nowrap" }}
                       // title={<span style={{ fontSize: "14px" }}>{item.title}</span>}
                       value={item.value}
-                      valueStyle={{ color: "#08979c", fontSize: "24px", fontWeight: 500 }}
+                      valueStyle={{ color: token.colorPrimary, fontSize: "24px", fontWeight: 500 }}
                       formatter={(value) => (
                         <>
                           <div>
@@ -448,60 +503,42 @@ const DashboardPage = () => {
             </Col>
           ))}
         </Row>
-      </Card>
+      </div>
 
-
-
-      <Card
-        style={{
-          marginTop: "20px",
-          borderRadius: "12px",
-          boxShadow: "0 2px 5px rgba(0, 0, 0, 0.1)",
-        }}
-      >
-        {/* 统计图表 */}
-        <Row gutter={[16, 16]}>
-          <Col sm={12} xs={24}>
-            <h3 style={{ backgroundColor:"#F0F0F0", padding:"8px 24px" }}>
-              <Dot />
-              新增用户
-            </h3>
+      {/* 统计图表 */}
+      <Row gutter={[16, 16]}>
+        <Col sm={12} xs={24}>
+          <Chart title="新增用户">
             <ReactECharts
               option={lineChartConfig(userCountData)}
               showLoading={isLoadingNewUserData}
               style={{ height: 300 }}
             />
-          </Col>
-          <Col sm={12} xs={24}>
-            <h3 style={{ backgroundColor:"#F0F0F0", padding:"8px 24px" }}>
-              <Dot />
-              活跃用户
-            </h3>
+          </Chart>
+        </Col>
+        <Col sm={12} xs={24}>
+          <Chart title="活跃用户">
             <ReactECharts
               option={lineChartConfig(activeUserData)}
               showLoading={isLoadingActiveUsersDataByDay}
               style={{ height: 300 }}
             />
-          </Col>
-        </Row>
+          </Chart>
+        </Col>
+      </Row>
 
-        <Row gutter={[16, 16]} style={{ marginTop: "20px" }}>
-          <Col sm={12} xs={24}>
-            <h3 style={{ backgroundColor:"#F0F0F0", padding:"8px 24px" }}>
-              <Dot />
-              用户留存率
-            </h3>
+      <Row gutter={[16, 16]} style={{ marginTop: "20px" }}>
+        <Col sm={12} xs={24}>
+          <Chart title="用户留存率">
             <ReactECharts
               option={lineChartConfig(retentionRateDataByDay)}
               showLoading={isLoadingRetentionRateByDayData}
               style={{ height: 300 }}
             />
-          </Col>
-          <Col sm={12} xs={24}>
-            <h3 style={{ backgroundColor:"#F0F0F0", padding:"8px 24px" }}>
-              <Dot />
-              提问用户TOP10
-            </h3>
+          </Chart>
+        </Col>
+        <Col sm={12} xs={24}>
+          <Chart title="提问用户TOP10">
             {topUserQuestionsData.length === 0 ? (
               <div
                 style={{
@@ -521,27 +558,23 @@ const DashboardPage = () => {
                 style={{ height: 300 }}
               />
             )}
-          </Col>
-        </Row>
+          </Chart>
+        </Col>
+      </Row>
 
-        <Row gutter={[16, 16]} style={{ marginTop: "20px" }}>
+      <Row gutter={[16, 16]} style={{ marginTop: "20px" }}>
 
-          <Col sm={12} xs={24}>
-            <h3 style={{ backgroundColor:"#F0F0F0", padding:"8px 24px" }}>
-              <Dot />
-              每日提问总数
-            </h3>
+        <Col sm={12} xs={24}>
+          <Chart title="每日提问总数">
             <ReactECharts
               option={barChartConfig(dailyQuestionData, "date", "questions")}
               showLoading={isLoadingQuestionsData}
               style={{ height: 300 }}
             />
-          </Col>
-          <Col sm={12} xs={24}>
-            <h3 style={{ backgroundColor:"#F0F0F0", padding:"8px 24px" }}>
-              <Dot />
-              操作次数TOP10
-            </h3>
+          </Chart>
+        </Col>
+        <Col sm={12} xs={24}>
+          <Chart title="操作次数TOP10">
             {topOperationsData.length === 0 ? (
               <div
                 style={{
@@ -574,35 +607,69 @@ const DashboardPage = () => {
                 style={{ height: 300 }}
               />
             )}
-          </Col>
-        </Row>
+          </Chart>
+        </Col>
+      </Row>
 
-        <Row gutter={[16, 16]} style={{ marginTop: "20px" }}>
-          <Col sm={12} xs={24}>
-            <h3 style={{ backgroundColor:"#F0F0F0", padding:"8px 24px" }}>
-              <Dot />
-              智能体每日问答统计
-            </h3>
+      <Row gutter={[16, 16]} style={{ marginTop: "20px" }}>
+        <Col sm={12} xs={24}>
+          <Chart title="智能体每日问答统计">
             <ReactECharts
               option={knowledgeBarChartConfig}
               showLoading={isLoadingDailyQuestionStats}
               style={{ height: 300 }}
             />
-          </Col>
-          <Col sm={12} xs={24}>
-            <h3 style={{ backgroundColor:"#F0F0F0", padding:"8px 24px" }}>
-              <Dot />
-              智能体问答统计
-            </h3>
-            <ReactECharts
-              option={pieChartConfig}
-              showLoading={isLoadingQuestionStats}
-              style={{ height: 300 }}
-            />
-          </Col>
-        </Row>
-      </Card>
-    </div>
+          </Chart>
+        </Col>
+        <Col sm={12} xs={24}>
+          <Chart title="智能体问答统计">
+            <div style={{ position: "relative" }}>
+              <ReactECharts
+                option={pieChartConfig}
+                showLoading={isLoadingQuestionStats}
+                style={{ height: 300 }}
+                onEvents={{
+                  click: handlePieClick,
+                }}
+              />
+              {!isLoadingQuestionStats && (
+                <PieContent>
+                  <PiePercentage>
+                    {Math.round(
+                      pieSeries[pieDataIndex].value * 100 / pieSeries.reduce((sum, item) => sum + item.value, 0),
+                    )}%
+                  </PiePercentage>
+                  <PieNumber>
+                    {pieSeries[pieDataIndex].value}
+                  </PieNumber>
+                  <PieLabel>
+                    {pieSeries[pieDataIndex].label}
+                  </PieLabel>
+                </PieContent>
+              )}
+            </div>
+          </Chart>
+        </Col>
+      </Row>
+
+    </PageWrapper>
+  );
+};
+
+interface ChartProps {
+  title: string;
+  children: React.ReactNode;
+}
+
+const Chart: React.FC<ChartProps> = ({ title, children }) => {
+  return (
+    <ChartCard>
+      <ChartTitle>
+        <Dot />
+        {title}
+      </ChartTitle>
+      {children}
+    </ChartCard>
   );
 };
 

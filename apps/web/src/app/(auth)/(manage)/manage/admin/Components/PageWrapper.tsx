@@ -4,6 +4,7 @@ import styled from "styled-components";
 
 interface PageWrapperProps {
   title: string;
+  after?: React.ReactNode;
   rightButton?: RightButton;
   children: React.ReactNode;
 }
@@ -14,7 +15,7 @@ interface RightButton {
   onClick: () => void;
 }
 
-const PageWrapper: React.FC<PageWrapperProps> = ({ title, rightButton, children }) => {
+const PageWrapper: React.FC<PageWrapperProps> = ({ title, after, rightButton, children }) => {
 
   return (
     <ConfigProvider
@@ -37,7 +38,12 @@ const PageWrapper: React.FC<PageWrapperProps> = ({ title, rightButton, children 
     >
       <div style={{ backgroundColor: "#ffffff" }}>
         <Header>
-          {title}
+          <TitleWrapper>
+            <span>
+              {title}
+            </span>
+            {after}
+          </TitleWrapper>
           {rightButton && (
             <Button type="primary" icon={rightButton.icon} onClick={rightButton.onClick}>
               {rightButton.content}
@@ -59,13 +65,17 @@ const Header = styled.h2`
   height: 85px;
   margin: 0;
   padding: 0 70px;
-  border-bottom: 1px solid #D9D9D9;
-  font-size: 16px;
-  color: ${({ theme }) => theme.token.colorPrimary};
+  font-size: 20px;
+  color: #141414;
+`;
+
+const TitleWrapper = styled.div`
+  display: flex;
+  align-items: center;
 `;
 
 const Content = styled.div`
-  padding: 25px 70px;
+  padding: 20px 70px 0 70px;
 
   &&& {
     .ant-input-clear-icon,
