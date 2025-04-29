@@ -1,5 +1,5 @@
 import { FireOutlined, SearchOutlined, StarOutlined } from "@ant-design/icons";
-import { Input, message, Spin } from "antd";
+import { Input, message, Spin, Tag } from "antd";
 import { useEffect, useState } from "react";
 import { useCallback } from "react";
 import AgentDetailModal from "src/app/(auth)/user/Components/AgentDetailModal";
@@ -9,19 +9,36 @@ import styled from "styled-components";
 
 interface AgentCardProps {
   agent: KnowledgeBaseData;
+  fireCount: number;
   onViewDetails: (agent: KnowledgeBaseData) => void;
   onFavorite: (id: number) => Promise<void>;
   onUnfavorite: (id: number) => Promise<void>;
 }
 
+
 const DEFAULT_AGENT_IMAGE = "/default_agent.jpg"; // 添加默认图片路径
+
+// 计算火把数的辅助函数
+function getAgentFireCount(agent: KnowledgeBaseData, sortedAgents: KnowledgeBaseData[]) {
+  // 假定favoriteCount为问答数量（如果是别的字段请替换）
+  const idx = sortedAgents.findIndex((a) => a.id === agent.id);
+  const total = sortedAgents.length;
+  if (total === 0) return 1;
+  const percent = idx / total;
+  if (percent < 0.3) return 3; // 前30%
+  if (percent >= 0.7) return 1; // 后30%
+  return 2; // 中间40%
+}
+
 
 const AgentCard: React.FC<AgentCardProps> = ({
   agent,
   onViewDetails,
   onFavorite,
   onUnfavorite ,
+  fireCount,
 }) => {
+
   return (
     <CardWrapper onClick={() => onViewDetails(agent)}>
       {/* 上部分用 Grid 布局 */}
@@ -60,10 +77,16 @@ const AgentCard: React.FC<AgentCardProps> = ({
         </ContentArea>
         {/* 左下：热度 */}
         <HeatLevel>
-          <FireOutlined style={{ color: "#FF4D4F" }} />
-          <FireOutlined style={{ color: "#FF4D4F" }} />
-          <FireOutlined style={{ color: "#FF4D4F" }} />
+          {agent.conversationCount === 0 ? (
+            <Tag color="#F05930" style={{ fontSize: 12, padding: "0 8px" }}>NEW</Tag>
+          ) : (
+            Array.from({ length: fireCount }).map((_, i) => (
+              <FireOutlined key={i} style={{ color: "#FF4D4F" }} />
+            ))
+          )}
         </HeatLevel>
+
+
 
         {/* 右下：创建信息 */}
         <InfoArea>
@@ -164,14 +187,21 @@ const ChatWithAgentContainer: React.FC<ChatWithAgentContainerProps> = ({
     kb.description.toLowerCase().includes(searchValue.toLowerCase()),
   ) || [];
 
-  // 热门智能体（这里可以根据实际需求添加热门逻辑）
-  const hotAgents = filteredKnowledgeBases.slice(0, 4);
+  // 排序，favoriteCount 越大越靠前
+  const sortedAgents = [...filteredKnowledgeBases].sort(
+    (a, b) => (b.conversationCount || 0) - (a.conversationCount || 0),
+  );
+
+  // 热门智能体：会话数大于0，最多6个
+  const hotAgents = sortedAgents.filter((a) => (a.conversationCount || 0) > 0).slice(0, 6);
+
+  // 更多智能体：剩下的（不在热门里的），包括会话数为0的
+  const hotAgentIds = new Set(hotAgents.map((a) => a.id));
+  const moreAgents = sortedAgents.filter((a) => !hotAgentIds.has(a.id));
 
   // 获取收藏的智能体
   const collectedAgents = filteredKnowledgeBases.filter((kb) => kb.isFavorite);
 
-  // 跟多智能体
-  const moreAgents = filteredKnowledgeBases.slice(4);
 
   if (isLoading) {
     return (
@@ -202,11 +232,13 @@ const ChatWithAgentContainer: React.FC<ChatWithAgentContainerProps> = ({
             <AgentCard
               key={agent.id}
               agent={agent}
+              fireCount={getAgentFireCount(agent, hotAgents)}
               onViewDetails={handleViewDetails}
               onFavorite={handleFavorite}
               onUnfavorite={handleUnfavorite}
             />
           ))}
+
         </CardGrid>
       </Section>
 
@@ -220,6 +252,7 @@ const ChatWithAgentContainer: React.FC<ChatWithAgentContainerProps> = ({
               onViewDetails={handleViewDetails}
               onFavorite={handleFavorite}
               onUnfavorite={handleUnfavorite}
+              fireCount={getAgentFireCount(agent, collectedAgents)}
             />
           ))}
         </CardGrid>
@@ -236,6 +269,7 @@ const ChatWithAgentContainer: React.FC<ChatWithAgentContainerProps> = ({
                 onViewDetails={handleViewDetails}
                 onFavorite={handleFavorite}
                 onUnfavorite={handleUnfavorite}
+                fireCount={getAgentFireCount(agent, moreAgents)}
               />
             ))}
           </CardGrid>

@@ -102,7 +102,7 @@ export default function LoginPage() {
   const [isAgreeButtonDisabled, setIsAgreeButtonDisabled] = useState(true);
   const [countdown, setCountdown] = useState(5);
   const logoutMutation = trpc.user.logoutRouter.logout.useMutation();
-
+  const rememberedUsername = typeof window !== "undefined" ? localStorage.getItem("rememberedUsername") || "" : "";
   // 获取用户协议签署状态，只有当用户登录成功后才执行
   const [userId, setUserId] = useState<number | null>(null);
 
@@ -168,6 +168,13 @@ export default function LoginPage() {
 
       if (response.token) {
         message.success("登录成功！");
+        // 记住我逻辑
+        if (values.remember) {
+          localStorage.setItem("rememberedUsername", values.username);
+        } else {
+          localStorage.removeItem("rememberedUsername");
+        }
+
 
         // 设置 cookie
         setCookie(null, "token", response.token, {
@@ -270,7 +277,10 @@ export default function LoginPage() {
         <LoginTitle>欢迎登录小蒜</LoginTitle>
         <Form
           name="basic"
-          initialValues={{ remember: false }}
+          initialValues={{
+            remember: !!rememberedUsername,
+            username: rememberedUsername,
+          }}
           onFinish={onFinish}
         >
           <StyledFormItem

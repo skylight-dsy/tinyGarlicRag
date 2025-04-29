@@ -21,7 +21,7 @@ export class ConversationList {
     userId: number;
     createTime?: Date;
     remoteConversationId?: string;
-    apiKey?: string;
+    apiKey?: string; 
     dialogID?: string;
     isDirectModelConversation: boolean;
     llmId?: string;

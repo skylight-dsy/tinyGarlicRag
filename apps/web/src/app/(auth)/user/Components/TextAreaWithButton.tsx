@@ -218,7 +218,7 @@ const TextAreaWithButton: React.FC<TextAreaWithButtonProps> = ({
                   }));
                 }}
               >
-                <UploadButton type="button">
+                <UploadButton type="button" isSending={isSending}>
                   <UploadIcon />
                 </UploadButton>
               </Upload>
@@ -345,8 +345,9 @@ const SearchButton = styled(Button) <{ pressed: boolean; isDarkMode: boolean; is
     border: ${(props) => (props.isDarkMode ? "1px solid rgb(98,98,98) !important" : "none")};
 `;
 
-const UploadButton = styled.button`
-
+const UploadButton = styled.button<{ isSending?: boolean }>`
+  position: relative;
+  top:${(isSending) => (isSending ? "5px" : "0")};
 `;
 
 const SendButton = styled.button`

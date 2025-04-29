@@ -47,7 +47,7 @@ const FaqSection: React.FC<FaqSectionProps> = ({ categories,
         <HeaderContainer>
           <Title>
             <span style={{ position:"relative", top:"5px", left:"-10px" }}><GarlicLogo /></span>
-            我是小蒜，欢迎你向我提问
+            我是小蒜，欢迎向我提问
           </Title>
           <Description>{selectedKnowledgeBase ? "我加载了领域专业知识，请你把任务交给我吧~" :
             "我可以帮你了解规章制度、写作各种创意内容，请把你的任务交给我吧~"}</Description>

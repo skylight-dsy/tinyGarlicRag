@@ -156,7 +156,7 @@ const MessageListContainer: React.FC<MessageListContainerProps> = ({
                         color: textColor,
                         maxWidth: "90%",
                         position: "relative",
-                        top: "-30px",
+                        top: "-40px",
                         left: "35px",
                       }}
                     >
@@ -438,7 +438,7 @@ const MessageListContainer: React.FC<MessageListContainerProps> = ({
                         style={{
                           display: "flex",
                           alignItems: "flex-end",
-                          flexDirection: "column-reverse",
+                          flexDirection: "column",
                           gap: "10px",
                           width: "90%",
                           wordBreak: "break-word",
@@ -732,11 +732,6 @@ const FileName = styled.div`
   text-overflow: ellipsis;
   overflow: hidden;
   max-width: 110px;
-`;
-
-const FileMeta = styled.div`
-  font-size: 12px;
-  color: #888;
 `;
 
 

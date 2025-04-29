@@ -1,4 +1,5 @@
 import { EntityManager } from "@mikro-orm/core";
+import { ConversationList } from "src/server/db/entities/conversationList";
 import { KnowledgeBase } from "src/server/db/entities/knowledgeBase";
 import { KnowledgeBaseUserRelation } from "src/server/db/entities/knowledgeBaseUserRelation";
 import { User } from "src/server/db/entities/user";
@@ -20,6 +21,7 @@ export const KnowledgeBaseDataSchema = z.object({
     department: z.string(),
   }),
   isFavorite: z.boolean().optional(),
+  conversationCount:z.number().optional(),
 });
 
 export const GetUserAccessibleKnowledgeBasesResponseSchema = z.object({
@@ -86,7 +88,22 @@ export const getUserAccessibleKnowledgeBases = authProcedure
     }, { populate: ["knowledgeBase"]});
     const favoriteKbIds = new Set(favorites.map((f) => f.knowledgeBase.id));
 
-    // 7. 组装返回数据
+    // 7. 统计每个知识库的会话数量
+    const kbIds = Array.from(knowledgeBaseMap.values()).map((kb) => kb.id);
+    const conversations = await em.find(ConversationList, {
+      knowledgeBaseId: { $in: kbIds },
+    });
+    const kbIdToConversationCount = new Map<number, number>();
+    conversations.forEach((conv) => {
+      if (conv.knowledgeBaseId) {
+        kbIdToConversationCount.set(
+          conv.knowledgeBaseId,
+          (kbIdToConversationCount.get(conv.knowledgeBaseId) || 0) + 1,
+        );
+      }
+    });
+
+    // 8. 组装返回数据
     const data = Array.from(knowledgeBaseMap.values()).map((kb) => {
       const creator = userMap.get(kb.userId);
       return {
@@ -102,6 +119,7 @@ export const getUserAccessibleKnowledgeBases = authProcedure
           department: creator?.department ?? "",
         },
         isFavorite: favoriteKbIds.has(kb.id),
+        conversationCount: kbIdToConversationCount.get(kb.id) || 0,
       } as KnowledgeBaseData;
     });
 

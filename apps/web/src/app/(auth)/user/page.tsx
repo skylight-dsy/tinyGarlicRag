@@ -398,6 +398,7 @@ function Page() {
         },
         isFavorite: kb.isFavorite ?? false, // 是否收藏
         conversations: [], // 初始时没有对话
+        conversationCount:kb.conversationCount, // 收藏数量
       }));
 
       setKnowledgeBases(knowledgeBaseList);
@@ -607,7 +608,7 @@ function Page() {
     <Layout style={{ marginLeft: isSidebarCollapsed ? "80px" : "250px",height:"calc(100vh - 64px)" }}>
       <GlobalStyle />
       <div style={{ background: backgroundColor, width:"100%" }}>
-        <Watermark style={{ height: "82%", overflow: "auto" }} content={""}>
+        <Watermark style={{ height: showChatWithAgent ? "100%" : "82%", overflow: "auto" }} content={""}>
           <KnowledgeBaseSidebar
             isConversationSidebarVisible={isConversationSidebarVisible}
             setIsConversationSidebarVisible={setIsConversationSidebarVisible}
