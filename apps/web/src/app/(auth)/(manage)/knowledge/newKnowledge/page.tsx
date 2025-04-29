@@ -640,6 +640,20 @@ const KnowledgeBaseEditPage = () => {
                   id={Number(id)}
                 />
               </SectionWrapper>
+              <Modal
+                title="重命名文件"
+                open={isRenameModalVisible}
+                onOk={handleRename}
+                onCancel={() => setIsRenameModalVisible(false)}
+                okText="确认"
+                cancelText="取消"
+              >
+                <Input
+                  value={newFileName}
+                  onChange={(e) => setNewFileName(e.target.value)}
+                  placeholder="请输入新的文件名"
+                />
+              </Modal>
             </>
           ) : activeTab === "config" ? (
             <ConfigForm
