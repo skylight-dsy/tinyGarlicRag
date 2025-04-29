@@ -1,7 +1,7 @@
 import { Button, Image, Space, Typography } from "antd";
 import React from "react";
 
-const { Title, Text } = Typography;
+const { Title, Paragraph } = Typography;
 
 interface KnowledgeBaseHeaderProps {
   knowledgeBaseName: string;
@@ -31,6 +31,7 @@ const KnowledgeBaseHeader: React.FC<KnowledgeBaseHeaderProps> = ({
         top: "64px",
         zIndex: 1000,
         width: "100%",
+        height: "calc(11.14rem - 64px)",
       }}
     >
       {/* 左侧封面图片 */}
@@ -44,16 +45,27 @@ const KnowledgeBaseHeader: React.FC<KnowledgeBaseHeaderProps> = ({
       />
 
       {/* 右侧内容 */}
-      <div style={{ flex: 1,marginLeft:"2rem" }}>
+      <div style={{ flex: 1,marginLeft:"2rem",width:"100%" }}>
         <Space direction="vertical" size={4}>
           <Title level={5} style={{ margin: 0 }}>
             {knowledgeBaseName}
           </Title>
-          <Text type="secondary" style={{ fontSize: "12px" }}>
+          <Paragraph
+            type="secondary"
+            style={{
+              fontSize: "12px",
+            }}
+            title={knowledgeBaseDescription}
+            ellipsis={{
+              rows: 2,
+              expandable: false,
+              symbol: "more",
+            }}
+          >
             {knowledgeBaseDescription}
-          </Text>
+          </Paragraph>
         </Space>
-        <Button type="link" onClick={onViewDetails} style={{ padding: 0, marginTop: "8px",marginLeft:"1.5rem" }}>
+        <Button type="link" onClick={onViewDetails} style={{ padding: 0, marginTop: "8px" }}>
           查看智能体详情
         </Button>
       </div>

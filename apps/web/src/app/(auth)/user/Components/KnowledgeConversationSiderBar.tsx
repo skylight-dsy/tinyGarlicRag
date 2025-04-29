@@ -91,7 +91,7 @@ const ConversationSidebar: React.FC<ConversationSidebarProps> = ({
             className={selectedConversationId === conv.id ? "selected" : ""}
             onClick={() => onConversationChange(conv.id)}
           >
-            <span>{conv.name}</span>
+            <ConversationName title={conv.name}>{conv.name}</ConversationName>
             <Dropdown overlay={renderDropdownMenu(conv.id)} trigger={["click"]}>
               <MoreOutlined style={{ cursor: "pointer" }} />
             </Dropdown>
@@ -136,5 +136,15 @@ const ConversationItem = styled.div`
   background-color: ${ICON_COLOR} !important; /* 使用动态透明背景 */
 }
 `;
+
+const ConversationName = styled.span`
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  display: block;
+`;
+
 
 export default ConversationSidebar;

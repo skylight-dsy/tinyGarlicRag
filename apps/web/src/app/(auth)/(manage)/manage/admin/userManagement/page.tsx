@@ -392,7 +392,10 @@ const UserManagement: React.FC = () => {
               <Form.Item
                 name="department"
                 label="部门"
-                rules={[{ required: true, message: "请输入部门名称" }]}
+                rules={[
+                  { required: true, message: "请输入部门名称" },
+                  { max: 30, message: "部门名称不能超过30个字符" },
+                ]}
               >
                 <Input />
               </Form.Item>

@@ -468,7 +468,7 @@ const KnowledgeBaseSidebar = forwardRef<KnowledgeBaseSidebarRef, KnowledgeBaseSi
                   <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between"
                     ,marginBottom: "10px",marginTop:"28px" }}
                   >
-                    <SectionTitle onClick={handleClearAllAgentConversations}>智能体对话历史</SectionTitle>
+                    <SectionTitle>智能体对话历史</SectionTitle>
                     {knowledgeBases.some((kb) => kb.conversations.length > 0) && (
                       <a
                         style={{
