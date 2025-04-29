@@ -1,3 +1,5 @@
+import { updateUserPassword } from "src/server/trpc/route/user/updateUserPassword";
+
 import { router } from "../../def";
 import { addUserFavoriteKnowledgeBase } from "./addUserFavoriteKnowledgeBase";
 import { updateUserDepartment } from "./changeUserDepartment";
@@ -20,6 +22,7 @@ export const user = router({
   verifyToken,
   logoutRouter,
   checkAdminExists,
+  updateUserPassword,
   setKnowledgeBaseAdmin,
   removeKnowledgeBaseAdmin,
   getUserKnowledgeBaseConfig,

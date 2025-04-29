@@ -67,6 +67,10 @@ export const withLoggerContext = middleware(async (opts) => {
         return result;
       }
 
+      if (meta.path === "用户修改密码") {
+        meta.input = "用户修改密码";
+      }
+
       const operationLog = new OperationLog({
         path: meta.path,
         type: meta.type,

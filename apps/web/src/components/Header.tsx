@@ -1,5 +1,5 @@
-import { LogoutOutlined, MenuOutlined } from "@ant-design/icons";
-import { Avatar, Button, Dropdown, Layout, Menu, message,Typography } from "antd";
+import { LogoutOutlined, MenuOutlined, SettingOutlined } from "@ant-design/icons";
+import { Avatar, Button, Dropdown, Form, Input, Layout, Menu, message, Modal, Typography } from "antd";
 import { usePathname, useRouter } from "next/navigation";
 import { parseCookies } from "nookies";
 import React, { useEffect,useState } from "react";
@@ -12,6 +12,7 @@ import TinyGarlicIcon, {
   UserManagementIcon,
 } from "src/icons/tinyGarlicIcon";
 import { trpc } from "src/server/trpc/api";
+import { updateUserPassword } from "src/server/trpc/route/user/updateUserPassword";
 import { useUserStore } from "src/store/userStore";
 
 const { Title } = Typography;
@@ -23,6 +24,8 @@ const AppHeader: React.FC = () => {
   const { username, role, clearUser } = useUserStore();
   const [isCollapsed, setIsCollapsed] = useState(false);
   const [selectedKey, setSelectedKey] = useState("");
+
+  const [isChangePwdModalVisible, setIsChangePwdModalVisible] = useState(false);
 
   useEffect(() => {
     const handleResize = () => {
@@ -47,19 +50,26 @@ const AppHeader: React.FC = () => {
 
   const logoutMutation = trpc.user.logoutRouter.logout.useMutation();
 
-  const handleLogout = async () => {
-    const cookies = parseCookies();
-    const token = cookies.token || "";
-    try {
-      await logoutMutation.mutateAsync({ token });
-      message.success("退出成功");
-      localStorage.removeItem("token");
-      clearUser();
-      router.push("/login");
-    } catch (error) {
-      router.push("/login");
-      console.error(error);
+  const changePasswordMutation = trpc.user.updateUserPassword.useMutation();
+
+  const handleUserMenuClick = async ({ key }) => {
+    if (key === "logout") {
+      const cookies = parseCookies();
+      const token = cookies.token || "";
+      try {
+        await logoutMutation.mutateAsync({ token });
+        message.success("退出成功");
+        localStorage.removeItem("token");
+        clearUser();
+        router.push("/login");
+      } catch (error) {
+        router.push("/login");
+        console.error(error);
+      }
+    } else if (key == "changepassword") {
+      setIsChangePwdModalVisible(true);
     }
+
   };
 
   const handleTogglePage = () => {
@@ -90,8 +100,9 @@ const AppHeader: React.FC = () => {
   ];
 
   const userMenu = (
-    <Menu onClick={handleLogout}>
+    <Menu onClick={handleUserMenuClick}>
       <Menu.Item key="logout" icon={<LogoutOutlined />}>退出</Menu.Item>
+      <Menu.Item key="changepassword" icon={<SettingOutlined />}>修改密码</Menu.Item>
     </Menu>
   );
 
@@ -149,7 +160,70 @@ const AppHeader: React.FC = () => {
           </Button>
         </Dropdown>
       </div>
+      <Modal
+        title="修改密码"
+        open={isChangePwdModalVisible}
+        onCancel={() => setIsChangePwdModalVisible(false)}
+        footer={null}
+        destroyOnClose
+      >
+        <Form
+          layout="vertical"
+          onFinish={async (values) => {
+            try {
+              // 假设后端只需要 newPassword
+              await changePasswordMutation.mutateAsync({
+                newPassword: values.newPassword,
+              });
+              message.success("密码修改成功！");
+              setIsChangePwdModalVisible(false);
+            } catch (error: any) {
+              message.error(error?.message || "密码修改失败");
+            }
+          }}
+        >
+          <Form.Item
+            label="新密码"
+            name="newPassword"
+            rules={[
+              { required: true, message: "请输入新密码" },
+              { min: 6, message: "密码至少6位" },
+            ]}
+          >
+            <Input.Password placeholder="请输入新密码" />
+          </Form.Item>
+          <Form.Item
+            label="确认新密码"
+            name="confirmPassword"
+            dependencies={["newPassword"]}
+            rules={[
+              { required: true, message: "请确认新密码" },
+              ({ getFieldValue }) => ({
+                validator(_, value) {
+                  if (!value || getFieldValue("newPassword") === value) {
+                    return Promise.resolve();
+                  }
+                  return Promise.reject(new Error("两次输入的密码不一致!"));
+                },
+              }),
+            ]}
+          >
+            <Input.Password placeholder="请再次输入新密码" />
+          </Form.Item>
+          <Form.Item>
+            <div style={{ display: "flex", justifyContent: "flex-end", gap: 8 }}>
+              <Button onClick={() => setIsChangePwdModalVisible(false)}>
+                取消修改
+              </Button>
+              <Button type="primary" htmlType="submit">
+                确认修改
+              </Button>
+            </div>
+          </Form.Item>
+        </Form>
+      </Modal>
     </AntdHeader>
+
   );
 };
 
