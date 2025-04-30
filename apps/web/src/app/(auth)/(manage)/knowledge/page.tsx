@@ -326,10 +326,10 @@ function KnowledgeBasePage() {
                       <span>创建时间：{kb.createTime ? new Date(kb.createTime).toLocaleDateString() : "未知"}</span>
                     </InfoColumn>
                     <InfoColumn>
-                      所属部门：
+                      部门：
                       {kb.creator?.department
-                        ? kb.creator.department.length > 6
-                          ? kb.creator.department.slice(0, 6) + "..."
+                        ? kb.creator.department.length > 7
+                          ? kb.creator.department.slice(0, 7) + "..."
                           : kb.creator.department
                         : "未知"}
                       <span>修改时间：{kb.createTime ? new Date(kb.createTime).toLocaleDateString() : "未知"}</span>
