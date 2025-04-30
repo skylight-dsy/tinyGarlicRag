@@ -50,7 +50,7 @@ export const getUserRetentionRate = authProcedure
       const uniqueOperatorIds = new Set(
         operationLogs
           .filter((log) => log.operator !== null)
-          .map((log) => log.operator!.id),
+          .map((log) => log?.operator?.id),
       );
       const uniqueOperatorsCount = uniqueOperatorIds.size;
 

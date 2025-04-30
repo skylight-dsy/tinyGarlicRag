@@ -47,13 +47,13 @@ export const getActiveUsersCount = authProcedure
       });
 
       const activeUserIds = Array.from(
-        new Set(activeUserLogs.filter((log) => log.operator !== null).map((log) => log.operator!.id)),
+        new Set(activeUserLogs.filter((log) => log.operator !== null).map((log) => log?.operator?.id)),
       );
 
       // 查询不受时间限制的活跃用户总数，基于所有操作日志中的唯一 user_id
       const totalUserLogs = await em.find(OperationLog, {});
       const totalUserIds = Array.from(
-        new Set(totalUserLogs.filter((log) => log.operator !== null).map((log) => log.operator!.id)),
+        new Set(totalUserLogs.filter((log) => log.operator !== null).map((log) => log?.operator?.id)),
       );
 
       // 返回活跃用户数

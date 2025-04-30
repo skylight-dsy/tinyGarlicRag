@@ -635,12 +635,14 @@ const DashboardPage = () => {
               {!isLoadingQuestionStats && (
                 <PieContent>
                   <PiePercentage>
-                    {Math.round(
+                    {isNaN(Math.round(
                       pieSeries[pieDataIndex].value * 100 / pieSeries.reduce((sum, item) => sum + item.value, 0),
-                    )}%
+                    )) ? 0 : Math.round(
+                        pieSeries[pieDataIndex].value * 100 / pieSeries.reduce((sum, item) => sum + item.value, 0),
+                      )}%
                   </PiePercentage>
                   <PieNumber>
-                    {pieSeries[pieDataIndex].value}
+                    {isNaN(pieSeries[pieDataIndex].value) ? 0 : pieSeries[pieDataIndex].value}
                   </PieNumber>
                   <PieLabel>
                     {pieSeries[pieDataIndex].label}

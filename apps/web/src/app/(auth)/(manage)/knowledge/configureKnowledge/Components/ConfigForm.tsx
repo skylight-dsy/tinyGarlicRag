@@ -285,8 +285,6 @@ const ConfigForm: React.FC<ConfigFormProps> = ({
   }, [knowledgeBaseId]);
 
   const handleCoverUpload = (info: any) => {
-    console.log("handleCoverUpload called!");
-    console.log(info);
     if (info.file.status === "removed") {
       setFileList([]);
       return;

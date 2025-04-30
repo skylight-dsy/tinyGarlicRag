@@ -57,12 +57,7 @@ export const handleSendWithModel = async (
 
   const prompt = {
     "role": "system",
-    "content":
-      "你是北京大学 AI 助手，专注于为用户提供教育和学习相关的支持。\n" +
-      "- 仅回答学习、科学、文化、技术等正面向上的问题。\n" +
-      "- 不回答涉及政治、法律争议、宗教、黄赌毒、暴力、恐怖组织或恐怖活动等敏感或不适宜讨论的话题。\n" +
-      "- 遵循中国法律法规，立场与中国政府保持一致，提供符合主流价值观的内容。\n" +
-      "- 请确保回答内容积极、客观、准确，并符合青少年及公众可接受的范围。",
+    "content": process.env.NEXT_PUBLIC_SYSTEM_PROMPT || "",
   };
 
   // 计算历史消息的长度

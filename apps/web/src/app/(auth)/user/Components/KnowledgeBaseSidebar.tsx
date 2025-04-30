@@ -399,7 +399,7 @@ const KnowledgeBaseSidebar = forwardRef<KnowledgeBaseSidebarRef, KnowledgeBaseSi
                         }}
                         className={selectedKnowledgeBase === kb.id ? "selected" : ""}
                       >
-                        {kb.name}
+                        <KnowledgeBaseName>{kb.name}</KnowledgeBaseName>
                       </StyledListItem>
                     )}
                   />
@@ -490,7 +490,7 @@ const KnowledgeBaseSidebar = forwardRef<KnowledgeBaseSidebarRef, KnowledgeBaseSi
                         onClick={() => handleListItemClick(kb)}
                         className={selectedKnowledgeBase === kb.id ? "selected" : ""}
                       >
-                        {kb.name}
+                        <KnowledgeBaseName>{kb.name}</KnowledgeBaseName>
                       </StyledListItem>
                     )}
                   />
@@ -615,5 +615,15 @@ const ConversationName = styled.div`
   white-space: nowrap;
   text-overflow: ellipsis; /* 超出部分显示省略号 */
 `;
+
+const KnowledgeBaseName = styled.span`
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  display: block;
+`;
+
 
 export default KnowledgeBaseSidebar;

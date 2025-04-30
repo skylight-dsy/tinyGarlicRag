@@ -69,7 +69,7 @@ export const getActiveUsersCountByDay = authProcedure
         const uniqueUsersForDate = new Set(
           logsForDate
             .filter((log) => log.operator !== null)
-            .map((log) => log.operator!.id),
+            .map((log) => log?.operator?.id),
         );
 
         return {

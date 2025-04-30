@@ -285,9 +285,9 @@ export default function LoginPage() {
         >
           <StyledFormItem
             name="username"
-            rules={[{ required: true, message: "请输入用户名!" }]}
+            rules={[{ required: true, message: "请输入用户ID!" }]}
           >
-            <Input placeholder="用户名" />
+            <Input placeholder="用户ID" />
           </StyledFormItem>
 
           <StyledFormItem
