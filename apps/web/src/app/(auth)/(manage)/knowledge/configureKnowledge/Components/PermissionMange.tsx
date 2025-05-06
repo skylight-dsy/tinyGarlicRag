@@ -63,15 +63,15 @@ const PermissionManagementPage: React.FC<PermissionManagementPageProps> = ({
       render: (text, record) => (
         <Space>
           <Button
-            type="default" 
+            type="default"
             onClick={() => removeUser(record.id, record.name, record.identity)}
             style={{ color: "#08979c" }}
           >
             移除该用户
           </Button>
-          <Button 
+          <Button
             type="default"
-            onClick={() => toggleAdmin(record.id, record.isAdmin, record.name)}
+            onClick={() => toggleAdmin(record.id, record.isAdmin, record.name, record.identity)}
             style={{ color: "#08979c" }}
           >
             {record.isAdmin ? "取消智能体管理员权限" : "设为智能体管理员"}
@@ -176,7 +176,7 @@ const PermissionManagementPage: React.FC<PermissionManagementPageProps> = ({
   const removeKnowledgeBaseAdmin = trpc.user.removeKnowledgeBaseAdmin.useMutation();
   const updatePermissionMutation = trpc.manage.updateKnowledgeBasePermission.useMutation();
 
-  const toggleAdmin = async (id: number, isAdmin: boolean, name: string) => {
+  const toggleAdmin = async (id: number, isAdmin: boolean, name: string, identity: string) => {
     try {
       if (isAdmin) {
         // 调用取消管理员权限的后端函数
@@ -185,7 +185,7 @@ const PermissionManagementPage: React.FC<PermissionManagementPageProps> = ({
           userId: id,
         });
         knowledgeBaseMembersQuery.refetch();
-        message.success(`用户 ${name} 的管理员权限已取消`);
+        message.success(`用户 ${name}（ID：${identity}）的管理员权限已取消`);
       } else {
         // 调用设置管理员权限的后端函数
         await setKnowledgeBaseAdmin.mutateAsync({
@@ -193,7 +193,7 @@ const PermissionManagementPage: React.FC<PermissionManagementPageProps> = ({
           userId: id,
         });
         knowledgeBaseMembersQuery.refetch();
-        message.success(`用户 ${name} 已设为管理员`);
+        message.success(`用户 ${name}（ID：${identity}）已设为管理员`);
       }
 
       // 更新本地状态
@@ -232,13 +232,19 @@ const PermissionManagementPage: React.FC<PermissionManagementPageProps> = ({
 
   // 选择用户
   const handleSelectUsers = (newSelectedRowKeys: React.Key[], newSelectedRows: any[]) => {
+    // 先删除当前分页所有选项
+    const currentKeys = fetchUsers.data!.data.map((data) => data.identity);
+    const currentUsers = fetchUsers.data!.data;
+    const otherPagesSelectedKeys = selectedRowKeys.filter((key) => !currentKeys.includes(key as string));
+    const otherPagesSelectedUsers = selectedUsers
+      .filter((user) => !currentUsers.some((curUser) => user.identity === curUser.identity));
     // 合并当前页和之前已选中的用户
-    const allSelectedKeys = Array.from(new Set([...selectedRowKeys, ...newSelectedRowKeys]));
-    const allSelectedUsers = Array.from(new Map([...selectedUsers, ...newSelectedRows]
-      .map((user) => [user.id, user])).values());
+    const allSelectedKeys = [...otherPagesSelectedKeys, ...newSelectedRowKeys];
+    const allSelectedUsers = [...otherPagesSelectedUsers, ...newSelectedRows];
 
     setSelectedRowKeys(allSelectedKeys);
     setSelectedUsers(allSelectedUsers);
+    console.log(allSelectedKeys, allSelectedUsers);
   };
 
   const addUserToKnowledgeBase = trpc.manage.addUserToKnowledgeBase.useMutation();
@@ -252,14 +258,14 @@ const PermissionManagementPage: React.FC<PermissionManagementPageProps> = ({
         userId: user.id,
       })
         .then(() => {
-          message.success(`用户【${user.identity}】（ID：${user.identity}）已成功添加`);
+          message.success(`用户 ${user.name}（ID：${user.identity}）已成功添加`);
           setIsModalVisible(false);
           setSelectedRowKeys([]);
           setSelectedUsers([]);
           knowledgeBaseMembersQuery.refetch();
         })
         .catch((error) => {
-          message.error("添加用户失败: " + error.message);
+          message.error(`用户 ${user.name}（ID：${user.identity}）添加失败: ` + error.message);
         });
     });
   };
@@ -286,13 +292,13 @@ const PermissionManagementPage: React.FC<PermissionManagementPageProps> = ({
         knowledgeBaseId: knowledgeBaseId,
         userId: id,
       });
-      message.success(`用户【${name}】（ID：${identity}）已成功移除`);
+      message.success(`用户 ${name}（ID：${identity}）已成功移除`);
 
       // 在本地数据中删除用户
       setData(data.filter((user) => user.id !== id));
     } catch (error) {
       if (error instanceof Error) {
-        message.error(`移除用户失败: ${error.message}`);
+        message.error(`用户 ${name}（ID：${identity}）移除失败: ${error.message}`);
       } else {
         message.error("发生未知错误");
       }

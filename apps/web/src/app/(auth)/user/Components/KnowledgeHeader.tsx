@@ -8,6 +8,7 @@ interface KnowledgeBaseHeaderProps {
   knowledgeBaseDescription: string;
   knowledgeBaseCover: string; // Base64 格式的图片，或空字符串
   onViewDetails: () => void;
+  isSidebarCollapsed: boolean;
 }
 
 const KnowledgeBaseHeader: React.FC<KnowledgeBaseHeaderProps> = ({
@@ -15,6 +16,7 @@ const KnowledgeBaseHeader: React.FC<KnowledgeBaseHeaderProps> = ({
   knowledgeBaseDescription,
   knowledgeBaseCover,
   onViewDetails,
+  isSidebarCollapsed,
 }) => {
   // 如果图片为空字符串，则使用默认图片
   const coverImageSrc = knowledgeBaseCover || "/knowledgeCover.png";
@@ -30,7 +32,7 @@ const KnowledgeBaseHeader: React.FC<KnowledgeBaseHeaderProps> = ({
         position: "fixed",
         top: "64px",
         zIndex: 1000,
-        width: "100%",
+        width: `calc(100% - ${isSidebarCollapsed ? "70px" : "250px"})`,
         height: "calc(11.14rem - 64px)",
       }}
     >
@@ -47,9 +49,14 @@ const KnowledgeBaseHeader: React.FC<KnowledgeBaseHeaderProps> = ({
       {/* 右侧内容 */}
       <div style={{ flex: 1,marginLeft:"2rem",width:"100%" }}>
         <Space direction="vertical" size={4}>
-          <Title level={5} style={{ margin: 0 }}>
-            {knowledgeBaseName}
-          </Title>
+          <Space align="baseline" size={18}>
+            <Title level={5} style={{ margin: 0 }}>
+              {knowledgeBaseName}
+            </Title>
+            <Button type="link" onClick={onViewDetails} style={{ padding: 0, marginTop: "8px" }}>
+              查看智能体详情
+            </Button>
+          </Space>
           <Paragraph
             type="secondary"
             style={{
@@ -65,9 +72,6 @@ const KnowledgeBaseHeader: React.FC<KnowledgeBaseHeaderProps> = ({
             {knowledgeBaseDescription}
           </Paragraph>
         </Space>
-        <Button type="link" onClick={onViewDetails} style={{ padding: 0, marginTop: "8px" }}>
-          查看智能体详情
-        </Button>
       </div>
     </div>
   );

@@ -643,7 +643,7 @@ function Page() {
             <ChatContainer>
               {isFaqVisible && (
                 <div style={{ position: "absolute",
-                  top: isConversationSidebarVisible ? "65%" : "50%",
+                  top: isConversationSidebarVisible ? "60%" : "50%",
                   left:  isConversationSidebarVisible ?
                     "calc(50% + 125px)" : "50%", transform: "translate(-50%,-100%)" }}
                 >
@@ -778,6 +778,7 @@ const ChatContainer = styled.div`
   flex-direction: column;
   flex-grow: 1;
   overflow: hidden;
+  min-height: 100%;
   transition: height 0.3s ease;
   margin: 0 auto;
   @media (max-width: 768px) {
@@ -791,9 +792,9 @@ const StickyInputContainer = styled.div<{
   isConversationSidebarVisible: boolean
 }>`
   position: fixed;
-  bottom:${(props) => (props.isFaqVisible ? props.isConversationSidebarVisible ? "50%" : "60%"
+  bottom:${(props) => (props.isFaqVisible ? props.isConversationSidebarVisible ? "50%" : "58%"
     : props.isConversationSidebarVisible ? "33px" : "33px")};
-  transform: ${(props) => (props.isFaqVisible ? "translate(-50%,120%)" : "translateX(-50%)")};
+  transform: ${(props) => (props.isFaqVisible ? "translate(-50%,110%)" : "translateX(-50%)")};
   align-items: end;
   align-items: end;
   border-radius: 15px;
