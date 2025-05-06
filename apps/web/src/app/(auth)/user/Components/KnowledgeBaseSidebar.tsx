@@ -1,12 +1,14 @@
 import { CommentOutlined, DeleteOutlined,
-  EditOutlined, MenuFoldOutlined,
-  MenuUnfoldOutlined, MessageOutlined, MoreOutlined, SearchOutlined } from "@ant-design/icons";
+  EditOutlined, SearchOutlined } from "@ant-design/icons";
 import { Button, Dropdown, Input, List,Menu, Modal, Tooltip } from "antd";
 import { Layout } from "antd";
 import React, { forwardRef, useEffect, useImperativeHandle, useState } from "react";
 import { DEFAULT_BACKGROUND_COLOR,DEFAULT_PRIMARY_COLOR,ICON_COLOR,ICON_COLOR_HOVER } from "src/app/clientLayout";
 import {
   KnowledgeIcon,
+  MenuFoldIcon,
+  MenuUnfoldIcon,
+  MoreIcon,
 } from "src/icons/tinyGarlicIcon";
 import { trpc } from "src/server/trpc/api";
 import { Conversation,KnowledgeBase } from "src/types/knowledgeBase";
@@ -221,8 +223,7 @@ const KnowledgeBaseSidebar = forwardRef<KnowledgeBaseSidebarRef, KnowledgeBaseSi
         onCollapse={onCollapse}
         width={250}
         style={{
-          background: DEFAULT_BACKGROUND_COLOR,
-          borderRight: "1px solid #dcdcdc",
+          background: "#F5FAFF",
           position: "fixed",
           left: 0,
           top: 64,
@@ -238,7 +239,7 @@ const KnowledgeBaseSidebar = forwardRef<KnowledgeBaseSidebarRef, KnowledgeBaseSi
         {/* 折叠按钮 */}
         <Button
           type="text"
-          icon={isSidebarCollapsed ? <MenuUnfoldOutlined /> : <MenuFoldOutlined />}
+          icon={isSidebarCollapsed ? <MenuUnfoldIcon /> : <MenuFoldIcon />}
           onClick={() => onCollapse(!isSidebarCollapsed)}
           style={{
             position: "absolute",
@@ -257,7 +258,7 @@ const KnowledgeBaseSidebar = forwardRef<KnowledgeBaseSidebarRef, KnowledgeBaseSi
                 ghost
                 type="primary"
                 shape="circle"
-                icon={<CommentOutlined size={16} />}
+                icon={<CommentOutlined style={{ fontSize: 20 }} />}
                 onClick={() => onConversationChange(null)}
                 style={{
                   marginTop: "26px",
@@ -274,7 +275,7 @@ const KnowledgeBaseSidebar = forwardRef<KnowledgeBaseSidebarRef, KnowledgeBaseSi
                 ghost
                 type="default"
                 shape="circle"
-                icon={<KnowledgeIcon />}
+                icon={<KnowledgeIcon style={{ fontSize: 20 }} />}
                 onClick={handleChatWithKB}
                 style={{
                   marginTop: "16px",
@@ -291,7 +292,7 @@ const KnowledgeBaseSidebar = forwardRef<KnowledgeBaseSidebarRef, KnowledgeBaseSi
             {/* 顶部按钮 */}
             <Button
               type="primary"
-              icon={<MessageOutlined color={DEFAULT_PRIMARY_COLOR} size={16} />}
+              icon={<CommentOutlined color={DEFAULT_PRIMARY_COLOR} style={{ fontSize: 20 }} />}
               style={{
                 width: "9.57rem",
                 marginBottom: "16px",
@@ -314,7 +315,7 @@ const KnowledgeBaseSidebar = forwardRef<KnowledgeBaseSidebarRef, KnowledgeBaseSi
             {/* 和智能体对话 */}
             <Button
               type="primary"
-              icon={<KnowledgeIcon />}
+              icon={<KnowledgeIcon style={{ fontSize: 20 }} />}
               style={{
                 width: "9.57rem",
                 marginBottom: "16px",
@@ -368,19 +369,19 @@ const KnowledgeBaseSidebar = forwardRef<KnowledgeBaseSidebarRef, KnowledgeBaseSi
                             }
                           }}
                         >
-                          {conv.name} ({conv.knowledgeBaseName})
+                          <SpanWithMask>{conv.name} ({conv.knowledgeBaseName})</SpanWithMask>
                         </ConversationName>
-                        {selectedConversationId === conv.id && (
+                        <HiddenDropdown>
                           <Dropdown
                             overlay={renderDropdownMenu(conv.id)}
                             trigger={["click"]}
                             placement="bottomLeft"
                           >
                             <DotsButton>
-                              <MoreOutlined />
+                              <MoreIcon />
                             </DotsButton>
                           </Dropdown>
-                        )}
+                        </HiddenDropdown>
                       </StyledListItem>
                     )}
                   />
@@ -442,19 +443,19 @@ const KnowledgeBaseSidebar = forwardRef<KnowledgeBaseSidebarRef, KnowledgeBaseSi
                           }
                           }
                         >
-                          {conv.name}
+                          <SpanWithMask>{conv.name}</SpanWithMask>
                         </ConversationName>
-                        {selectedConversationId === conv.id && (
+                        <HiddenDropdown>
                           <Dropdown
                             overlay={renderDropdownMenu(conv.id)}
                             trigger={["click"]}
                             placement="bottomLeft"
                           >
                             <DotsButton>
-                              <MoreOutlined />
+                              <MoreIcon />
                             </DotsButton>
                           </Dropdown>
-                        )}
+                        </HiddenDropdown>
                       </StyledListItem>
                     )}
                   />
@@ -490,7 +491,9 @@ const KnowledgeBaseSidebar = forwardRef<KnowledgeBaseSidebarRef, KnowledgeBaseSi
                         onClick={() => handleListItemClick(kb)}
                         className={selectedKnowledgeBase === kb.id ? "selected" : ""}
                       >
-                        <KnowledgeBaseName>{kb.name}</KnowledgeBaseName>
+                        <ConversationName>
+                          <SpanWithMask>{kb.name}</SpanWithMask>
+                        </ConversationName>
                       </StyledListItem>
                     )}
                   />
@@ -568,7 +571,7 @@ const SectionTitle = styled.div`
 `;
 
 const StyledListItem = styled(List.Item)`
-  width: 12rem;
+  width: 95%;
   height: 32px;
   padding-left: 12px !important;
   border-radius: 8px;
@@ -586,8 +589,12 @@ const StyledListItem = styled(List.Item)`
   }
 
   &.selected {
-  background-color: ${ICON_COLOR} !important; /* 使用动态透明背景 */
-}
+    background-color: ${ICON_COLOR} !important; /* 使用动态透明背景 */
+  }
+
+  &.ant-list-item:hover div:nth-child(2) {
+    display: flex;
+  }
 `;
 
 const MoreLink = styled.a`
@@ -604,8 +611,6 @@ const DotsButton = styled.div`
   display: flex;
   align-items: center;
   justify-content: center;
-  position: relative;
-  left:25px;
 `;
 
 const ConversationName = styled.div`
@@ -614,6 +619,33 @@ const ConversationName = styled.div`
   overflow: hidden;
   white-space: nowrap;
   text-overflow: ellipsis; /* 超出部分显示省略号 */
+`;
+
+const SpanWithMask = styled.div`
+  white-space: nowrap;
+  overflow: hidden;
+  -webkit-mask-image: linear-gradient(
+    to right,
+    rgba(0, 0, 0, 1) 70%,
+    rgba(0, 0, 0, 0)
+  );
+  mask-image: linear-gradient(to right, rgba(0, 0, 0, 1) 70%, rgba(0, 0, 0, 0));
+`;
+
+const HiddenDropdown = styled.div`
+  display: none;
+  z-index: 1;
+  --ds-focus-ring-border-radius: 8px;
+  border-radius: 8px;
+  justify-content: center;
+  align-items: center;
+  width: 24px;
+  height: 24px;
+  margin-right: 5px;
+
+  &:hover {
+    background-color: #ffffff;
+  }
 `;
 
 const KnowledgeBaseName = styled.span`

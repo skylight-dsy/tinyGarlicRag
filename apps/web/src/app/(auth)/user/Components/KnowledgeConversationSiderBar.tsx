@@ -1,7 +1,8 @@
-import { DeleteOutlined, EditOutlined, MoreOutlined, PlusOutlined } from "@ant-design/icons";
+import { DeleteOutlined, EditOutlined, PlusOutlined } from "@ant-design/icons";
 import { Badge, Button, Dropdown, Layout, List, Menu } from "antd";
 import React from "react";
 import { DEFAULT_PRIMARY_COLOR, ICON_COLOR, ICON_COLOR_HOVER } from "src/app/clientLayout";
+import { MoreIcon } from "src/icons/tinyGarlicIcon";
 import { KnowledgeBase } from "src/types/knowledgeBase";
 import styled from "styled-components";
 
@@ -91,10 +92,16 @@ const ConversationSidebar: React.FC<ConversationSidebarProps> = ({
             className={selectedConversationId === conv.id ? "selected" : ""}
             onClick={() => onConversationChange(conv.id)}
           >
-            <ConversationName title={conv.name}>{conv.name}</ConversationName>
-            <Dropdown overlay={renderDropdownMenu(conv.id)} trigger={["click"]}>
-              <MoreOutlined style={{ cursor: "pointer" }} />
-            </Dropdown>
+            <ConversationName title={conv.name}>
+              <SpanWithMask>{conv.name}</SpanWithMask>
+            </ConversationName>
+            <HiddenDropdown>
+              <Dropdown overlay={renderDropdownMenu(conv.id)} trigger={["click"]}>
+                <DotsButton>
+                  <MoreIcon />
+                </DotsButton>
+              </Dropdown>
+            </HiddenDropdown>
           </ConversationItem>
         )}
       />
@@ -133,8 +140,12 @@ const ConversationItem = styled.div`
   }
 
   &.selected {
-  background-color: ${ICON_COLOR} !important; /* 使用动态透明背景 */
-}
+    background-color: ${ICON_COLOR} !important; /* 使用动态透明背景 */
+  }
+
+  &:hover > div {
+    opacity: 1;
+  }
 `;
 
 const ConversationName = styled.span`
@@ -146,5 +157,39 @@ const ConversationName = styled.span`
   display: block;
 `;
 
+const DotsButton = styled.div`
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+`;
+
+const SpanWithMask = styled.div`
+  white-space: nowrap;
+  overflow: hidden;
+  -webkit-mask-image: linear-gradient(
+    to right,
+    rgba(0, 0, 0, 1) 70%,
+    rgba(0, 0, 0, 0)
+  );
+  mask-image: linear-gradient(to right, rgba(0, 0, 0, 1) 70%, rgba(0, 0, 0, 0));
+`;
+
+const HiddenDropdown = styled.div`
+  opacity: 0;
+  z-index: 1;
+  --ds-focus-ring-border-radius: 8px;
+  border-radius: 8px;
+  justify-content: center;
+  align-items: center;
+  width: 24px;
+  height: 24px;
+  display: flex;
+  margin-right: 5px;
+
+  &:hover {
+    background-color: #ffffff;
+  }
+`;
 
 export default ConversationSidebar;
