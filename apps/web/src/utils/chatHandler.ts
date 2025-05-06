@@ -61,6 +61,8 @@ export const handleSend = async (
   // 用于存储think内容
   let thinkContent = "";
   let isThinkCompleted = false;
+  let thinkStartTime: number | null = null;
+  let thinkEndTime: number | null = null;
 
   try {
     const response = await fetch(url, {
@@ -127,24 +129,33 @@ export const handleSend = async (
 
             // 拼接think标签中的内容
             if (jsonData.data?.answer.includes("<think>") || thinkContent) {
+              // 记录think开始时间
+              if (!thinkStartTime) {
+                thinkStartTime = performance.now();
+              }
               const thinkContentMatch = /<think>(.*?)<\/think>/s.exec(jsonData.data?.answer);
               if (thinkContentMatch) {
                 thinkContent += thinkContentMatch[1];
                 isThinkCompleted = true; // 标记think结束
               } else {
                 thinkContent += jsonData.data?.answer.replace(/<\/?think>/g, ""); // 如果是think中的一部分内容，拼接
+                thinkEndTime = performance.now();
               }
             }
 
+            // 计算思考时间
+            const thinkTime = thinkStartTime && thinkEndTime
+              ? Number(((thinkEndTime - thinkStartTime) / 1000).toFixed(2))
+              : undefined;
             // 只有当think内容完成时才更新
             updateMessagesCallback((prevMessages) => {
-              const nonLoadingMessages = prevMessages.filter((msg) => msg.sender !== "loading");
               return [
-                ...nonLoadingMessages,
+                ...prevMessages,
                 { sender: "user", text, isEnd: true,fileNames:fileNames },
                 { sender: "assistant", text: isThinkCompleted || !thinkContent ?
                   allAnswer.replace(/<think>.*?<\/think>/s, "") : "",
-                docs: undefined, think: thinkContent, isEnd: false },
+                docs: undefined, think: thinkContent, thinkTime:thinkTime,isEnd: false,
+                },
               ];
             });
             scrollToBottom();
@@ -209,14 +220,18 @@ export const handleSend = async (
 
     // const docsData = undefined;
 
+    // 计算最终思考时间
+    const finalThinkTime = thinkStartTime && thinkEndTime
+      ? Number(((thinkEndTime - thinkStartTime) / 1000).toFixed(2))
+      : thinkContent.length > 0 ? Number((thinkContent.length * 0.16).toFixed(2)) : undefined;
     // 更新最终答案和引用数据
     updateMessagesCallback((prevMessages) => {
-      const nonLoadingMessages = prevMessages.filter((msg) => msg.sender !== "loading");
       return [
-        ...nonLoadingMessages,
+        ...prevMessages,
         { sender: "user", text, isEnd: true,fileNames:fileNames },
         { sender: "assistant",
-          text: allAnswer.replace(/<think>.*?<\/think>/s, ""), docs: docsData, think: thinkContent,isEnd: true },
+          text: allAnswer.replace(/<think>.*?<\/think>/s, ""),
+          docs: docsData, think: thinkContent, thinkTime: finalThinkTime,isEnd: true },
       ];
     });
 
@@ -251,6 +266,7 @@ export const handleSend = async (
       conversationId,
       think: thinkContent,
       docs: sanitizedDocs, // 确保 image_base64 已清空
+      thinkTime: finalThinkTime,
       fileNames:fileNames,
     });
 

@@ -168,9 +168,8 @@ export const handleSendWithModel = async (
                 // const displayedText = finalAnswer.replace(/\n/g, "<br />"); // Replace `\n` with `<br />`
 
                 updateMessagesCallback((prevMessages) => {
-                  const nonLoadingMessages = prevMessages.filter((msg) => msg.sender !== "loading");
                   return [
-                    ...nonLoadingMessages,
+                    ...prevMessages,
                     { sender: "user", text,isEnd:true },
                     {
                       sender: "assistant",
@@ -188,9 +187,8 @@ export const handleSendWithModel = async (
 
             // For short content, show it directly
             updateMessagesCallback((prevMessages) => {
-              const nonLoadingMessages = prevMessages.filter((msg) => msg.sender !== "loading");
               return [
-                ...nonLoadingMessages,
+                ...prevMessages,
                 { sender: "user", text,isEnd:true },
                 {
                   sender: "assistant",
