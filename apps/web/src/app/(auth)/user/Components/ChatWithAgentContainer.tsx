@@ -313,6 +313,7 @@ const CardWrapper = styled.div`
   overflow: hidden;
   display: flex;
   flex-direction: column;
+  justify-content: space-between;
   transition: transform 0.2s, box-shadow 0.2s;
   width: 100%;  // 确保卡片占满网格单元格
   min-width: 360px; // 设置最小宽度
