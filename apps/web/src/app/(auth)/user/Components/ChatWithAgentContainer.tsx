@@ -91,7 +91,11 @@ const AgentCard: React.FC<AgentCardProps> = ({
         {/* 右下：创建信息 */}
         <InfoArea>
           <CreatorInfo>创建人：{agent.creator.name}</CreatorInfo>
-          <DepartmentInfo>所属部门：{agent.creator.department}</DepartmentInfo>
+          <DepartmentInfo>
+            部门：{agent.creator.department.length > 7
+              ? `${agent.creator.department.slice(0, 7)}...`
+              : agent.creator.department}
+          </DepartmentInfo>
         </InfoArea>
       </CardContentGrid>
 
