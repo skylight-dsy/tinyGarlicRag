@@ -3,7 +3,7 @@
 export default async function handler(req, res) {
   if (req.method === "POST") {
     const { conversation_id, messages, api_key,history } = req.body;
-    console.log(history);
+    console.log([...history,...messages]);
     try {
       const response = await fetch(process.env.REMOTE_URL + "/v1/conversation/completion", {
         method: "POST",
@@ -13,8 +13,7 @@ export default async function handler(req, res) {
         },
         body: JSON.stringify({
           conversation_id,
-          messages,
-          history,
+          messages:[...history,...messages],
         }),
       });
 
