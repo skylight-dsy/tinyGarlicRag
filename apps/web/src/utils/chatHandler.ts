@@ -45,7 +45,7 @@ export const handleSend = async (
     { sender: "loading", text: "...", isEnd: false },
   ]);
   setUploadedFiles([]);
-  scrollToBottom();
+  // scrollToBottom();
 
   isPausedRef.current = false;
   setIsLoading(true);
@@ -158,7 +158,7 @@ export const handleSend = async (
                 },
               ];
             });
-            scrollToBottom();
+            // scrollToBottom();
           } catch (error: any) {
             console.log("JSON解析错误" + error?.message);
           }

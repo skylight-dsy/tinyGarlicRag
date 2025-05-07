@@ -593,13 +593,13 @@ const ConfigForm: React.FC<ConfigFormProps> = ({
                 <Switch />
               </Form.Item>
 
-              <Form.Item
+              {/* <Form.Item
                 name="selfRag"
                 label="是否使用 Self-RAG"
                 valuePropName="checked"
               >
                 <Switch />
-              </Form.Item>
+              </Form.Item> */}
 
               <Form.Item
                 name="systemPrompt"

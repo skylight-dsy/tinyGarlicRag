@@ -134,10 +134,10 @@ function NewConversationModal({ visible, onOk, onCancel }) {
             <Switch checked={quote} onChange={setQuote} />
           </div>
 
-          <div style={{ marginBottom: "10px" }}>
+          {/* <div style={{ marginBottom: "10px" }}>
             <label>是否使用 Self-RAG</label>
             <Switch checked={selfRag} onChange={setSelfRag} />
-          </div>
+          </div> */}
 
           <div style={{ marginBottom: "10px" }}>
             <label>系统提示</label>

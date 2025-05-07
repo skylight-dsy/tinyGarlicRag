@@ -101,8 +101,8 @@ const AppHeader: React.FC = () => {
 
   const userMenu = (
     <Menu onClick={handleUserMenuClick}>
-      <Menu.Item key="logout" icon={<LogoutOutlined />}>退出</Menu.Item>
       <Menu.Item key="changepassword" icon={<SettingOutlined />}>修改密码</Menu.Item>
+      <Menu.Item key="logout" icon={<LogoutOutlined />}>退出</Menu.Item>
     </Menu>
   );
 
