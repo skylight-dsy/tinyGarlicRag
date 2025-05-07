@@ -57,7 +57,7 @@ const ConversationSidebar: React.FC<ConversationSidebarProps> = ({
     <Sider
       width={250}
       style={{
-        background: "rgba(255, 255, 255, 1)",
+        background: "rgb(255, 255, 255)",
         overflowY: "auto",
         top: "11.14rem",
         height: "calc(100vh - 11.14rem)",

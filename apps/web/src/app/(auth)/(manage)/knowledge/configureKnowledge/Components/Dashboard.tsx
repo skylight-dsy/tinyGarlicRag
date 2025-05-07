@@ -166,7 +166,7 @@ const KnowledgeDashboard: React.FC<KnowledgeDashboardProps> = ({ knowledgeBaseNa
   }, [satisfactionData]);
 
   return (
-    <Layout style={{ padding: "24px" }}>
+    <Layout style={{ padding: "12px" }}>
       <GlobalStyle />
       <Content>
         {/* 日期选择器和查询按钮 */}
@@ -201,16 +201,9 @@ const KnowledgeDashboard: React.FC<KnowledgeDashboardProps> = ({ knowledgeBaseNa
         {/* 用户满意度和 Token 输出速度 */}
         <Row gutter={16} style={{ marginBottom: "24px" }}>
           <Col span={12}>
-            <Card>
+            <DashboardCard>
               <Text style={{ fontSize: "1rem" }}>用户满意度 </Text>
-              <Tooltip
-                title={
-                  ""
-                }
-              >
-                <QuestionCircleOutlined />
-              </Tooltip>
-              <StyledText style={{ fontSize: "2rem", fontWeight: "bold" }}>
+              <StyledText style={{ fontSize: "1.2rem", fontWeight: "bold" }}>
                 均值：{averageSatisfaction}%
               </StyledText>
               <ReactECharts
@@ -238,17 +231,14 @@ const KnowledgeDashboard: React.FC<KnowledgeDashboardProps> = ({ knowledgeBaseNa
                     type: "line", lineStyle: { normal: { color: "green", width: 4 } } }],
                 }}
                 onChartReady={handleChartReady}
-                style={{ height: "25rem" }}
+                style={{ height: "30vh" }}
               />
-            </Card>
+            </DashboardCard>
           </Col>
           <Col span={12}>
-            <Card>
+            <DashboardCard>
               <Text style={{ fontSize: "1rem" }}>Token 输出速度 </Text>
-              <Tooltip title="">
-                <QuestionCircleOutlined />
-              </Tooltip>
-              <StyledText style={{ fontSize: "2rem", fontWeight: "bold" }}>
+              <StyledText style={{ fontSize: "1.2rem", fontWeight: "bold" }}>
                 均值：{averageTokenSpeed} Token/秒
               </StyledText>
               {tokenSpeedData.length > 0 ? (
@@ -266,16 +256,16 @@ const KnowledgeDashboard: React.FC<KnowledgeDashboardProps> = ({ knowledgeBaseNa
                     },
                     series: [{ data: tokenSpeedData, type: "line" }],
                   }}
-                  style={{ height: "25rem" }}
+                  style={{ height: "30vh" }}
                 />
               ) : (
-                <div style={{ height: "25rem", display: "flex", justifyContent: "center", alignItems: "center" }}>
+                <div style={{ height: "30vh", display: "flex", justifyContent: "center", alignItems: "center" }}>
                   <Text style={{ fontSize: "1rem", color: "#888" }}>
                     您所选中的这段时间没有会话
                   </Text>
                 </div>
               )}
-            </Card>
+            </DashboardCard>
           </Col>
 
         </Row>
@@ -284,11 +274,8 @@ const KnowledgeDashboard: React.FC<KnowledgeDashboardProps> = ({ knowledgeBaseNa
         <Row gutter={16} style={{ marginBottom: "24px" }}>
           {/* 每日问答数据统计 */}
           <Col span={12}>
-            <Card>
+            <DashboardCard>
               <Text style={{ fontSize: "1rem" }}>该智能体每日问答数据 </Text>
-              <Tooltip title="">
-                <QuestionCircleOutlined />
-              </Tooltip>
               {dailyQuestionData.length > 0 ? (
                 <ReactECharts
                   option={{
@@ -313,25 +300,22 @@ const KnowledgeDashboard: React.FC<KnowledgeDashboardProps> = ({ knowledgeBaseNa
                       { name: "未回答", type: "bar", data: dailyQuestionData.map((d) => d.unanswered) },
                     ],
                   }}
-                  style={{ height: "25rem" }}
+                  style={{ height: "30vh" }}
                 />
               ) : (
-                <div style={{ height: "25rem", display: "flex", justifyContent: "center", alignItems: "center" }}>
+                <div style={{ height: "30vh", display: "flex", justifyContent: "center", alignItems: "center" }}>
                   <Text style={{ fontSize: "1rem", color: "#888" }}>
                     您所选中的这段时间没有每日问答数据
                   </Text>
                 </div>
               )}
-            </Card>
+            </DashboardCard>
           </Col>
 
           {/* 整体统计饼图 */}
           <Col span={12}>
-            <Card>
+            <DashboardCard>
               <Text style={{ fontSize: "1rem" }}>该时间段内整体统计 </Text>
-              <Tooltip title="">
-                <QuestionCircleOutlined />
-              </Tooltip>
               {overallStats.answered > 0 || overallStats.unanswered > 0 ? (
                 <ReactECharts
                   option={{
@@ -354,16 +338,16 @@ const KnowledgeDashboard: React.FC<KnowledgeDashboardProps> = ({ knowledgeBaseNa
                       textStyle: { fontSize: "1rem" },
                     },
                   }}
-                  style={{ height: "25rem" }}
+                  style={{ height: "30vh" }}
                 />
               ) : (
-                <div style={{ height: "25rem", display: "flex", justifyContent: "center", alignItems: "center" }}>
+                <div style={{ height: "30vh", display: "flex", justifyContent: "center", alignItems: "center" }}>
                   <Text style={{ fontSize: "1rem", color: "#888" }}>
                     您所选中的这段时间没有整体统计数据
                   </Text>
                 </div>
               )}
-            </Card>
+            </DashboardCard>
           </Col>
 
         </Row>
@@ -372,5 +356,11 @@ const KnowledgeDashboard: React.FC<KnowledgeDashboardProps> = ({ knowledgeBaseNa
     </Layout>
   );
 };
+
+const DashboardCard = styled(Card)`
+  & > .ant-card-body {
+    padding: 12px;
+  }
+`;
 
 export default KnowledgeDashboard;

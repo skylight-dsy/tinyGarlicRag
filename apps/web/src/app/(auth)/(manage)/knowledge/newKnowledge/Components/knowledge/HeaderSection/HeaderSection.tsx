@@ -7,7 +7,7 @@ const HeaderSection = ({ activeTab, setActiveTab }) => {
   return (
     <Button
       type="link"
-      style={{ marginBottom:"12px",marginLeft:"-22px" }}
+      style={{ marginLeft:"-22px" }}
       onClick={() => {
         if (activeTab === "upload") {
           setActiveTab("dataset");
