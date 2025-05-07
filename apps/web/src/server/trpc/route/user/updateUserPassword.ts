@@ -43,6 +43,12 @@ export const updateUserPassword = adminAuthProcedure
       throw new TRPCError({ code: "BAD_REQUEST", message: "新密码不能为空且至少6位" });
     }
 
+    // 判断新密码是否和原密码一致
+    const isSame = await bcrypt.compare(input.newPassword.trim(), userToUpdate.password);
+    if (isSame) {
+      throw new TRPCError({ code: "BAD_REQUEST", message: "新密码不能和原密码相同" });
+    }
+
     // 加密新密码
     const hashedPassword = await bcrypt.hash(input.newPassword.trim(), 10);
     userToUpdate.password = hashedPassword;
