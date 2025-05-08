@@ -27,6 +27,7 @@ export const pathMap = new Map<string, string>([
   ["knowledge.createOrUpdateLLM","创建或更新智能体LLM设置"],
   ["knowledge.parseDocument","解析文档"],
   ["knowledge.retrievalTest","检索测试"],
+  ["knowledge.getKnowledgeBasePublishStatus","查询智能体发布状态"],
   ["knowledge.togglePublishKnowledgeBase","发布或取消发布智能体"],
   ["statistics.getNewConversationsCount","获取新增对话数"],
   ["statistics.getActiveUsersCountByDay","按日期获取每日活跃用户数"],

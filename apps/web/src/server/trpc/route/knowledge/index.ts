@@ -16,6 +16,7 @@ import { getUserSatisfaction } from "./getUserSatisfactionRate";
 import { togglePublishKnowledgeBase } from "./publishKnowledge";
 import { putDislikeQuestion } from "./putDislikeQuestion";
 import { saveUserConversation } from "./putQuestion";
+import { getKnowledgeBasePublishStatus } from "./queryPublish";
 import { deleteKnowledgeBaseDocument } from "./removeFile";
 import { parseDocument } from "./reparseFile";
 import { retrievalTest } from "./retrieval";
@@ -47,4 +48,5 @@ export const knowledge = router({
   getUserConversation,
   updateUserConversation,
   getKnowledgeBasePermission,
+  getKnowledgeBasePublishStatus,
 });

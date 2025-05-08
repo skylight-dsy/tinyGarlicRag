@@ -9,6 +9,7 @@ import { useEffect, useState } from "react";
 import ChunkViewer from "src/app/(auth)/(manage)/knowledge/configureKnowledge/Components/ChunkViewer";
 import ConfigForm from "src/app/(auth)/(manage)/knowledge/configureKnowledge/Components/ConfigForm";
 import KnowledgeDashboard from "src/app/(auth)/(manage)/knowledge/configureKnowledge/Components/Dashboard";
+import DeleteManagementPage from "src/app/(auth)/(manage)/knowledge/configureKnowledge/Components/DeleteManagementPage";
 import MentionedQuestionsStatistics
   from "src/app/(auth)/(manage)/knowledge/configureKnowledge/Components/MentionedQuestion";
 import UnansweredQuestionsStatistics
@@ -532,6 +533,7 @@ const KnowledgeBaseEditPage = () => {
             {/* <Menu.Item key="searchTest" onClick={() => handleTabChange("searchTest")}>检索测试</Menu.Item> */}
             <Menu.Item key="config" onClick={() => handleTabChange("config")}>配置</Menu.Item>
             <Menu.Item key="permission" onClick={() => handleTabChange("permission")}>权限管理</Menu.Item>
+            <Menu.Item key="delete" onClick={() => handleTabChange("delete")}>发布和删除</Menu.Item>
           </SubMenu>
         </Menu>
       </Sider>
@@ -585,6 +587,8 @@ const KnowledgeBaseEditPage = () => {
               knowledgeBaseName={name}
               isNew={false}
             />
+          ) : activeTab === "delete" ? (
+            <DeleteManagementPage knowledgeBaseId={Number(id)} />
           ) : (
             <div>
               {!isChunkViewVisible && (
