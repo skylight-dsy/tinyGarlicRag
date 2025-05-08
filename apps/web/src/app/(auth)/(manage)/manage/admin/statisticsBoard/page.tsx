@@ -267,13 +267,6 @@ const DashboardPage = () => {
     endTime: selectedDateRange?.[1]?.toISOString() || "",
   });
 
-  // 调用后端接口，获取已回答和未回答问题统计
-  const { data: questionStatistics, isLoading: isLoadingQuestionStats } =
-      trpc.statistics.getAnsweredUnansweredCount.useQuery({
-        startTime: selectedDateRange?.[0]?.toISOString() || "",
-        endTime: selectedDateRange?.[1]?.toISOString() || "",
-      });
-
   const { data: dailyQuestionStats = [], isLoading: isLoadingDailyQuestionStats } =
       trpc.statistics.getDailyAnsweredUnansweredCount.useQuery({
         startTime: selectedDateRange?.[0]?.toISOString() || new Date().toISOString(),
@@ -282,11 +275,11 @@ const DashboardPage = () => {
 
   // 更新数据
   useEffect(() => {
-    if (questionStatistics) {
-      setAnsweredCount(questionStatistics.answeredCount);
-      setUnansweredCount(questionStatistics.unansweredCount);
+    if (dailyQuestionStats) {
+      setAnsweredCount(dailyQuestionStats.reduce((sum, d) => sum + (d.answeredCount ?? 0), 0));
+      setUnansweredCount(dailyQuestionStats.reduce((sum, d) => sum + (d.unansweredCount ?? 0), 0));
     }
-  }, [questionStatistics]);
+  }, [dailyQuestionStats]);
 
   useEffect(() => {
     if (newUserData) {
@@ -626,13 +619,13 @@ const DashboardPage = () => {
             <div style={{ position: "relative" }}>
               <ReactECharts
                 option={pieChartConfig}
-                showLoading={isLoadingQuestionStats}
+                showLoading={isLoadingDailyQuestionStats}
                 style={{ height: 300 }}
                 onEvents={{
                   click: handlePieClick,
                 }}
               />
-              {!isLoadingQuestionStats && (
+              {!isLoadingDailyQuestionStats && (
                 <PieContent>
                   <PiePercentage>
                     {isNaN(Math.round(

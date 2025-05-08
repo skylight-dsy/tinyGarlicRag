@@ -45,21 +45,19 @@ export const getDailyAnsweredUnansweredCount = authProcedure
     // 2. 以“东八区”对齐区间，以确保我们后续遍历天数是指东八区的日历天
     const localStart = dayjs(startTime).toDate();
     const localEnd = dayjs(endTime).toDate();
-    console.log("localStart", localStart.toISOString());
-    console.log("localEnd", localEnd.toISOString());
     // 3. SQL 查询：统计已回答
     //    仅统计 answer 非空、非 null 的记录
     const answeredSql = `SELECT
-        DATE_FORMAT(CONVERT_TZ(create_time, '+00:00', '+08:00'), '%Y-%m-%d') AS day_zh,
-        CAST(COUNT(*) AS SIGNED) AS answered_count
-      FROM user_conversations
-      WHERE create_time >= ? AND create_time <= ?
-        AND answer IS NOT NULL
-        AND answer <> ''
-      GROUP BY day_zh
-      ORDER BY day_zh
-    `;
-
+    DATE_FORMAT(CONVERT_TZ(create_time, '+00:00', '+08:00'), '%Y-%m-%d') AS day_zh,
+    CAST(COUNT(*) AS SIGNED) AS answered_count
+  FROM user_conversations
+  WHERE create_time >= ? AND create_time <= ?
+    AND answer IS NOT NULL
+    AND answer <> ''
+    AND knowledge_base_id IS NOT NULL
+  GROUP BY day_zh
+  ORDER BY day_zh
+`;
     const answeredRows = await em
       .getConnection()
       .execute<{ day_zh: string; answered_count: number }[]>(answeredSql, [
@@ -72,36 +70,37 @@ export const getDailyAnsweredUnansweredCount = authProcedure
     //    “unanswered_question” 表
     //    “user_conversations” 表里 (answer = '' OR answer IS NULL)
     //    注意需要对两张表分别执行 +08:00 转换，然后再做 UNION ALL。
+    // 未回答
     const unansweredSql = `
-      SELECT
-        day_zh,
-        CAST(SUM(unanswered_count) AS SIGNED) AS unanswered_count
-      FROM
-      (
-        -- 1) 来自 unanswered_question 表
-        SELECT
-          DATE_FORMAT(CONVERT_TZ(uq.created_at, '+00:00', '+08:00'), '%Y-%m-%d') AS day_zh,
-          CAST(COUNT(*) AS SIGNED) AS unanswered_count
-        FROM unanswered_question AS uq
-        WHERE uq.created_at >= ? AND uq.created_at <= ?
-        GROUP BY day_zh
+  SELECT
+    day_zh,
+    CAST(SUM(unanswered_count) AS SIGNED) AS unanswered_count
+  FROM
+  (
+    SELECT
+      DATE_FORMAT(CONVERT_TZ(uq.created_at, '+00:00', '+08:00'), '%Y-%m-%d') AS day_zh,
+      CAST(COUNT(*) AS SIGNED) AS unanswered_count
+    FROM unanswered_question AS uq
+    WHERE uq.created_at >= ? AND uq.created_at <= ?
+      AND uq.knowledge_base_id IS NOT NULL
+    GROUP BY day_zh
 
-        UNION ALL
+    UNION ALL
 
-        -- 2) 来自 user_conversations 表（answer = '' OR IS NULL）
-        SELECT
-          DATE_FORMAT(CONVERT_TZ(uc.create_time, '+00:00', '+08:00'), '%Y-%m-%d') AS day_zh,
-          CAST(COUNT(*) AS SIGNED) AS unanswered_count
-        FROM user_conversations AS uc
-        WHERE
-          uc.create_time >= ?
-          AND uc.create_time <= ?
-          AND (uc.answer = '' OR uc.answer IS NULL)
-        GROUP BY day_zh
-      ) AS tmp
-      GROUP BY tmp.day_zh
-      ORDER BY tmp.day_zh
-    `;
+    SELECT
+      DATE_FORMAT(CONVERT_TZ(uc.create_time, '+00:00', '+08:00'), '%Y-%m-%d') AS day_zh,
+      CAST(COUNT(*) AS SIGNED) AS unanswered_count
+    FROM user_conversations AS uc
+    WHERE
+      uc.create_time >= ?
+      AND uc.create_time <= ?
+      AND (uc.answer = '' OR uc.answer IS NULL)
+      AND uc.knowledge_base_id IS NOT NULL
+    GROUP BY day_zh
+  ) AS tmp
+  GROUP BY tmp.day_zh
+  ORDER BY tmp.day_zh
+`;
 
     const unansweredRows = await em
       .getConnection()
