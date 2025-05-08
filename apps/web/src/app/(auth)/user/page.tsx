@@ -257,6 +257,8 @@ function Page() {
         setRecommendedKnowledgeBases(result.relatedKbs);
         return; // 终止后续会话操作
       }
+    } else {
+      setRecommendedKnowledgeBases(null);
     }
     let apiKey: string | undefined = undefined;
 
