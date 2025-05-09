@@ -13,6 +13,7 @@ import {
 import dayjs, { Dayjs } from "dayjs";
 import ReactECharts from "echarts-for-react";
 import React, { useEffect, useState } from "react";
+import { DoughnutChartLabel } from "src/components/chart/DoughnutChartLabel";
 import {
   ActiveUserIcon,
   NewKnowledgeBaseIcon,
@@ -66,32 +67,7 @@ const ChartTitle = styled.h3`
   border-bottom:1px solid #F0F0F0;
 `;
 
-const PieContent = styled.div`
-  position: absolute;
-  top: 50%;
-  left: 50%;
-  transform: translate(-50%, -50%);
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-`;
 
-const PiePercentage = styled.div`
-  font-size: 32px;
-  color: ${({ theme }) => theme.token.colorPrimary};
-  border-bottom: 1px solid #ECECEC;
-`;
-
-const PieNumber = styled.div`
-  font-size: 20px;
-  color: ${({ theme }) => theme.token.colorPrimary};
-  border-bottom: 1px solid #ECECEC;
-`;
-
-const PieLabel = styled.div`
-  font-size: 14px;
-  color: #8C8C8C;
-`;
 
 interface SummaryData {
   title: string;
@@ -329,7 +305,7 @@ const DashboardPage = () => {
       },
     },
     series: [{ data: data.map((d) => d.value), type: "line" }],
-    color: [`${token.colorPrimary}`],
+    color: [token.colorPrimary],
   });
 
   const barChartConfig = (data: any[], xField: string, yField: string) => ({
@@ -348,7 +324,7 @@ const DashboardPage = () => {
       },
     },
     series: [{ data: data.map((d) => d[yField]), type: "bar" }],
-    color: [`${token.colorPrimary}`],
+    color: [token.colorPrimary],
   });
 
   // **饼图配置**
@@ -378,7 +354,7 @@ const DashboardPage = () => {
         },
       },
     ],
-    color: [`${token.colorPrimary}`, "#D9D9D9"],
+    color: [token.colorPrimary, "#D9D9D9"],
   };
 
   const knowledgeBarChartConfig = {
@@ -404,7 +380,7 @@ const DashboardPage = () => {
       { name: "已回答", type: "bar", data: dailyQuestionStats.map((d) => d.answeredCount) },
       { name: "未回答", type: "bar", data: dailyQuestionStats.map((d) => d.unansweredCount) },
     ],
-    color: [`${token.colorPrimary}`, "#91CC75", "#FAC858"],
+    color: [token.colorPrimary, "#91CC75", "#FAC858"],
   };
 
   const handlePieClick = (params) => {
@@ -625,23 +601,7 @@ const DashboardPage = () => {
                   click: handlePieClick,
                 }}
               />
-              {!isLoadingDailyQuestionStats && (
-                <PieContent>
-                  <PiePercentage>
-                    {isNaN(Math.round(
-                      pieSeries[pieDataIndex].value * 100 / pieSeries.reduce((sum, item) => sum + item.value, 0),
-                    )) ? 0 : Math.round(
-                        pieSeries[pieDataIndex].value * 100 / pieSeries.reduce((sum, item) => sum + item.value, 0),
-                      )}%
-                  </PiePercentage>
-                  <PieNumber>
-                    {isNaN(pieSeries[pieDataIndex].value) ? 0 : pieSeries[pieDataIndex].value}
-                  </PieNumber>
-                  <PieLabel>
-                    {pieSeries[pieDataIndex].label}
-                  </PieLabel>
-                </PieContent>
-              )}
+              { !isLoadingQuestionsData && <DoughnutChartLabel series={pieSeries} dataIndex={pieDataIndex} />}
             </div>
           </Chart>
         </Col>

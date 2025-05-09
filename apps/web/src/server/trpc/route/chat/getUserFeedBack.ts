@@ -73,8 +73,8 @@ export const getUserSatisfactionFeedback = authProcedure
       });
 
       const [unsatisfiedResults, unsatisfiedTotal] = await em.findAndCount(UnsatisfactoryAnswer, filters, {
-        offset,
-        limit: input.pageSize,
+        offset: Math.max(0, offset - satisfiedTotal),
+        limit: Math.max(0, input.pageSize - satisfiedResults.length),
         populate: ["user"],
       });
 

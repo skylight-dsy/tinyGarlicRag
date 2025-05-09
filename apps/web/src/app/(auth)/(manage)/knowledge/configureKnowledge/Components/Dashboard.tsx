@@ -1,8 +1,8 @@
-import { QuestionCircleOutlined } from "@ant-design/icons";
-import { Button, Card, Col, DatePicker, Layout, message, Row, Tooltip, Typography } from "antd";
+import { Button, Card, Col, DatePicker, Layout, message, Row, theme, Typography } from "antd";
 import dayjs, { Dayjs } from "dayjs";
 import ReactECharts from "echarts-for-react";
 import { useEffect, useRef,useState } from "react";
+import { DoughnutChartLabel } from "src/components/chart/DoughnutChartLabel";
 import { trpc } from "src/server/trpc/api";
 import styled, { createGlobalStyle } from "styled-components";
 
@@ -32,6 +32,7 @@ interface KnowledgeDashboardProps {
 }
 
 const KnowledgeDashboard: React.FC<KnowledgeDashboardProps> = ({ knowledgeBaseName, knowledgeBaseId }) => {
+  const { token } = theme.useToken();
 
   // 设置默认时间为最近一周
   const defaultStartDate = dayjs().subtract(7, "days").startOf("day");
@@ -165,6 +166,23 @@ const KnowledgeDashboard: React.FC<KnowledgeDashboardProps> = ({ knowledgeBaseNa
     }
   }, [satisfactionData]);
 
+  // 控制饼图样式
+  const [pieDataIndex, setPieDataIndex] = useState(0);
+  const pieSeries = [
+    {
+      label: "已回答",
+      value: overallStats.answered,
+    },
+    {
+      label: "未回答",
+      value: overallStats.unanswered,
+    },
+  ];
+  const handlePieClick = (params) => {
+    const { dataIndex } = params;
+    setPieDataIndex(dataIndex);
+  };
+
   return (
     <Layout style={{ padding: "12px" }}>
       <GlobalStyle />
@@ -228,7 +246,7 @@ const KnowledgeDashboard: React.FC<KnowledgeDashboardProps> = ({ knowledgeBaseNa
                     axisLabel: { fontSize: "1rem" },
                   },
                   series: [{ data: satisfactionData,
-                    type: "line", lineStyle: { normal: { color: "green", width: 4 } } }],
+                    type: "line", lineStyle: { normal: { color: token.colorPrimary, width: 4 } } }],
                 }}
                 onChartReady={handleChartReady}
                 style={{ height: "30vh" }}
@@ -255,6 +273,7 @@ const KnowledgeDashboard: React.FC<KnowledgeDashboardProps> = ({ knowledgeBaseNa
                       axisLabel: { fontSize: "1rem" },
                     },
                     series: [{ data: tokenSpeedData, type: "line" }],
+                    color: [token.colorPrimary],
                   }}
                   style={{ height: "30vh" }}
                 />
@@ -299,6 +318,7 @@ const KnowledgeDashboard: React.FC<KnowledgeDashboardProps> = ({ knowledgeBaseNa
                       { name: "已回答", type: "bar", data: dailyQuestionData.map((d) => d.answered) },
                       { name: "未回答", type: "bar", data: dailyQuestionData.map((d) => d.unanswered) },
                     ],
+                    color: [token.colorPrimary, "#91cc75", "#fac858"],
                   }}
                   style={{ height: "30vh" }}
                 />
@@ -317,29 +337,39 @@ const KnowledgeDashboard: React.FC<KnowledgeDashboardProps> = ({ knowledgeBaseNa
             <DashboardCard>
               <Text style={{ fontSize: "1rem" }}>该时间段内整体统计 </Text>
               {overallStats.answered > 0 || overallStats.unanswered > 0 ? (
-                <ReactECharts
-                  option={{
-                    tooltip: { trigger: "item" },
-                    series: [
-                      {
-                        name: "统计",
-                        type: "pie",
-                        radius: "60%",
-                        data: [
-                          { value: overallStats.answered, name: "已回答" },
-                          { value: overallStats.unanswered, name: "未回答" },
-                        ],
+                <div style={{ position: "relative" }}>
+                  <ReactECharts
+                    option={{
+                      tooltip: { trigger: "item" },
+                      series: [
+                        {
+                          name: "统计",
+                          type: "pie",
+                          radius: ["50%", "70%"], // 环形图
+                          label: {
+                            show: false,
+                          },
+                          data: [
+                            { value: overallStats.answered, name: "已回答" },
+                            { value: overallStats.unanswered, name: "未回答" },
+                          ],
+                        },
+                      ],
+                      legend: {
+                        orient: "vertical", // 图例垂直排列
+                        left: "right", // 图例左对齐
+                        data: ["已回答", "未回答"], // 图例的名称，与饼图的数据项名称一致
+                        textStyle: { fontSize: "1rem" },
                       },
-                    ],
-                    legend: {
-                      orient: "vertical", // 图例垂直排列
-                      left: "right", // 图例左对齐
-                      data: ["已回答", "未回答"], // 图例的名称，与饼图的数据项名称一致
-                      textStyle: { fontSize: "1rem" },
-                    },
-                  }}
-                  style={{ height: "30vh" }}
-                />
+                      color: [token.colorPrimary, "#D9D9D9"],
+                    }}
+                    style={{ height: "30vh" }}
+                    onEvents={{
+                      click: handlePieClick,
+                    }}
+                  />
+                  <DoughnutChartLabel series={pieSeries} dataIndex={pieDataIndex} />
+                </div>
               ) : (
                 <div style={{ height: "30vh", display: "flex", justifyContent: "center", alignItems: "center" }}>
                   <Text style={{ fontSize: "1rem", color: "#888" }}>
