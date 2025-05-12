@@ -57,7 +57,7 @@ export const useMessageActions = ({
 
         setCopyIcons((prev) => ({ ...prev, [index]: <CheckOutlined /> }));
         setTimeout(() => setCopyIcons((prev) => ({ ...prev, [index]: <CopyOutlined /> })), 3000);
-      } catch (err) {
+      } catch {
         antMessage.error("浏览器不支持复制功能，请使用 HTTPS 协议访问本网站！");
       }
     },

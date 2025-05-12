@@ -132,13 +132,15 @@ const KnowledgeBaseSidebar = forwardRef<KnowledgeBaseSidebarRef, KnowledgeBaseSi
 
   // 显示的智能体列表
   const displayKnowledgeBaseList = [...knowledgeBases]
-    // .filter((kb) => kb.conversations && kb.conversations.length > 0) // 先过滤掉没有对话的知识库
+    .filter((kb) => kb.conversations && kb.conversations.length > 0) // 先过滤掉没有对话的知识库
     .sort((a, b) => {
       const aLatest = Math.max(...a.conversations.map((c) => new Date(c.createTime).getTime()));
       const bLatest = Math.max(...b.conversations.map((c) => new Date(c.createTime).getTime()));
       return bLatest - aLatest;
     })
     .slice(0, knowledgeBaseLimit);
+
+// Removed unnecessary console.log statements for production readiness.
 
   // 处理搜索框输入变化
   const handleSearchChange = (e: React.ChangeEvent<HTMLInputElement>) => {

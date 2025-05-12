@@ -380,7 +380,8 @@ function Page() {
   const { data: knowledgeBaseData, status: knowledgeBaseStatus } = trpc.chat.getUserAccessibleKnowledgeBases.useQuery(
     undefined, // 无需传递参数
     {
-      enabled: !hasFetchedKnowledgeBases, // 仅在页面初次加载时启用
+      staleTime: Infinity,
+      cacheTime: Infinity,
     },
   );
 
@@ -408,15 +409,16 @@ function Page() {
     } else if (knowledgeBaseStatus === "error") {
       antMessage.error("加载智能体失败");
     }
-  }, [knowledgeBaseData, knowledgeBaseStatus]);
+  }, [knowledgeBaseData]);
 
 
   // 获取选定智能体的对话
-  const { data: conversationData, status: conversationStatus } = trpc.chat.getUserConversationsInKnowledgeBase.useQuery(
-    { knowledgeBaseId: selectedKnowledgeBase ?? 0 },
-    {
-      enabled: selectedKnowledgeBase !== null,
-    },
+  const {
+    data: allConversationsData,
+    status: allConversationsStatus,
+    error: allConversationsError,
+  } = trpc.chat.getUserConversationsInKnowledgeBase.useQuery(
+    { knowledgeBaseId: knowledgeBases.map((kb) => kb.id) },
   );
 
   const { data: directModelConversationsData, status: directModelConversationsStatus } =
@@ -439,33 +441,30 @@ function Page() {
 
 
   useEffect(() => {
-    if (conversationStatus === "success" && conversationData) {
+    if (allConversationsStatus === "success" && allConversationsData) {
       setKnowledgeBases((prev) =>
-        prev.map((kb) =>
-          kb.id === selectedKnowledgeBase
+        prev.map((kb) => {
+          const found = allConversationsData.data.find((item) => item.knowledgeBaseId === kb.id);
+          return found
             ? {
               ...kb,
-              conversations: conversationData.data.map((conv) => ({
+              conversations: (found.data || []).map((conv) => ({
                 id: conv.id,
                 name: conv.name,
                 apiKey: conv.apiKey,
-                dialogID:conv.dialogId,
+                dialogID: conv.dialogId,
                 isDirectModelConversation: conv.isDirectModelConversation,
                 llmId: conv.llmId,
-                createTime:conv.createTime ?? new Date(),
+                createTime: conv.createTime ?? new Date(),
               })),
             }
-            : kb,
-        ),
+            : kb;
+        }),
       );
-
-      if (selectedKnowledgeBase && !loadedKnowledgeBases.includes(selectedKnowledgeBase)) {
-        setLoadedKnowledgeBases((prev) => [...prev, selectedKnowledgeBase]);
-      }
-    } else if (conversationStatus === "error") {
-      antMessage.error("加载对话失败");
+    } else if (allConversationsStatus === "error" && allConversationsError) {
+      antMessage.error("加载对话失败：" + allConversationsError.message);
     }
-  }, [conversationData, conversationStatus, selectedKnowledgeBase]);
+  }, [allConversationsData,knowledgeBaseData]);
 
 
   const handleLinkClick = (e: React.MouseEvent<HTMLAnchorElement>) => {

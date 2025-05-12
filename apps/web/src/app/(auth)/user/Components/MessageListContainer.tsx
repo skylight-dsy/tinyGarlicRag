@@ -11,7 +11,7 @@ import Markdown from "react-markdown";
 import rehypeKatex from "rehype-katex";
 import remarkGfm from "remark-gfm";
 import remarkMath from "remark-math";
-import { DEFAULT_BACKGROUND_COLOR,DEFAULT_PRIMARY_COLOR,ICON_COLOR,ICON_COLOR_HOVER } from "src/app/clientLayout";
+import { DEFAULT_BACKGROUND_COLOR,DEFAULT_PRIMARY_COLOR } from "src/app/clientLayout";
 import TinyGarlicIcon from "src/icons/tinyGarlicIcon";
 import { Message } from "src/models/message";
 import styled from "styled-components";
@@ -45,13 +45,11 @@ const { TextArea } = Input;
 const MessageListContainer: React.FC<MessageListContainerProps> = ({
   messages,
   textColor,
-  iconColor,
   copyIcons,
   handleCopyCode,
   handleLike,
   handleDislike, // 这里会传递 index
   handleRetry,
-  assName,
   messagesEndRef,
   handleEdit,
   handleSendEdited,
