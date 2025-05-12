@@ -339,7 +339,40 @@ export const useConversationActions = ({
       },
     });
   };
-  
+
+  const deleteUserConversationsInKnowledgeBase = trpc.chat.deleteUserConversationsInKnowledgeBase.useMutation();
+  const handleDeleteUserConversationsInKnowledgeBase = (knowledgeBaseId: number) => {
+    Modal.confirm({
+      title: "确认删除在该知识库下的所有对话？",
+      content: "此操作不可恢复，将删除该用户在此智能体下的所有对话记录，是否继续？",
+      okText: "确认删除",
+      cancelText: "取消",
+      okType: "danger",
+      onOk: async () => {
+        try {
+          const response = await deleteUserConversationsInKnowledgeBase.mutateAsync({ knowledgeBaseId });
+          if (response.status === "success") {
+            antMessage.success(response.message || "对话已全部删除");
+            setKnowledgeBases((prev) =>
+              prev.map((kb) =>
+                kb.id === knowledgeBaseId
+                  ? {
+                    ...kb,
+                    conversations: [],
+                  }
+                  : kb,
+              ),
+            );
+          } else {
+            antMessage.error(response.message || "删除失败，请稍后再试");
+          }
+        } catch (error: any) {
+          antMessage.error(`删除操作发生错误：${error.message || error}`);
+        }
+      },
+    });
+  };
+
   return {
     handleNewConversation,
     handleNewDirectModelConversation, // 新增：创建直接与大模型对话的函数
@@ -349,5 +382,6 @@ export const useConversationActions = ({
     handleSaveQA,
     handleClearAllDirectModelConversations,
     handleClearAllAgentConversations,
+    handleDeleteUserConversationsInKnowledgeBase,
   };
 };

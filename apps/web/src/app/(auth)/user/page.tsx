@@ -85,7 +85,7 @@ function Page() {
   // 记录聊天上传的文件
   const [uploadedFiles, setUploadedFiles] = useState<any[]>([]);
   const abortControllerRef = useRef<AbortController | null>(null);
-
+  const [recommendedText, setRecommendedText] = useState<string | null>(null);
   const { username } = useUserStore(); // 获取用户名、角色和清除用户状态的方法
   const [isConversationSidebarVisible, setIsConversationSidebarVisible] = useState(false);
   const [isKnowledgeSearch, setIsKnowledgeSearch] = useState(false);
@@ -246,12 +246,12 @@ function Page() {
     if (isKnowledgeSearch) {
       setInputValue("");
       setIsLoadingRecommend(true); // 开始推荐时设置加载状态为 true
+      setRecommendedText(text); // 设置推荐文本
       const result = await recommendKnowledgeBase.mutateAsync({
         query: text,
         knowledgeIds: knowledgeBases.map((kb) => kb.id.toString()),
       });
       setIsLoadingRecommend(false); // 推荐完成后设置加载状态为 false
-
       // 如果推荐结果有值，则渲染推荐的知识库并终止后续操作
       if (result.relatedKbs) {
         setRecommendedKnowledgeBases(result.relatedKbs);
@@ -591,6 +591,7 @@ function Page() {
     handleNewDirectModelConversation,
     handleClearAllDirectModelConversations,
     handleClearAllAgentConversations,
+    handleDeleteUserConversationsInKnowledgeBase,
   } = useConversationActions({
     selectedKnowledgeBase,
     setKnowledgeBases,
@@ -632,6 +633,7 @@ function Page() {
             ref={sidebarRef}
             handleClearAllDirectModelConversations={handleClearAllDirectModelConversations}
             handleClearAllAgentConversations={handleClearAllAgentConversations}
+            handleDeleteUserConversationsInKnowledgeBase={handleDeleteUserConversationsInKnowledgeBase}
           />
 
           {showChatWithAgent ? (
@@ -677,6 +679,7 @@ function Page() {
                       setRecommendedKnowledgeBases(null);
                     }}
                     setIsKnowledgeSearch={((isSearch: boolean) => setIsKnowledgeSearch(isSearch))}
+                    recommendedText={recommendedText}
                   />
                 ) : (
                   <MessageListContainer

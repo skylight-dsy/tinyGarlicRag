@@ -1,7 +1,8 @@
 import { StarOutlined } from "@ant-design/icons";
-import { Avatar, Button, Image, List, Skeleton, Space, Typography } from "antd";
+import { Avatar, Button, Card, Image, List, Skeleton, Space, Typography } from "antd";
 import React, { useState } from "react";
 import AgentDetailModal from "src/app/(auth)/user/Components/AgentDetailModal";
+import { DEFAULT_BACKGROUND_COLOR } from "src/app/clientLayout";
 import TinyGarlicIcon from "src/icons/tinyGarlicIcon";
 import { SanitizedKnowledgeBase } from "src/server/trpc/route/user/getRecommendKnowledge";
 import { KnowledgeBase } from "src/types/knowledgeBase";
@@ -22,6 +23,7 @@ interface KnowledgeBaseListProps {
   handleKnowledgeBaseClick: (id: number) => void | undefined;
   onConversationChange: (id: number) => void;
   setIsKnowledgeSearch: (isSearch: boolean) => void
+  recommendedText: string | null
 }
 
 const KnowledgeBaseList: React.FC<KnowledgeBaseListProps> = ({
@@ -32,6 +34,7 @@ const KnowledgeBaseList: React.FC<KnowledgeBaseListProps> = ({
   handleKnowledgeBaseClick,
   onConversationChange,
   setIsKnowledgeSearch,
+  recommendedText,
 }) => {
   const [modalVisible, setModalVisible] = useState(false);
 
@@ -43,6 +46,16 @@ const KnowledgeBaseList: React.FC<KnowledgeBaseListProps> = ({
 
   return (
     <ListContainer>
+      <RecommendedContainer>
+        <UserMessageCard
+          style={{
+            marginRight: "10px",
+            fontSize: "16px",
+          }}
+        >
+          {recommendedText}
+        </UserMessageCard>
+      </RecommendedContainer>
       <div>
         <Avatar
           style={{
@@ -63,49 +76,51 @@ const KnowledgeBaseList: React.FC<KnowledgeBaseListProps> = ({
               <Skeleton active title paragraph={{ rows: 2 }} />
             </SkeletonContainer>
           ) : (
-            <StyledListItem onClick={() => {
-              handleKnowledgeBaseClick(item.id);
-              setIsKnowledgeSearch(false);
-            }}
-            >
-              <List.Item.Meta
-                style={{ paddingLeft: "1rem" }}
-                avatar={(
-                  <Image
-                    src={item.coverImage || "/knowledgeCover.png"} // 如果没有封面图片，使用默认图片
-                    alt="知识库封面"
-                    width={70}
-                    height={70}
-                    style={{ borderRadius: "8px" }}
-                    preview={false}
-                  />
-                )}
-                title={(
-                  <Space>
-                    <Text strong>{item.name}</Text>
-                    <FavoriteIcon
-                      isFavorite={item.isFavorite} // 根据后端返回的收藏状态设置颜色
-                    >
-                      <StarOutlined />
-                    </FavoriteIcon>
-                  </Space>
-                )}
-                description={<Description>{item.description || "暂无描述"}</Description>}
-              />
-              <Footer style={{ paddingLeft: "1rem" }}>
-                <Text type="secondary">创建人: {item.username}</Text>
-                <Text type="secondary">
-                  创建时间: {item.createTime ? new Date(item.createTime).toLocaleDateString() : "未知"}
-                </Text>
-                <Button
-                  type="link"
-                  onClick={() => { onViewDetails(item.id); setModalVisible(true); }}
-                  style={{ marginLeft: "auto" }}
-                >
-                  查看详情
-                </Button>
-              </Footer>
-            </StyledListItem>
+            <>
+              <StyledListItem onClick={() => {
+                handleKnowledgeBaseClick(item.id);
+                setIsKnowledgeSearch(false);
+              } }
+              >
+                <List.Item.Meta
+                  style={{ paddingLeft: "1rem" }}
+                  avatar={(
+                    <Image
+                      src={item.coverImage || "/knowledgeCover.png"} // 如果没有封面图片，使用默认图片
+                      alt="知识库封面"
+                      width={70}
+                      height={70}
+                      style={{ borderRadius: "8px" }}
+                      preview={false}
+                    />
+                  )}
+                  title={(
+                    <Space>
+                      <Text strong>{item.name}</Text>
+                      <FavoriteIcon
+                        isFavorite={item.isFavorite} // 根据后端返回的收藏状态设置颜色
+                      >
+                        <StarOutlined />
+                      </FavoriteIcon>
+                    </Space>
+                  )}
+                  description={<Description>{item.description || "暂无描述"}</Description>}
+                />
+                <Footer style={{ paddingLeft: "1rem" }}>
+                  <Text type="secondary">创建人: {item.username}</Text>
+                  <Text type="secondary">
+                    创建时间: {item.createTime ? new Date(item.createTime).toLocaleDateString() : "未知"}
+                  </Text>
+                  <Button
+                    type="link"
+                    onClick={() => { onViewDetails(item.id); setModalVisible(true); } }
+                    style={{ marginLeft: "auto" }}
+                  >
+                    查看详情
+                  </Button>
+                </Footer>
+              </StyledListItem>
+            </>
           )
         }
         locale={{
@@ -200,4 +215,22 @@ const Footer = styled.div`
   & > span {
     margin-right: 16px;
   }
+`;
+
+const UserMessageCard = styled(Card)`
+  background: ${DEFAULT_BACKGROUND_COLOR} !important;
+  box-shadow: none !important; /* 移除阴影 */
+  border: none !important; /* 去除边框 */
+  & > .ant-card-body {
+    padding: 12px !important;
+    & > p {
+      margin-block-end: 0px;
+    }
+  }
+`;
+
+const RecommendedContainer = styled.div`
+  display: flex;
+  justify-content: flex-end;
+  margin-bottom: 16px;
 `;

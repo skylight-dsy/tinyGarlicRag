@@ -38,6 +38,7 @@ interface KnowledgeBaseSidebarProps {
   setShowChatWithAgent: (show: boolean) => void;
   handleClearAllDirectModelConversations: () => void;
   handleClearAllAgentConversations: () => void;
+  handleDeleteUserConversationsInKnowledgeBase: (knowledgeBaseId: number) => void;
 }
 
 interface KnowledgeBaseSidebarRef {
@@ -63,6 +64,7 @@ const KnowledgeBaseSidebar = forwardRef<KnowledgeBaseSidebarRef, KnowledgeBaseSi
     setShowChatWithAgent,
     handleClearAllDirectModelConversations,
     handleClearAllAgentConversations,
+    handleDeleteUserConversationsInKnowledgeBase,
   },
   ref,
 ) => {
@@ -120,6 +122,19 @@ const KnowledgeBaseSidebar = forwardRef<KnowledgeBaseSidebarRef, KnowledgeBaseSi
   const handleViewDetails = (kb: { id: number }) => {
     openDetailModal(kb.id);
   };
+
+  const renderAgentDropdownMenu = (knowledgeBaseId: number) => (
+    <Menu
+      items={[
+        {
+          key: "deleteAll",
+          label: <span style={{ color: "red" }}>删除该智能体下所有对话</span>,
+          icon: <DeleteOutlined style={{ color: "red" }} />,
+          onClick: () => handleDeleteUserConversationsInKnowledgeBase(knowledgeBaseId),
+        },
+      ]}
+    />
+  );
 
   // 当前显示的对话列表
   const displayedConversations = [...directModelConversations]
@@ -488,12 +503,24 @@ const KnowledgeBaseSidebar = forwardRef<KnowledgeBaseSidebarRef, KnowledgeBaseSi
                     dataSource={displayKnowledgeBaseList}
                     renderItem={(kb) => (
                       <StyledListItem
-                        onClick={() => handleListItemClick(kb)}
                         className={selectedKnowledgeBase === kb.id ? "selected" : ""}
                       >
-                        <ConversationName>
+                        <ConversationName
+                          onClick={() => handleListItemClick(kb)}
+                        >
                           <SpanWithMask>{kb.name}</SpanWithMask>
                         </ConversationName>
+                        <HiddenDropdown>
+                          <Dropdown
+                            overlay={renderAgentDropdownMenu(kb.id)}
+                            trigger={["click"]}
+                            placement="bottomLeft"
+                          >
+                            <DotsButton>
+                              <MoreIcon />
+                            </DotsButton>
+                          </Dropdown>
+                        </HiddenDropdown>
                       </StyledListItem>
                     )}
                   />
