@@ -157,7 +157,11 @@ export const scheduleKnowledge = authProcedure
         relatedKbs: relatedKnowledgeBases.map(sanitizeKnowledgeBase),
       };
     } catch (error) {
-      console.error("远程接口调用失败:", error);
+      // ===== 这里改为直接返回空结果 =====
+      return {
+        mostRelevantKb: undefined,
+        relatedKbs: [],
+      };
       throw new Error("调用知识库调度服务失败，请稍后重试");
     }
   });

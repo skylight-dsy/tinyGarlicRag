@@ -108,6 +108,13 @@ const KnowledgeBaseList: React.FC<KnowledgeBaseListProps> = ({
             </StyledListItem>
           )
         }
+        locale={{
+          emptyText: (
+            <div style={{ textAlign: "center", color: "#999", fontSize: 18, padding: "48px 0" }}>
+              暂无匹配的智能体
+            </div>
+          ),
+        }}
       />
       <AgentDetailModal
         visible={modalVisible}
