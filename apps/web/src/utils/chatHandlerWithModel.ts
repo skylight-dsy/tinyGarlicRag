@@ -32,14 +32,21 @@ export const handleSendWithModel = async (
   renameConversation: any,
   setKnowledgeBases: any,
   setDirectModelConversations: React.Dispatch<React.SetStateAction<Conversation[]>>,
+  setUploadedFiles: React.Dispatch<React.SetStateAction<any[]>>,
+  uploadResult: string,
+  uploadedFiles: any[],
 ) => {
   if (!text.trim() || isProcessing) return;
 
+  // 提取文件名
+  const fileNames = uploadedFiles.map((f) => f.name);
+
   updateMessagesCallback((prevMessages) => [
     ...prevMessages,
-    { sender: "user", text, isEnd: true },
+    { sender: "user", text, isEnd: true,fileNames: fileNames },
     { sender: "loading", text: "...", isEnd: false },
   ]);
+  setUploadedFiles([]);
 
   isPausedRef.current = false;
   setIsLoading(true);
@@ -57,7 +64,7 @@ export const handleSendWithModel = async (
 
   const prompt = {
     "role": "system",
-    "content": process.env.NEXT_PUBLIC_SYSTEM_PROMPT || "",
+    "content": (process.env.NEXT_PUBLIC_SYSTEM_PROMPT || "") + (uploadedFiles.length > 0 ? uploadResult : ""),
   };
 
   // 计算历史消息的长度
@@ -86,6 +93,8 @@ export const handleSendWithModel = async (
         api_key: apiKey,
         messages: [prompt, ...history, { role: "user", content: text }],
         model,
+        uploadResult,
+        uploadedFiles,
       }),
       signal: abortControllerRef.current.signal,
     });
@@ -170,7 +179,7 @@ export const handleSendWithModel = async (
                 updateMessagesCallback((prevMessages) => {
                   return [
                     ...prevMessages,
-                    { sender: "user", text,isEnd:true },
+                    { sender: "user", text,isEnd:true,fileNames:fileNames },
                     {
                       sender: "assistant",
                       text: finalAnswer,
@@ -189,7 +198,7 @@ export const handleSendWithModel = async (
             updateMessagesCallback((prevMessages) => {
               return [
                 ...prevMessages,
-                { sender: "user", text,isEnd:true },
+                { sender: "user", text,isEnd:true,fileNames:fileNames },
                 {
                   sender: "assistant",
                   text: isThinking ? "" : finalAnswer, // 只在正式回答时更新 `text`
@@ -232,6 +241,7 @@ export const handleSendWithModel = async (
           think: thinkContent,
           thinkTime: finalThinkTime ? Number(finalThinkTime) : thinkContent.length * 0.16,
           isEnd: true,
+          fileNames:fileNames, 
         },
       ];
     });

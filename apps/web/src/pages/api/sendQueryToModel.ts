@@ -26,7 +26,7 @@ export default async function handler(req, res) {
     return res.status(401).json({ error: "未提供身份验证 Token" });
   }
 
-  const { conversation_id, messages, model } = req.body;
+  const { conversation_id, messages, model,uploadedFiles,uploadResult } = req.body;
 
   try {
 

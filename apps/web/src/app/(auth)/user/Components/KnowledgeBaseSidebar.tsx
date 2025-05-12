@@ -155,8 +155,6 @@ const KnowledgeBaseSidebar = forwardRef<KnowledgeBaseSidebarRef, KnowledgeBaseSi
     })
     .slice(0, knowledgeBaseLimit);
 
-// Removed unnecessary console.log statements for production readiness.
-
   // 处理搜索框输入变化
   const handleSearchChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     setSearchValue(e.target.value);

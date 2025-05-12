@@ -31,6 +31,7 @@ export const handleSend = async (
   setKnowledgeBases: React.Dispatch<React.SetStateAction<KnowledgeBase[]>>,
   setUploadedFiles: React.Dispatch<React.SetStateAction<any[]>>,
   uploadedFiles: any[],
+  uploadResult: string,
 ) => {
   if (!text.trim() || isProcessing) {
     return;
@@ -74,8 +75,9 @@ export const handleSend = async (
       body: JSON.stringify({
         conversation_id: conversationId,
         api_key: apiKey,
-        messages: [{ role: "user", content: text }],
+        messages: [{ role: "user", content: uploadedFiles.length > 0 ? uploadResult + text : text }],
         history: history,
+        uploadResult: uploadResult,
       }),
       signal: abortControllerRef.current.signal,
     });

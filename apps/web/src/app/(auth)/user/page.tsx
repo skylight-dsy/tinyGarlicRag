@@ -79,7 +79,8 @@ function Page() {
 
   // 是否显示和智能体对话
   const [showChatWithAgent, setShowChatWithAgent] = useState(false);
-
+  // 上传文件之后的返回值
+  const [uploadResult, setUploadResult] = useState<string>("");
   // 创建一个 useRef 来保存 isPaused 的状态
   const isPausedRef = useRef(false);
   // 记录聊天上传的文件
@@ -356,6 +357,7 @@ function Page() {
       setDirectModelConversations,
       setUploadedFiles,
       uploadedFiles,
+      uploadResult,
     });
   };
 
@@ -746,6 +748,7 @@ function Page() {
                   uploadedFiles={uploadedFiles}
                   setUploadedFiles={setUploadedFiles}
                   handleNewConversation={handleNewConversation}
+                  setUploadResult={setUploadResult}
                 />
               </StickyInputContainer>
               <StickyDisclaimerContainer

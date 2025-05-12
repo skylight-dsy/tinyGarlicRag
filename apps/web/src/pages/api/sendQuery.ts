@@ -2,8 +2,7 @@
 
 export default async function handler(req, res) {
   if (req.method === "POST") {
-    const { conversation_id, messages, api_key,history } = req.body;
-    console.log([...history,...messages]);
+    const { conversation_id, messages, api_key,history,uploadedFiles,uploadResult } = req.body;
     try {
       const response = await fetch(process.env.REMOTE_URL + "/v1/conversation/completion", {
         method: "POST",

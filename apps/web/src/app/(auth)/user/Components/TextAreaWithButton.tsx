@@ -31,6 +31,7 @@ interface TextAreaWithButtonProps {
   uploadedFiles: any[];
   setUploadedFiles: React.Dispatch<React.SetStateAction<any[]>>;
   handleNewConversation: () => void;
+  setUploadResult: (result: string) => void; // 新增：保存上传结果的函数
 }
 
 const TextAreaWithButton: React.FC<TextAreaWithButtonProps> = ({
@@ -51,6 +52,7 @@ const TextAreaWithButton: React.FC<TextAreaWithButtonProps> = ({
   uploadedFiles,
   setUploadedFiles,
   handleNewConversation,
+  setUploadResult,
 }) => {
   const [internalValue, setInternalValue] = useState(value);
   const textAreaRef = useRef<HTMLTextAreaElement>(null);
@@ -63,7 +65,6 @@ const TextAreaWithButton: React.FC<TextAreaWithButtonProps> = ({
   }, [value]);
 
   const isComposingRef = useRef(false); // 使用ref跟踪输入法状态
-
   const handleKeyDown = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
     if (e.key === "Enter" && e.ctrlKey) {
       e.preventDefault();
@@ -169,61 +170,57 @@ const TextAreaWithButton: React.FC<TextAreaWithButtonProps> = ({
           </LeftButtonGroup>
         </ConfigProvider>
         <RightButtonGroup>
-          {selectedKnowledgeBase !== null && (
-            <Tooltip title={"上传文件"}>
-              <Upload
-                action="http://10.129.227.177:7861/v1/document/upload_and_parse"
-                multiple
-                maxCount={3}
-                showUploadList={false}
-                beforeUpload={(file, fileList) => {
-                  // 最多3个文件
-                  if (uploadedFiles.length >= 3) {
-                    message.error("最多只能上传3个文件");
-                    return Upload.LIST_IGNORE;
-                  }
-                  if (!selectedConversationId) {
-                    handleNewConversation();
-                  }
-                  // 立即添加到已上传文件列表，状态为 uploading
-                  setUploadedFiles((prev) => [
-                    ...prev,
-                    {
-                      uid: file.uid,
-                      name: file.name,
-                      size: file.size,
-                      status: "uploading",
-                    },
-                  ]);
-                  return true; // 继续上传
-                }}
-                data={() => ({
-                  conversation_id: selectedConversationId,
-                })}
-                onChange={(info) => {
-                  const { file } = info;
-                  setUploadedFiles((prev) => prev.map((f) => {
-                    if (f.uid === file.uid) {
-                      if (file.status === "done") {
-                        message.success(`${file.name} 上传成功`);
-                        return { ...f, status: "done", url: file.response?.url };
-                      } else if (file.status === "error") {
-                        message.error(`${file.name} 上传失败`);
-                        return { ...f, status: "error" };
-                      } else if (file.status === "uploading") {
-                        return { ...f, status: "uploading" };
+          <Tooltip title={"上传文件"}>
+            <Upload
+              action="http://10.129.227.177:7861/v1/document/upload_and_parse_get_content"
+              multiple
+              maxCount={3}
+              showUploadList={false}
+              beforeUpload={(file, fileList) => {
+                // 最多3个文件
+                if (uploadedFiles.length >= 3) {
+                  message.error("最多只能上传3个文件");
+                  return Upload.LIST_IGNORE;
+                }
+                // 立即添加到已上传文件列表，状态为 uploading
+                setUploadedFiles((prev) => [
+                  ...prev,
+                  {
+                    uid: file.uid,
+                    name: file.name,
+                    size: file.size,
+                    status: "uploading",
+                  },
+                ]);
+                return true; // 继续上传
+              }}
+              onChange={(info) => {
+                const { file } = info;
+                setUploadedFiles((prev) => prev.map((f) => {
+                  if (f.uid === file.uid) {
+                    if (file.status === "done") {
+                      message.success(`${file.name} 上传成功`);
+                      // 这里保存 result
+                      if (file.response?.data?.result) {
+                        setUploadResult(file.response.data.result); // 保存 result 内容
                       }
+                      return { ...f, status: "done", url: file.response?.url };
+                    } else if (file.status === "error") {
+                      message.error(`${file.name} 上传失败`);
+                      return { ...f, status: "error" };
+                    } else if (file.status === "uploading") {
+                      return { ...f, status: "uploading" };
                     }
-                    return f;
-                  }));
-                }}
-              >
-                <UploadButton type="button" isSending={isSending}>
-                  <UploadIcon />
-                </UploadButton>
-              </Upload>
-            </Tooltip>
-          )}
+                  }
+                  return f;
+                }));
+              }}
+            >
+              <UploadButton type="button" isSending={isSending}>
+                <UploadIcon />
+              </UploadButton>
+            </Upload>
+          </Tooltip>
           <SendButton
             onClick={isSending ? onPause : onButtonClick}
             disabled={!(isSending && !isPaused) && internalValue === ""}
