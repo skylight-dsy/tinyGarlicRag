@@ -40,7 +40,7 @@ export const scheduleKnowledge = authProcedure
     }),
   )
   .mutation<{
-  mostRelevantKb: SanitizedKnowledgeBase | null;
+  mostRelevantKb: SanitizedKnowledgeBase | undefined;
   relatedKbs: SanitizedKnowledgeBase[];
 }>(async ({ input, ctx: { user } }) => {
     const { query, knowledgeIds } = input;
@@ -153,7 +153,7 @@ export const scheduleKnowledge = authProcedure
       return {
         mostRelevantKb: mostRelevantKnowledgeBase
           ? sanitizeKnowledgeBase(mostRelevantKnowledgeBase)
-          : null,
+          : undefined,
         relatedKbs: relatedKnowledgeBases.map(sanitizeKnowledgeBase),
       };
     } catch (error) {
