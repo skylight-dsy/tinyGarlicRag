@@ -143,7 +143,6 @@ const ListContainer = styled.div`
   position: relative;
   margin: 0 auto !important;
   top: 20px;
-  border-bottom: 1px solid #e6e6e6  !important;
   min-height: 510px;
 `;
 
@@ -153,10 +152,6 @@ const StyledList = styled(List)`
   position: relative;
   top: "-30px";
   left: "35px";
-  border: 1px solid #e6e6e6 !important;
-    &.ant-list-item{
-      border-bottom:1px solid #e6e6e6  !important;
-    }
 `;
 
 const StyledListItem = styled(List.Item)`

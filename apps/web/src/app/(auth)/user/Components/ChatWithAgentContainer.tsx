@@ -7,7 +7,7 @@ import { trpc } from "src/server/trpc/api";
 import { KnowledgeBaseData } from "src/server/trpc/route/chat/getAvailableKnowLedge";
 import styled from "styled-components";
 
-interface AgentCardProps {
+interface AgentCardProps extends React.HTMLAttributes<HTMLDivElement> {
   agent: KnowledgeBaseData;
   fireCount: number;
   onViewDetails: (agent: KnowledgeBaseData) => void;
@@ -33,6 +33,7 @@ function getAgentFireCount(agent: KnowledgeBaseData, sortedAgents: KnowledgeBase
 
 const AgentCard: React.FC<AgentCardProps> = ({
   agent,
+  onClick,
   onViewDetails,
   onFavorite,
   onUnfavorite ,
@@ -40,7 +41,7 @@ const AgentCard: React.FC<AgentCardProps> = ({
 }) => {
 
   return (
-    <CardWrapper onClick={() => onViewDetails(agent)}>
+    <CardWrapper onClick={onClick}>
       {/* 上部分用 Grid 布局 */}
       <CardContentGrid>
         {/* 左上：图片 */}
@@ -101,7 +102,12 @@ const AgentCard: React.FC<AgentCardProps> = ({
 
       {/* 下部分：查看详情按钮 */}
       <CardBottom>
-        <ViewDetailsButton onClick={() => onViewDetails(agent)}>
+        <ViewDetailsButton
+          onClick={(e) => {
+            e.stopPropagation();
+            onViewDetails(agent);
+          }}
+        >
           查看详情
         </ViewDetailsButton>
       </CardBottom>
@@ -237,6 +243,7 @@ const ChatWithAgentContainer: React.FC<ChatWithAgentContainerProps> = ({
               key={agent.id}
               agent={agent}
               fireCount={getAgentFireCount(agent, hotAgents)}
+              onClick={() => onKnowledgeBaseClick(agent.id)}
               onViewDetails={handleViewDetails}
               onFavorite={handleFavorite}
               onUnfavorite={handleUnfavorite}
@@ -253,6 +260,7 @@ const ChatWithAgentContainer: React.FC<ChatWithAgentContainerProps> = ({
             <AgentCard
               key={agent.id}
               agent={agent}
+              onClick={() => onKnowledgeBaseClick(agent.id)}
               onViewDetails={handleViewDetails}
               onFavorite={handleFavorite}
               onUnfavorite={handleUnfavorite}
@@ -270,6 +278,7 @@ const ChatWithAgentContainer: React.FC<ChatWithAgentContainerProps> = ({
               <AgentCard
                 key={agent.id}
                 agent={agent}
+                onClick={() => onKnowledgeBaseClick(agent.id)}
                 onViewDetails={handleViewDetails}
                 onFavorite={handleFavorite}
                 onUnfavorite={handleUnfavorite}
