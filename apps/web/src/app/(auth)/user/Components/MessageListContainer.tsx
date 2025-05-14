@@ -59,6 +59,9 @@ const MessageListContainer: React.FC<MessageListContainerProps> = ({
   const [editIndex, setEditIndex] = useState<number | null>();
   // 编辑框Refs
   const textAreaRefs = useRef<Record<number, TextAreaRef | null>>({});
+
+  const isAtBottomRef = useRef(true);
+
   const [expandedStates, setExpandedStates] = useState<Record<number, boolean>>(
     {},
   );
@@ -78,9 +81,33 @@ const MessageListContainer: React.FC<MessageListContainerProps> = ({
       [docIndex]: !prevState[docIndex], // 切换当前状态
     }));
   };
+
+  // 判断消息列表底部元素是否出现
   useEffect(() => {
-    if (messagesEndRef.current) {
-      messagesEndRef.current.scrollIntoView({ behavior: "smooth" });
+    const messagesEnd = messagesEndRef.current;
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        isAtBottomRef.current = entry.isIntersecting;
+      },
+      { rootMargin: "0px 0px -200px 0px" },
+    );
+
+    if (messagesEnd) {
+      observer.observe(messagesEnd);
+    }
+
+    return () => {
+      if (messagesEnd) {
+        observer.unobserve(messagesEnd);
+      }
+    };
+  }, []);
+
+  // 自动滚动
+  useEffect(() => {
+    const messagesEnd = messagesEndRef.current;
+    if (messagesEnd && isAtBottomRef.current) {
+      messagesEnd.scrollIntoView({ behavior: "auto" });
     }
   }, [messages]);
 
@@ -498,10 +525,10 @@ const MessageListContainer: React.FC<MessageListContainerProps> = ({
                 </>
               )}
             </ListItem>
-            <div ref={messagesEndRef} />
           </div>
         )}
       />
+      <div ref={messagesEndRef} />
     </MessageContainer>
   );
 };
