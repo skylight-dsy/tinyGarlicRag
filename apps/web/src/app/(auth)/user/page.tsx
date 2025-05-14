@@ -3,18 +3,14 @@
 import { Layout, message as antMessage,
   Watermark }
   from "antd";
-import { Suspense,useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import ChatWithAgentContainer from "src/app/(auth)/user/Components/ChatWithAgentContainer";
 import KnowledgeBaseSidebar from "src/app/(auth)/user/Components/KnowledgeBaseSidebar";
-import MessageListContainer from "src/app/(auth)/user/Components/MessageListContainer";
-import FaqSection from "src/app/(auth)/user/Components/QuestionSection";
-import TextAreaWithButton from "src/app/(auth)/user/Components/TextAreaWithButton";
 import { History,Message } from "src/models/message";
 import { trpc } from "src/server/trpc/api";
 import { SanitizedKnowledgeBase } from "src/server/trpc/route/user/getRecommendKnowledge";
 import { useUserStore } from "src/store/userStore";
 import { Conversation,KnowledgeBase } from "src/types/knowledgeBase";
-import { categories } from "src/utils/chat/categories";
 import {
   assName,
   backgroundColor,
@@ -24,11 +20,10 @@ import {
   textColor,
   titleColor,
 } from "src/utils/chat/chatStyle";
-import { handleDislike,handleLike } from "src/utils/chat/feedBackHandler";
 import { getMessages } from "src/utils/chat/findChat";
-import styled, { createGlobalStyle } from "styled-components";
+import { createGlobalStyle } from "styled-components";
 
-import KnowledgeBaseList from "./Components/KnowledgeRecommendList";
+import MainChatArea from "./Components/MainChatArea";
 import { handleSendMessageByType } from "./Hooks/handleSendMessageByType";
 import { isDirectModelConversation } from "./Hooks/isDirectModelConversations";
 import { useConversationActions } from "./Hooks/useConversationActions";
@@ -61,8 +56,6 @@ function Page() {
   const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(false);
   const [isModalVisible, setIsModalVisible] = useState(false);
   const [selectedConversationId, setSelectedConversationId] = useState<string | null>(null);
-  const [loadedKnowledgeBases, setLoadedKnowledgeBases] = useState<number[]>([]);
-  const [hasFetchedKnowledgeBases, setHasFetchedKnowledgeBases] = useState(false);
   // 推荐的知识库
   const [recommendedKnowledgeBases, setRecommendedKnowledgeBases] = useState<SanitizedKnowledgeBase[] | null>(null);
   // 推荐加载状态
@@ -407,7 +400,6 @@ function Page() {
       }));
 
       setKnowledgeBases(knowledgeBaseList);
-      setHasFetchedKnowledgeBases(true); // 确保不会再次触发
     } else if (knowledgeBaseStatus === "error") {
       antMessage.error("加载智能体失败");
     }
@@ -468,91 +460,6 @@ function Page() {
     }
   }, [allConversationsData,knowledgeBaseData]);
 
-
-  const handleLinkClick = (e: React.MouseEvent<HTMLAnchorElement>) => {
-
-    // 等待中直接返回
-    if (isLoading || isProcessing) {
-      e.preventDefault();
-      return;
-    }
-
-    // 阻止默认事件
-    e.preventDefault();
-
-    // 参数
-    const text = (e.target as HTMLAnchorElement).innerText;
-
-    // 发消息
-    handleSendMessage(text, 0,selectedConversationId);
-
-    // 滚动到页面底部
-    scrollToBottom();
-  };
-  const sendFeedback = trpc.chat.sendFeedback.useMutation();
-  const updateUserConversation =
-  trpc.knowledge.updateUserConversation.useMutation();
-
-  const handleFeedback = async (query: string, answer: string, feedback: number) => {
-    try {
-      sendFeedback.mutate({ query, answer, feedback, username: username ?? ""
-        ,knowledgeBaseID:selectedKnowledgeBase ?? 0 });
-      antMessage.success("反馈成功");
-    } catch (error: any) {
-      antMessage.error("反馈失败:" + error.message);
-    }
-  };
-
-  // 更新消息反馈状态
-  const updateMessageFeedback = async (
-    text: string,
-    feedbackGiven: boolean,
-    disliked?: number,
-  ) => {
-    if (!selectedConversationId) {
-      console.warn("未选中会话，无法更新反馈状态");
-      return;
-    }
-
-    // 获取当前会话的消息
-    const currentMessages = getMessages(selectedConversationId, messages);
-
-    // 找到目标消息
-    const targetMessage = currentMessages.find((msg) => msg.text === text);
-
-    // 如果未找到目标消息，直接返回
-    if (!targetMessage) {
-      antMessage.warning("未找到目标消息，无法更新反馈状态");
-      return;
-    }
-
-    // 提交更新到后端
-    await updateUserConversation.mutateAsync({
-      id: targetMessage.id ?? 0,
-      disliked: feedbackGiven ? disliked : undefined,
-    });
-
-    // 更新本地状态
-    const updatedMessages = currentMessages.map((msg) =>
-      msg.text === text ? { ...msg, feedbackGiven, disliked } : msg,
-    );
-
-    // 更新 Map 中的消息
-    setMessages((prev) => {
-      const updatedMap = new Map(prev);
-      updatedMap.set(
-        selectedConversationId,
-        updatedMessages.map((msg) => ({
-          ...msg,
-          disliked:  msg.disliked ,
-        })),
-      );
-      return updatedMap;
-    });
-  };
-
-  const putDislikeQuestion = trpc.knowledge.putDislikeQuestion.useMutation();
-  const deleteDislikeQuestion = trpc.knowledge.deleteDislikeQuestion.useMutation();
 
   const { handleRetry, handleCopyCode } = useMessageActions({
     conversationsMessages:messages,
@@ -645,119 +552,57 @@ function Page() {
               }}
             />
           ) : (
-            <ChatContainer>
-              {isFaqVisible && (
-                <div style={{ position: "absolute",
-                  top: isConversationSidebarVisible ? "60%" : "50%",
-                  left:  isConversationSidebarVisible ?
-                    "calc(50% + 125px)" : "50%", transform: "translate(-50%,-100%)" }}
-                >
-                  <FaqSection
-                    categories={categories}
-                    handleLinkClick={handleLinkClick}
-                    titleColor={titleColor}
-                    fontColor={fontColor}
-                    selectedKnowledgeBase={selectedKnowledgeBase}
-                  />
-                </div>
-              )}
-              <div style={{ marginTop:isConversationSidebarVisible ? "calc(11.14rem - 64px)" : "0px",
-                marginLeft:isConversationSidebarVisible ? "250px" : "0px",
+            <MainChatArea
+              ui={{ titleColor, fontColor, textColor, iconColor, buttonColor }}
+              state={{
+                isFaqVisible,
+                isKnowledgeSearch,
+                isConversationSidebarVisible,
+                isPaused,
+                isProcessing,
+                isLoading,
+                isLoadingRecommend,
+                isSidebarCollapsed,
+                selectedKnowledgeBase,
+                selectedConversationId,
+                recommendedKnowledgeBases,
+                activeKnowledgeBase,
+                recommendedText,
+                inputValue,
+                uploadedFiles,
+                messages,
+                isSettingDisPlay:false,
               }}
-              >
-                {recommendedKnowledgeBases || isLoadingRecommend ? ( // 当有推荐知识库或正在加载时渲染推荐组件
-                  <KnowledgeBaseList
-                    data={recommendedKnowledgeBases || []}
-                    isLoading={isLoadingRecommend}
-                    onViewDetails={handleViewDetails}
-                    activeKnowledgeBase={activeKnowledgeBase}
-                    handleKnowledgeBaseClick={(id: number) => {
-                      sidebarRef.current?.handleKnowledgeBaseClick(id);
-                      setRecommendedKnowledgeBases(null);
-                      setSelectedConversationId(null); // 清除选中的对话
-                    }}
-                    onConversationChange={(id: number) => {
-                      setSelectedKnowledgeBase(id);
-                      setRecommendedKnowledgeBases(null);
-                    }}
-                    setIsKnowledgeSearch={((isSearch: boolean) => setIsKnowledgeSearch(isSearch))}
-                    recommendedText={recommendedText}
-                  />
-                ) : (
-                  <MessageListContainer
-                    handleSendEdited={handleSendEdited}
-                    handleEdit={handleEdit}
-                    isSending={!isPaused && isProcessing}
-                    messagesEndRef={messagesEndRef}
-                    messages={getMessages(selectedConversationId, messages)}
-                    textColor={textColor}
-                    iconColor={iconColor}
-                    copyIcons={copyIcons}
-                    handleCopyCode={handleCopyCode}
-                    handleLike={(message, index) =>
-                      handleLike(
-                        message,
-                        handleFeedback,
-                        index,
-                        getMessages(selectedConversationId, messages),
-                        updateMessageFeedback,
-                        selectedKnowledgeBase ?? 0,
-                      )
-                    }
-                    handleDislike={(message, index) =>
-                      handleDislike(message, index, messages.get(selectedConversationId || "")
-                 || [], updateMessageFeedback,
-                      putDislikeQuestion, deleteDislikeQuestion,
-                      selectedKnowledgeBase ?? 0)
-                    }
-                    setHoveredCodeBlock={setHoveredCodeBlock}
-                    assName={assName}
-                    handleRetry={ handleRetry }
-                    togglePanel={togglePanel}
-                    expanded={expanded}
-                    userName={username}
-                    handleAddAnswer={handleSaveQA}
-                  />
-                )}
-              </div>
-              <StickyInputContainer
-                isSidebarCollapsed={isSidebarCollapsed}
-                isFaqVisible={isFaqVisible}
-                isConversationSidebarVisible={isConversationSidebarVisible}
-              >
-                <TextAreaWithButton
-                  hasKnowledgeBase={knowledgeBases.length > 0}
-                  isKnowledgeSearch={isKnowledgeSearch}
-                  setIsKnowledgeSearch={setIsKnowledgeSearch}
-                  value={inputValue}
-                  onChange={(e) => setInputValue(e.target.value)}
-                  onPressEnter={() => handleSendMessage(inputValue,0,selectedConversationId)}
-                  onButtonClick={() => handleSendMessage(inputValue,0,selectedConversationId)}
-                  onPause={handlePauseResume}
-                  isLoading={isLoading}
-                  isProcessing={isProcessing}
-                  isSending={!isPaused && isProcessing}
-                  isPaused={isPaused}
-                  buttonColor={buttonColor}
-                  onSettingsClick={() => { setIsModalVisible(true); }}
-                  isSettingDisPlay={false}
-                  isLoadingRecommend={isLoadingRecommend}
-                  selectedKnowledgeBase={selectedKnowledgeBase}
-                  knowledgeBases={knowledgeBases}
-                  selectedConversationId={selectedConversationId}
-                  uploadedFiles={uploadedFiles}
-                  setUploadedFiles={setUploadedFiles}
-                  handleNewConversation={handleNewConversation}
-                  setUploadResult={setUploadResult}
-                />
-              </StickyInputContainer>
-              <StickyDisclaimerContainer
-                isSidebarCollapsed={isSidebarCollapsed}
-                isConversationSidebarVisible={isConversationSidebarVisible}
-              >
-                内容由AI生成，请仔细甄别
-              </StickyDisclaimerContainer>
-            </ChatContainer>
+              callbacks={{
+                handleViewDetails,
+                handleSendEdited,
+                handleEdit,
+                handleCopyCode,
+                handleRetry,
+                handleSaveQA,
+                handleSendMessage,
+                handlePauseResume,
+                handleNewConversation,
+                togglePanel,
+                setRecommendedKnowledgeBases,
+                setSelectedConversationId,
+                setSelectedKnowledgeBase,
+                setIsKnowledgeSearch,
+                setInputValue,
+                setHoveredCodeBlock,
+                setUploadedFiles,
+                setUploadResult,
+                setMessages,
+              }}
+              sidebarRef={sidebarRef}
+              messagesEndRef={messagesEndRef}
+              copyIcons={copyIcons}
+              assName={assName}
+              expanded={expanded}
+              username={username}
+              knowledgeBases={knowledgeBases}
+            />
+
           )}
         </Watermark>
       </div>
@@ -767,9 +612,7 @@ function Page() {
 
 export default function PageWithSuspense() {
   return (
-    <Suspense fallback={<div>Loading...</div>}>
-      <Page />
-    </Suspense>
+    <Page />
   );
 }
 
@@ -777,57 +620,4 @@ const GlobalStyle = createGlobalStyle`
   .ant-layout-footer {
     display: none;
   }
-`;
-
-// Styled Components
-const ChatContainer = styled.div`
-  display: flex;
-  flex-direction: column;
-  flex-grow: 1;
-  overflow: hidden;
-  min-height: 100%;
-  transition: height 0.3s ease;
-  margin: 0 auto;
-  @media (max-width: 768px) {
-    width: auto;
-  }
-`;
-
-const StickyInputContainer = styled.div<{
-  isSidebarCollapsed: boolean;
-  isFaqVisible: boolean;
-  isConversationSidebarVisible: boolean
-}>`
-  position: fixed;
-  bottom:${(props) => (props.isFaqVisible ? props.isConversationSidebarVisible ? "50%" : "58%"
-    : props.isConversationSidebarVisible ? "33px" : "33px")};
-  transform: ${(props) => (props.isFaqVisible ? "translate(-50%,110%)" : "translateX(-50%)")};
-  align-items: end;
-  align-items: end;
-  border-radius: 15px;
-  width: 55%;
-  left: calc(50% + ${(props) => (props.isSidebarCollapsed ? props.isConversationSidebarVisible ? "160px" : "30px"
-    : props.isConversationSidebarVisible ? "250px" : "125px")});
-  transition: left 0.3s ease;
-  @media (max-width: 768px) {
-    width: 95%;
-  }
-    max-width:800px;
-`;
-
-const StickyDisclaimerContainer = styled.div<{ isSidebarCollapsed: boolean;isConversationSidebarVisible: boolean }>`
-  position: fixed;
-  bottom: -10px;
-  color: #8C8C8C;
-  font-weight: lighter;
-  font-size: 1em;
-  margin: 0 auto;
-  text-align: center;
-  left: calc(50% + ${(props) => (props.isSidebarCollapsed ? props.isConversationSidebarVisible ? "160px" : "30px"
-    : props.isConversationSidebarVisible ? "250px" : "125px")});
-  transform: translateX(-50%);
-  transition: left 0.3s ease;
-  padding: 10px 20px;
-  border-radius: 8px;
-  width: 60%;
 `;

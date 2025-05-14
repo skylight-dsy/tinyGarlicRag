@@ -1,4 +1,4 @@
-import { Avatar, Card, Col, Row } from "antd";
+import { Avatar, Card } from "antd";
 import { useEffect, useState } from "react";
 import GarlicLogo from "src/icons/garlicLogo";
 import TinyGarlicIcon from "src/icons/tinyGarlicIcon";
@@ -10,14 +10,12 @@ interface FaqSectionProps {
     title: string;
     items: string[];
   }[];
-  handleLinkClick: (e: React.MouseEvent<HTMLAnchorElement>) => void;
   titleColor: string;
   fontColor: string
   selectedKnowledgeBase: number | null;
 }
 
-const FaqSection: React.FC<FaqSectionProps> = ({ categories,
-  handleLinkClick, titleColor, fontColor,selectedKnowledgeBase }) => {
+const FaqSection: React.FC<FaqSectionProps> = ({ selectedKnowledgeBase }) => {
   const [selectedCategory, setSelectedCategory] = useState<string | null>(null);
   const [imageSuffix, setImageSuffix] = useState("");
 
@@ -83,18 +81,6 @@ const FaqSection: React.FC<FaqSectionProps> = ({ categories,
                 position: "relative", // 使子元素可以定位
               }}
             >
-              <QuestionList>
-                {categories
-                  .find((category) => category.title === selectedCategory)
-                  ?.items.map((item, itemIdx) => (
-                    <QuestionItem key={itemIdx}>
-                      <Dot style={{ background:fontColor }}></Dot>
-                      <a href="#question" onClick={handleLinkClick} style={{ color:"rgb(38,39,67)" }}>
-                        {item}
-                      </a>
-                    </QuestionItem>
-                  ))}
-              </QuestionList>
             </MessageCard>
           </div>
         </DetailContainer>
@@ -127,34 +113,11 @@ const Description = styled.p`
   color: #666;
 `;
 
-const Dot = styled.div`
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  display: inline-block;
-  margin-right: 8px;
-`;
-
 const DetailContainer = styled.div`
   text-align: center;
   background:none;
 `;
 
-const QuestionList = styled.ul`
-  list-style: none;
-  padding: 0;
-`;
-
-const QuestionItem = styled.li`
-  display: inline-block;
-  margin: 8px;
-  padding: 8px;
-  background: #fff;
-  border: 1px solid #e8e8e8;
-  border-radius: 4px;
-  min-width: 180px;
-  text-align: left;
-`;
 
 const MessageCard = styled(Card)`
   & > .ant-card-body {
