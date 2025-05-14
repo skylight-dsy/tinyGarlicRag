@@ -1,5 +1,6 @@
 import { Modal } from "antd";
 import { KnowledgeBaseData } from "src/server/trpc/route/chat/getAvailableKnowLedge";
+import { formatDate } from "src/utils/dayjs";
 import styled from "styled-components";
 
 const DEFAULT_AGENT_IMAGE = "/default_agent.jpg";
@@ -61,7 +62,7 @@ const AgentDetailModal: React.FC<AgentDetailModal> = ({
               <InfoItem>
                 <InfoLabel>创建时间：</InfoLabel>
                 <InfoValue>
-                  {agent.createTime ? new Date(agent.createTime).toLocaleDateString("zh-CN") : "未知"}
+                  {formatDate(agent.createTime)}
                 </InfoValue>
               </InfoItem>
               <InfoItem>

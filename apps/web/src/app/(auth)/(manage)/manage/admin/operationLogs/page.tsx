@@ -6,6 +6,7 @@ import { render } from "mermaid/dist/rendering-util/render";
 import React, { useEffect, useState } from "react";
 import useResponsiveTable from "src/hooks/useResponsiveTable";
 import { trpc } from "src/server/trpc/api"; // 调用 trpc API
+import { formatDate } from "src/utils/dayjs";
 
 import InputWithPrefix from "../Components/InputWithPrefix";
 import PageWrapper from "../Components/PageWrapper";
@@ -80,7 +81,17 @@ const columns = [
     title: "时间戳",
     dataIndex: "timestamp",
     key: "timestamp",
-    render: (timestamp: string) => new Date(timestamp).toLocaleString(),
+    render: (timestamp: string) => {
+      if (!timestamp) return "未知";
+      const date = new Date(timestamp);
+      const year = date.getFullYear();
+      const month = String(date.getMonth() + 1).padStart(2, "0");
+      const day = String(date.getDate()).padStart(2, "0");
+      const hours = String(date.getHours()).padStart(2, "0");
+      const minutes = String(date.getMinutes()).padStart(2, "0");
+      const seconds = String(date.getSeconds()).padStart(2, "0");
+      return `${year}-${month}-${day} ${hours}:${minutes}:${seconds}`;
+    },
   },
 ];
 

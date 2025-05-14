@@ -5,6 +5,7 @@ import { Button, Card, Col, Dropdown, Input, Menu, message, Modal, Row, Select,S
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { trpc } from "src/server/trpc/api";
+import { formatDate } from "src/utils/dayjs";
 import styled from "styled-components";
 
 const { Meta } = Card;
@@ -323,7 +324,7 @@ function KnowledgeBasePage() {
                   <BottomSection>
                     <InfoColumn>
                       <span>创建人：{kb.creator?.name || "未知"}</span>
-                      <span>创建时间：{kb.createTime ? new Date(kb.createTime).toLocaleDateString() : "未知"}</span>
+                      <span>创建时间：{formatDate(kb.createTime)}</span>
                     </InfoColumn>
                     <InfoColumn>
                       部门：
@@ -332,7 +333,7 @@ function KnowledgeBasePage() {
                           ? kb.creator.department.slice(0, 7) + "..."
                           : kb.creator.department
                         : "未知"}
-                      <span>修改时间：{kb.createTime ? new Date(kb.createTime).toLocaleDateString() : "未知"}</span>
+                      <span>修改时间：{formatDate(kb.createTime)}</span>
                     </InfoColumn>
                   </BottomSection>
                 </CardContent>

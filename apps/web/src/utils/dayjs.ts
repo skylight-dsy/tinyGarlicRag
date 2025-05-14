@@ -32,3 +32,18 @@ export function eachDayOfInterval({ start, end }) {
 
   return days;
 }
+
+export function formatDate(date: Date | string | undefined | null): string {
+  if (!date) return "未知"; // 如果是 undefined 或 null 则返回 "未知"
+
+  // 如果传入的是字符串，则先转换为 Date 对象
+  const dateObj = typeof date === "string" ? new Date(date) : date;
+
+  if (isNaN(dateObj.getTime())) return "未知";
+
+  const year = dateObj.getFullYear();
+  const month = String(dateObj.getMonth() + 1).padStart(2, "0"); // 获取月份（从0开始），确保两位数
+  const day = String(dateObj.getDate()).padStart(2, "0"); // 确保两位数
+
+  return `${year}-${month}-${day}`;
+}

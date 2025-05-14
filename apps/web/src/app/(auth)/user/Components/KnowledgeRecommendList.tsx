@@ -6,6 +6,7 @@ import { DEFAULT_BACKGROUND_COLOR } from "src/app/clientLayout";
 import TinyGarlicIcon from "src/icons/tinyGarlicIcon";
 import { SanitizedKnowledgeBase } from "src/server/trpc/route/user/getRecommendKnowledge";
 import { KnowledgeBase } from "src/types/knowledgeBase";
+import { formatDate } from "src/utils/dayjs";
 import styled from "styled-components";
 
 const { Text } = Typography;
@@ -109,7 +110,7 @@ const KnowledgeBaseList: React.FC<KnowledgeBaseListProps> = ({
                 <Footer style={{ paddingLeft: "1rem" }}>
                   <Text type="secondary">创建人: {item.username}</Text>
                   <Text type="secondary">
-                    创建时间: {item.createTime ? new Date(item.createTime).toLocaleDateString() : "未知"}
+                    创建时间: {formatDate(item.createTime)}
                   </Text>
                   <Button
                     type="link"
