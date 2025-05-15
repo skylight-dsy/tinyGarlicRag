@@ -33,7 +33,7 @@ export const handleSendWithModel = async (
   setKnowledgeBases: any,
   setDirectModelConversations: React.Dispatch<React.SetStateAction<Conversation[]>>,
   setUploadedFiles: React.Dispatch<React.SetStateAction<any[]>>,
-  uploadResult: string,
+  uploadResult: string[],
   uploadedFiles: any[],
 ) => {
   if (!text.trim() || isProcessing) return;
@@ -62,10 +62,23 @@ export const handleSendWithModel = async (
   let thinkStartTime: number | null = null;
   let thinkEndTime: number | null = null;
 
+  let fileInfoStr = "";
+  if (uploadedFiles.length > 0) {
+    for (let i = 0; i < fileNames.length; i++) {
+      fileInfoStr += `文件${i + 1}的文件名是：${fileNames[i]}\n`;
+      fileInfoStr += `文件${i + 1}的内容是：${uploadResult[i] || ""}\n\n`;
+    }
+  }
+
   const prompt = {
     "role": "system",
-    "content": (process.env.NEXT_PUBLIC_SYSTEM_PROMPT || "") + (uploadedFiles.length > 0 ? uploadResult : ""),
+    "content":
+    (process.env.NEXT_PUBLIC_SYSTEM_PROMPT || "") +
+    (uploadedFiles.length > 0
+      ? `用户上传了${fileNames.length}个文件。\n${fileInfoStr}`
+      : ""),
   };
+
 
   // 计算历史消息的长度
   let totalLength = [prompt, ...history, { role: "user", content: text }]
@@ -227,6 +240,7 @@ export const handleSendWithModel = async (
       knowledgeBaseName:"",
       think: thinkContent,
       thinkTime: finalThinkTime ? Number(finalThinkTime) : undefined,
+      fileNames:fileNames,
     });
 
     updateMessagesCallback((prevMessages) => {
@@ -241,7 +255,7 @@ export const handleSendWithModel = async (
           think: thinkContent,
           thinkTime: finalThinkTime ? Number(finalThinkTime) : thinkContent.length * 0.16,
           isEnd: true,
-          fileNames:fileNames, 
+          fileNames:fileNames,
         },
       ];
     });

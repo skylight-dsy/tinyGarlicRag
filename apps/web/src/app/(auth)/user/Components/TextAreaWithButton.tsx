@@ -31,7 +31,8 @@ interface TextAreaWithButtonProps {
   uploadedFiles: any[];
   setUploadedFiles: React.Dispatch<React.SetStateAction<any[]>>;
   handleNewConversation: () => void;
-  setUploadResult: (result: string) => void; // 新增：保存上传结果的函数
+  handleSetUploadResult: (result: string, index: number) => void;
+  handleDeleteFile: (index: number) => void;
 }
 
 const TextAreaWithButton: React.FC<TextAreaWithButtonProps> = ({
@@ -51,8 +52,8 @@ const TextAreaWithButton: React.FC<TextAreaWithButtonProps> = ({
   selectedConversationId,
   uploadedFiles,
   setUploadedFiles,
-  handleNewConversation,
-  setUploadResult,
+  handleSetUploadResult,
+  handleDeleteFile,
 }) => {
   const [internalValue, setInternalValue] = useState(value);
   const textAreaRef = useRef<HTMLTextAreaElement>(null);
@@ -89,7 +90,7 @@ const TextAreaWithButton: React.FC<TextAreaWithButtonProps> = ({
     <Container isDarkMode={isDarkMode}>
       {uploadedFiles.length > 0 && (
         <FileListContainer>
-          {uploadedFiles.map((file) => (
+          {uploadedFiles.map((file, index) => (
             <FileItem key={file.uid} $status={file.status}>
               <FileIcon />
               <FileInfo>
@@ -98,9 +99,18 @@ const TextAreaWithButton: React.FC<TextAreaWithButtonProps> = ({
               </FileInfo>
               {file.status === "uploading" && <UploadingDot />}
               {file.status === "error" && <ErrorTip>上传失败</ErrorTip>}
+              <DeleteAntdButton
+                type="text"
+                shape="circle"
+                size="small"
+                title="删除"
+                onClick={() => handleDeleteFile(index)}
+                icon={<span style={{ fontSize: 14, fontWeight: "bold" }}>×</span>}
+              />
             </FileItem>
           ))}
         </FileListContainer>
+
       )}
 
       <StyledTextArea
@@ -200,9 +210,9 @@ const TextAreaWithButton: React.FC<TextAreaWithButtonProps> = ({
                   if (f.uid === file.uid) {
                     if (file.status === "done") {
                       message.success(`${file.name} 上传成功`);
-                      // 这里保存 result
-                      if (file.response?.data?.result) {
-                        setUploadResult(file.response.data.result); // 保存 result 内容
+                      const index = prev.findIndex((ff) => ff.uid === file.uid);
+                      if (file.response?.data?.result && index !== -1) {
+                        handleSetUploadResult(file.response.data.result, index);
                       }
                       return { ...f, status: "done", url: file.response?.url };
                     } else if (file.status === "error") {
@@ -364,6 +374,17 @@ const FileListContainer = styled.div`
   flex-wrap: wrap;
 `;
 
+const DeleteAntdButton = styled(Button)`
+  position: absolute !important;
+  top: 2px;
+  right: 2px;
+  z-index: 10;
+  color: #f5222d !important;
+  background: #fff !important;
+  min-width: 24px;
+  min-height: 24px;
+`;
+
 const FileItem = styled.div<{ $status?: string }>`
   background: #f5f8fd;
   border-radius: 12px;
@@ -374,7 +395,6 @@ const FileItem = styled.div<{ $status?: string }>`
   max-width: 200px;
   position: relative;
   opacity: ${({ $status }) => $status === "uploading" ? 0.5 : 1};
-  /* 可根据 $status 显示不同边框或背景色 */
 `;
 
 const UploadingDot = styled.div`

@@ -31,7 +31,7 @@ export const handleSend = async (
   setKnowledgeBases: React.Dispatch<React.SetStateAction<KnowledgeBase[]>>,
   setUploadedFiles: React.Dispatch<React.SetStateAction<any[]>>,
   uploadedFiles: any[],
-  uploadResult: string,
+  uploadResult: string[],
 ) => {
   if (!text.trim() || isProcessing) {
     return;
@@ -39,10 +39,23 @@ export const handleSend = async (
 
   // 提取文件名
   const fileNames = uploadedFiles.map((f) => f.name);
+  let fileInfoStr = "";
+  if (uploadedFiles.length > 0) {
+    for (let i = 0; i < fileNames.length; i++) {
+      fileInfoStr += `文件${i + 1}的文件名是：${fileNames[i]}\n`;
+      fileInfoStr += `文件${i + 1}的内容是：${uploadResult[i] || ""}\n\n`;
+    }
+  }
+  const prompt = uploadedFiles.length > 0
+    ? `你是一个问答助手，要根据用户的问题，与文件中的内容进行对话,用户的问题是：${text}
+现在用户上传了${fileNames.length}个文件。
+${fileInfoStr}
+${text}`
+    : text;
 
   updateMessagesCallback((prevMessages) => [
     ...prevMessages,
-    { sender: "user", text, isEnd: true,fileNames: fileNames },
+    { sender: "user", text:text, isEnd: true,fileNames: fileNames },
     { sender: "loading", text: "...", isEnd: false },
   ]);
   setUploadedFiles([]);
@@ -75,7 +88,7 @@ export const handleSend = async (
       body: JSON.stringify({
         conversation_id: conversationId,
         api_key: apiKey,
-        messages: [{ role: "user", content: uploadedFiles.length > 0 ? uploadResult + text : text }],
+        messages: [{ role: "user", content: prompt }],
         history: history,
         uploadResult: uploadResult,
       }),

@@ -50,6 +50,8 @@ export interface Callbacks {
   handleSendMessage: (text: string, temp: number, conversationId: string | null) => void;
   handlePauseResume: () => void;
   handleNewConversation: () => void;
+  handleSetUploadResult: (text: string,index: number) => void;
+  handleDeleteFile: (index: number) => void;
   togglePanel: (key: string) => void;
   setRecommendedKnowledgeBases: React.Dispatch<React.SetStateAction<SanitizedKnowledgeBase[] | null>>;
   setSelectedConversationId: React.Dispatch<React.SetStateAction<string | null>>;
@@ -58,7 +60,6 @@ export interface Callbacks {
   setInputValue: React.Dispatch<React.SetStateAction<string>>;
   setHoveredCodeBlock: (index: number | null) => void;
   setUploadedFiles: React.Dispatch<React.SetStateAction<any[]>>;
-  setUploadResult: React.Dispatch<React.SetStateAction<string>>;
   setMessages: React.Dispatch<React.SetStateAction<Map<string, Message[]>>>;
 }
 
@@ -126,6 +127,8 @@ const MainChatArea: React.FC<MainChatAreaProps> = ({
     handleSendMessage,
     handlePauseResume,
     handleNewConversation,
+    handleSetUploadResult,
+    handleDeleteFile,
     togglePanel,
     setRecommendedKnowledgeBases,
     setSelectedConversationId,
@@ -134,7 +137,6 @@ const MainChatArea: React.FC<MainChatAreaProps> = ({
     setInputValue,
     setHoveredCodeBlock,
     setUploadedFiles,
-    setUploadResult,
     setMessages,
   } = callbacks;
 
@@ -305,7 +307,8 @@ const MainChatArea: React.FC<MainChatAreaProps> = ({
           uploadedFiles={uploadedFiles}
           setUploadedFiles={setUploadedFiles}
           handleNewConversation={handleNewConversation}
-          setUploadResult={setUploadResult}
+          handleSetUploadResult={handleSetUploadResult}
+          handleDeleteFile={handleDeleteFile}
         />
       </StickyInputContainer>
       <StickyDisclaimerContainer
@@ -368,6 +371,8 @@ const StickyDisclaimerContainer = styled.div<{ isSidebarCollapsed: boolean;isCon
   border-radius: 8px;
   width: 60%;
 `;
+
+
 
 
 export default MainChatArea;

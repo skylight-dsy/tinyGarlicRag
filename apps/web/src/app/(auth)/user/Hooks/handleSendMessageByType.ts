@@ -60,7 +60,7 @@ export const handleSendMessageByType = async ({
   setDirectModelConversations: React.Dispatch<React.SetStateAction<Conversation[]>>,
   setUploadedFiles: React.Dispatch<React.SetStateAction<any[]>>,
   uploadedFiles: any[],
-  uploadResult: string
+  uploadResult: string[],
 }) => {
   if (isDirectModelConversation) {
     // 如果是直接与大模型对话，调用 handleSendWithModel

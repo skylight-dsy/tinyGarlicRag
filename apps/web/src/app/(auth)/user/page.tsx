@@ -73,7 +73,7 @@ function Page() {
   // 是否显示和智能体对话
   const [showChatWithAgent, setShowChatWithAgent] = useState(false);
   // 上传文件之后的返回值
-  const [uploadResult, setUploadResult] = useState<string>("");
+  const [uploadResult, setUploadResult] = useState<string[]>([""]);
   // 创建一个 useRef 来保存 isPaused 的状态
   const isPausedRef = useRef(false);
   // 记录聊天上传的文件
@@ -488,6 +488,20 @@ function Page() {
     });
   };
 
+  const handleSetUploadResult = (text: string, index: number) => {
+    setUploadResult((prev) => {
+      const newUploadResult = [...prev];
+      newUploadResult[index] = text;
+      return newUploadResult;
+    });
+  };
+
+  // 删除文件及其内容
+  const handleDeleteFile = (index: number) => {
+    setUploadedFiles((prev) => prev.filter((_, i) => i !== index));
+    setUploadResult((prev) => prev.filter((_, i) => i !== index));
+  };
+
   const handleSendEdited = (text: string) => {
     handleSendMessage(text, 0.1, selectedConversationId);
   };
@@ -583,6 +597,8 @@ function Page() {
                 handleSendMessage,
                 handlePauseResume,
                 handleNewConversation,
+                handleSetUploadResult,
+                handleDeleteFile,
                 togglePanel,
                 setRecommendedKnowledgeBases,
                 setSelectedConversationId,
@@ -591,7 +607,6 @@ function Page() {
                 setInputValue,
                 setHoveredCodeBlock,
                 setUploadedFiles,
-                setUploadResult,
                 setMessages,
               }}
               sidebarRef={sidebarRef}
