@@ -542,12 +542,6 @@ const MessageContainer = styled.div`
   margin: 0 auto;
   background: ${({ theme }) => (theme.dark ? "#333" : "transparent")};
   color: ${({ theme }) => (theme.dark ? "#fff" : "#000")};
-
-  /* 隐藏内部滚动条 */
-  ::-webkit-scrollbar {
-    display: none; /* Chrome, Safari 和其他 Webkit 浏览器 */
-  }
-  scrollbar-width: none; /* Firefox */
   transition: height 0.5s ease;
 `;
 
@@ -589,6 +583,10 @@ const ThinkContainer = styled.div`
   // 响应式暂时以 Tailwind CSS 的xxl 作为区分，后续考虑使用rem
   @media (max-width: 1535px) {
     font-size: 12px;
+  }
+
+  ol {
+    list-style-position: inside; /* 将标记放到列表项内部，避免溢出 */
   }
 `;
 
