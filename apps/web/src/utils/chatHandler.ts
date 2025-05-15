@@ -46,12 +46,31 @@ export const handleSend = async (
       fileInfoStr += `文件${i + 1}的内容是：${uploadResult[i] || ""}\n\n`;
     }
   }
-  const prompt = uploadedFiles.length > 0
+  
+  let prompt = uploadedFiles.length > 0
     ? `你是一个问答助手，要根据用户的问题，与文件中的内容进行对话,用户的问题是：${text}
 现在用户上传了${fileNames.length}个文件。
 ${fileInfoStr}
 ${text}`
     : text;
+
+  // 限制 prompt 不超过 50KB
+  const MAX_PROMPT_SIZE = 50 * 1024;
+  const getPromptBytes = (str: string) => new TextEncoder().encode(str).length;
+  if (getPromptBytes(prompt) > MAX_PROMPT_SIZE) {
+    let left = 0, right = prompt.length, truncated = prompt;
+    while (left < right) {
+      const mid = Math.floor((left + right) / 2);
+      const tryStr = prompt.slice(0, mid);
+      if (getPromptBytes(tryStr) <= MAX_PROMPT_SIZE) {
+        left = mid + 1;
+        truncated = tryStr;
+      } else {
+        right = mid;
+      }
+    }
+    prompt = truncated;
+  }
 
   updateMessagesCallback((prevMessages) => [
     ...prevMessages,

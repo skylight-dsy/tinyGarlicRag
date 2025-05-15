@@ -3,6 +3,7 @@ import { Conversation } from "src/types/knowledgeBase";
 import { formatToValidJSON,isValidJSON } from "src/utils/jsonUtils";
 
 const MAX_TOKEN_LENGTH = Number(process.env.NEXT_PUBLIC_MAX_TOKEN_LENGTH) || 53000;
+
 interface History {
   role: string;
   content: string;
@@ -40,7 +41,6 @@ export const handleSendWithModel = async (
 
   // 提取文件名
   const fileNames = uploadedFiles.map((f) => f.name);
-
   updateMessagesCallback((prevMessages) => [
     ...prevMessages,
     { sender: "user", text, isEnd: true,fileNames: fileNames },
@@ -70,7 +70,9 @@ export const handleSendWithModel = async (
     }
   }
 
-  const prompt = {
+  const MAX_PROMPT_SIZE = 50 * 1024; // 50KB
+
+  const promptObj = {
     "role": "system",
     "content":
     (process.env.NEXT_PUBLIC_SYSTEM_PROMPT || "") +
@@ -78,10 +80,39 @@ export const handleSendWithModel = async (
       ? `用户上传了${fileNames.length}个文件。\n${fileInfoStr}`
       : ""),
   };
+  let promptMessages = [promptObj, ...history, { role: "user", content: text }];
+
+  const getPromptBytes = 
+  (messages: History[]) => new TextEncoder().encode(JSON.stringify(messages)).length;
+
+  if (getPromptBytes(promptMessages) > MAX_PROMPT_SIZE) {
+    const historyAndUser = [{ ...promptObj, content: "" }, ...history, { role: "user", content: text }];
+    const usedBytes = getPromptBytes(historyAndUser);
+    let remainBytes = MAX_PROMPT_SIZE - usedBytes;
+    if (remainBytes < 0) remainBytes = 0;
+
+    // 二分法高效截断
+    const content = promptObj.content;
+    let truncatedContent = content;
+    let left = 0, right = content.length;
+    while (left < right) {
+      const mid = Math.floor((left + right) / 2);
+      const tryContent = content.slice(0, mid);
+      const tryPrompt = [{ ...promptObj, content: tryContent }, ...history, { role: "user", content: text }];
+      if (getPromptBytes(tryPrompt) <= MAX_PROMPT_SIZE) {
+        left = mid + 1;
+        truncatedContent = tryContent;
+      } else {
+        right = mid;
+      }
+    }
+    promptObj.content = truncatedContent;
+    promptMessages = [promptObj, ...history, { role: "user", content: text }];
+  }
 
 
   // 计算历史消息的长度
-  let totalLength = [prompt, ...history, { role: "user", content: text }]
+  let totalLength = [promptObj, ...history, { role: "user", content: text }]
     .reduce((sum, message) => sum + message.content.length, 0);
   // 如果总长度超过最大限制，则移除历史消息，直到总长度在限制范围内
   while (totalLength > MAX_TOKEN_LENGTH && history.length > 0) {
@@ -104,7 +135,7 @@ export const handleSendWithModel = async (
       body: JSON.stringify({
         conversation_id: conversationId,
         api_key: apiKey,
-        messages: [prompt, ...history, { role: "user", content: text }],
+        messages: promptMessages,
         model,
         uploadResult,
         uploadedFiles,
