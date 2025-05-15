@@ -295,7 +295,16 @@ const PermissionManagementPage: React.FC<PermissionManagementPageProps> = ({
       message.success(`用户 ${name}（ID：${identity}）已成功移除`);
 
       // 在本地数据中删除用户
-      setData(data.filter((user) => user.id !== id));
+      const newData = data.filter((user) => user.id !== id);
+      setData(newData);
+
+      // 如果当前页移除后没有数据，并且当前页不是第一页，则跳到上一页
+      if (newData.length === 0 && currentPage > 1) {
+        setCurrentPage(currentPage - 1);
+      } else {
+      // 否则刷新当前页
+        knowledgeBaseMembersQuery.refetch();
+      }
     } catch (error) {
       if (error instanceof Error) {
         message.error(`用户 ${name}（ID：${identity}）移除失败: ${error.message}`);

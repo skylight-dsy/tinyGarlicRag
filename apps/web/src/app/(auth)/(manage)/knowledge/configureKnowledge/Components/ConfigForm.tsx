@@ -264,15 +264,13 @@ const ConfigForm: React.FC<ConfigFormProps> = ({
     },
   );
 
-  const canclePublish = trpc.knowledge.deleteKnowledgeBase.useMutation();
-
   // 取消发布
   const handleCanclePublish = async () => {
     if (isNaN(Number(id))) {
       message.info("已取消发布，正在跳转至主界面");
     } else {
       message.info("已取消发布，正在跳转至主界面");
-      await canclePublish.mutateAsync({ knowledgeBaseId: Number(id) });
+      // await cancelPublish.mutateAsync({ knowledgeBaseId: Number(id) });
     }
     router.push("/knowledge");
   };
