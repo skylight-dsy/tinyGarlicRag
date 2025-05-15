@@ -1891,6 +1891,7 @@
             "id"
           ],
           "referencedTableName": "knowledge_base",
+          "deleteRule": "cascade",
           "updateRule": "cascade"
         },
         "user_favorite_knowledge_base_user_id_foreign": {
@@ -1903,6 +1904,7 @@
             "id"
           ],
           "referencedTableName": "user",
+          "deleteRule": "cascade",
           "updateRule": "cascade"
         }
       },

@@ -30,13 +30,13 @@ userFavoriteKnowledgeBaseEntitySchema.addPrimaryKey("id", Number);
 // 添加多对一关系到 KnowledgeBase 表
 userFavoriteKnowledgeBaseEntitySchema.addManyToOne("knowledgeBase", "KnowledgeBase", {
   nullable: false,
-  cascade: [Cascade.PERSIST], // 级联保存
+  cascade: [Cascade.PERSIST, Cascade.REMOVE], // 级联保存
 });
 
 // 添加多对一关系到 User 表
 userFavoriteKnowledgeBaseEntitySchema.addManyToOne("user", "User", {
   nullable: false,
-  cascade: [Cascade.PERSIST], // 级联保存
+  cascade: [Cascade.PERSIST, Cascade.REMOVE], // 级联保存
 });
 
 // 添加 createTime 字段
