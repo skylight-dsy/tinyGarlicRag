@@ -30,7 +30,8 @@ userFavoriteKnowledgeBaseEntitySchema.addPrimaryKey("id", Number);
 // 添加多对一关系到 KnowledgeBase 表
 userFavoriteKnowledgeBaseEntitySchema.addManyToOne("knowledgeBase", "KnowledgeBase", {
   nullable: false,
-  cascade: [Cascade.PERSIST], // 级联保存
+  // 只保留 persist，不要 remove
+  cascade: [Cascade.PERSIST],
 });
 
 // 添加多对一关系到 User 表

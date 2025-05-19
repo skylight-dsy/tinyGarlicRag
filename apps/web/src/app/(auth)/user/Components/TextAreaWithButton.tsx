@@ -250,8 +250,8 @@ const TextAreaWithButton: React.FC<TextAreaWithButtonProps> = ({
               showUploadList={false}
               beforeUpload={(file, fileList) => {
                 // 最多3个文件
-                if (uploadedFiles.length >= 3) {
-                  message.error("最多只能上传3个文件");
+                if (uploadedFiles.length + fileList.length > 3) {
+                  message.warning("最多只能上传3个文件");
                   return Upload.LIST_IGNORE;
                 }
                 // 立即添加到已上传文件列表，状态为 uploading

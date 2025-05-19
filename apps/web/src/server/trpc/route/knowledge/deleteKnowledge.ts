@@ -53,6 +53,10 @@ export const deleteKnowledgeBase = libraryAdminAuthProcedure
     // 3. 手动删除与智能体相关的 KnowledgeBaseUserRelation 数据
     await em.nativeDelete(KnowledgeBaseUserRelation, { knowledgeBase: knowledgeBase.id });
 
+    // 3.1 手动删除与智能体相关的 UserFavoriteKnowledgeBase 数据
+    await em.nativeDelete("user_favorite_knowledge_base", { knowledge_base_id: knowledgeBase.id });
+
+
     // 4. 删除本地智能体记录
     await em.removeAndFlush(knowledgeBase);
 
