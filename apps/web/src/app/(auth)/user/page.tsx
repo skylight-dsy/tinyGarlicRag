@@ -20,7 +20,7 @@ import {
   textColor,
   titleColor,
 } from "src/utils/chat/chatStyle";
-import { getMessages } from "src/utils/chat/findChat";
+import { getConversationById, getMessages } from "src/utils/chat/findChat";
 import { createGlobalStyle } from "styled-components";
 
 import MainChatArea from "./Components/MainChatArea";
@@ -83,6 +83,7 @@ function Page() {
   const { username } = useUserStore(); // 获取用户名、角色和清除用户状态的方法
   const [isConversationSidebarVisible, setIsConversationSidebarVisible] = useState(false);
   const [isKnowledgeSearch, setIsKnowledgeSearch] = useState(false);
+  const [modelName, setModelName] = useState<string>(process.env.NEXT_PUBLIC_LLM_R1 || "deepseek-r1"); // 获取模型名称
   const { data: conversationMessages } =
   trpc.knowledge.getUserConversation.useQuery(
     { conversationId: selectedConversationId ?? "" },
@@ -268,6 +269,7 @@ function Page() {
           result = await createConversation.mutateAsync({
             conversationName: "新的对话",
             knowledgeBaseId: selectedKnowledgeBase,
+            llm_id: modelName,
           });
         }
 
@@ -316,6 +318,9 @@ function Page() {
     const history: History[] = currentMessages
       .filter((msg) => msg.sender !== "loading")
       .map((msg) => ({ role: msg.sender === "user" ? "user" : "assistant", content: msg.text }));
+
+    const currentConversation = getConversationById(
+      selectedConversationId,knowledgeBases,directModelConversations);
     await handleSendMessageByType({
       text,
       isDirectModelConversation:isDirectModel,
@@ -344,7 +349,7 @@ function Page() {
       conversationId:conversationId ?? "",
       apiKey: apiKey ?? " ",
       history,
-      model: "deepseek-r1", // 模型名称
+      model: currentConversation?.llmId ?? modelName, // 模型名称
       setKnowledgeBases,
       renameConversation,
       setDirectModelConversations,
@@ -515,6 +520,7 @@ function Page() {
     handleClearAllDirectModelConversations,
     handleClearAllAgentConversations,
     handleDeleteUserConversationsInKnowledgeBase,
+    handleChangeConversationModel,
   } = useConversationActions({
     selectedKnowledgeBase,
     setKnowledgeBases,
@@ -524,6 +530,7 @@ function Page() {
     selectedConversationId,
     conversationsMessages:messages,
     setDirectModelConversations,
+    modelName,
   });
   const handleChatWithAgent = () => {
     setShowChatWithAgent(true);
@@ -544,7 +551,11 @@ function Page() {
             isSidebarCollapsed={isSidebarCollapsed}
             onCollapse={setIsSidebarCollapsed}
             onKnowledgeBaseChange={(id) => setSelectedKnowledgeBase(id)}
-            onConversationChange={(id) => { setSelectedConversationId(id); setRecommendedKnowledgeBases(null); }}
+            onConversationChange={(id) => {
+              setSelectedConversationId(id);
+              setRecommendedKnowledgeBases(null);
+              if (id == null)setModelName(process.env.NEXT_PUBLIC_LLM_R1 ?? "deepseek-r1");
+            }}
             onNewConversation={(kbId) => {
               setSelectedKnowledgeBase(kbId);
               setSelectedConversationId(null);
@@ -586,6 +597,7 @@ function Page() {
                 uploadedFiles,
                 messages,
                 isSettingDisPlay:false,
+                directModelConversations,
               }}
               callbacks={{
                 handleViewDetails,
@@ -599,6 +611,7 @@ function Page() {
                 handleNewConversation,
                 handleSetUploadResult,
                 handleDeleteFile,
+                handleChangeConversationModel,
                 togglePanel,
                 setRecommendedKnowledgeBases,
                 setSelectedConversationId,
@@ -608,6 +621,7 @@ function Page() {
                 setHoveredCodeBlock,
                 setUploadedFiles,
                 setMessages,
+                setModelName,
               }}
               sidebarRef={sidebarRef}
               messagesEndRef={messagesEndRef}

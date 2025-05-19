@@ -9,7 +9,7 @@ import { z } from "zod";
 // 接受字段
 export const CreateConversationWithModelSchema = z.object({
   conversationName: z.string().min(1, "会话名称不能为空"),
-  llm_id: z.string().default("deepseek-v3"), // 默认模型
+  llmId: z.string().default("deepseek-v3"), // 默认模型
 });
 
 // 定义响应模式
@@ -64,7 +64,7 @@ export const createConversationWithModel = authProcedure
       remoteConversationId: conversationId, // 保存对话 ID
       apiKey: "123456", // 保存 API Key
       dialogID: dialogID,
-      llmId: input.llm_id,
+      llmId: input.llmId,
       isDirectModelConversation: true, // 标记为直接与大模型对话
     });
 
@@ -78,7 +78,7 @@ export const createConversationWithModel = authProcedure
       dialogID: dialogID,
       token: "123456",
       createTime: new Date(),
-      llmId: input.llm_id,
+      llmId: input.llmId,
       isDirectModelConversation: true,
     };
   });

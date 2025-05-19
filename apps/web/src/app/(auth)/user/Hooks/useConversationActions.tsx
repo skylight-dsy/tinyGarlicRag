@@ -14,6 +14,7 @@ export const useConversationActions = ({
   selectedConversationId,
   conversationsMessages,
   setDirectModelConversations, // 新增：用于更新直接与大模型的会话列表
+  modelName,
 }: {
   selectedKnowledgeBase: number | null;
   knowledgeBases: KnowledgeBase[];
@@ -27,6 +28,7 @@ export const useConversationActions = ({
   selectedConversationId: string | null;
   conversationsMessages: Map<string, { text: string; sender: string }[]>;
   setDirectModelConversations: React.Dispatch<React.SetStateAction<Conversation[]>>; // 新增
+  modelName: string;
 }) => {
   const renameRef = useRef<string>("");
   // 新建对话
@@ -45,6 +47,8 @@ export const useConversationActions = ({
   const clearAllDirectModelConversations = trpc.chat.clearAllDirectModelConversations.useMutation();
   // 清空所有与智能体相关（非大模型）的对话
   const clearAllAgentConversations = trpc.chat.clearAllAgentConversations.useMutation();
+  // 更改对话模型
+  const changeConversationModel = trpc.chat.changeConversationModel.useMutation();
 
 
   // 新建直接与大模型的对话
@@ -55,6 +59,7 @@ export const useConversationActions = ({
       const conversationTitle = text.slice(0, 10); // 消息的前 10 个字符作为会话标题
       const response = await createConversationWithModel.mutateAsync({
         conversationName: conversationTitle,
+        llmId: modelName,
       });
 
       if (response.status === "success") {
@@ -101,6 +106,7 @@ export const useConversationActions = ({
 
       const response = await createConversation.mutateAsync({
         ...CONVERSATION_SET, // 确保你在主组件中定义了这个常量
+        llm_id: modelName,
         knowledgeBaseId: selectedKnowledgeBase,
       });
 
@@ -373,6 +379,41 @@ export const useConversationActions = ({
     });
   };
 
+  const handleChangeConversationModel = async ({
+    modelName,
+    conversationId,
+  }: {
+    modelName: string;
+    conversationId: string;
+  }) => {
+    try {
+      const response = await changeConversationModel.mutateAsync({
+        conversationId,
+        modelName,
+      });
+      if (response.status === "success") {
+        setKnowledgeBases((prev) =>
+          prev.map((kb) => ({
+            ...kb,
+            conversations: kb.conversations.map((conv) =>
+              conv.id === conversationId ? { ...conv, llmId: modelName } : conv,
+            ),
+          })),
+        );
+        setDirectModelConversations?.((prev) =>
+          prev.map((conv) =>
+            conv.id === conversationId ? { ...conv, llmId: modelName } : conv,
+          ),
+        );
+      } else {
+        antMessage.error(response.message || "对话模型更改失败");
+      }
+    } catch (error: any) {
+      antMessage.error("更改对话模型失败: " + (error.message || error));
+    }
+  };
+
+
   return {
     handleNewConversation,
     handleNewDirectModelConversation, // 新增：创建直接与大模型对话的函数
@@ -383,5 +424,6 @@ export const useConversationActions = ({
     handleClearAllDirectModelConversations,
     handleClearAllAgentConversations,
     handleDeleteUserConversationsInKnowledgeBase,
+    handleChangeConversationModel,
   };
 };

@@ -1,6 +1,6 @@
 // utils/conversationUtils.ts
 import { Message } from "src/models/message";
-import { KnowledgeBase } from "src/types/knowledgeBase";
+import { Conversation, KnowledgeBase } from "src/types/knowledgeBase";
 /**
  * 根据对话 ID 查找对话名称
  * @param conversationId - 目标对话的 ID
@@ -24,4 +24,23 @@ export const getConversationNameById = (conversationId: string | null, knowledge
 export const getMessages = (conversationId: string | null,messages: Map<string, Message[]>): Message[] => {
   if (!conversationId) return [];
   return messages.get(conversationId) || [];
+};
+
+export const getConversationById = (conversationId: string | null,
+  knowledgeBases: KnowledgeBase[],directModelConversations: Conversation[]): Conversation | null => {
+  if (!conversationId) return null; // 处理空值
+
+  for (const kb of knowledgeBases) {
+    const conversation = kb.conversations.find((conv) => conv.id === conversationId);
+    if (conversation) {
+      return conversation;
+    }
+  }
+  // 如果在知识库中找不到，则在直接模型对话中查找
+  for (const conversation of directModelConversations) {
+    if (conversation.id === conversationId) {
+      return conversation;
+    }
+  }
+  return null; // 若找不到对应的对话
 };

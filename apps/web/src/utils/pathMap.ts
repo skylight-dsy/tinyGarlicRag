@@ -55,6 +55,7 @@ export const pathMap = new Map<string, string>([
   ["chat.clearAllAgentConversations","清除智能体所有对话"],
   ["chat.clearAllDirectModelConversations","清除用户与大模型的所有会话"],
   ["chat.deleteUserConversationsInKnowledgeBase","删除知识库下的用户对话"],
+  ["chat.changeConversationModel","更改对话的大模型"],
   ["user.deleteUser","删除用户"],
   ["user.checkUserIdentityUnique","校验用户ID是否唯一"],
   ["user.scheduleKnowledge","请求推荐智能体知识库"],

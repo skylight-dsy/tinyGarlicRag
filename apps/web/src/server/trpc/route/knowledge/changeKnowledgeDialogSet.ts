@@ -151,6 +151,11 @@ export const createOrUpdateLLM = libraryAdminAuthProcedure
           body: JSON.stringify(updatePayload),
         });
 
+        if (conversation.llmId !== input.llmId) {
+          conversation.llmId = input.llmId;
+          await em.persistAndFlush(conversation);
+        }
+
       } catch (error: any) {
         return {
           status: "error",
@@ -159,6 +164,7 @@ export const createOrUpdateLLM = libraryAdminAuthProcedure
         };
       }
     }
+
 
     return {
       status: "success",

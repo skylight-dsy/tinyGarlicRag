@@ -6,7 +6,7 @@ import TextAreaWithButton from "src/app/(auth)/user/Components/TextAreaWithButto
 import { Message } from "src/models/message";
 import { trpc } from "src/server/trpc/api";
 import { SanitizedKnowledgeBase } from "src/server/trpc/route/user/getRecommendKnowledge";
-import { KnowledgeBase } from "src/types/knowledgeBase";
+import { Conversation, KnowledgeBase } from "src/types/knowledgeBase";
 import { categories } from "src/utils/chat/categories";
 import { handleDislike,handleLike } from "src/utils/chat/feedBackHandler";
 import { getMessages } from "src/utils/chat/findChat";
@@ -39,6 +39,7 @@ export interface StateProps {
   inputValue: string;
   uploadedFiles: any[];
   messages: Map<string, Message[]>;
+  directModelConversations: Conversation[]
 }
 export interface Callbacks {
   handleViewDetails: (id: number) => void;
@@ -52,6 +53,7 @@ export interface Callbacks {
   handleNewConversation: () => void;
   handleSetUploadResult: (text: string,index: number) => void;
   handleDeleteFile: (index: number) => void;
+  handleChangeConversationModel: (params: { modelName: string; conversationId: string }) => Promise<void>;
   togglePanel: (key: string) => void;
   setRecommendedKnowledgeBases: React.Dispatch<React.SetStateAction<SanitizedKnowledgeBase[] | null>>;
   setSelectedConversationId: React.Dispatch<React.SetStateAction<string | null>>;
@@ -61,6 +63,7 @@ export interface Callbacks {
   setHoveredCodeBlock: (index: number | null) => void;
   setUploadedFiles: React.Dispatch<React.SetStateAction<any[]>>;
   setMessages: React.Dispatch<React.SetStateAction<Map<string, Message[]>>>;
+  setModelName: React.Dispatch<React.SetStateAction<string>>;
 }
 
 export interface MainChatAreaProps {
@@ -107,6 +110,7 @@ const MainChatArea: React.FC<MainChatAreaProps> = ({
     inputValue,
     uploadedFiles,
     messages,
+    directModelConversations,
   } = state;
 
   const {
@@ -129,6 +133,7 @@ const MainChatArea: React.FC<MainChatAreaProps> = ({
     handleNewConversation,
     handleSetUploadResult,
     handleDeleteFile,
+    handleChangeConversationModel,
     togglePanel,
     setRecommendedKnowledgeBases,
     setSelectedConversationId,
@@ -138,6 +143,7 @@ const MainChatArea: React.FC<MainChatAreaProps> = ({
     setHoveredCodeBlock,
     setUploadedFiles,
     setMessages,
+    setModelName,
   } = callbacks;
 
   const putDislikeQuestion = trpc.knowledge.putDislikeQuestion.useMutation();
@@ -309,6 +315,9 @@ const MainChatArea: React.FC<MainChatAreaProps> = ({
           handleNewConversation={handleNewConversation}
           handleSetUploadResult={handleSetUploadResult}
           handleDeleteFile={handleDeleteFile}
+          setModelName={setModelName}
+          handleChangeConversationModel={handleChangeConversationModel}
+          directModelConversations={directModelConversations}
         />
       </StickyInputContainer>
       <StickyDisclaimerContainer

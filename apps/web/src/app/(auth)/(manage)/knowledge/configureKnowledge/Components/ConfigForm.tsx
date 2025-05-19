@@ -12,7 +12,6 @@ import { Button, Collapse, Form, Input, Select, Slider, Switch, Tooltip } from "
 import { useSearchParams } from "next/navigation";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
-import Cropper from "react-easy-crop";
 import ImageCropModal from "src/components/ImageCropModal";
 import { trpc } from "src/server/trpc/api";
 import { DEFAULT_FORM_VALUES } from "src/utils/constants";
@@ -165,13 +164,14 @@ const ConfigForm: React.FC<ConfigFormProps> = ({
         });
         await createOrUpdateLLM.mutateAsync({
           knowledgeBaseId: createResponse.knowledgeBaseId,
-          llmId: values.llmId ?? "deepseek-r1",
+          llmId: values.llmId ?? process.env.NEXT_PUBLIC_LLM_R1,
           llmSetting: {
             temperature: values.llmSetting?.temperature ?? 0.1,
             top_p: 0.3,
             presence_penalty:0.4,
             frequency_penalty: 0.7,
-            max_tokens: values.llmId == "deepseek-r1" ? Math.min((values.llmSetting?.max_tokens ?? 8100),8100)
+            max_tokens: values.llmId == process.env.NEXT_PUBLIC_LLM_R1
+              ? Math.min((values.llmSetting?.max_tokens ?? 8100),8100)
               : values.llmSetting?.max_tokens ?? 15000,
           }, // 获取 LLM 设置
           quote,
@@ -200,13 +200,14 @@ const ConfigForm: React.FC<ConfigFormProps> = ({
         // 如果更新智能体错了，则不能更新LLM配置，否则有bug，更新 LLM 配置
         await createOrUpdateLLM.mutateAsync({
           knowledgeBaseId: kbId,
-          llmId: values.llmId ?? "deepseek-r1",
+          llmId: values.llmId ?? process.env.NEXT_PUBLIC_LLM_R1,
           llmSetting: {
             temperature: values.llmSetting?.temperature ?? 0.1,
             top_p: 0.3,
             presence_penalty:0.4,
             frequency_penalty: 0.7,
-            max_tokens: values.llmId == "deepseek-r1" ? Math.min((values.llmSetting?.max_tokens ?? 8100),8100)
+            max_tokens: values.llmId == process.env.NEXT_PUBLIC_LLM_R1
+              ? Math.min((values.llmSetting?.max_tokens ?? 8100),8100)
               : values.llmSetting?.max_tokens ?? 15000,
           }, // 获取 LLM 设置
           quote,
@@ -440,13 +441,11 @@ const ConfigForm: React.FC<ConfigFormProps> = ({
                 label="LLM 名称"
                 name="llmId"
                 rules={[{ required: true, message: "请选择 LLM 名称" }]}
-                tooltip="选择要使用的 LLM 模型，例如 GPT-4 或 Qwen2.5-72B-Instruct。"
+                tooltip="选择要使用的 LLM 模型。"
               >
-                <Select placeholder="请选择 LLM 名称" defaultValue="Qwen2.5-72B-Instruct">
-                  <Option value="Qwen2.5-72B-Instruct">Qwen2.5-72B-Instruct</Option>
-                  <Option value="gpt-4o">gpt-4o</Option>
-                  <Option value="deepseek-r1">deepseek-r1</Option>
-                  <Option value="deepseek-v3-64k-local-preview">deepseek-v3-64k-local-preview</Option>
+                <Select placeholder="请选择 LLM 名称" defaultValue={process.env.NEXT_PUBLIC_LLM_R1}>
+                  <Option value={process.env.NEXT_PUBLIC_LLM_R1}>deepseek-r1</Option>
+                  <Option value={process.env.NEXT_PUBLIC_LLM_V3}>deepseek-v3</Option>
                 </Select>
               </Form.Item>
 
@@ -476,7 +475,7 @@ const ConfigForm: React.FC<ConfigFormProps> = ({
                   min={0}
                   max={80000}
                   step={100}
-                  defaultValue={15000}
+                  defaultValue={8000}
                 />
               </Form.Item>
               <Form.Item

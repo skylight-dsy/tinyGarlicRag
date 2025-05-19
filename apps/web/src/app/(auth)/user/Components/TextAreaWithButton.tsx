@@ -2,8 +2,8 @@ import { PauseCircleOutlined } from "@ant-design/icons";
 import { Button, ConfigProvider, Input, message,Select, Tooltip,Upload } from "antd";
 import React, { useEffect, useRef, useState } from "react";
 import { ICON_COLOR, ICON_COLOR_HOVER } from "src/app/clientLayout";
-import { AdminIcon,DeepSeekR1Icon, InternetSearchIcon, SendIcon, UploadIcon } from "src/icons/tinyGarlicIcon";
-import { KnowledgeBase } from "src/types/knowledgeBase";
+import { AdminIcon,DeepSeekR1Icon, SendIcon, UploadIcon } from "src/icons/tinyGarlicIcon";
+import { Conversation, KnowledgeBase } from "src/types/knowledgeBase";
 import styled from "styled-components";
 
 const { TextArea } = Input;
@@ -33,6 +33,9 @@ interface TextAreaWithButtonProps {
   handleNewConversation: () => void;
   handleSetUploadResult: (result: string, index: number) => void;
   handleDeleteFile: (index: number) => void;
+  setModelName: (modelName: string) => void;
+  handleChangeConversationModel: (params: { modelName: string; conversationId: string }) => Promise<void>;
+  directModelConversations: Conversation[];
 }
 
 const TextAreaWithButton: React.FC<TextAreaWithButtonProps> = ({
@@ -54,10 +57,35 @@ const TextAreaWithButton: React.FC<TextAreaWithButtonProps> = ({
   setUploadedFiles,
   handleSetUploadResult,
   handleDeleteFile,
+  setModelName,
+  handleChangeConversationModel,
+  directModelConversations,
 }) => {
   const [internalValue, setInternalValue] = useState(value);
   const textAreaRef = useRef<HTMLTextAreaElement>(null);
+  // 1. 定义 LLM_MAP
+  const LLM_MAP = {
+    v3: {
+      direct: process.env.NEXT_PUBLIC_DEEPSEEKV3 || "deepseek-v3",
+      kb: process.env.NEXT_PUBLIC_LLM_V3 || "deepseek-v3-64k-local-preview",
+    },
+    r1: {
+      direct: process.env.NEXT_PUBLIC_DEEPSEEKR1 || "deepseek-r1",
+      kb: process.env.NEXT_PUBLIC_LLM_R1 || "deepseek-r1",
+    },
+  };
 
+  const selectOptions = selectedKnowledgeBase
+    ? [
+      { value: LLM_MAP.r1.kb, label: <DeepSeekR1 /> },
+      { value: LLM_MAP.v3.kb, label: "DeepSeek-V3" },
+    ]
+    : [
+      { value: LLM_MAP.r1.direct, label: <DeepSeekR1 /> },
+      { value: LLM_MAP.v3.direct, label: "DeepSeek-V3" },
+    ];
+
+  const [unselectedModelValue, setUnselectedModelValue] = useState(selectOptions[0]?.value);
   const handleKnowledgeSearchClick = () => { setIsKnowledgeSearch(!isKnowledgeSearch); };
   const isDarkMode = false;
 
@@ -85,6 +113,35 @@ const TextAreaWithButton: React.FC<TextAreaWithButtonProps> = ({
     }
   };
 
+
+  // 2. 获取当前会话
+  const currentConversation = React.useMemo(() => {
+    if (!selectedConversationId) return null;
+    for (const kb of knowledgeBases) {
+      const found = kb.conversations.find((c) => c.id === selectedConversationId);
+      if (found) return found;
+    }
+    for (const conversation of directModelConversations) {
+      if (conversation.id === selectedConversationId) return conversation;
+    }
+    return null;
+  }, [selectedConversationId, knowledgeBases,directModelConversations]);
+
+  // 3. 判断 llmType
+  function getLlmType(llmId: string | null) {
+    if (!llmId) return "r1"; // 默认
+    if (llmId.includes("v3")) return "v3";
+    return "r1";
+  }
+
+  // 4. 计算 selectValue
+  const selectValue = React.useMemo(() => {
+    if (!currentConversation) return unselectedModelValue;
+    const llmType = getLlmType(currentConversation.llmId);
+    return selectedKnowledgeBase
+      ? LLM_MAP[llmType].kb
+      : LLM_MAP[llmType].direct;
+  }, [currentConversation, selectedKnowledgeBase, selectOptions, unselectedModelValue]);
 
   return (
     <Container isDarkMode={isDarkMode}>
@@ -139,13 +196,18 @@ const TextAreaWithButton: React.FC<TextAreaWithButtonProps> = ({
         >
           <LeftButtonGroup>
             <StyledSelect
-              defaultValue={"1"}
-              options={[
-                { value: "1", label: <DeepSeekR1 /> },
-                // { value: "2", label: "TinyGarlic" },
-              ]}
-            >
-            </StyledSelect>
+              value={selectValue}
+              options={selectOptions}
+              onChange={(value) => {
+                if (selectedConversationId) {
+                  handleChangeConversationModel({ modelName: value as string, conversationId: selectedConversationId });
+                  setModelName(value as string);
+                } else {
+                  setUnselectedModelValue(value as string);
+                  setModelName(value as string);
+                }
+              }}
+            />
             {/* <Tooltip title={"按需联网搜索"}>
               <SearchButton
                 type="text"

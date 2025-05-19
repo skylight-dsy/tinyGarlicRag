@@ -1,5 +1,6 @@
 import { router } from "../../def";
 import { changeDialogSet } from "./changeDialogSet";
+import { changeConversationModel } from "./changeModelName";
 import { clearAllAgentConversations } from "./clearAllconversationsWithKnowledge";
 import { clearAllDirectModelConversations } from "./clearAllConversationsWithModal";
 import { createConversation } from "./createNewConversation";
@@ -45,4 +46,5 @@ export const chat = router({
   clearAllDirectModelConversations,
   clearAllAgentConversations,
   deleteUserConversationsInKnowledgeBase,
+  changeConversationModel,
 });

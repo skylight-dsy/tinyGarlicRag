@@ -62,20 +62,20 @@ export const changeDialogSet = libraryAdminAuthProcedure
     // Step 1: 查找与智能体关联的 LLM 配置
     const knowledgeBaseLLM = await em.findOne(KnowledgeBaseLLM, { knowledgeBase: knowledgeBase });
     let llmConfig = {
-      llmId: "gpt-4o", // 默认 LLM 模型
+      llmId: "deepseek-r1", // 默认 LLM 模型
       llmSetting: {
         temperature: 0.1,
         top_p: 0.3,
         presence_penalty: 0.4,
         frequency_penalty: 0.7,
-        max_tokens: 15000, // 默认最大 token 为 15000
+        max_tokens: 8000,
       },
     };
 
     if (knowledgeBaseLLM) {
       // 如果找到对应的 LLM 配置，从数据库中获取配置
       llmConfig = {
-        llmId: knowledgeBaseLLM.llmId || "gpt-4o",
+        llmId: knowledgeBaseLLM.llmId || "deepseek-r1",
         llmSetting: {
           temperature: knowledgeBaseLLM.llmSetting?.temperature || 0.1,
           top_p: knowledgeBaseLLM.llmSetting?.top_p || 0.3,
