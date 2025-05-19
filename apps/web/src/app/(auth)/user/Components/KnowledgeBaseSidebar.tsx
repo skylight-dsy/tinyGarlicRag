@@ -522,7 +522,7 @@ const KnowledgeBaseSidebar = forwardRef<KnowledgeBaseSidebarRef, KnowledgeBaseSi
                       </StyledListItem>
                     )}
                   />
-                  {knowledgeBaseLimit < knowledgeBases.length && ( // 如果还有更多智能体未显示，显示“更多智能体”链接
+                  {knowledgeBaseLimit < displayKnowledgeBaseList.length && ( // 如果还有更多智能体未显示，显示“更多智能体”链接
                     <MoreLink onClick={handleLoadMoreKnowledgeBases}>更多智能体</MoreLink>
                   )}
                 </Section>
