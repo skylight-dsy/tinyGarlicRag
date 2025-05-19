@@ -357,6 +357,8 @@ function Page() {
       uploadedFiles,
       uploadResult,
     });
+    // 重新获取对话数据
+    allConversationsRefetch();
   };
 
 
@@ -416,6 +418,7 @@ function Page() {
     data: allConversationsData,
     status: allConversationsStatus,
     error: allConversationsError,
+    refetch: allConversationsRefetch,
   } = trpc.chat.getUserConversationsInKnowledgeBase.useQuery(
     { knowledgeBaseId: knowledgeBases.map((kb) => kb.id) },
   );
@@ -530,6 +533,7 @@ function Page() {
     selectedConversationId,
     conversationsMessages:messages,
     setDirectModelConversations,
+    allConversationsRefetch,
     modelName,
   });
   const handleChatWithAgent = () => {

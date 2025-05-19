@@ -94,7 +94,7 @@ export const handleSendMessageByType = async ({
     );
   } else {
     // 如果是知识库相关对话，调用默认的 handleSend
-    handleSend(
+    await handleSend(
       text,
       isProcessing,
       setIsLoading,

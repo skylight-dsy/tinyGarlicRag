@@ -14,6 +14,7 @@ export const useConversationActions = ({
   selectedConversationId,
   conversationsMessages,
   setDirectModelConversations, // 新增：用于更新直接与大模型的会话列表
+  allConversationsRefetch,
   modelName,
 }: {
   selectedKnowledgeBase: number | null;
@@ -28,6 +29,7 @@ export const useConversationActions = ({
   selectedConversationId: string | null;
   conversationsMessages: Map<string, { text: string; sender: string }[]>;
   setDirectModelConversations: React.Dispatch<React.SetStateAction<Conversation[]>>; // 新增
+  allConversationsRefetch: any;
   modelName: string;
 }) => {
   const renameRef = useRef<string>("");
@@ -173,6 +175,9 @@ export const useConversationActions = ({
 
             // 如果当前选中的对话被删除，则重置选中状态
             setSelectedConversationId((prev) => (prev === conversationId ? null : prev));
+
+            // 重新获取对话数据
+            allConversationsRefetch();
           } else {
             antMessage.error("删除失败，请稍后再试");
           }
