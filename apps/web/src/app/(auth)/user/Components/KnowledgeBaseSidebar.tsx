@@ -272,7 +272,8 @@ const KnowledgeBaseSidebar = forwardRef<KnowledgeBaseSidebarRef, KnowledgeBaseSi
                 type="primary"
                 shape="circle"
                 icon={<CommentOutlined style={{ fontSize: 20 }} />}
-                onClick={() => onConversationChange(null)}
+                onClick={() => { onConversationChange(null);
+                  onKnowledgeBaseChange(null); setIsConversationSidebarVisible(false); setShowChatWithAgent(false); }}
                 style={{
                   marginTop: "26px",
                   display: "flex",

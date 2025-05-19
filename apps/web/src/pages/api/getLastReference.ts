@@ -77,7 +77,7 @@ export default async function handler(req, res) {
     try {
       // 请求对话引用来源数据
       const response = await fetch(
-        `${process.env.REMOTE_URL}/v1/conversation/get?conversation_id=${encodeURIComponent(conversationId)}`,
+        `${process.env.REMOTE_URL}/v1/api/conversation/${conversationId}`,
         { method: "GET" },
       );
 
