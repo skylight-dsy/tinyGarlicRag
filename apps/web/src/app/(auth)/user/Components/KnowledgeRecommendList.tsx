@@ -114,7 +114,11 @@ const KnowledgeBaseList: React.FC<KnowledgeBaseListProps> = ({
                   </Text>
                   <Button
                     type="link"
-                    onClick={() => { onViewDetails(item.id); setModalVisible(true); } }
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      onViewDetails(item.id);
+                      setModalVisible(true);
+                    }}
                     style={{ marginLeft: "auto" }}
                   >
                     查看详情

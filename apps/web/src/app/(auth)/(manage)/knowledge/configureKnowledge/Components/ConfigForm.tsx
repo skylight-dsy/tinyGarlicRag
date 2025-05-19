@@ -54,7 +54,8 @@ const ConfigForm: React.FC<ConfigFormProps> = ({
   const router = useRouter();
 
   const [form] = Form.useForm();
-
+  console.log("NEXT_PUBLIC_LLM_R1:",process.env.NEXT_PUBLIC_LLM_R1);
+  console.log("NEXT_PUBLIC_ICON_COLOR_HOVER:",process.env.NEXT_PUBLIC_ICON_COLOR_HOVER);
   const handleValuesChange = (changedValues: any) => {
     if ("useRaptor" in changedValues) {
       setUseRaptor(changedValues.useRaptor); // 当 useRaptor 变化时，更新本地状态
@@ -164,7 +165,7 @@ const ConfigForm: React.FC<ConfigFormProps> = ({
         });
         await createOrUpdateLLM.mutateAsync({
           knowledgeBaseId: createResponse.knowledgeBaseId,
-          llmId: values.llmId ?? process.env.NEXT_PUBLIC_LLM_R1,
+          llmId: values.llmId ?? process.env.NEXT_PUBLIC_LLM_R1 ?? "deepseek-r1",
           llmSetting: {
             temperature: values.llmSetting?.temperature ?? 0.1,
             top_p: 0.3,
@@ -270,7 +271,7 @@ const ConfigForm: React.FC<ConfigFormProps> = ({
     if (isNaN(Number(id))) {
       message.info("已取消发布，正在跳转至主界面");
     } else {
-      message.info("已取消发布，正在跳转至主界面");
+      message.info("正在跳转至主界面");
       // await cancelPublish.mutateAsync({ knowledgeBaseId: Number(id) });
     }
     router.push("/knowledge");
@@ -443,9 +444,9 @@ const ConfigForm: React.FC<ConfigFormProps> = ({
                 rules={[{ required: true, message: "请选择 LLM 名称" }]}
                 tooltip="选择要使用的 LLM 模型。"
               >
-                <Select placeholder="请选择 LLM 名称" defaultValue={process.env.NEXT_PUBLIC_LLM_R1}>
-                  <Option value={process.env.NEXT_PUBLIC_LLM_R1}>deepseek-r1</Option>
-                  <Option value={process.env.NEXT_PUBLIC_LLM_V3}>deepseek-v3</Option>
+                <Select placeholder="请选择 LLM 名称" defaultValue={process.env.NEXT_PUBLIC_LLM_R1 ?? "deepseek-r1"}>
+                  <Option value={process.env.NEXT_PUBLIC_LLM_R1 ?? "deepseek-r1"}>deepseek-r1</Option>
+                  <Option value={process.env.NEXT_PUBLIC_LLM_V3 ?? "deepseek-v3-64k-local-preview"}>deepseek-v3</Option>
                 </Select>
               </Form.Item>
 
