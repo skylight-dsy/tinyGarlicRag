@@ -408,8 +408,7 @@ const KnowledgeBaseSidebar = forwardRef<KnowledgeBaseSidebarRef, KnowledgeBaseSi
                     renderItem={(kb) => (
                       <StyledListItem
                         onClick={() => {
-                          handleKnowledgeBaseClick(kb.id);
-                          onConversationChange(null);
+                          handleViewDetails(kb);
                         }}
                         className={selectedKnowledgeBase === kb.id ? "selected" : ""}
                       >
