@@ -213,9 +213,9 @@ const MainChatArea: React.FC<MainChatAreaProps> = ({
       {isFaqVisible && (
         <div style={{
           position: "absolute",
-          top: isConversationSidebarVisible ? "60%" : "50%",
+          top: "50%",
           left: isConversationSidebarVisible ? "calc(50% + 125px)" : "50%",
-          transform: "translate(-50%,-100%)",
+          transform: isConversationSidebarVisible ? "translate(-50%,-100%)" : "translate(-50%,-140%)",
         }}
         >
           <FaqSection
@@ -229,6 +229,8 @@ const MainChatArea: React.FC<MainChatAreaProps> = ({
       <div style={{
         marginTop: isConversationSidebarVisible ? "calc(11.14rem - 64px)" : "0px",
         marginLeft: isConversationSidebarVisible ? "250px" : "0px",
+        height: isConversationSidebarVisible ? "66%" : "80%",
+        overflow: "auto",
       }}
       >
         {recommendedKnowledgeBases || isLoadingRecommend ? (
@@ -335,7 +337,7 @@ const ChatContainer = styled.div`
   flex-direction: column;
   flex-grow: 1;
   overflow: hidden;
-  min-height: 100%;
+  height: 100%;
   transition: height 0.3s ease;
   margin: 0 auto;
   @media (max-width: 768px) {
@@ -349,9 +351,10 @@ const StickyInputContainer = styled.div<{
   isConversationSidebarVisible: boolean
 }>`
   position: fixed;
-  bottom:${(props) => (props.isFaqVisible ? props.isConversationSidebarVisible ? "50%" : "58%"
-    : props.isConversationSidebarVisible ? "33px" : "33px")};
-  transform: ${(props) => (props.isFaqVisible ? "translate(-50%,110%)" : "translateX(-50%)")};
+  bottom:${(props) => (props.isFaqVisible ? "50%" : "33px")};
+  transform: ${(props) => (props.isFaqVisible ?
+    props.isConversationSidebarVisible ? "translate(-50%, 120%)" : "translate(-50%, 70%)"
+    : "translateX(-50%)")};
   align-items: end;
   border-radius: 15px;
   width: 55%;
