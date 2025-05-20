@@ -27,10 +27,22 @@ import MainChatArea from "./Components/MainChatArea";
 import { handleSendMessageByType } from "./Hooks/handleSendMessageByType";
 import { isDirectModelConversation } from "./Hooks/isDirectModelConversations";
 import { useConversationActions } from "./Hooks/useConversationActions";
+import { useConversations } from "./Hooks/useConversations";
+import { useKnowledgeBases } from "./Hooks/useKnowledgeBases";
 import { useMessageActions } from "./Hooks/useMessageActions";
+import { useMessages } from "./Hooks/useMessages";
+import { useRecommendedKnowledgeBases } from "./Hooks/useRecommendedKnowledgeBases";
+import { useUploadFiles } from "./Hooks/useUploadFiles";
+
 
 function Page() {
   const sidebarRef = useRef<{ handleKnowledgeBaseClick: (id: number) => void }>(null);
+
+  const kb = useKnowledgeBases();
+  const conv = useConversations(kb.knowledgeBases);
+  const msg = useMessages(conv.selectedConversationId);
+  const recommend = useRecommendedKnowledgeBases();
+  const upload = useUploadFiles();
 
   const [inputValue, setInputValue] = useState("");
   // 控制消息暂停/继续
@@ -549,9 +561,9 @@ function Page() {
             isConversationSidebarVisible={isConversationSidebarVisible}
             setIsConversationSidebarVisible={setIsConversationSidebarVisible}
             directModelConversations={directModelConversations}
-            knowledgeBases={knowledgeBases}
-            selectedKnowledgeBase={selectedKnowledgeBase}
-            selectedConversationId={selectedConversationId}
+            knowledgeBases={kb.knowledgeBases}
+            selectedKnowledgeBase={kb.selectedKnowledgeBase}
+            selectedConversationId={conv.selectedConversationId}
             isSidebarCollapsed={isSidebarCollapsed}
             onCollapse={setIsSidebarCollapsed}
             onKnowledgeBaseChange={(id) => setSelectedKnowledgeBase(id)}
@@ -599,7 +611,7 @@ function Page() {
                 recommendedText,
                 inputValue,
                 uploadedFiles,
-                messages,
+                messages:msg.messages,
                 isSettingDisPlay:false,
                 directModelConversations,
               }}
@@ -617,14 +629,14 @@ function Page() {
                 handleDeleteFile,
                 handleChangeConversationModel,
                 togglePanel,
-                setRecommendedKnowledgeBases,
-                setSelectedConversationId,
-                setSelectedKnowledgeBase,
+                setRecommendedKnowledgeBases:recommend.setRecommendedKnowledgeBases,
+                setSelectedConversationId:conv.setSelectedConversationId,
+                setSelectedKnowledgeBase:kb.setSelectedKnowledgeBase,
                 setIsKnowledgeSearch,
                 setInputValue,
                 setHoveredCodeBlock,
                 setUploadedFiles,
-                setMessages,
+                setMessages:msg.setMessages,
                 setModelName,
               }}
               sidebarRef={sidebarRef}
