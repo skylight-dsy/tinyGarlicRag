@@ -285,7 +285,7 @@ function KnowledgeBasePage() {
 
         <CardGrid gutter={[24, 24]}>
           {getFilteredKnowledgeBases().map((kb) => (
-            <CardCol key={kb.id} xs={24} sm={12} md={8} xl={6}>
+            <CardCol key={kb.id}>
               <StyledCard
                 bordered={false}
                 onClick={() => handleEdit(kb.id, kb.name, kb.knowledgeBaseId ?? "")}
@@ -356,9 +356,24 @@ const CardGrid = styled(Row)`
 
 const CardCol = styled(Col)`
   padding: 12px; // 增加内边距，使卡片间距变大
-  @media (min-width: 1200px) { // xl
-    flex: 0 0 18%; // 改为18%，让卡片更窄
-    max-width: 18%;
+  @media (min-width: 1400px) {
+    flex: 0 0 25%;
+    max-width: 25%; // 4列
+  }
+
+  @media (max-width: 1399px) and (min-width: 1100px) {
+    flex: 0 0 33.3333%;
+    max-width: 33.3333%; // 3列
+  }
+
+  @media (max-width: 1099px) and (min-width: 750px) {
+    flex: 0 0 50%;
+    max-width: 50%; // 2列
+  }
+
+  @media (max-width: 749px) {
+    flex: 0 0 100%;
+    max-width: 100%; // 1列
   }
 `;
 
