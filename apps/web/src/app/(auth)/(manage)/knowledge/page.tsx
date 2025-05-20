@@ -319,7 +319,13 @@ function KnowledgeBasePage() {
                           {kb.isFavorite ? "已收藏" : "收藏"}
                         </CollectButton>
                       </TitleRow>
-                      <Description>{kb.description || "无描述"}</Description>
+                      <Description>
+                        {kb.description
+                          ? kb.description.length > 20
+                            ? kb.description.slice(0, 20) + "..."
+                            : kb.description
+                          : "无描述"}
+                      </Description>
                     </ContentArea>
                   </TopSection>
                   <BottomSection>

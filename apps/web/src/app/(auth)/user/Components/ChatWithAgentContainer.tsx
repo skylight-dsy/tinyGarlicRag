@@ -74,7 +74,14 @@ const AgentCard: React.FC<AgentCardProps> = ({
               {agent.isFavorite ? "已收藏" : "收藏"}
             </CollectButton>
           </TitleRow>
-          <CardDescription>{agent.description}</CardDescription>
+          <CardDescription>
+            {agent.description
+              ? agent.description.length > 30
+                ? agent.description.slice(0, 30) + "..."
+                : agent.description
+              : "无描述"}
+          </CardDescription>
+
         </ContentArea>
         {/* 左下：热度 */}
         <HeatLevel>
