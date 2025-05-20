@@ -121,6 +121,11 @@ const Description = styled.div`
   color: #1f1f1f;
   line-height: 1.6;
   margin-bottom: 8px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  word-break: break-all;           /* 强制断开超长英文单词 */
+  overflow-wrap: break-word;       /* 现代浏览器推荐 */
+  white-space: normal;             /* 允许自动换行 */
 `;
 
 const CreatorSection = styled.div`

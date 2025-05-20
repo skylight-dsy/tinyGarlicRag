@@ -4,7 +4,7 @@ import fetch from "node-fetch";
 import { ConversationList } from "src/server/db/entities/conversationList";
 import { KnowledgeBase } from "src/server/db/entities/knowledgeBase";
 import { KnowledgeBaseLLM } from "src/server/db/entities/knowledgeBaseLLM";
-import { libraryAdminAuthProcedure } from "src/server/trpc/procedure/base";
+import { authProcedure } from "src/server/trpc/procedure/base";
 import { forkEntityManager } from "src/utils/getOrm";
 import { z } from "zod";
 
@@ -23,7 +23,7 @@ export const ChangeConversationModelResponseSchema = z.object({
 });
 
 // 主函数
-export const changeConversationModel = libraryAdminAuthProcedure
+export const changeConversationModel = authProcedure
   .meta({
     openapi: {
       method: "POST",
