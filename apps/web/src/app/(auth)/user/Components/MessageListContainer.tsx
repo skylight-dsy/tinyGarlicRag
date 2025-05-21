@@ -185,7 +185,6 @@ const MessageListContainer: React.FC<MessageListContainerProps> = ({
                         left: "35px",
                       }}
                     >
-
                       {message.think && (
                         <ThinkContainer>
                           {/* 折叠/展开控制按钮 */}

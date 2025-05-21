@@ -1,17 +1,14 @@
 "use client";
 
-import { EllipsisOutlined, PlusOutlined, SearchOutlined,StarOutlined } from "@ant-design/icons";
-import { Button, Card, Col, Dropdown, Input, Menu, message, Modal, Row, Select,Switch, Tabs } from "antd";
+import { PlusOutlined, SearchOutlined,StarOutlined } from "@ant-design/icons";
+import { Button, Card, Col, Input, message, Row, Select, Tabs } from "antd";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { trpc } from "src/server/trpc/api";
 import { formatDate } from "src/utils/dayjs";
 import styled from "styled-components";
 
-const { Meta } = Card;
-const { TabPane } = Tabs;
-
-type SortType = "default" | "createTime" | "department" | "creator";
+type SortType = "default" | "createTime" | "department" | "creator" | "permission";
 
 class KnowledgeBase {
   id!: number;
@@ -39,12 +36,6 @@ function KnowledgeBasePage() {
   // 获取智能体列表
   const { data } = trpc.knowledge.getManageableKnowledgeBases.useQuery();
 
-  // 调用后端发布/取消发布 API 的 mutation
-  const togglePublishMutation = trpc.knowledge.togglePublishKnowledgeBase.useMutation();
-
-  // 调用后端删除智能体的 API 的 mutation
-  const deleteKnowledgeBaseMutation = trpc.knowledge.deleteKnowledgeBase.useMutation();
-
   useEffect(() => {
     if (data) {
       setKnowledgeBases(data.data);
@@ -63,91 +54,6 @@ function KnowledgeBasePage() {
       `);
   };
 
-  const handleStatistics = (id: number, name: string, knowledgeBaseId: string) => {
-    router.push(
-      `/knowledge/configureKnowledge?remoteId=${knowledgeBaseId}&id=${id}&name=${encodeURIComponent(
-        name,
-      )}&tab=dashboard`,
-    );
-  };
-
-  const handleDelete = async (id: number) => {
-    Modal.confirm({
-      title: "确认删除智能体？",
-      content: "删除后不可恢复，确认删除该智能体吗？",
-      onOk: async () => {
-        try {
-          // 调用删除接口
-          await deleteKnowledgeBaseMutation.mutateAsync({ knowledgeBaseId: id });
-          setKnowledgeBases(knowledgeBases.filter((kb) => kb.id !== id));
-          message.success("智能体删除成功");
-        } catch (error: any) {
-          message.error("删除智能体失败" + error.message);
-        }
-      },
-    });
-  };
-
-  const handleTogglePublish = async (id: number, published: boolean) => {
-    Modal.confirm({
-      title: `确认要${published ? "发布" : "取消发布"}该智能体吗？`,
-      content: `您即将${published ? "发布" : "取消发布"}该智能体。`,
-      onOk: async () => {
-        try {
-          await togglePublishMutation.mutateAsync({ knowledgeBaseId: id, isPublished: published });
-          setKnowledgeBases((prev) =>
-            prev.map((kb) => (kb.id === id ? { ...kb, isPublished: published } : kb)),
-          );
-          message.success(`智能体已${published ? "发布" : "取消发布"}`);
-        } catch (error) {
-          message.error("发布状态更新失败");
-          console.error("Error updating publish status:", error);
-        }
-      },
-      onCancel() {
-        message.info(`${published ? "发布" : "取消发布"}操作已取消`);
-      },
-    });
-  };
-
-  const menu = (id: number, name: string,knowledgeBaseId: string) => (
-    <Menu>
-      <Menu.Item
-        key="statistics"
-        onClick={(e) => {
-          e.domEvent.stopPropagation();
-          handleStatistics(id, name,knowledgeBaseId);
-        }}
-      >
-        数据统计
-      </Menu.Item>
-      <Menu.Item
-        key="edit"
-        onClick={(e) => {
-          e.domEvent.stopPropagation();
-          handleEdit(id, name,knowledgeBaseId);
-        }}
-      >
-        编辑
-      </Menu.Item>
-      <Menu.Item
-        key="delete"
-        onClick={(e) => {
-          e.domEvent.stopPropagation();
-          handleDelete(id);
-        }}
-        danger
-      >
-        删除
-      </Menu.Item>
-    </Menu>
-  );
-
-  const filteredKnowledgeBases =
-    activeTab === "published"
-      ? knowledgeBases.filter((kb) => kb.isPublished)
-      : knowledgeBases;
-
   const [searchValue, setSearchValue] = useState("");
   const [sortBy, setSortBy] = useState<SortType>("default");
 
@@ -157,6 +63,7 @@ function KnowledgeBasePage() {
     { label: "创建时间排序", value: "createTime" },
     { label: "部门排序", value: "department" },
     { label: "发布者排序", value: "creator" },
+    { label: "权限顺序（公开，团队，个人）", value: "permission" },
   ];
 
   // 处理排序逻辑
@@ -181,6 +88,18 @@ function KnowledgeBasePage() {
           const creatorA = a.creator?.name || "";
           const creatorB = b.creator?.name || "";
           return creatorA.localeCompare(creatorB);
+        });
+        break;
+      case "permission":
+        sorted.sort((a, b) => {
+          const permissionOrder = {
+            public: 1,
+            team: 2,
+            me: 3,
+          };
+          const permA = permissionOrder[a.permission || "me"] || 3;
+          const permB = permissionOrder[b.permission || "me"] || 3;
+          return permA - permB;
         });
         break;
       default:
@@ -223,7 +142,7 @@ function KnowledgeBasePage() {
       message.success("收藏成功");
     } catch (error) {
       message.error("收藏失败，请稍后再试");
-      console.error("Error favoriting knowledge base:", error);
+      console.error("Error favoring knowledge base:", error);
     }
   };
 
@@ -237,7 +156,7 @@ function KnowledgeBasePage() {
       message.success("取消收藏成功");
     } catch (error) {
       message.error("取消收藏失败，请稍后再试");
-      console.error("Error unfavoriting knowledge base:", error);
+      console.error("Error unfavorite knowledge base:", error);
     }
   };
 
@@ -516,14 +435,6 @@ const StyledSearch = styled(Input)`
     &:hover, &:focus {
       background: #F0F0F0;
     }
-  }
-`;
-
-const StyledSelect = styled(Select)<{ value?: SortType }>`
-  width: 260px;
-
-  .ant-select-selector {
-    border-radius: 8px !important;
   }
 `;
 
