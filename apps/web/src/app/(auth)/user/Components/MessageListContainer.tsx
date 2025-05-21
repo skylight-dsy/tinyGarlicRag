@@ -584,8 +584,9 @@ const ThinkContainer = styled.div`
     font-size: 12px;
   }
 
-  ol {
-    list-style-position: inside; /* 将标记放到列表项内部，避免溢出 */
+  // 增加padding，防止标记溢出
+  ol, ul {
+    padding-left: 12px;
   }
 `;
 
