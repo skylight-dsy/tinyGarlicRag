@@ -229,59 +229,42 @@ const ChatWithAgentContainer: React.FC<ChatWithAgentContainerProps> = ({
   }
 
   return (
-    <Container>
-      <Header>
-        <Title>和智能体对话</Title>
-        <SearchWrapper>
-          <StyledInput
-            placeholder="搜索智能体"
-            prefix={<SearchOutlined style={{ color: "#595959" }} />}
-            value={searchValue}
-            onChange={(e) => setSearchValue(e.target.value)}
-          />
-        </SearchWrapper>
-      </Header>
-
-      <Section>
-        <SectionTitle>热门智能体</SectionTitle>
-        <CardGrid>
-          {hotAgents.map((agent) => (
-            <AgentCard
-              key={agent.id}
-              agent={agent}
-              fireCount={getAgentFireCount(agent, hotAgents)}
-              onClick={() => onKnowledgeBaseClick(agent.id)}
-              onViewDetails={handleViewDetails}
-              onFavorite={handleFavorite}
-              onUnfavorite={handleUnfavorite}
+    <ScrollView>
+      <Container>
+        <Header>
+          <Title>和智能体对话</Title>
+          <SearchWrapper>
+            <StyledInput
+              placeholder="搜索智能体"
+              prefix={<SearchOutlined style={{ color: "#595959" }} />}
+              value={searchValue}
+              onChange={(e) => setSearchValue(e.target.value)}
             />
-          ))}
+          </SearchWrapper>
+        </Header>
 
-        </CardGrid>
-      </Section>
-
-      <Section>
-        <SectionTitle>收藏的智能体</SectionTitle>
-        <CardGrid>
-          {collectedAgents.map((agent) => (
-            <AgentCard
-              key={agent.id}
-              agent={agent}
-              onClick={() => onKnowledgeBaseClick(agent.id)}
-              onViewDetails={handleViewDetails}
-              onFavorite={handleFavorite}
-              onUnfavorite={handleUnfavorite}
-              fireCount={getAgentFireCount(agent, collectedAgents)}
-            />
-          ))}
-        </CardGrid>
-      </Section>
-
-      {moreAgents.length !== 0 && (
         <Section>
-          <SectionTitle>更多智能体</SectionTitle>
+          <SectionTitle>热门智能体</SectionTitle>
           <CardGrid>
-            {moreAgents.map((agent) => (
+            {hotAgents.map((agent) => (
+              <AgentCard
+                key={agent.id}
+                agent={agent}
+                fireCount={getAgentFireCount(agent, hotAgents)}
+                onClick={() => onKnowledgeBaseClick(agent.id)}
+                onViewDetails={handleViewDetails}
+                onFavorite={handleFavorite}
+                onUnfavorite={handleUnfavorite}
+              />
+            ))}
+
+          </CardGrid>
+        </Section>
+
+        <Section>
+          <SectionTitle>收藏的智能体</SectionTitle>
+          <CardGrid>
+            {collectedAgents.map((agent) => (
               <AgentCard
                 key={agent.id}
                 agent={agent}
@@ -289,31 +272,55 @@ const ChatWithAgentContainer: React.FC<ChatWithAgentContainerProps> = ({
                 onViewDetails={handleViewDetails}
                 onFavorite={handleFavorite}
                 onUnfavorite={handleUnfavorite}
-                fireCount={getAgentFireCount(agent, moreAgents)}
+                fireCount={getAgentFireCount(agent, collectedAgents)}
               />
             ))}
           </CardGrid>
         </Section>
-      )}
 
-      <AgentDetailModal
-        visible={modalVisible}
-        agent={selectedAgent}
-        conversationCount={conversationCount}
-        onClose={() => {
-          setModalVisible(false);
-          setSelectedAgent(null);
-        }}
-        onStartChat={() => {
-          if (selectedAgent) {
-            onKnowledgeBaseClick(selectedAgent.id);
+        {moreAgents.length !== 0 && (
+          <Section>
+            <SectionTitle>更多智能体</SectionTitle>
+            <CardGrid>
+              {moreAgents.map((agent) => (
+                <AgentCard
+                  key={agent.id}
+                  agent={agent}
+                  onClick={() => onKnowledgeBaseClick(agent.id)}
+                  onViewDetails={handleViewDetails}
+                  onFavorite={handleFavorite}
+                  onUnfavorite={handleUnfavorite}
+                  fireCount={getAgentFireCount(agent, moreAgents)}
+                />
+              ))}
+            </CardGrid>
+          </Section>
+        )}
+
+        <AgentDetailModal
+          visible={modalVisible}
+          agent={selectedAgent}
+          conversationCount={conversationCount}
+          onClose={() => {
             setModalVisible(false);
-          }
-        }}
-      />
-    </Container>
+            setSelectedAgent(null);
+          }}
+          onStartChat={() => {
+            if (selectedAgent) {
+              onKnowledgeBaseClick(selectedAgent.id);
+              setModalVisible(false);
+            }
+          }}
+        />
+      </Container>
+    </ScrollView>
   );
 };
+
+const ScrollView = styled.div`
+  height: 100%;
+  overflow: auto;
+`;
 
 const CreatorInfo = styled.div`
   font-size: 12px;
@@ -400,6 +407,7 @@ const CardDescription = styled.p`
   -webkit-line-clamp: 2;
   -webkit-box-orient: vertical;
   overflow: hidden;
+  word-break: break-word;
 `;
 
 const ContentArea = styled.div`
