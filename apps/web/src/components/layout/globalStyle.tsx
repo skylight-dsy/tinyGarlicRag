@@ -57,5 +57,10 @@ export const GlobalStyle = createGlobalStyle`
   .ant-table-wrapper .ant-table-thead >tr>th, .ant-table-wrapper .ant-table-thead >tr>td {
     white-space: nowrap;
   }
+
+  // 表格单元格数字与英文字母分词换行处理
+  .ant-table-wrapper .ant-table-tbody > tr > td {
+    word-break: break-word;
+  }
 `;
 

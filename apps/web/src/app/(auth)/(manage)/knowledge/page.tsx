@@ -249,14 +249,25 @@ function KnowledgeBasePage() {
                   </TopSection>
                   <BottomSection>
                     <InfoColumn>
-                      <span>创建人：{kb.creator?.name || "未知"}</span>
-                      <span>权限：{kb.permission === "team" ? "团队" : kb.permission === "public" ? "公开" : "私有"}</span>
-                      部门：
-                      {kb.creator?.department
-                        ? kb.creator.department.length > 7
-                          ? kb.creator.department.slice(0, 7) + "..."
-                          : kb.creator.department
-                        : "未知"}
+                      <span>
+                        创建人：
+                        {kb.creator?.name
+                          ? kb.creator.name.length > 7
+                            ? kb.creator.name.slice(0, 7) + "..."
+                            : kb.creator.name
+                          : "未知"}
+                      </span>
+                      <span>
+                        权限：{kb.permission === "team" ? "团队" : kb.permission === "public" ? "公开" : "私有"}
+                      </span>
+                      <span>
+                        部门：
+                        {kb.creator?.department
+                          ? kb.creator.department.length > 7
+                            ? kb.creator.department.slice(0, 7) + "..."
+                            : kb.creator.department
+                          : "未知"}
+                      </span>
                     </InfoColumn>
                     <InfoColumn>
                       <span>创建时间：{formatDate(kb.createTime)}</span>

@@ -112,8 +112,8 @@ const OperationLogPage: React.FC = () => {
   const { data, isLoading } = trpc.manage.getOperationLogs.useQuery({
     page,
     pageSize,
-    startTime,
-    endTime,
+    startTime: startTime ? new Date(startTime).toISOString() : undefined,
+    endTime: endTime ? new Date(endTime).toISOString() : undefined,
     userName,
     path, // 传递 pathSearch 参数
     status,
