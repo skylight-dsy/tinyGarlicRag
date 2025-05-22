@@ -1,7 +1,7 @@
 import { UploadOutlined } from "@ant-design/icons";
 import { Alert, Button, Table, Upload, UploadProps } from "antd";
 import { ColumnsType } from "antd/es/table";
-import React, { useRef,useState } from "react";
+import React, { useCallback, useState } from "react";
 import { debounce } from "src/utils/debounce";
 
 interface FileUploadProps {
@@ -11,6 +11,7 @@ interface FileUploadProps {
   filteredList: any[]; // 过滤后的文件列表（数据源）
   columns: ColumnsType<any>; // 表格列
   handleUploadClick: () => void; // 上传按钮的点击事件
+  isUploading: boolean; // 上传状态（可选）
   isNew?: boolean; // 是否是新建模式（可选）
   handleTabChange?: (name: string) => void;
   onStepChange?: (step: number) => void;
@@ -25,6 +26,7 @@ const FileUpload: React.FC<FileUploadProps> = ({
   filteredList,
   columns,
   handleUploadClick,
+  isUploading,
   isNew = false,
   handleTabChange,
   onStepChange,
@@ -60,10 +62,13 @@ const FileUpload: React.FC<FileUploadProps> = ({
     setPageSize(pageSize); // 更新每页记录数
   };
   
-  const debouncedUploadClick = useRef(debounce(() => {
-    handleUploadClick();
-  }, 500)).current;
-
+  const debouncedUploadClick = useCallback(
+    debounce(() => {
+      handleUploadClick();
+    }, 500),
+    [handleUploadClick],
+  );
+  
   return (
     <div>
       <h2>选择文件 ➔ 解析文件</h2>
@@ -93,7 +98,13 @@ const FileUpload: React.FC<FileUploadProps> = ({
           <p className="ant-upload-hint">支持批量上传，支持 DOCX, PDF, TXT，PPT 支持文件大小 1000MB</p>
         </Upload.Dragger>
 
-        <Button type="primary" style={{ marginTop: "20px" }} onClick={debouncedUploadClick} disabled={isInvalidId}>
+        <Button 
+          type="primary"
+          style={{ marginTop: "20px" }}
+          onClick={debouncedUploadClick}
+          disabled={isInvalidId}
+          loading={isUploading}
+        >
           上传
         </Button>
 

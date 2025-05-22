@@ -6,7 +6,7 @@ import {
 } from "@ant-design/icons";
 import { Avatar, Button, Card, Image,Input,List, Tag, Tooltip } from "antd";
 import type { TextAreaRef } from "antd/es/input/TextArea";
-import React, { useEffect, useRef, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import Markdown from "react-markdown";
 import rehypeKatex from "rehype-katex";
 import remarkGfm from "remark-gfm";
@@ -69,7 +69,7 @@ const MessageListContainer: React.FC<MessageListContainerProps> = ({
   const [hoveredMessageIndex, setHoveredMessageIndex] = useState<number | null>(null); // 跟踪悬停的消息索引
 
   // 此处理应不需加防抖，可能是在地调院特殊环境下，问答请求反应慢等，加上防抖函数。本地测试无防抖需求
-  const debouncedSend = useRef(
+  const debouncedSend = useCallback(
     debounce((index: number) => {
       const value = textAreaRefs.current[index]?.resizableTextArea?.textArea.value;
       if (value !== undefined) {
@@ -77,7 +77,8 @@ const MessageListContainer: React.FC<MessageListContainerProps> = ({
         handleEdit(index, false);
       }
     }, 500),
-  ).current;
+    [handleSendEdited, handleEdit],
+  );
 
   // 自动聚焦
   useEffect(() => {

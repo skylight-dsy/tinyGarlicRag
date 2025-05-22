@@ -64,6 +64,7 @@ const KnowledgeBaseEditPage = () => {
 
   const [pendingFiles, setPendingFiles] = useState<UploadFile[]>([]); // 用于存储待上传的文件列表
   const [autoRefreshEnabled, setAutoRefreshEnabled] = useState(true); // 控制自动刷新开关
+  const [isUploading, setIsUploading] = useState(false); // 控制上传按钮的禁用状态
 
   // 初始设置 openKeys 使其默认展开
   const [openKeys, setOpenKeys] = useState<string[]>(["2"]);
@@ -469,6 +470,7 @@ const KnowledgeBaseEditPage = () => {
       return;
     }
 
+    setIsUploading(true); // 设置上传状态为 true
     try {
       for (const file of pendingFiles) {
 
@@ -502,6 +504,7 @@ const KnowledgeBaseEditPage = () => {
       message.error("上传失败" + error.message);
       updateStepStatus(1,"error");
     }
+    setIsUploading(false); 
   };
 
   const handlePaginationChange = (page: number, pageSize: number) => {
@@ -633,6 +636,7 @@ const KnowledgeBaseEditPage = () => {
                   filteredList={fileList}
                   columns={columns}
                   handleUploadClick={handleUploadClick}
+                  isUploading={isUploading}
                   isNew={true}
                   onStepChange={setCurrentStep}
                   handleTabChange={handleTabChange}
