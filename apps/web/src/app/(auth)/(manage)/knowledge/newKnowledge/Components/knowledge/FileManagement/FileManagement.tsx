@@ -1,7 +1,8 @@
 import { UploadOutlined } from "@ant-design/icons";
 import { Alert, Button, Table, Upload, UploadProps } from "antd";
 import { ColumnsType } from "antd/es/table";
-import React, { useState } from "react";
+import React, { useRef,useState } from "react";
+import { debounce } from "src/utils/debounce";
 
 interface FileUploadProps {
   handleFileChange: UploadProps["customRequest"]; // Ant Design 的文件上传方法类型
@@ -58,6 +59,10 @@ const FileUpload: React.FC<FileUploadProps> = ({
     setCurrentPage(page); // 更新当前页码
     setPageSize(pageSize); // 更新每页记录数
   };
+  
+  const debouncedUploadClick = useRef(debounce(() => {
+    handleUploadClick();
+  }, 500)).current;
 
   return (
     <div>
@@ -88,7 +93,7 @@ const FileUpload: React.FC<FileUploadProps> = ({
           <p className="ant-upload-hint">支持批量上传，支持 DOCX, PDF, TXT，PPT 支持文件大小 1000MB</p>
         </Upload.Dragger>
 
-        <Button type="primary" style={{ marginTop: "20px" }} onClick={handleUploadClick} disabled={isInvalidId}>
+        <Button type="primary" style={{ marginTop: "20px" }} onClick={debouncedUploadClick} disabled={isInvalidId}>
           上传
         </Button>
 

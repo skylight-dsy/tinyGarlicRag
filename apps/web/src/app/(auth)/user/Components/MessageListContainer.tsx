@@ -14,6 +14,7 @@ import remarkMath from "remark-math";
 import { DEFAULT_BACKGROUND_COLOR,DEFAULT_PRIMARY_COLOR } from "src/app/clientLayout";
 import TinyGarlicIcon from "src/icons/tinyGarlicIcon";
 import { Message } from "src/models/message";
+import { debounce } from "src/utils/debounce";
 import styled from "styled-components";
 
 import { CopyIcon, DislikeIcon, EditIcon, LikeIcon, RetryIcon } from "./Icons";
@@ -66,6 +67,18 @@ const MessageListContainer: React.FC<MessageListContainerProps> = ({
     {},
   );
   const [hoveredMessageIndex, setHoveredMessageIndex] = useState<number | null>(null); // 跟踪悬停的消息索引
+
+  // 此处理应不需加防抖，可能是在地调院特殊环境下，问答请求反应慢等，加上防抖函数。本地测试无防抖需求
+  const debouncedSend = useRef(
+    debounce((index: number) => {
+      const value = textAreaRefs.current[index]?.resizableTextArea?.textArea.value;
+      if (value !== undefined) {
+        handleSendEdited(value);
+        handleEdit(index, false);
+      }
+    }, 500),
+  ).current;
+
   // 自动聚焦
   useEffect(() => {
     if (editIndex) {
@@ -447,10 +460,7 @@ const MessageListContainer: React.FC<MessageListContainerProps> = ({
                         <SendButton
                           type="primary"
                           disabled={isSending}
-                          onClick={() => {
-                            handleSendEdited(textAreaRefs.current[index]!.resizableTextArea!.textArea.value);
-                            handleEdit(index, false);
-                          }}
+                          onClick={() => debouncedSend(index)}
                         >
                           发送
                         </SendButton>
