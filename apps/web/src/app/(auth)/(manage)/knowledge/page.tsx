@@ -374,7 +374,7 @@ const InfoColumn = styled.div`
   flex-direction: column;
   gap: 6px;
   font-size: 12px;
-  color: #BFBFBF;
+  color: #808080;
 `;
 
 const TitleRow = styled.div`
