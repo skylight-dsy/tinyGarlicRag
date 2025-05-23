@@ -393,7 +393,13 @@ const ConfigForm: React.FC<ConfigFormProps> = ({
             <Input.TextArea placeholder="请输入智能体描述" rows={4} maxLength={200} showCount />
           </Form.Item>
 
-          <Form.Item label="智能体封面：">
+          <Form.Item
+            label="智能体封面："
+            name="avatar"
+            rules={[
+              { required: true, message: "请上传智能体封面" },
+            ]}
+          >
             <Upload
               listType="picture-card"
               fileList={fileList}
