@@ -3,14 +3,12 @@
 import { Layout, message as antMessage,
   Watermark }
   from "antd";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef } from "react";
 import ChatWithAgentContainer from "src/app/(auth)/user/Components/ChatWithAgentContainer";
 import KnowledgeBaseSidebar from "src/app/(auth)/user/Components/KnowledgeBaseSidebar";
 import { History,Message } from "src/models/message";
 import { trpc } from "src/server/trpc/api";
-import { SanitizedKnowledgeBase } from "src/server/trpc/route/user/getRecommendKnowledge";
 import { useUserStore } from "src/store/userStore";
-import { Conversation,KnowledgeBase } from "src/types/knowledgeBase";
 import {
   assName,
   backgroundColor,
@@ -26,107 +24,48 @@ import { createGlobalStyle } from "styled-components";
 import MainChatArea from "./Components/MainChatArea";
 import { handleSendMessageByType } from "./Hooks/handleSendMessageByType";
 import { isDirectModelConversation } from "./Hooks/isDirectModelConversations";
+import { useChatState } from "./Hooks/useChatState";
 import { useConversationActions } from "./Hooks/useConversationActions";
 import { useMessageActions } from "./Hooks/useMessageActions";
 
-function Page() {
+export default function UserPage() {
+
+  // 使用自定义 Hook 来管理聊天状态
+  const chatState = useChatState();
+
   const sidebarRef = useRef<{ handleKnowledgeBaseClick: (id: number) => void }>(null);
 
-  const [inputValue, setInputValue] = useState("");
-  // 控制消息暂停/继续
-  const [isPaused, setIsPaused] = useState(false);
-
-  const [messages, setMessages] = useState<Map<string, Message[]>>(new Map());
-
-  // 用于存储等待显示的消息
-  const [queuedMessages, setQueuedMessages] = useState<Message[]>([]);
-  // 控制常见问题部分的显示/隐藏
-  const [isFaqVisible, setIsFaqVisible] = useState(true);
-  // 控制悬停状态
-  const [hoveredCodeBlock, setHoveredCodeBlock] = useState<number | null>(null);
-
-  const [expanded, setExpanded] = useState<string | null>(null); // 记录展开的Panel
-
-  // 记录选择的智能体
-  const [selectedKnowledgeBase, setSelectedKnowledgeBase] = useState<number | null>(null);
-  // 记录和大模型直接对话的列表
-  const [directModelConversations, setDirectModelConversations] = useState<Conversation[]>([]);
-  // 记录所有知识库有关的对话列表
-  const [knowledgeBases, setKnowledgeBases] = useState<KnowledgeBase[]>([]);
-  const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(false);
-  const [isModalVisible, setIsModalVisible] = useState(false);
-  const [selectedConversationId, setSelectedConversationId] = useState<string | null>(null);
-  // 推荐的知识库
-  const [recommendedKnowledgeBases, setRecommendedKnowledgeBases] = useState<SanitizedKnowledgeBase[] | null>(null);
-  // 推荐加载状态
-  const [isLoadingRecommend, setIsLoadingRecommend] = useState(false);
   // 用来引用消息列表底部的一个空 div
   const messagesEndRef = useRef<HTMLDivElement>(null);
 
-  // 是否响应？
-  const [isLoading, setIsLoading] = useState(false);
-  const [isProcessing, setIsProcessing] = useState(false); // 新增状态，表示是否正在处理消息
-
-  // 新增：维护一个状态对象来记录每条消息的复制按钮状态
-  const [copyIcons, setCopyIcons] = useState<Record<number, React.ReactNode>>({});
-
-  // 是否显示和智能体对话
-  const [showChatWithAgent, setShowChatWithAgent] = useState(false);
-  // 上传文件之后的返回值
-  const [uploadResult, setUploadResult] = useState<string[]>([""]);
   // 创建一个 useRef 来保存 isPaused 的状态
   const isPausedRef = useRef(false);
-  // 记录聊天上传的文件
-  const [uploadedFiles, setUploadedFiles] = useState<any[]>([]);
   const abortControllerRef = useRef<AbortController | null>(null);
-  const [recommendedText, setRecommendedText] = useState<string | null>(null);
   const { username } = useUserStore(); // 获取用户名、角色和清除用户状态的方法
-  const [isConversationSidebarVisible, setIsConversationSidebarVisible] = useState(false);
-  const [isKnowledgeSearch, setIsKnowledgeSearch] = useState(false);
-  const [modelName, setModelName] = useState<string>(process.env.NEXT_PUBLIC_LLM_R1 || "deepseek-r1"); // 获取模型名称
   const { data: conversationMessages } =
   trpc.knowledge.getUserConversation.useQuery(
-    { conversationId: selectedConversationId ?? "" },
-    { enabled: !!selectedConversationId }, // 仅在 conversationId 存在时请求数据
+    { conversationId: chatState.selectedConversationId ?? "" },
+    { enabled: !!chatState.selectedConversationId }, // 仅在 conversationId 存在时请求数据
   );
-  const [activeKnowledgeBase, setActiveKnowledgeBase] = useState<KnowledgeBase | null>(null);
-  // 更新特定会话的消息
-  const updateMessages = (conversationId: string, newMessages: Message[]) => {
-    setMessages((prev) => {
-      const updatedMessages = new Map(prev);
-      updatedMessages.set(conversationId, newMessages);
-      return updatedMessages;
-    });
-  };
-
-  // 向特定会话追加消息
-  const appendMessage = (conversationId: string, newMessage: Message) => {
-    setMessages((prev) => {
-      const updatedMessages = new Map(prev);
-      const existingMessages = updatedMessages.get(conversationId) || [];
-      updatedMessages.set(conversationId, [...existingMessages, newMessage]);
-      return updatedMessages;
-    });
-  };
 
   // 打开知识库详情卡片
   const handleViewDetails = (id: number) => {
-    const kb = knowledgeBases.find((kb) => kb.id === id);
+    const kb = chatState.knowledgeBases.find((kb) => kb.id === id);
     if (kb) {
-      setActiveKnowledgeBase(kb);
+      chatState.setActiveKnowledgeBase(kb);
     }
   };
 
   // **转换后端数据为 Message 格式**
   useEffect(() => {
     // 未选中对话时展示FAQ
-    if (selectedConversationId) {
-      setIsFaqVisible(false);
+    if (chatState.selectedConversationId) {
+      chatState.setIsFaqVisible(false);
     }
     else {
-      setIsFaqVisible(true);
+      chatState.setIsFaqVisible(true);
     }
-    if (conversationMessages?.data && selectedConversationId) {
+    if (conversationMessages?.data && chatState.selectedConversationId) {
     // 将后端数据转换为 Message 格式
       const formattedMessages: Message[] = conversationMessages.data.flatMap(
         (conv) => [
@@ -155,22 +94,22 @@ function Page() {
       );
 
       // 更新特定会话的消息
-      updateMessages(selectedConversationId, formattedMessages);
+      chatState.updateMessages(chatState.selectedConversationId, formattedMessages);
 
       // 如果有消息，则隐藏 FAQ
       if (formattedMessages.length !== 0) {
-        setIsFaqVisible(false);
+        chatState.setIsFaqVisible(false);
       }
     }
-  }, [conversationMessages, selectedConversationId]);
+  }, [conversationMessages, chatState.selectedConversationId]);
 
   useEffect(() => {
-    if (selectedKnowledgeBase) {
-      if (selectedConversationId) {
-        setIsFaqVisible(false);
-      } else { setIsFaqVisible(true); }
+    if (chatState.selectedKnowledgeBase) {
+      if (chatState.selectedConversationId) {
+        chatState.setIsFaqVisible(false);
+      } else { chatState.setIsFaqVisible(true); }
     }
-  }, [selectedKnowledgeBase]);
+  }, [chatState.selectedKnowledgeBase]);
 
   // 滚动到最底部
   const scrollToBottom = () => {
@@ -185,30 +124,31 @@ function Page() {
   // 在每次消息列表更新时滚动到底部
   useEffect(() => {
     scrollToBottom();
-  }, [messages]);
+  }, [chatState.messages]);
 
   // 当有推荐的智能体时且未选中任何对话时
   useEffect(() => {
-    if (isLoadingRecommend || (recommendedKnowledgeBases && recommendedKnowledgeBases.length > 0)) {
-      setIsFaqVisible(false);
+    if (chatState.isLoadingRecommend || (chatState.recommendedKnowledgeBases 
+      && chatState.recommendedKnowledgeBases.length > 0)) {
+      chatState.setIsFaqVisible(false);
     }
-  }, [isLoadingRecommend, recommendedKnowledgeBases]);
+  }, [chatState.isLoadingRecommend, chatState.recommendedKnowledgeBases]);
 
   // 当 isTyping 变为 false 时，将 queuedMessages 中的消息添加到 messages
   useEffect(() => {
-    if (!isLoading && queuedMessages.length > 0 && selectedConversationId) {
-      const nextMessage = queuedMessages.shift()!;
+    if (!chatState.isLoading && chatState.queuedMessages.length > 0 && chatState.selectedConversationId) {
+      const nextMessage = chatState.queuedMessages.shift()!;
 
       // 将新消息添加到当前会话的消息队列中
-      appendMessage(selectedConversationId, nextMessage);
+      chatState.appendMessage(chatState.selectedConversationId, nextMessage);
 
       // 更新 queuedMessages
-      setQueuedMessages(queuedMessages);
+      chatState.setQueuedMessages(chatState.queuedMessages);
 
       // 自动发送下一条消息
-      handleSendMessage(nextMessage.text, 0, selectedConversationId);
+      handleSendMessage(nextMessage.text, 0, chatState.selectedConversationId);
     }
-  }, [isLoading, queuedMessages, selectedConversationId]);
+  }, [chatState.isLoading, chatState.queuedMessages, chatState.selectedConversationId]);
 
   // 存储对话记录
   const putQuestion = trpc.knowledge.saveUserConversation.useMutation();
@@ -226,9 +166,10 @@ function Page() {
   const recommendKnowledgeBase = trpc.user.scheduleKnowledge.useMutation();
   // 新建对话
   const createConversation = trpc.chat.createConversation.useMutation();
+
   const handleSendMessage = async (text: string, tem: number, conversationId: string | null) => {
 
-    if (uploadedFiles.some((f) => f.status !== "done")) {
+    if (chatState.uploadedFiles.some((f) => f.status !== "done")) {
       antMessage.warning("请等待文件解析完成");
       return;
     }
@@ -238,22 +179,22 @@ function Page() {
       return;
     }
 
-    if (isKnowledgeSearch) {
-      setInputValue("");
-      setIsLoadingRecommend(true); // 开始推荐时设置加载状态为 true
-      setRecommendedText(text); // 设置推荐文本
+    if (chatState.isKnowledgeSearch) {
+      chatState.setInputValue("");
+      chatState.setIsLoadingRecommend(true); // 开始推荐时设置加载状态为 true
+      chatState.setRecommendedText(text); // 设置推荐文本
       const result = await recommendKnowledgeBase.mutateAsync({
         query: text,
-        knowledgeIds: knowledgeBases.map((kb) => kb.id.toString()),
+        knowledgeIds: chatState.knowledgeBases.map((kb) => kb.id.toString()),
       });
-      setIsLoadingRecommend(false); // 推荐完成后设置加载状态为 false
+      chatState.setIsLoadingRecommend(false); // 推荐完成后设置加载状态为 false
       // 如果推荐结果有值，则渲染推荐的知识库并终止后续操作
       if (result.relatedKbs) {
-        setRecommendedKnowledgeBases(result.relatedKbs);
+        chatState.setRecommendedKnowledgeBases(result.relatedKbs);
         return; // 终止后续会话操作
       }
     } else {
-      setRecommendedKnowledgeBases(null);
+      chatState.setRecommendedKnowledgeBases(null);
     }
     let apiKey: string | undefined = undefined;
 
@@ -261,27 +202,27 @@ function Page() {
     if (conversationId === null) {
       try {
         let result;
-        if (selectedKnowledgeBase === null) {
+        if (chatState.selectedKnowledgeBase === null) {
         // 没有选中知识库时，直接与大模型对话
           result = await handleNewDirectModelConversation(text);
         } else {
         // 如果选中了知识库，则创建一个新对话
           result = await createConversation.mutateAsync({
             conversationName: "新的对话",
-            knowledgeBaseId: selectedKnowledgeBase,
-            llm_id: modelName,
+            knowledgeBaseId: chatState.selectedKnowledgeBase,
+            llm_id: chatState.modelName,
           });
         }
 
         conversationId = result.conversationId; // 使用新创建的会话 ID
-        setSelectedConversationId(conversationId); // 设置当前选中的会话
+        chatState.setSelectedConversationId(conversationId); // 设置当前选中的会话
         apiKey = result.apiKey; // 获取会话的 API Key
 
         // 更新知识库的对话列表
-        if (selectedKnowledgeBase !== null) {
-          setKnowledgeBases((prevKnowledgeBases) =>
+        if (chatState.selectedKnowledgeBase !== null) {
+          chatState.setKnowledgeBases((prevKnowledgeBases) =>
             prevKnowledgeBases.map((kb) =>
-              kb.id === selectedKnowledgeBase
+              kb.id === chatState.selectedKnowledgeBase
                 ? {
                   ...kb,
                   conversations: [
@@ -307,55 +248,55 @@ function Page() {
       }
     }
 
-    const currentMessages = messages.get(conversationId || "") || [];
+    const currentMessages = chatState.messages.get(conversationId || "") || [];
     // 检查是否为直接与大模型对话
     const isDirectModel = isDirectModelConversation(
-      selectedConversationId,
-      directModelConversations,
-      knowledgeBases,
-      selectedKnowledgeBase,
+      chatState.selectedConversationId,
+      chatState.directModelConversations,
+      chatState.knowledgeBases,
+      chatState.selectedKnowledgeBase,
     );
     const history: History[] = currentMessages
       .filter((msg) => msg.sender !== "loading")
       .map((msg) => ({ role: msg.sender === "user" ? "user" : "assistant", content: msg.text }));
 
     const currentConversation = getConversationById(
-      selectedConversationId,knowledgeBases,directModelConversations);
+      chatState.selectedConversationId, chatState.knowledgeBases, chatState.directModelConversations);
     await handleSendMessageByType({
       text,
       isDirectModelConversation:isDirectModel,
-      isProcessing,
-      setIsLoading,
-      setIsProcessing,
-      setInputValue,
+      isProcessing:chatState.isProcessing,
+      setIsLoading:chatState.setIsLoading,
+      setIsProcessing:chatState.setIsProcessing,
+      setInputValue:chatState.setInputValue,
       isPausedRef,
       updateMessagesCallback: (updateCallback) => {
         // 更新特定对话的消息列表
-        setMessages((prevConversations) => {
+        chatState.setMessages((prevConversations) => {
           const updatedMessages = updateCallback(currentMessages);
           return new Map(prevConversations.set(conversationId || "", updatedMessages));
         });
       },
       currentMessages,
-      setIsFaqVisible,
+      setIsFaqVisible:chatState.setIsFaqVisible,
       abortControllerRef,
       scrollToBottom,
-      setIsPaused,
-      knowledgeBases,
-      selectedKnowledgeBase,
+      setIsPaused:chatState.setIsPaused,
+      knowledgeBases:chatState.knowledgeBases,
+      selectedKnowledgeBase:chatState.selectedKnowledgeBase,
       putQuestion,
       putSpeed,
       putNoAnswer,
       conversationId:conversationId ?? "",
       apiKey: apiKey ?? " ",
       history,
-      model: currentConversation?.llmId ?? modelName, // 模型名称
-      setKnowledgeBases,
+      model: currentConversation?.llmId ?? chatState.modelName, // 模型名称
+      setKnowledgeBases:chatState.setKnowledgeBases,
       renameConversation,
-      setDirectModelConversations,
-      setUploadedFiles,
-      uploadedFiles,
-      uploadResult,
+      setDirectModelConversations:chatState.setDirectModelConversations,
+      setUploadedFiles:chatState.setUploadedFiles,
+      uploadedFiles: chatState.uploadedFiles,
+      uploadResult:chatState.uploadResult,
     });
     // 重新获取对话数据
     allConversationsRefetch();
@@ -363,15 +304,15 @@ function Page() {
 
 
   const handlePauseResume = () => {
-    setIsPaused((prevIsPaused) => {
+    chatState.setIsPaused((prevIsPaused) => {
       const newIsPaused = !prevIsPaused;
       isPausedRef.current = newIsPaused;
 
       // 如果在暂停时，将不再处理新数据
       if (newIsPaused && abortControllerRef.current) {
         abortControllerRef.current.abort();
-        setIsProcessing(false);
-        setIsLoading(false);
+        chatState.setIsProcessing(false);
+        chatState.setIsLoading(false);
       }
 
       return newIsPaused;
@@ -406,7 +347,7 @@ function Page() {
         conversationCount:kb.conversationCount, // 收藏数量
       }));
 
-      setKnowledgeBases(knowledgeBaseList);
+      chatState.setKnowledgeBases(knowledgeBaseList);
     } else if (knowledgeBaseStatus === "error") {
       antMessage.error("加载智能体失败");
     }
@@ -420,14 +361,14 @@ function Page() {
     error: allConversationsError,
     refetch: allConversationsRefetch,
   } = trpc.chat.getUserConversationsInKnowledgeBase.useQuery(
-    { knowledgeBaseId: knowledgeBases.map((kb) => kb.id) },
+    { knowledgeBaseId: chatState.knowledgeBases.map((kb) => kb.id) },
   );
 
   const { data: directModelConversationsData, status: directModelConversationsStatus } =
   trpc.chat.getUserDirectModelConversations.useQuery(
     {
       onSuccess: (data) => {
-        setDirectModelConversations(data.data); // 更新状态
+        chatState.setDirectModelConversations(data.data); // 更新状态
       },
       onError: (error) => {
         antMessage.error("加载直接与大模型对话失败");
@@ -437,14 +378,14 @@ function Page() {
 
   useEffect(() => {
     if (directModelConversationsStatus === "success" && directModelConversationsData) {
-      setDirectModelConversations(directModelConversationsData.data); // 更新状态
+      chatState.setDirectModelConversations(directModelConversationsData.data); // 更新状态
     }
   }, [directModelConversationsData, directModelConversationsStatus]);
 
 
   useEffect(() => {
     if (allConversationsStatus === "success" && allConversationsData) {
-      setKnowledgeBases((prev) =>
+      chatState.setKnowledgeBases((prev) =>
         prev.map((kb) => {
           const found = allConversationsData.data.find((item) => item.knowledgeBaseId === kb.id);
           return found
@@ -470,34 +411,34 @@ function Page() {
 
 
   const { handleRetry, handleCopyCode } = useMessageActions({
-    conversationsMessages:messages,
-    selectedConversationId,
+    conversationsMessages:chatState.messages,
+    selectedConversationId:chatState.selectedConversationId,
     handleSendMessage,
   });
 
   const togglePanel = (key: string) => {
-    setExpanded(expanded === key ? null : key);
+    chatState.setExpanded(chatState.expanded === key ? null : key);
   };
 
   const handleEdit = (index: number, isEditing: boolean) => {
-    if (!selectedConversationId) {
+    if (!chatState.selectedConversationId) {
       console.warn("未选中会话");
       return;
     }
     // 获取当前会话的消息
-    const currentMessages = getMessages(selectedConversationId, messages);
+    const currentMessages = getMessages(chatState.selectedConversationId, chatState.messages);
     // 启动目标消息的编辑模式
     currentMessages[index].isEditing = isEditing;
     // 更新本地状态
-    setMessages((prev) => {
+    chatState.setMessages((prev) => {
       const updatedMap = new Map(prev);
-      updatedMap.set(selectedConversationId, currentMessages);
+      updatedMap.set(chatState.selectedConversationId ?? "", currentMessages);
       return updatedMap;
     });
   };
 
   const handleSetUploadResult = (text: string, index: number) => {
-    setUploadResult((prev) => {
+    chatState.setUploadResult((prev) => {
       const newUploadResult = [...prev];
       newUploadResult[index] = text;
       return newUploadResult;
@@ -506,12 +447,12 @@ function Page() {
 
   // 删除文件及其内容
   const handleDeleteFile = (index: number) => {
-    setUploadedFiles((prev) => prev.filter((_, i) => i !== index));
-    setUploadResult((prev) => prev.filter((_, i) => i !== index));
+    chatState.setUploadedFiles((prev) => prev.filter((_, i) => i !== index));
+    chatState.setUploadResult((prev) => prev.filter((_, i) => i !== index));
   };
 
   const handleSendEdited = (text: string) => {
-    handleSendMessage(text, 0.1, selectedConversationId);
+    handleSendMessage(text, 0.1, chatState.selectedConversationId);
   };
 
   const {
@@ -525,56 +466,56 @@ function Page() {
     handleDeleteUserConversationsInKnowledgeBase,
     handleChangeConversationModel,
   } = useConversationActions({
-    selectedKnowledgeBase,
-    setKnowledgeBases,
-    knowledgeBases,
-    setSelectedConversationId,
-    setIsModalVisible,
-    selectedConversationId,
-    conversationsMessages:messages,
-    setDirectModelConversations,
+    selectedKnowledgeBase:chatState.selectedKnowledgeBase,
+    setKnowledgeBases:chatState.setKnowledgeBases,
+    knowledgeBases: chatState.knowledgeBases,
+    setSelectedConversationId:chatState.setSelectedConversationId,
+    setIsModalVisible:chatState.setIsModalVisible,
+    selectedConversationId:chatState.selectedConversationId,
+    conversationsMessages:chatState.messages,
+    setDirectModelConversations:chatState.setDirectModelConversations,
     allConversationsRefetch,
-    modelName,
+    modelName: chatState.modelName,
   });
   const handleChatWithAgent = () => {
-    setShowChatWithAgent(true);
+    chatState.setShowChatWithAgent(true);
   };
 
   return (
-    <Layout style={{ marginLeft: isSidebarCollapsed ? "80px" : "250px",height:"calc(100vh - 64px)" }}>
+    <Layout style={{ marginLeft: chatState.isSidebarCollapsed ? "80px" : "250px",height:"calc(100vh - 64px)" }}>
       <GlobalStyle />
       <div style={{ background: backgroundColor, width:"100%" }}>
         <Watermark style={{ height: "100%" }} content={""}>
           <KnowledgeBaseSidebar
-            isConversationSidebarVisible={isConversationSidebarVisible}
-            setIsConversationSidebarVisible={setIsConversationSidebarVisible}
-            directModelConversations={directModelConversations}
-            knowledgeBases={knowledgeBases}
-            selectedKnowledgeBase={selectedKnowledgeBase}
-            selectedConversationId={selectedConversationId}
-            isSidebarCollapsed={isSidebarCollapsed}
-            onCollapse={setIsSidebarCollapsed}
-            onKnowledgeBaseChange={(id) => setSelectedKnowledgeBase(id)}
+            isConversationSidebarVisible={chatState.isConversationSidebarVisible}
+            setIsConversationSidebarVisible={chatState.setIsConversationSidebarVisible}
+            directModelConversations={chatState.directModelConversations}
+            knowledgeBases={chatState.knowledgeBases}
+            selectedKnowledgeBase={chatState.selectedKnowledgeBase}
+            selectedConversationId={chatState.selectedConversationId}
+            isSidebarCollapsed={chatState.isSidebarCollapsed}
+            onCollapse={chatState.setIsSidebarCollapsed}
+            onKnowledgeBaseChange={(id) => chatState.setSelectedKnowledgeBase(id)}
             onConversationChange={(id) => {
-              setSelectedConversationId(id);
-              setRecommendedKnowledgeBases(null);
-              if (id == null)setModelName(process.env.NEXT_PUBLIC_LLM_R1 ?? "deepseek-r1");
+              chatState.setSelectedConversationId(id);
+              chatState.setRecommendedKnowledgeBases(null);
+              if (id == null) chatState.setModelName(process.env.NEXT_PUBLIC_LLM_R1 ?? "deepseek-r1");
             }}
             onNewConversation={(kbId) => {
-              setSelectedKnowledgeBase(kbId);
-              setSelectedConversationId(null);
+              chatState.setSelectedKnowledgeBase(kbId);
+              chatState.setSelectedConversationId(null);
             }}
             onDeleteConversation={handleDeleteConversation}
             onRenameConversation={handleRenameConversation}
             onChatWithAgent={handleChatWithAgent}
-            setShowChatWithAgent={setShowChatWithAgent}
+            setShowChatWithAgent={chatState.setShowChatWithAgent}
             ref={sidebarRef}
             handleClearAllDirectModelConversations={handleClearAllDirectModelConversations}
             handleClearAllAgentConversations={handleClearAllAgentConversations}
             handleDeleteUserConversationsInKnowledgeBase={handleDeleteUserConversationsInKnowledgeBase}
           />
 
-          {showChatWithAgent ? (
+          {chatState.isKnowledgeSearch && chatState.showChatWithAgent ? (
             <ChatWithAgentContainer
               onKnowledgeBaseClick={(id) => {
                 sidebarRef.current?.handleKnowledgeBaseClick(id);
@@ -584,24 +525,24 @@ function Page() {
             <MainChatArea
               ui={{ titleColor, fontColor, textColor, iconColor, buttonColor }}
               state={{
-                isFaqVisible,
-                isKnowledgeSearch,
-                isConversationSidebarVisible,
-                isPaused,
-                isProcessing,
-                isLoading,
-                isLoadingRecommend,
-                isSidebarCollapsed,
-                selectedKnowledgeBase,
-                selectedConversationId,
-                recommendedKnowledgeBases,
-                activeKnowledgeBase,
-                recommendedText,
-                inputValue,
-                uploadedFiles,
-                messages,
+                isFaqVisible:chatState.isFaqVisible,
+                isKnowledgeSearch:chatState.isKnowledgeSearch,
+                isConversationSidebarVisible:chatState.isConversationSidebarVisible,
+                isPaused:chatState.isPaused,
+                isProcessing:chatState.isProcessing,
+                isLoading:chatState.isLoading,
+                isLoadingRecommend:chatState.isLoadingRecommend,
+                isSidebarCollapsed:chatState.isSidebarCollapsed,
+                selectedKnowledgeBase:chatState.selectedKnowledgeBase,
+                selectedConversationId:chatState.selectedConversationId,
+                recommendedKnowledgeBases:chatState.recommendedKnowledgeBases,
+                activeKnowledgeBase:chatState.activeKnowledgeBase,
+                recommendedText:chatState.recommendedText,
+                inputValue:chatState.inputValue,
+                uploadedFiles:chatState.uploadedFiles,
+                messages:chatState.messages,
                 isSettingDisPlay:false,
-                directModelConversations,
+                directModelConversations:chatState.directModelConversations,
               }}
               callbacks={{
                 handleViewDetails,
@@ -617,35 +558,29 @@ function Page() {
                 handleDeleteFile,
                 handleChangeConversationModel,
                 togglePanel,
-                setRecommendedKnowledgeBases,
-                setSelectedConversationId,
-                setSelectedKnowledgeBase,
-                setIsKnowledgeSearch,
-                setInputValue,
-                setHoveredCodeBlock,
-                setUploadedFiles,
-                setMessages,
-                setModelName,
+                setRecommendedKnowledgeBases:chatState.setRecommendedKnowledgeBases,
+                setSelectedConversationId:chatState.setSelectedConversationId,
+                setSelectedKnowledgeBase:chatState.setSelectedKnowledgeBase,
+                setIsKnowledgeSearch:chatState.setIsKnowledgeSearch,
+                setInputValue:chatState.setInputValue,
+                setHoveredCodeBlock:chatState.setHoveredCodeBlock,
+                setUploadedFiles:chatState.setUploadedFiles,
+                setMessages:chatState.setMessages,
+                setModelName:chatState.setModelName,
               }}
               sidebarRef={sidebarRef}
               messagesEndRef={messagesEndRef}
-              copyIcons={copyIcons}
+              copyIcons={chatState.copyIcons}
               assName={assName}
-              expanded={expanded}
+              expanded={chatState.expanded}
               username={username}
-              knowledgeBases={knowledgeBases}
+              knowledgeBases={chatState.knowledgeBases}
             />
 
           )}
         </Watermark>
       </div>
     </Layout>
-  );
-}
-
-export default function PageWithSuspense() {
-  return (
-    <Page />
   );
 }
 

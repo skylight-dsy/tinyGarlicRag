@@ -1,0 +1,110 @@
+// hooks/useChatState.ts
+import { useRef,useState } from "react";
+import type { Message } from "src/models/message";
+import type { SanitizedKnowledgeBase } from "src/server/trpc/route/user/getRecommendKnowledge";
+import type { Conversation, KnowledgeBase } from "src/types/knowledgeBase";
+
+export function useChatState() {
+  // 聊天输入
+  const [inputValue, setInputValue] = useState("");
+
+  // 消息数据
+  const [messages, setMessages] = useState<Map<string, Message[]>>(new Map());
+
+  // 暂停/继续
+  const [isPaused, setIsPaused] = useState(false);
+  const isPausedRef = useRef(false);
+
+  // FAQ显示
+  const [isFaqVisible, setIsFaqVisible] = useState(true);
+
+  // 侧边栏收起
+  const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(false);
+
+  // 当前选中的知识库和会话
+  const [selectedKnowledgeBase, setSelectedKnowledgeBase] = useState<number | null>(null);
+  const [selectedConversationId, setSelectedConversationId] = useState<string | null>(null);
+
+  // 上传相关
+  const [uploadedFiles, setUploadedFiles] = useState<any[]>([]);
+  const [uploadResult, setUploadResult] = useState<string[]>([""]);
+
+  // 推荐相关
+  const [recommendedKnowledgeBases, setRecommendedKnowledgeBases] = useState<SanitizedKnowledgeBase[] | null>(null);
+  const [isLoadingRecommend, setIsLoadingRecommend] = useState(false);
+  const [recommendedText, setRecommendedText] = useState<string | null>(null);
+
+  // 智能体和对话
+  const [knowledgeBases, setKnowledgeBases] = useState<KnowledgeBase[]>([]);
+  const [directModelConversations, setDirectModelConversations] = useState<Conversation[]>([]);
+  const [activeKnowledgeBase, setActiveKnowledgeBase] = useState<KnowledgeBase | null>(null);
+
+  // 聊天状态
+  const [isLoading, setIsLoading] = useState(false);
+  const [isProcessing, setIsProcessing] = useState(false);
+
+  // 其它UI状态
+  const [showChatWithAgent, setShowChatWithAgent] = useState(false);
+  const [isConversationSidebarVisible, setIsConversationSidebarVisible] = useState(false);
+  const [isKnowledgeSearch, setIsKnowledgeSearch] = useState(false);
+  const [modelName, setModelName] = useState<string>(process.env.NEXT_PUBLIC_LLM_R1 || "deepseek-r1");
+  const [expanded, setExpanded] = useState<string | null>(null);
+  const [hoveredCodeBlock, setHoveredCodeBlock] = useState<number | null>(null);
+  const [isModalVisible, setIsModalVisible] = useState(false);
+  const [copyIcons, setCopyIcons] = useState<Record<number, React.ReactNode>>({});
+
+  // 消息队列
+  const [queuedMessages, setQueuedMessages] = useState<Message[]>([]);
+
+  // ref
+  const abortControllerRef = useRef<AbortController | null>(null);
+
+  // 封装一些常用操作
+  const updateMessages = (conversationId: string, newMessages: Message[]) => {
+    setMessages((prev) => {
+      const updated = new Map(prev);
+      updated.set(conversationId, newMessages);
+      return updated;
+    });
+  };
+
+  const appendMessage = (conversationId: string, newMessage: Message) => {
+    setMessages((prev) => {
+      const updated = new Map(prev);
+      const existing = updated.get(conversationId) || [];
+      updated.set(conversationId, [...existing, newMessage]);
+      return updated;
+    });
+  };
+
+  return {
+    // 所有状态
+    inputValue, setInputValue,
+    messages, setMessages, updateMessages, appendMessage,
+    isPaused, setIsPaused, isPausedRef,
+    isFaqVisible, setIsFaqVisible,
+    isSidebarCollapsed, setIsSidebarCollapsed,
+    selectedKnowledgeBase, setSelectedKnowledgeBase,
+    selectedConversationId, setSelectedConversationId,
+    uploadedFiles, setUploadedFiles,
+    uploadResult, setUploadResult,
+    recommendedKnowledgeBases, setRecommendedKnowledgeBases,
+    isLoadingRecommend, setIsLoadingRecommend,
+    recommendedText, setRecommendedText,
+    knowledgeBases, setKnowledgeBases,
+    directModelConversations, setDirectModelConversations,
+    activeKnowledgeBase, setActiveKnowledgeBase,
+    isLoading, setIsLoading,
+    isProcessing, setIsProcessing,
+    showChatWithAgent, setShowChatWithAgent,
+    isConversationSidebarVisible, setIsConversationSidebarVisible,
+    isKnowledgeSearch, setIsKnowledgeSearch,
+    modelName, setModelName,
+    expanded, setExpanded,
+    hoveredCodeBlock, setHoveredCodeBlock,
+    isModalVisible, setIsModalVisible,
+    copyIcons, setCopyIcons,
+    queuedMessages, setQueuedMessages,
+    abortControllerRef,
+  };
+}
