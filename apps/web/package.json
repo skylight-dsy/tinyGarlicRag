@@ -1,6 +1,6 @@
 {
   "name": "@tinyGarlicRag/web",
-  "version": "1.0.0",
+  "version": "0.9.0",
   "private": true,
   "scripts": {
     "dev": "cross-env NEXT_PUBLIC_USE_MOCK=1 next dev",
