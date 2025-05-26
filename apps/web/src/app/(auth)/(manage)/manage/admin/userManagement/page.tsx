@@ -12,6 +12,7 @@ import { useRouter } from "next/navigation";
 import React, { useEffect, useState } from "react";
 import useResponsiveTable from "src/hooks/useResponsiveTable";
 import { trpc } from "src/server/trpc/api";
+import { formatDateWithSeconds } from "src/utils/dayjs";
 import styled from "styled-components";
 
 import InputWithPrefix from "../Components/InputWithPrefix";
@@ -27,6 +28,7 @@ interface User {
   email?: string;
   phone?: string;
   department?: string;
+  createTime?: Date;
 }
 
 const UserManagement: React.FC = () => {
@@ -61,6 +63,7 @@ const UserManagement: React.FC = () => {
     { page, pageSize, identity, name, role }, // 添加筛选参数
     {
       onSuccess: (data) => {
+        console.log("data: ", data);
         setUsers(data.data);
         setTotal(data.total);
       },
@@ -204,6 +207,12 @@ const UserManagement: React.FC = () => {
       render: (role: string) => roleMapping[role],
     },
     { title: "部门", dataIndex: "department", key: "department" },
+    {
+      title: "创建时间",
+      dataIndex: "createTime",
+      key: "createTime",
+      render: (_, record) => formatDateWithSeconds(record.createTime),
+    },
     { title: "邮箱", dataIndex: "email", key: "email" },
     { title: "电话", dataIndex: "phone", key: "phone" },
     {
