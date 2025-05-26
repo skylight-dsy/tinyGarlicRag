@@ -20,9 +20,6 @@ const files = await readdir(CHANGESET_DIR);
 
 const changes = {
   "web": [],
-  "server": [],
-  "agent": [],
-  "job-fetcher": [],
 };
 
 for (const file of files) {
@@ -36,8 +33,8 @@ for (const file of files) {
   const fileContent = await readFile(changesetFilePath, "utf8");
   const content = fm(fileContent);
 
-  for (const [xscowPackage, type] of Object.entries(content.attributes)) {
-    const part = xscowPackage.substring("@xscow/".length);
+  for (const [tinyGarlicRagPackage, type] of Object.entries(content.attributes)) {
+    const part = tinyGarlicRagPackage.substring("@tinyGarlicRag/".length);
     if (part in changes) {
       changes[part].push({ type, content: content.body.trim(), gitCommit });
     }
@@ -78,21 +75,21 @@ console.log("Generate changelog for version %s", rootPackageJson.version);
 
 const getChangesetLine = (line) =>
   `- ${line.content}` +
-  ` ([${line.gitCommit.substring(0, 8)}](https://github.com/PKUHPC/XSCOW/commit/${line.gitCommit}))`;
+  ` ([${line.gitCommit.substring(0, 8)}](https://github.com/PKUHPC/tinyGarlicRag/commit/${line.gitCommit}))`;
 
 
 console.log("changes", changes);
 
 /**
  * Generate changelog content for a package
- * @param {string} xscowPackage the package name
+ * @param {string} tinyGarlicRagPackage the package name
  * @param {string | undefined} title title. if not set, no title is shown
  * @returns changelog content
  */
-const generateContent = (xscowPackage, title) => {
-  console.log("xscowPackage", xscowPackage);
+const generateContent = (tinyGarlicRagPackage, title) => {
+  console.log("tinyGarlicRagPackage", tinyGarlicRagPackage);
   console.log("title", title);
-  const packageChanges = changes[xscowPackage];
+  const packageChanges = changes[tinyGarlicRagPackage];
 
   if (packageChanges.length === 0) { return ""; }
 
@@ -104,7 +101,7 @@ const generateContent = (xscowPackage, title) => {
     changesByType[change.type].push(change);
   }
 
-  let content = title ? `## ${title} (${xscowPackage}) \n\n` : "";
+  let content = title ? `## ${title} (${tinyGarlicRagPackage}) \n\n` : "";
   if (changesByType.major.length > 0) {
     content += "### 重大更新\n" + changesByType.major.map(getChangesetLine).join("\n") + "\n\n";
   }
@@ -124,9 +121,6 @@ const generateContent = (xscowPackage, title) => {
 const changelogContent = `# v${rootPackageJson.version}
 
 发布于：${new Date().toLocaleString("zh-CN", { timeZone: "Asia/Shanghai" })}
-
-
-
 
 ${generateContent("web", "业务系统")
 }
