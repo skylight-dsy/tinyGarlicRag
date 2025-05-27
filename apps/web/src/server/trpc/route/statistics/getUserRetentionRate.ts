@@ -41,17 +41,17 @@ export const getUserRetentionRate = authProcedure
     const endDate = new Date(endTime);
 
     try {
-      // 查询时间段内的操作日志，并获取独立操作员的数量
+      // 查询时间段内的操作日志，并获取未删除的，独立操作员的数量
       const operationLogs = await em.find(OperationLog, {
         timestamp: { $gte: startDate, $lte: endDate },
-      }, { fields: ["operator"]});
+        operator: { delete: false },
+      }, {
+        fields: ["operator"],
+        populate: ["operator"],
+      });
 
       // 使用 Set 存储独立的操作员 ID
-      const uniqueOperatorIds = new Set(
-        operationLogs
-          .filter((log) => log.operator !== null)
-          .map((log) => log?.operator?.id),
-      );
+      const uniqueOperatorIds = new Set(operationLogs.map((log) => log.operator?.id));
       const uniqueOperatorsCount = uniqueOperatorIds.size;
 
       // 获取系统中所有未删除的用户数量
