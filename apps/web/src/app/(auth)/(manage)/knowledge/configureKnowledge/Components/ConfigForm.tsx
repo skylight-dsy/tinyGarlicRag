@@ -257,6 +257,7 @@ const ConfigForm: React.FC<ConfigFormProps> = ({
               name: "智能体图片",
             },
           ]);
+          form.setFieldsValue({ avatar: data.data[0].coverImage });
         }
 
         if (data?.data?.[0]?.description) {
@@ -293,6 +294,7 @@ const ConfigForm: React.FC<ConfigFormProps> = ({
     // 如果文件列表为空，说明用户删除了图片
     if (info.fileList.length === 0) {
       setFileList([]); // 清空文件列表
+      form.setFieldsValue({ avatar: "" });
       return;
     }
 
@@ -331,6 +333,7 @@ const ConfigForm: React.FC<ConfigFormProps> = ({
         thumbUrl: croppedUrl,
       },
     ]);
+    form.setFieldsValue({ avatar: croppedUrl }); // 新增：同步到表单
     setCropModalVisible(false);
     setCropImage(null);
     message.success("图片裁剪并上传成功");
