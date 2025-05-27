@@ -79,6 +79,7 @@ export default function RegisterPage() {
         name: values.username,
         identity:values.username,
         password: values.password,
+        department: values.department,
         phone: values.phone,
         email: values.email,
       });

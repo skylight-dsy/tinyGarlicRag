@@ -17,7 +17,7 @@ export const RegisterInput = z.object({
   email: z.string().optional(),
   phone: z.string().optional(),
   role: z.string().optional(),
-  department: z.string().optional(), // 新增部门字段，非必填
+  department: z.string().min(1, "需要填写部门"), // 新增部门字段，改为必填
 });
 
 // 定义注册响应模式
@@ -66,7 +66,7 @@ export const register = baseProcedure
 
 
 export async function registerUser(em, identity, name, password, email, phone, role, department, ip) {
-  
+
   const start = Date.now();
   // 对密码进行哈希处理
   const hashedPassword = await bcrypt.hash(password, 10);

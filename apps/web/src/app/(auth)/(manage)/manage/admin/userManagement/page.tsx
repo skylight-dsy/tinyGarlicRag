@@ -486,6 +486,13 @@ const UserManagement: React.FC = () => {
                   </Select>
                 </Form.Item>
                 <Form.Item
+                  name="department" // 部门字段，是必填项
+                  label="部门"
+                  rules={[{ required: true, message: "请输入部门" }]}
+                >
+                  <Input />
+                </Form.Item>
+                <Form.Item
                   name="email"
                   label="邮箱"
                   rules={[{ type: "email", message: "请输入有效的邮箱" }]}
@@ -496,12 +503,6 @@ const UserManagement: React.FC = () => {
                   name="phone"
                   label="电话"
                   rules={[{ message: "请输入有效的电话号码" }]}
-                >
-                  <Input />
-                </Form.Item>
-                <Form.Item
-                  name="department" // 部门字段，不是必填项
-                  label="部门"
                 >
                   <Input />
                 </Form.Item>
