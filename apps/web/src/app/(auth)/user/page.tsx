@@ -128,7 +128,7 @@ export default function UserPage() {
 
   // 当有推荐的智能体时且未选中任何对话时
   useEffect(() => {
-    if (chatState.isLoadingRecommend || (chatState.recommendedKnowledgeBases 
+    if (chatState.isLoadingRecommend || (chatState.recommendedKnowledgeBases
       && chatState.recommendedKnowledgeBases.length > 0)) {
       chatState.setIsFaqVisible(false);
     }
@@ -515,7 +515,7 @@ export default function UserPage() {
             handleDeleteUserConversationsInKnowledgeBase={handleDeleteUserConversationsInKnowledgeBase}
           />
 
-          {chatState.isKnowledgeSearch && chatState.showChatWithAgent ? (
+          {chatState.showChatWithAgent ? (
             <ChatWithAgentContainer
               onKnowledgeBaseClick={(id) => {
                 sidebarRef.current?.handleKnowledgeBaseClick(id);
