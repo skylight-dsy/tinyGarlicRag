@@ -1,6 +1,6 @@
 "use client";
 
-import { PlusOutlined, SearchOutlined,StarOutlined } from "@ant-design/icons";
+import { PlusOutlined, SearchOutlined, StarOutlined } from "@ant-design/icons";
 import { Button, Card, Col, Input, message, Row, Select, Tabs } from "antd";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
@@ -8,7 +8,12 @@ import { trpc } from "src/server/trpc/api";
 import { formatDate } from "src/utils/dayjs";
 import styled from "styled-components";
 
-type SortType = "default" | "createTime" | "department" | "creator" | "permission";
+type SortType =
+  | "default"
+  | "createTime"
+  | "department"
+  | "creator"
+  | "permission";
 
 class KnowledgeBase {
   id!: number;
@@ -48,9 +53,11 @@ function KnowledgeBasePage() {
     router.push("/knowledge/newKnowledge?isNew=true");
   };
 
-  const handleEdit = (id: number, name: string,knowledgeBaseId: string) => {
+  const handleEdit = (id: number, name: string, knowledgeBaseId: string) => {
     router.push(`
-      /knowledge/configureKnowledge?remoteId=${knowledgeBaseId}&id=${id}&name=${encodeURIComponent(name)}
+      /knowledge/configureKnowledge?remoteId=${knowledgeBaseId}&id=${id}&name=${encodeURIComponent(
+  name,
+)}
       `);
   };
 
@@ -73,7 +80,9 @@ function KnowledgeBasePage() {
       case "createTime":
         sorted.sort((a, b) => {
           if (!a.createTime || !b.createTime) return 0;
-          return new Date(b.createTime).getTime() - new Date(a.createTime).getTime();
+          return (
+            new Date(b.createTime).getTime() - new Date(a.createTime).getTime()
+          );
         });
         break;
       case "department":
@@ -108,7 +117,7 @@ function KnowledgeBasePage() {
     return sorted;
   };
 
-  // 处理搜索逻辑
+  // 处理搜索和分组逻辑
   const getFilteredKnowledgeBases = () => {
     let filtered = activeTab === "published"
       ? knowledgeBases.filter((kb) => kb.isPublished)
@@ -123,14 +132,28 @@ function KnowledgeBasePage() {
       );
     }
 
-    return getSortedKnowledgeBases(filtered);
+    // 按照权限分组
+    const groupedKbs = {
+      public: filtered.filter((kb) => kb.permission === "public"),
+      team: filtered.filter((kb) => kb.permission === "team"),
+      me: filtered.filter((kb) => kb.permission === "me" || !kb.permission),
+    };
+
+    // 对每个分组内的数据进行排序
+    return {
+      public: getSortedKnowledgeBases(groupedKbs.public),
+      team: getSortedKnowledgeBases(groupedKbs.team),
+      me: getSortedKnowledgeBases(groupedKbs.me),
+    };
   };
 
   // 收藏知识库的 mutation
-  const addFavoriteMutation = trpc.user.addUserFavoriteKnowledgeBase.useMutation();
+  const addFavoriteMutation =
+    trpc.user.addUserFavoriteKnowledgeBase.useMutation();
 
   // 取消收藏知识库的 mutation
-  const removeFavoriteMutation = trpc.user.removeUserFavoriteKnowledgeBase.useMutation();
+  const removeFavoriteMutation =
+    trpc.user.removeUserFavoriteKnowledgeBase.useMutation();
 
   // 收藏知识库
   const handleFavorite = async (id: number) => {
@@ -164,7 +187,11 @@ function KnowledgeBasePage() {
     <PageContainer>
       <HeaderContainer>
         <h2>智能体列表</h2>
-        <Button type="primary" icon={<PlusOutlined />} onClick={handleCreateKnowledgeBase}>
+        <Button
+          type="primary"
+          icon={<PlusOutlined />}
+          onClick={handleCreateKnowledgeBase}
+        >
           创建智能体
         </Button>
       </HeaderContainer>
@@ -202,83 +229,107 @@ function KnowledgeBasePage() {
           </SearchAndFilterContainer>
         </TabsAndSearchContainer>
 
-        <CardGrid gutter={[24, 24]}>
-          {getFilteredKnowledgeBases().map((kb) => (
-            <CardCol key={kb.id}>
-              <StyledCard
-                bordered={false}
-                onClick={() => handleEdit(kb.id, kb.name, kb.knowledgeBaseId ?? "")}
-              >
-                <CardContent>
-                  <TopSection>
-                    <ImageWrapper>
-                      <CardImage
-                        src={kb.coverImage || "/default_agent.jpg"}
-                        alt={kb.name}
-                        onError={(e) => {
-                          const img = e.target as HTMLImageElement;
-                          img.src = "/default_agent.jpg";
-                        }}
-                      />
-                    </ImageWrapper>
-                    <ContentArea>
-                      <TitleRow>
-                        <Title>{kb.name}</Title>
-                        <CollectButton
-                          onClick={(e) => {
-                            e.stopPropagation(); // 阻止点击事件冒泡到卡片
-                            if (kb.isFavorite) {
-                              handleUnfavorite(kb.id); // 取消收藏
-                            } else {
-                              handleFavorite(kb.id); // 收藏
-                            }
-                          }}
-                        >
-                          <StarOutlined style={{ color: kb.isFavorite ? "#FFD700" : "#8C8C8C" }} />
-                          {kb.isFavorite ? "已收藏" : "收藏"}
-                        </CollectButton>
-                      </TitleRow>
-                      <Description>
-                        {kb.description
-                          ? kb.description.length > 20
-                            ? kb.description.slice(0, 20) + "..."
-                            : kb.description
-                          : "无描述"}
-                      </Description>
-                    </ContentArea>
-                  </TopSection>
-                  <BottomSection>
-                    <InfoColumn>
-                      <span>
-                        创建人：
-                        {kb.creator?.name
-                          ? kb.creator.name.length > 7
-                            ? kb.creator.name.slice(0, 7) + "..."
-                            : kb.creator.name
-                          : "未知"}
-                      </span>
-                      <span>
-                        权限：{kb.permission === "team" ? "团队" : kb.permission === "public" ? "公开" : "私有"}
-                      </span>
-                      <span>
-                        部门：
-                        {kb.creator?.department
-                          ? kb.creator.department.length > 7
-                            ? kb.creator.department.slice(0, 7) + "..."
-                            : kb.creator.department
-                          : "未知"}
-                      </span>
-                    </InfoColumn>
-                    <InfoColumn>
-                      <span>创建时间：{formatDate(kb.createTime)}</span>
-                      <span>修改时间：{formatDate(kb.createTime)}</span>
-                    </InfoColumn>
-                  </BottomSection>
-                </CardContent>
-              </StyledCard>
-            </CardCol>
-          ))}
-        </CardGrid>
+        {Object.entries(getFilteredKnowledgeBases()).map(([permission, kbs]) => {
+          if (kbs.length === 0) return null;
+
+          const groupTitle = {
+            public: "公开智能体",
+            team: "团队智能体",
+            me: "个人智能体",
+          }[permission];
+
+          return (
+            <div key={permission}>
+              <GroupTitle>{groupTitle}</GroupTitle>
+              <CardGrid gutter={[24, 24]}>
+                {kbs.map((kb) => (
+                  <CardCol key={kb.id}>
+                    <StyledCard
+                      bordered={false}
+                      onClick={() => handleEdit(kb.id, kb.name, kb.knowledgeBaseId ?? "")}
+                    >
+                      <CardContent>
+                        <TopSection>
+                          <ImageWrapper>
+                            <CardImage
+                              src={kb.coverImage || "/default_agent.jpg"}
+                              alt={kb.name}
+                              onError={(e) => {
+                                const img = e.target as HTMLImageElement;
+                                img.src = "/default_agent.jpg";
+                              }}
+                            />
+                          </ImageWrapper>
+                          <ContentArea>
+                            <TitleRow>
+                              <Title>{kb.name}</Title>
+                              <CollectButton
+                                onClick={(e) => {
+                                  e.stopPropagation(); // 阻止点击事件冒泡到卡片
+                                  if (kb.isFavorite) {
+                                    handleUnfavorite(kb.id); // 取消收藏
+                                  } else {
+                                    handleFavorite(kb.id); // 收藏
+                                  }
+                                }}
+                              >
+                                <StarOutlined
+                                  style={{
+                                    color: kb.isFavorite ? "#FFD700" : "#8C8C8C",
+                                  }}
+                                />
+                                {kb.isFavorite ? "已收藏" : "收藏"}
+                              </CollectButton>
+                            </TitleRow>
+                            <Description>
+                              {kb.description
+                                ? kb.description.length > 20
+                                  ? kb.description.slice(0, 20) + "..."
+                                  : kb.description
+                                : "无描述"}
+                            </Description>
+                          </ContentArea>
+                        </TopSection>
+                        <BottomSection>
+                          <InfoColumn>
+                            <span>
+                              创建人：
+                              {kb.creator?.name
+                                ? kb.creator.name.length > 7
+                                  ? kb.creator.name.slice(0, 7) + "..."
+                                  : kb.creator.name
+                                : "未知"}
+                            </span>
+                            <span>
+                              权限：
+                              {kb.permission === "team"
+                                ? "团队"
+                                : kb.permission === "public"
+                                  ? "公开"
+                                  : "私有"}
+                            </span>
+                            <span>
+                              部门：
+                              {kb.creator?.department
+                                ? kb.creator.department.length > 7
+                                  ? kb.creator.department.slice(0, 7) + "..."
+                                  : kb.creator.department
+                                : "未知"}
+                            </span>
+                          </InfoColumn>
+                          <InfoColumn>
+                            <span>创建时间：{formatDate(kb.createTime)}</span>
+                            <span>修改时间：{formatDate(kb.createTime)}</span>
+                          </InfoColumn>
+                        </BottomSection>
+                      </CardContent>
+                    </StyledCard>
+                  </CardCol>
+                ))}
+              </CardGrid>
+            </div>
+          );
+        })}
       </ContentContainer>
     </PageContainer>
   );
@@ -317,7 +368,7 @@ const StyledCard = styled(Card)`
   border-radius: 12px;
   overflow: hidden;
   transition: transform 0.2s, box-shadow 0.3s; // 增加过渡时间
-  border: 1px solid #E8E8E8;
+  border: 1px solid #e8e8e8;
   padding: 12px;
   height: 220px;
   cursor: pointer;
@@ -387,7 +438,7 @@ const Title = styled.h3`
   font-size: 16px;
   font-weight: 500;
   margin: 0;
-  color: #1F1F1F;
+  color: #1f1f1f;
 `;
 
 const Description = styled.p`
@@ -405,7 +456,7 @@ const Description = styled.p`
 const CollectButton = styled.button`
   background: transparent;
   border: none;
-  color: #8C8C8C;
+  color: #8c8c8c;
   cursor: pointer;
   display: flex;
   align-items: center;
@@ -414,7 +465,7 @@ const CollectButton = styled.button`
   border-radius: 4px;
 
   &:hover {
-    background: #F5F5F5;
+    background: #f5f5f5;
   }
 `;
 
@@ -436,15 +487,16 @@ const StyledSearch = styled(Input)`
   border-radius: 16px;
 
   .ant-input {
-    background: #F5F5F5;
+    background: #f5f5f5;
   }
 
   &.ant-input-affix-wrapper {
-    background: #F5F5F5;
+    background: #f5f5f5;
     border: none;
 
-    &:hover, &:focus {
-      background: #F0F0F0;
+    &:hover,
+    &:focus {
+      background: #f0f0f0;
     }
   }
 `;
@@ -466,4 +518,13 @@ const PageContainer = styled.div`
 const ContentContainer = styled.div`
   padding: 20px;
   background: white;
+`;
+
+const GroupTitle = styled.h3`
+  font-size: 18px;
+  font-weight: 500;
+  color: #1F1F1F;
+  margin: 24px 0 16px;
+  padding-left: 12px;
+  border-left: 4px solid #1890ff;
 `;
