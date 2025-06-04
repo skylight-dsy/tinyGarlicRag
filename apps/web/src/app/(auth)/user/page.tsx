@@ -515,7 +515,7 @@ export default function UserPage() {
             handleDeleteUserConversationsInKnowledgeBase={handleDeleteUserConversationsInKnowledgeBase}
           />
 
-          {chatState.showChatWithAgent ? (
+          { chatState.showChatWithAgent ? (
             <ChatWithAgentContainer
               onKnowledgeBaseClick={(id) => {
                 sidebarRef.current?.handleKnowledgeBaseClick(id);
