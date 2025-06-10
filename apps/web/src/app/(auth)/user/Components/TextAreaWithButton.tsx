@@ -244,7 +244,7 @@ const TextAreaWithButton: React.FC<TextAreaWithButtonProps> = ({
         <RightButtonGroup>
           <Tooltip title={"上传文件"}>
             <Upload
-              action="http://10.129.227.177:7861/v1/document/upload_and_parse_get_content"
+              action="/api/uploadAndParseGetContent"
               multiple
               maxCount={3}
               showUploadList={false}

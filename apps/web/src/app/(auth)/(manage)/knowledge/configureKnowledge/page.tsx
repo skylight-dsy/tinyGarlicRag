@@ -452,8 +452,7 @@ const KnowledgeBaseEditPage = () => {
         formData.append("kb_id", remoteId);
         formData.append("run", "1");
         formData.append("parser_id", "book");
-        const response = await fetch((envVariables?.UPLOAD_FILE_URL
-          ?? "http://115.27.162.65:8080") + "/api/document/upload", {
+        const response = await fetch("/api/upload", {
           method: "POST",
           body: formData,
         });
