@@ -82,7 +82,7 @@ export const handleSendWithModel = async (
   };
   let promptMessages = [promptObj, ...history, { role: "user", content: text }];
 
-  const getPromptBytes = 
+  const getPromptBytes =
   (messages: History[]) => new TextEncoder().encode(JSON.stringify(messages)).length;
 
   if (getPromptBytes(promptMessages) > MAX_PROMPT_SIZE) {
@@ -234,7 +234,6 @@ export const handleSendWithModel = async (
                     },
                   ];
                 });
-                await new Promise((resolve) => setTimeout(resolve, 50)); // Delay for better user experience
               }
             }
 
