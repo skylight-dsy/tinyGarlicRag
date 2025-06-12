@@ -6,11 +6,13 @@ interface UserState {
   username: string | null;
   role: string | null;
   envVariables: {
-    REMOTE_URL: string | null;
-    UPLOAD_FILE_URL: string | null;
-  } | null;
+    LLM_R1: string;
+    LLM_V3: string;
+    MODEL_R1: string;
+    MODEL_V3: string;
+  } ;
   setUser: (id: number, username: string, role: string) => void;
-  setEnvVariables: (env: { REMOTE_URL: string; UPLOAD_FILE_URL: string }) => void;
+  setEnvVariables: (env: { LLM_R1: string; LLM_V3: string; MODEL_R1: string; MODEL_V3: string; }) => void;
   clearUser: () => void;
 }
 
@@ -20,10 +22,20 @@ export const useUserStore = create<UserState>()(
       id: null,
       username: null,
       role: null,
-      envVariables: null,
+      envVariables: {
+        LLM_R1: "",
+        LLM_V3: "",
+        MODEL_R1: "",
+        MODEL_V3: "",
+      },
       setUser: (id, username, role) => set({ id, username, role }),
       setEnvVariables: (env) => set({ envVariables: env }),
-      clearUser: () => set({ id: null, username: null, role: null, envVariables: null }),
+      clearUser: () => set({ id: null, username: null, role: null, envVariables:  {
+        LLM_R1: "",
+        LLM_V3: "",
+        MODEL_R1: "",
+        MODEL_V3: "",
+      } }),
     }),
     {
       name: "user-store",

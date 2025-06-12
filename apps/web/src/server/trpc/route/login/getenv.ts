@@ -3,8 +3,10 @@ import { z } from "zod";
 
 // 定义环境变量的返回结构
 export const EnvVariablesResponseSchema = z.object({
-  REMOTE_URL: z.string(),
-  UPLOAD_FILE_URL: z.string(),
+  LLM_R1: z.string(),
+  LLM_V3: z.string(),
+  MODEL_R1: z.string(),
+  MODEL_V3: z.string(),
 });
 
 export const envRouter = router({
@@ -21,8 +23,10 @@ export const envRouter = router({
     .query(async () => {
       // 获取环境变量
       const envVariables = {
-        REMOTE_URL: process.env.REMOTE_URL || "http://localhost:7861",
-        UPLOAD_FILE_URL: process.env.UPLOAD_FILE_URL || "http://localhost:8080",
+        LLM_R1: process.env.NEXT_PUBLIC_LLM_R1 || "deepseek-r1",
+        LLM_V3: process.env.NEXT_PUBLIC_LLM_V3 || "deepseek-v3",
+        MODEL_R1: process.env.NEXT_PUBLIC_DEEPSEEKR1 || "deepseek-r1",
+        MODEL_V3: process.env.NEXT_PUBLIC_DEEPSEEKV3 || "deepseek-v3",
       };
 
       return envVariables;

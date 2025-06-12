@@ -1,6 +1,7 @@
 import { EntityManager } from "@mikro-orm/core";
 import { ConversationList } from "src/server/db/entities/conversationList";
 import { KnowledgeBase } from "src/server/db/entities/knowledgeBase";
+import { KnowledgeBaseLLM } from "src/server/db/entities/knowledgeBaseLLM";
 import { KnowledgeBaseUserRelation } from "src/server/db/entities/knowledgeBaseUserRelation";
 import { User } from "src/server/db/entities/user";
 import { UserFavoriteKnowledgeBase } from "src/server/db/entities/userFavoriteKnowledgeBase";
@@ -22,6 +23,7 @@ export const KnowledgeBaseDataSchema = z.object({
   }),
   isFavorite: z.boolean().optional(),
   conversationCount:z.number().optional(),
+  llmId: z.string(),
 });
 
 export const GetUserAccessibleKnowledgeBasesResponseSchema = z.object({
@@ -103,9 +105,22 @@ export const getUserAccessibleKnowledgeBases = authProcedure
       }
     });
 
+
+    // 7.1 查找所有相关 KnowledgeBaseLLM
+    const kbLLMs = await em.find(KnowledgeBaseLLM, {
+      knowledgeBase: { $in: kbIds },
+    });
+
+    // 7.2 建立 kbId -> KnowledgeBaseLLM 的映射
+    const kbIdToLLM = new Map<number, KnowledgeBaseLLM>();
+    kbLLMs.forEach((llm) => {
+      kbIdToLLM.set(llm.knowledgeBase.id, llm);
+    });
+
     // 8. 组装返回数据
     const data = Array.from(knowledgeBaseMap.values()).map((kb) => {
       const creator = userMap.get(kb.userId);
+      const llm = kbIdToLLM.get(kb.id);
       return {
         id: kb.id,
         name: kb.name,
@@ -120,6 +135,7 @@ export const getUserAccessibleKnowledgeBases = authProcedure
         },
         isFavorite: favoriteKbIds.has(kb.id),
         conversationCount: kbIdToConversationCount.get(kb.id) || 0,
+        llmId: llm?.llmId || process.env.NEXT_PUBLIC_LLM_V3,
       } as KnowledgeBaseData;
     });
 

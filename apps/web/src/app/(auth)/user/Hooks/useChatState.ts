@@ -2,9 +2,12 @@
 import { useRef,useState } from "react";
 import type { Message } from "src/models/message";
 import type { SanitizedKnowledgeBase } from "src/server/trpc/route/user/getRecommendKnowledge";
+import { useUserStore } from "src/store/userStore";
 import type { Conversation, KnowledgeBase } from "src/types/knowledgeBase";
 
 export function useChatState() {
+
+  const { envVariables } = useUserStore();
   // 聊天输入
   const [inputValue, setInputValue] = useState("");
 
@@ -47,7 +50,7 @@ export function useChatState() {
   const [showChatWithAgent, setShowChatWithAgent] = useState(false);
   const [isConversationSidebarVisible, setIsConversationSidebarVisible] = useState(false);
   const [isKnowledgeSearch, setIsKnowledgeSearch] = useState(false);
-  const [modelName, setModelName] = useState<string>(process.env.NEXT_PUBLIC_LLM_R1 || "deepseek-r1");
+  const [modelName, setModelName] = useState<string>(envVariables.LLM_V3);
   const [expanded, setExpanded] = useState<string | null>(null);
   const [hoveredCodeBlock, setHoveredCodeBlock] = useState<number | null>(null);
   const [isModalVisible, setIsModalVisible] = useState(false);

@@ -6,6 +6,7 @@ import TextAreaWithButton from "src/app/(auth)/user/Components/TextAreaWithButto
 import { Message } from "src/models/message";
 import { trpc } from "src/server/trpc/api";
 import { SanitizedKnowledgeBase } from "src/server/trpc/route/user/getRecommendKnowledge";
+import { useUserStore } from "src/store/userStore";
 import { Conversation, KnowledgeBase } from "src/types/knowledgeBase";
 import { categories } from "src/utils/chat/categories";
 import { handleDislike,handleLike } from "src/utils/chat/feedBackHandler";
@@ -39,7 +40,8 @@ export interface StateProps {
   inputValue: string;
   uploadedFiles: any[];
   messages: Map<string, Message[]>;
-  directModelConversations: Conversation[]
+  directModelConversations: Conversation[];
+  modelName: string;
 }
 export interface Callbacks {
   handleViewDetails: (id: number) => void;
@@ -111,6 +113,7 @@ const MainChatArea: React.FC<MainChatAreaProps> = ({
     uploadedFiles,
     messages,
     directModelConversations,
+    modelName,
   } = state;
 
   const {
@@ -150,7 +153,7 @@ const MainChatArea: React.FC<MainChatAreaProps> = ({
   const deleteDislikeQuestion = trpc.knowledge.deleteDislikeQuestion.useMutation();
   const sendFeedback = trpc.chat.sendFeedback.useMutation();
   const updateUserConversation = trpc.knowledge.updateUserConversation.useMutation();
-
+  const { envVariables } = useUserStore();
   const handleFeedback = async (query: string, answer: string, feedback: number) => {
     try {
       sendFeedback.mutate({ query, answer, feedback, username: username ?? ""
@@ -170,7 +173,6 @@ const MainChatArea: React.FC<MainChatAreaProps> = ({
       console.warn("未选中会话，无法更新反馈状态");
       return;
     }
-
     // 获取当前会话的消息
     const currentMessages = getMessages(selectedConversationId, messages);
 
@@ -244,7 +246,7 @@ const MainChatArea: React.FC<MainChatAreaProps> = ({
               setRecommendedKnowledgeBases(null);
               setSelectedConversationId(null); // 清除选中的对话
             }}
-            onConversationChange={(id: number) => {
+            onConversationChange={(id) => {
               setSelectedKnowledgeBase(id);
               setRecommendedKnowledgeBases(null);
             }}
@@ -320,6 +322,7 @@ const MainChatArea: React.FC<MainChatAreaProps> = ({
           setModelName={setModelName}
           handleChangeConversationModel={handleChangeConversationModel}
           directModelConversations={directModelConversations}
+          modelName={modelName}
         />
       </StickyInputContainer>
       <StickyDisclaimerContainer

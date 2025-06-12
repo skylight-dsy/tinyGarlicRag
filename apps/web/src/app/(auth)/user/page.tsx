@@ -32,7 +32,6 @@ export default function UserPage() {
 
   // 使用自定义 Hook 来管理聊天状态
   const chatState = useChatState();
-
   const sidebarRef = useRef<{ handleKnowledgeBaseClick: (id: number) => void }>(null);
 
   // 用来引用消息列表底部的一个空 div
@@ -41,7 +40,7 @@ export default function UserPage() {
   // 创建一个 useRef 来保存 isPaused 的状态
   const isPausedRef = useRef(false);
   const abortControllerRef = useRef<AbortController | null>(null);
-  const { username } = useUserStore(); // 获取用户名、角色和清除用户状态的方法
+  const { username,envVariables } = useUserStore(); // 获取用户名、角色和清除用户状态的方法
   const { data: conversationMessages } =
   trpc.knowledge.getUserConversation.useQuery(
     { conversationId: chatState.selectedConversationId ?? "" },
@@ -105,6 +104,8 @@ export default function UserPage() {
 
   useEffect(() => {
     if (chatState.selectedKnowledgeBase) {
+      chatState.setModelName(chatState.knowledgeBases.find((kb) => kb.id ===
+                   chatState.selectedKnowledgeBase)?.llmId ?? envVariables.LLM_V3);
       if (chatState.selectedConversationId) {
         chatState.setIsFaqVisible(false);
       } else { chatState.setIsFaqVisible(true); }
@@ -166,7 +167,6 @@ export default function UserPage() {
   const recommendKnowledgeBase = trpc.user.scheduleKnowledge.useMutation();
   // 新建对话
   const createConversation = trpc.chat.createConversation.useMutation();
-
   const handleSendMessage = async (text: string, tem: number, conversationId: string | null) => {
 
     if (chatState.uploadedFiles.some((f) => f.status !== "done")) {
@@ -345,6 +345,7 @@ export default function UserPage() {
         isFavorite: kb.isFavorite ?? false, // 是否收藏
         conversations: [], // 初始时没有对话
         conversationCount:kb.conversationCount, // 收藏数量
+        llmId: kb.llmId,
       }));
 
       chatState.setKnowledgeBases(knowledgeBaseList);
@@ -499,11 +500,24 @@ export default function UserPage() {
             onConversationChange={(id) => {
               chatState.setSelectedConversationId(id);
               chatState.setRecommendedKnowledgeBases(null);
-              if (id == null) chatState.setModelName(process.env.NEXT_PUBLIC_LLM_R1 ?? "deepseek-r1");
+              if (id == null) {
+                if (chatState.selectedKnowledgeBase !== null) {
+                  chatState.setModelName(chatState.knowledgeBases.find((kb) => kb.id ===
+                   chatState.selectedKnowledgeBase)?.llmId ?? envVariables.LLM_V3);
+                } else {
+                  chatState.setModelName(envVariables.LLM_V3);
+                }
+              }
             }}
             onNewConversation={(kbId) => {
               chatState.setSelectedKnowledgeBase(kbId);
               chatState.setSelectedConversationId(null);
+              if (chatState.selectedKnowledgeBase !== null) {
+                chatState.setModelName(chatState.knowledgeBases.find((kb) => kb.id ===
+                   chatState.selectedKnowledgeBase)?.llmId ?? envVariables.LLM_V3);
+              } else {
+                chatState.setModelName(envVariables.LLM_V3);
+              }
             }}
             onDeleteConversation={handleDeleteConversation}
             onRenameConversation={handleRenameConversation}
@@ -543,6 +557,7 @@ export default function UserPage() {
                 messages:chatState.messages,
                 isSettingDisPlay:false,
                 directModelConversations:chatState.directModelConversations,
+                modelName:chatState.modelName,
               }}
               callbacks={{
                 handleViewDetails,

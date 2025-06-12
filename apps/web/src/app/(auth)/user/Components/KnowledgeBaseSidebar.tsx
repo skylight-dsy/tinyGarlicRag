@@ -555,6 +555,7 @@ const KnowledgeBaseSidebar = forwardRef<KnowledgeBaseSidebarRef, KnowledgeBaseSi
             department: knowledgeBaseDetail.data[0].creator.department,
           },
           isPublished: knowledgeBaseDetail.data[0].isPublished,
+          llmId: knowledgeBaseDetail.data[0].llmId,
         } : null}
         conversationCount={conversationCount}
         onClose={() => {

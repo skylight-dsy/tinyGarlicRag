@@ -3,9 +3,9 @@ import { Button, ConfigProvider, Input, message,Select, Tooltip,Upload } from "a
 import React, { useEffect, useRef, useState } from "react";
 import { ICON_COLOR, ICON_COLOR_HOVER } from "src/app/clientLayout";
 import { AdminIcon,DeepSeekR1Icon, SendIcon, UploadIcon } from "src/icons/tinyGarlicIcon";
+import { useUserStore } from "src/store/userStore";
 import { Conversation, KnowledgeBase } from "src/types/knowledgeBase";
 import styled from "styled-components";
-
 const { TextArea } = Input;
 
 interface TextAreaWithButtonProps {
@@ -36,6 +36,7 @@ interface TextAreaWithButtonProps {
   setModelName: (modelName: string) => void;
   handleChangeConversationModel: (params: { modelName: string; conversationId: string }) => Promise<void>;
   directModelConversations: Conversation[];
+  modelName: string;
 }
 
 const TextAreaWithButton: React.FC<TextAreaWithButtonProps> = ({
@@ -63,15 +64,16 @@ const TextAreaWithButton: React.FC<TextAreaWithButtonProps> = ({
 }) => {
   const [internalValue, setInternalValue] = useState(value);
   const textAreaRef = useRef<HTMLTextAreaElement>(null);
+  const { envVariables } = useUserStore();
   // 1. 定义 LLM_MAP
   const LLM_MAP = {
     v3: {
-      direct: process.env.NEXT_PUBLIC_DEEPSEEKV3 || "deepseek-v3",
-      kb: process.env.NEXT_PUBLIC_LLM_V3 || "deepseek-v3-64k-local-preview",
+      direct: envVariables.MODEL_V3 ,
+      kb: envVariables.LLM_V3,
     },
     r1: {
-      direct: process.env.NEXT_PUBLIC_DEEPSEEKR1 || "deepseek-r1",
-      kb: process.env.NEXT_PUBLIC_LLM_R1 || "deepseek-r1",
+      direct: envVariables.MODEL_R1,
+      kb: envVariables.LLM_R1,
     },
   };
 
@@ -85,7 +87,7 @@ const TextAreaWithButton: React.FC<TextAreaWithButtonProps> = ({
       { value: LLM_MAP.v3.direct, label: "DeepSeek-V3" },
     ];
 
-  const [unselectedModelValue, setUnselectedModelValue] = useState(selectOptions[0]?.value);
+  const [unselectedModelValue, setUnselectedModelValue] = useState(selectOptions[1]?.value);
   const handleKnowledgeSearchClick = () => { setIsKnowledgeSearch(!isKnowledgeSearch); };
   const isDarkMode = false;
 
@@ -129,7 +131,7 @@ const TextAreaWithButton: React.FC<TextAreaWithButtonProps> = ({
 
   // 3. 判断 llmType
   function getLlmType(llmId: string | null) {
-    if (!llmId) return "r1"; // 默认
+    if (!llmId) return "v3"; // 默认
     if (llmId.includes("v3")) return "v3";
     return "r1";
   }
@@ -142,7 +144,6 @@ const TextAreaWithButton: React.FC<TextAreaWithButtonProps> = ({
       ? LLM_MAP[llmType].kb
       : LLM_MAP[llmType].direct;
   }, [currentConversation, selectedKnowledgeBase, selectOptions, unselectedModelValue]);
-
   return (
     <Container isDarkMode={isDarkMode}>
       {uploadedFiles.length > 0 && (

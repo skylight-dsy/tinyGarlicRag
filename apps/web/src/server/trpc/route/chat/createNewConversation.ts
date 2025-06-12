@@ -129,8 +129,8 @@ export const createConversation = authProcedure
         parameters: input.prompt_config?.parameters || [{ key: "knowledge", optional: false }],
         empty_response: input.prompt_config?.empty_response || "", // 智能体未找到时的回复
       },
-      llm_id:input.llm_id || "gpt-4o", // 默认 LLM 模型为
-      llm_setting:llmSetting,
+      llm_id: input.llm_id || process.env.NEXT_PUBLIC_LLM_V3, // 默认 LLM 模型为
+      llm_setting: llmSetting,
       rerank_id: "BAAI/bge-reranker-v2-m3", // 固定的 rerank_id
     };
 

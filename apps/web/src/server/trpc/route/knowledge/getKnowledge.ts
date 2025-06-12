@@ -1,12 +1,12 @@
 import { EntityManager } from "@mikro-orm/core";
 import { TRPCError } from "@trpc/server";
 import { KnowledgeBase } from "src/server/db/entities/knowledgeBase";
+import { KnowledgeBaseLLM } from "src/server/db/entities/knowledgeBaseLLM";
 import { KnowledgeBaseUserRelation } from "src/server/db/entities/knowledgeBaseUserRelation";
 import { Role, User } from "src/server/db/entities/user";
 import { authProcedure } from "src/server/trpc/procedure/base";
 import { forkEntityManager } from "src/utils/getOrm";
 import { z } from "zod"; // 确保从 zod 库中导入 z
-
 
 // 定义函数来获取智能体
 export const getKnowledgeBases = authProcedure
@@ -31,6 +31,7 @@ export const getKnowledgeBases = authProcedure
     // 定义返回结果格式化函数
     const formatKnowledgeBase = async (kb: KnowledgeBase) => {
       const creator = await em.findOne(User, { id: kb.userId });
+      const kbLlm = await em.findOne(KnowledgeBaseLLM, { knowledgeBase: kb.id });
       return {
         id: kb.id,
         name: kb.name,
@@ -43,6 +44,7 @@ export const getKnowledgeBases = authProcedure
           department: creator?.department || "未知",
         },
         permission: kb.permission,
+        llmId: kbLlm?.llmId ?? process.env.NEXT_PUBLIC_LLM_V3 ?? "deepseek-v3", // 只加这一行
       };
     };
 

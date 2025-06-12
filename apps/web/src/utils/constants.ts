@@ -33,7 +33,6 @@ export const CONVERSATION_SET = {
 };
 
 export const DEFAULT_FORM_VALUES = {
-  llmId: "deepseek-r1",
   llmSetting: {
     temperature: 0.1,
     max_tokens: 15000,

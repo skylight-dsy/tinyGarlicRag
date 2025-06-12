@@ -14,8 +14,8 @@ import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import ImageCropModal from "src/components/ImageCropModal";
 import { trpc } from "src/server/trpc/api";
+import { useUserStore } from "src/store/userStore";
 import { DEFAULT_FORM_VALUES } from "src/utils/constants";
-
 const { Panel } = Collapse;
 const { Option } = Select;
 interface ConfigFormProps {
@@ -54,13 +54,12 @@ const ConfigForm: React.FC<ConfigFormProps> = ({
   const router = useRouter();
 
   const [form] = Form.useForm();
-  console.log("NEXT_PUBLIC_LLM_R1:",process.env.NEXT_PUBLIC_LLM_R1);
-  console.log("NEXT_PUBLIC_ICON_COLOR_HOVER:",process.env.NEXT_PUBLIC_ICON_COLOR_HOVER);
   const handleValuesChange = (changedValues: any) => {
     if ("useRaptor" in changedValues) {
       setUseRaptor(changedValues.useRaptor); // 当 useRaptor 变化时，更新本地状态
     }
   };
+  const { envVariables } = useUserStore();
 
   const updateKnowledgeBase = trpc.knowledge.updateKnowledgeBase.useMutation();
   const createOrUpdateLLM = trpc.knowledge.createOrUpdateLLM.useMutation();
@@ -72,7 +71,7 @@ const ConfigForm: React.FC<ConfigFormProps> = ({
     if (isNew) {
       // 如果是新建，直接跳过查询
       setIsLoading(false);
-      form.setFieldsValue({ ...DEFAULT_FORM_VALUES });
+      form.setFieldsValue({ ...DEFAULT_FORM_VALUES,llmId: envVariables.LLM_V3 });
     } else {
       getLLMSettingsRefetch();
     }
@@ -91,7 +90,7 @@ const ConfigForm: React.FC<ConfigFormProps> = ({
       },
       onError: () => {
         // 如果没有返回值，则使用本地默认值
-        form.setFieldsValue({ ...DEFAULT_FORM_VALUES,name:knowledgeBaseName });
+        form.setFieldsValue({ ...DEFAULT_FORM_VALUES,name:knowledgeBaseName,llmId:envVariables.LLM_V3 });
         setIsInitialLoad(false);
         setIsLoading(false);
       },
@@ -165,13 +164,13 @@ const ConfigForm: React.FC<ConfigFormProps> = ({
         });
         await createOrUpdateLLM.mutateAsync({
           knowledgeBaseId: createResponse.knowledgeBaseId,
-          llmId: values.llmId ?? process.env.NEXT_PUBLIC_LLM_R1 ?? "deepseek-r1",
+          llmId: values.llmId ?? envVariables.LLM_V3,
           llmSetting: {
             temperature: values.llmSetting?.temperature ?? 0.1,
             top_p: 0.3,
             presence_penalty:0.4,
             frequency_penalty: 0.7,
-            max_tokens: values.llmId == process.env.NEXT_PUBLIC_LLM_R1
+            max_tokens: values.llmId == envVariables.LLM_R1
               ? Math.min((values.llmSetting?.max_tokens ?? 8100),8100)
               : values.llmSetting?.max_tokens ?? 15000,
           }, // 获取 LLM 设置
@@ -201,13 +200,13 @@ const ConfigForm: React.FC<ConfigFormProps> = ({
         // 如果更新智能体错了，则不能更新LLM配置，否则有bug，更新 LLM 配置
         await createOrUpdateLLM.mutateAsync({
           knowledgeBaseId: kbId,
-          llmId: values.llmId ?? process.env.NEXT_PUBLIC_LLM_R1,
+          llmId: values.llmId ?? envVariables.LLM_V3,
           llmSetting: {
             temperature: values.llmSetting?.temperature ?? 0.1,
             top_p: 0.3,
             presence_penalty:0.4,
             frequency_penalty: 0.7,
-            max_tokens: values.llmId == process.env.NEXT_PUBLIC_LLM_R1
+            max_tokens: values.llmId == envVariables.LLM_R1
               ? Math.min((values.llmSetting?.max_tokens ?? 8100),8100)
               : values.llmSetting?.max_tokens ?? 15000,
           }, // 获取 LLM 设置
@@ -308,21 +307,7 @@ const ConfigForm: React.FC<ConfigFormProps> = ({
         setCropModalVisible(true);
       });
     }
-
-    // // 如果文件上传成功，转换为 Base64 格式
-    // if (info.file.status === "done") {
-    //   convertFileToBase64(info.file.originFileObj)
-    //     .then((base64) => {
-    //       // 将 Base64 数据存储到 fileList 中
-    //       setFileList([{ ...info.file, thumbUrl: base64, status: "done" }]);
-    //       message.success(`${info.file.name} 文件上传成功`);
-    //     })
-    //     .catch(() => {
-    //       message.error(`${info.file.name} 文件上传失败`);
-    //     });
-    // }
   };
-
   // 裁剪弹框确认
   const handleCropOk = (croppedUrl: string) => {
     setFileList([
@@ -453,9 +438,9 @@ const ConfigForm: React.FC<ConfigFormProps> = ({
                 rules={[{ required: true, message: "请选择 LLM 名称" }]}
                 tooltip="选择要使用的 LLM 模型。"
               >
-                <Select placeholder="请选择 LLM 名称" defaultValue={process.env.NEXT_PUBLIC_LLM_R1 ?? "deepseek-r1"}>
-                  <Option value={process.env.NEXT_PUBLIC_LLM_R1 ?? "deepseek-r1"}>deepseek-r1</Option>
-                  <Option value={process.env.NEXT_PUBLIC_LLM_V3 ?? "deepseek-v3-64k-local-preview"}>deepseek-v3</Option>
+                <Select placeholder="请选择 LLM 名称">
+                  <Option value={envVariables.LLM_R1 }>deepseek-r1</Option>
+                  <Option value={envVariables.LLM_V3 }>deepseek-v3</Option>
                 </Select>
               </Form.Item>
 
