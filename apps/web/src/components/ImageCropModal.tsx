@@ -87,7 +87,9 @@ function getCroppedImg(imageSrc: string, pixelCrop: Area): Promise<string> {
           pixelCrop.width,
           pixelCrop.height,
         );
-        resolve(canvas.toDataURL("image/jpeg"));
+        const match = /^data:image\/(\w+);base64,/.exec(imageSrc);
+        const fileType = match ? match[1] : "png";
+        resolve(canvas.toDataURL(`image/${fileType}`));
       }
     };
   });

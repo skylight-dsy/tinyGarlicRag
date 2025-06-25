@@ -44,8 +44,8 @@ export const updateKnowledgeBasePermission = authProcedure
       throw new TRPCError({ code: "NOT_FOUND", message: "智能体未找到" });
     }
 
-    // **3. 处理 `me`，仅保留操作者的访问权限**
-    if (input.permission === "me") {
+    // **3. 处理 `me` 和 `team`，仅保留操作者的访问权限**
+    if (input.permission === "me" || input.permission === "team") {
 
       // 查找所有有权限的用户
       const relations = (await em.find(KnowledgeBaseUserRelation, { knowledgeBase }))
@@ -55,12 +55,12 @@ export const updateKnowledgeBasePermission = authProcedure
       await em.removeAndFlush(relations);
 
       // 修改智能体权限状态
-      knowledgeBase.permission = "me";
+      knowledgeBase.permission = input.permission;
       await em.flush();
 
       return {
         status: "success",
-        message: "智能体权限已修改为仅自己",
+        message: "智能体权限已修改为" + input.permission === "me" ? "仅自己" : "团队",
         knowledgeBaseId: knowledgeBase.id,
       };
     }
@@ -101,20 +101,6 @@ export const updateKnowledgeBasePermission = authProcedure
       return {
         status: "success",
         message: "智能体权限已修改为公开",
-        knowledgeBaseId: knowledgeBase.id,
-      };
-    }
-
-    //  **5. 处理 `team`*
-    if (input.permission === "team") {
-
-      // 修改智能体权限状态
-      knowledgeBase.permission = "team";
-      await em.flush();
-
-      return {
-        status: "success",
-        message: "智能体权限已修改为团队",
         knowledgeBaseId: knowledgeBase.id,
       };
     }
