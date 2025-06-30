@@ -310,10 +310,13 @@ const KnowledgeBaseEditPage = () => {
     {
       title: "启用",
       key: "enabled",
-      render: (_, record, index) => (
+      render: (_, record) => (
         <Switch
           checked={record.enabled}
-          onChange={(_,e) => { e.stopPropagation(); handleEnableChange(index); }}
+          onChange={(_, e) => {
+            e.stopPropagation();
+            handleEnableChange(fileList.findIndex((i) => i.id === record.id));
+          }}
         />
       ),
     },
