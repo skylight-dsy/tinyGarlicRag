@@ -84,7 +84,9 @@ const KnowledgeBaseSidebar = forwardRef<KnowledgeBaseSidebarRef, KnowledgeBaseSi
 
   const [activeKnowledgeBaseId, setActiveKnowledgeBaseId] = useState<number | null>(null);
 
-  const [conversationCount, setConversationCount] = useState(0);
+  const selectedKnowledgeBaseData = knowledgeBases.find((kb) => kb.id === selectedKnowledgeBase) || null;
+  const conversationCount = selectedKnowledgeBaseData?.conversations.length ?? 0;
+
   const [knowledgeBaseLimit, setKnowledgeBaseLimit] = useState(5); // 默认显示5个智能体
 
   // 添加获取智能体详情的 query
@@ -94,19 +96,6 @@ const KnowledgeBaseSidebar = forwardRef<KnowledgeBaseSidebarRef, KnowledgeBaseSi
       enabled: !!activeKnowledgeBaseId,
     },
   );
-
-  // 获取对话列表的 query
-  const { data: conversationsData } = trpc.chat.getUserConversationsInKnowledgeBase.useQuery(
-    { knowledgeBaseId: activeKnowledgeBaseId || 0 },
-    { enabled: !!activeKnowledgeBaseId },
-  );
-
-  // 监听对话数量
-  useEffect(() => {
-    if (conversationsData?.data) {
-      setConversationCount(conversationsData.data.length);
-    }
-  }, [conversationsData]);
 
   const handleListItemClick = (kb: { id: number }) => {
     handleKnowledgeBaseClick(kb.id);
@@ -196,8 +185,6 @@ const KnowledgeBaseSidebar = forwardRef<KnowledgeBaseSidebarRef, KnowledgeBaseSi
   const filteredKnowledgeBases = knowledgeBases
     .filter((kb) => kb.name.toLowerCase().includes(searchValue.toLowerCase())); // 搜索智能体名称
 
-  const selectedKnowledgeBaseData =
-    knowledgeBases.find((kb) => kb.id === selectedKnowledgeBase) || null;
 
   const renderDropdownMenu = (conversationId: string) => (
     <Menu
@@ -572,7 +559,7 @@ const KnowledgeBaseSidebar = forwardRef<KnowledgeBaseSidebarRef, KnowledgeBaseSi
       {/* 右侧对话侧边栏 */}
       {isConversationSidebarVisible && selectedKnowledgeBase !== null && (
         <ConversationSidebar
-          knowledgeBase={knowledgeBases.find((kb) => kb.id === selectedKnowledgeBase) || null}
+          knowledgeBase={selectedKnowledgeBaseData}
           selectedConversationId={selectedConversationId}
           onConversationChange={onConversationChange}
           onNewConversation={onNewConversation}
