@@ -32,7 +32,13 @@ export const GetConversationResponseSchema = z.object({
           }),
         )
         .optional(),
-      fileNames:z.array(z.string()).optional(),
+      fileNames: z.array(
+        z.object({
+          fileName: z.string(),
+          url: z.string().optional(),
+        }),
+      ).optional(),
+
     }),
   ),
 });
@@ -112,7 +118,9 @@ export const getUserConversation = authProcedure
           disliked: conv.disliked ?? null,
           createTime: conv.createTime ? conv.createTime.toISOString() : null,
           docs: docsWithBase64, // 返回处理过的 docs 数据
-          fileNames:conv.fileNames,
+          fileNames: Array.isArray(conv.fileNames)
+            ? conv.fileNames.map((f) => typeof f === "string" ? { fileName: f } : f)
+            : [],
         };
       }),
     );

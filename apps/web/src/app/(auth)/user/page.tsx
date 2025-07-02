@@ -109,6 +109,8 @@ export default function UserPage() {
       if (chatState.selectedConversationId) {
         chatState.setIsFaqVisible(false);
       } else { chatState.setIsFaqVisible(true); }
+    } else {
+      chatState.setModelName(envVariables.MODEL_V3); // 如果没有选中知识库，使用默认模型
     }
   }, [chatState.selectedKnowledgeBase]);
 
@@ -260,8 +262,6 @@ export default function UserPage() {
       .filter((msg) => msg.sender !== "loading")
       .map((msg) => ({ role: msg.sender === "user" ? "user" : "assistant", content: msg.text }));
 
-    const currentConversation = getConversationById(
-      chatState.selectedConversationId, chatState.knowledgeBases, chatState.directModelConversations);
     await handleSendMessageByType({
       text,
       isDirectModelConversation:isDirectModel,
@@ -290,7 +290,7 @@ export default function UserPage() {
       conversationId:conversationId ?? "",
       apiKey: apiKey ?? " ",
       history,
-      model: currentConversation?.llmId ?? chatState.modelName, // 模型名称
+      model: chatState.modelName, // 模型名称
       setKnowledgeBases:chatState.setKnowledgeBases,
       renameConversation,
       setDirectModelConversations:chatState.setDirectModelConversations,
@@ -505,7 +505,18 @@ export default function UserPage() {
                   chatState.setModelName(chatState.knowledgeBases.find((kb) => kb.id ===
                    chatState.selectedKnowledgeBase)?.llmId ?? envVariables.LLM_V3);
                 } else {
-                  chatState.setModelName(envVariables.LLM_V3);
+                  chatState.setModelName(envVariables.MODEL_V3);
+                }
+              } else {
+                const conversation = getConversationById(
+                  id,
+                  chatState.knowledgeBases,
+                  chatState.directModelConversations,
+                );
+                if (conversation) {
+                  chatState.setModelName(conversation.llmId ?? envVariables.MODEL_V3);
+                } else {
+                  chatState.setModelName(envVariables.MODEL_V3);
                 }
               }
             }}
@@ -516,7 +527,7 @@ export default function UserPage() {
                 chatState.setModelName(chatState.knowledgeBases.find((kb) => kb.id ===
                    chatState.selectedKnowledgeBase)?.llmId ?? envVariables.LLM_V3);
               } else {
-                chatState.setModelName(envVariables.LLM_V3);
+                chatState.setModelName(envVariables.MODEL_V3);
               }
             }}
             onDeleteConversation={handleDeleteConversation}

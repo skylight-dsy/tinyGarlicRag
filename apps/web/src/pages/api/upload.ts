@@ -4,7 +4,7 @@ import fs from "fs";
 import jwt from "jsonwebtoken";
 import type { NextApiRequest, NextApiResponse } from "next";
 import fetch from "node-fetch";
-import { setCookie } from "nookies";
+import { parseCookies, setCookie } from "nookies";
 import { OperationLog } from "src/server/db/entities/operationLog";
 import { User } from "src/server/db/entities/user";
 import { EXPIRE_TIME } from "src/server/trpc/middleware/verifyToken";
@@ -17,16 +17,33 @@ export const config = {
   },
 };
 
-const REMOTE_UPLOAD_URL = process.env.REMOTE_URL + "/v1/api/document/upload";
+const REMOTE_UPLOAD_URL = process.env.REMOTE_URL
+  ? process.env.REMOTE_URL + "/v1/api/document/upload"
+  : undefined;
 
+// 解析 form-data
 function parseForm(req: NextApiRequest): Promise<{ fields: formidable.Fields; files: formidable.Files }> {
   return new Promise((resolve, reject) => {
-    const form = formidable({ multiples: true, keepExtensions: true });
-    form.parse(req, (err, fields, files) => {
-      if (err) reject(err instanceof Error ? err : new Error(String(err)));
-      else resolve({ fields, files });
-    });
+    try {
+      const form = formidable({ multiples: true, keepExtensions: true });
+      form.parse(req, (err, fields, files) => {
+        if (err) reject(err instanceof Error ? err : new Error(String(err)));
+        else resolve({ fields, files });
+      });
+    } catch (e: any) {
+      reject(e.message ? new Error(e.message) : new Error(String(e)));
+    }
   });
+}
+
+// 过滤敏感字段
+function filterFields(fields: formidable.Fields) {
+  const filtered: Record<string, any> = {};
+  for (const key in fields) {
+    if (["password", "token"].includes(key)) continue;
+    filtered[key] = fields[key];
+  }
+  return filtered;
 }
 
 export default async function handler(req: NextApiRequest, res: NextApiResponse) {
@@ -34,26 +51,26 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
   const em = await forkEntityManager();
   const ip = req.headers["x-forwarded-for"] || req.socket.remoteAddress;
 
+  if (!REMOTE_UPLOAD_URL) {
+    res.status(500).json({ error: "远程上传地址未配置" });
+    return;
+  }
+
   if (req.method !== "POST") {
     res.status(405).json({ error: "Method Not Allowed" });
     return;
   }
 
   // 1. Token 鉴权
-  const cookieHeader = req.headers.cookie || "";
-  const cookies = Object.fromEntries(
-    cookieHeader.split("; ").map((c) => {
-      const [key, ...value] = c.split("=");
-      return [key, value.join("=")];
-    }),
-  );
+  const cookies = parseCookies({ req });
   const token = cookies.token;
 
   let user: User | null = null;
   let userId: number | undefined;
+  let files: formidable.Files = {};
 
   try {
-    if (!token) throw new Error("未提供身份验证 Token");
+    if (!token) throw { status: 401, message: "未提供身份验证 Token" };
 
     const decoded = jwt.verify(
       token,
@@ -75,7 +92,8 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
     });
 
     // 2. 解析 form-data
-    const { fields, files } = await parseForm(req);
+    const { fields, files: parsedFiles } = await parseForm(req);
+    files = parsedFiles;
 
     // 3. 构造 form-data
     const formData = new FormData();
@@ -88,30 +106,31 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
       }
     }
     for (const key in files) {
-      const file = files[key];
-      if (Array.isArray(file)) {
-        file.forEach((f) => {
-          const filepath = (f as any).filepath;
-          formData.append(key, fs.createReadStream(filepath), {
-            filename: (f as any).originalFilename || (f as any).newFilename || "file",
-            contentType: (f as any).mimetype,
+      const fileArr = Array.isArray(files[key]) ? files[key] : [files[key]];
+      for (const file of fileArr) {
+        if (file?.filepath) {
+          formData.append(key, fs.createReadStream(file.filepath), {
+            filename: file.originalFilename || file.newFilename || "file",
+            contentType: file.mimetype ?? "application/octet-stream",
           });
-        });
-      } else if (file) {
-        const filepath = (file as any).filepath;
-        formData.append(key, fs.createReadStream(filepath), {
-          filename: (file as any).originalFilename || (file as any).newFilename || "file",
-          contentType: (file as any).mimetype,
-        });
+        }
       }
     }
 
-    // 4. 代理上传
-    const response = await fetch(REMOTE_UPLOAD_URL, {
-      method: "POST",
-      headers: formData.getHeaders(),
-      body: formData as any,
-    });
+    // 4. 代理上传（带超时控制）
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), 60_000);
+    let response;
+    try {
+      response = await fetch(REMOTE_UPLOAD_URL, {
+        method: "POST",
+        headers: formData.getHeaders(),
+        body: formData as any,
+        signal: controller.signal,
+      });
+    } finally {
+      clearTimeout(timeout);
+    }
 
     // 5. 转发响应
     const contentType = response.headers.get("content-type") || "";
@@ -133,7 +152,10 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
     const operationLog = new OperationLog({
       path: "智能体上传文件",
       type: "mutation",
-      input: JSON.stringify({ fields, files: Object.keys(files) }),
+      input: JSON.stringify({
+        fields: filterFields(fields),
+        files: Object.keys(files),
+      }),
       output: "成功",
       durationMs,
       status: "OK",
@@ -146,19 +168,28 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
   } catch (error: any) {
     // 记录失败日志
     const durationMs = Date.now() - start;
+    const status = error.status || (
+      error.name === "TokenExpiredError" || error.name === "JsonWebTokenError"
+        ? 401
+        : error.message?.includes("formidable")
+          ? 400
+          : error.message?.includes("aborted")
+            ? 504
+            : 500
+    );
     const operationLog = new OperationLog({
       path: "智能体上传文件",
       type: "mutation",
       input: "[upload]",
-      output: error.message,
+      output: error.message || String(error),
       durationMs,
       status: "NOT-OK",
       ip: ip ? ip.toString() : "unknown",
       operator: user,
       timestamp: new Date(),
     });
-    await em.persistAndFlush(operationLog);
-
-    res.status(401).json({ error: error.message || "鉴权失败" });
+    try {
+      await em.persistAndFlush(operationLog);
+    } catch { res.status(status).json({ error: error.message || "服务异常" }); }
   }
 }

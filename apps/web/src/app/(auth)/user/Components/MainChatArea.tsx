@@ -153,7 +153,6 @@ const MainChatArea: React.FC<MainChatAreaProps> = ({
   const deleteDislikeQuestion = trpc.knowledge.deleteDislikeQuestion.useMutation();
   const sendFeedback = trpc.chat.sendFeedback.useMutation();
   const updateUserConversation = trpc.knowledge.updateUserConversation.useMutation();
-  const { envVariables } = useUserStore();
   const handleFeedback = async (query: string, answer: string, feedback: number) => {
     try {
       sendFeedback.mutate({ query, answer, feedback, username: username ?? ""

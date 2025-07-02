@@ -6,6 +6,7 @@ import jwt from "jsonwebtoken";
 import type { NextApiRequest, NextApiResponse } from "next";
 import fetch from "node-fetch";
 import { setCookie } from "nookies";
+import path from "path";
 import { OperationLog } from "src/server/db/entities/operationLog";
 import { User } from "src/server/db/entities/user";
 import { EXPIRE_TIME } from "src/server/trpc/middleware/verifyToken";
@@ -19,6 +20,9 @@ export const config = {
 };
 
 const BACKEND_URL = process.env.REMOTE_URL + "/v1/document/upload_and_parse_get_content";
+
+// 本地保存目录
+const UPLOAD_DIR = path.resolve(process.cwd(), "uploads");
 
 function parseForm(req: NextApiRequest): Promise<{ fields: formidable.Fields; files: formidable.Files }> {
   return new Promise((resolve, reject) => {
@@ -44,7 +48,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
   let userId: number | undefined;
 
   try {
-    // 1. Token 验证（如无需可注释掉）
+    // 1. Token 验证
     const cookieHeader = req.headers.cookie || "";
     const cookies = Object.fromEntries(
       cookieHeader.split("; ").map((c) => {
@@ -83,20 +87,49 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
         formData.append(key, val as string);
       }
     }
+
+    // 确保本地uploads目录存在
+    if (!fs.existsSync(UPLOAD_DIR)) {
+      fs.mkdirSync(UPLOAD_DIR, { recursive: true });
+      console.log("创建uploads目录: ", UPLOAD_DIR);
+    } else {
+      console.log("uploads目录已存在: ", UPLOAD_DIR);
+    }
+
     for (const key in files) {
       const file = files[key];
       if (Array.isArray(file)) {
-        file.forEach((f) => {
+        file.forEach((f, idx) => {
           const filepath = (f as any).filepath;
+          const filename = (f as any).originalFilename || (f as any).newFilename || "file";
+          const targetPath = path.join(UPLOAD_DIR, filename);
+
+          if (!fs.existsSync(filepath)) {
+            console.error(`[${key}][${idx}] 临时文件不存在: ${filepath}`);
+          } else {
+            fs.copyFileSync(filepath, targetPath);
+            console.log(`[${key}][${idx}] 已拷贝到: ${targetPath}`);
+          }
+
           formData.append(key, fs.createReadStream(filepath), {
-            filename: (f as any).originalFilename || (f as any).newFilename || "file",
+            filename,
             contentType: (f as any).mimetype,
           });
         });
       } else if (file) {
         const filepath = (file as any).filepath;
+        const filename = (file as any).originalFilename || (file as any).newFilename || "file";
+        const targetPath = path.join(UPLOAD_DIR, filename);
+
+        if (!fs.existsSync(filepath)) {
+          console.error(`[${key}] 临时文件不存在: ${filepath}`);
+        } else {
+          fs.copyFileSync(filepath, targetPath);
+          console.log(`[${key}] 已拷贝到: ${targetPath}`);
+        }
+
         formData.append(key, fs.createReadStream(filepath), {
-          filename: (file as any).originalFilename || (file as any).newFilename || "file",
+          filename,
           contentType: (file as any).mimetype,
         });
       }
@@ -140,6 +173,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
     await em.persistAndFlush(operationLog);
 
   } catch (error: any) {
+    console.error("上传处理异常：", error);
     // 记录失败日志
     const durationMs = Date.now() - start;
     const operationLog = new OperationLog({

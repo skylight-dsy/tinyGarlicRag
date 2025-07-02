@@ -43,6 +43,13 @@ interface MessageListContainerProps {
 
 const { TextArea } = Input;
 
+function isImageUrl(url) {
+  return url && (
+    url.startsWith("data:image/") ||
+    /\.(jpg|jpeg|png|gif|webp|bmp|svg)$/i.test(url)
+  );
+}
+
 const MessageListContainer: React.FC<MessageListContainerProps> = ({
   messages,
   textColor,
@@ -481,16 +488,43 @@ const MessageListContainer: React.FC<MessageListContainerProps> = ({
                       >
                         {message.fileNames && message.fileNames.length > 0 && (
                           <UserFileListContainer>
-                            {message.fileNames.map((fileName, i) => (
-                              <UserFileItem key={fileName + i}>
-                                <FileIcon />
-                                <FileInfo>
-                                  <FileName title={fileName}>{fileName}</FileName>
-                                </FileInfo>
+                            {message.fileNames.map((file, i) => (
+                              <UserFileItem key={file.fileName + i}>
+                                {file.url && isImageUrl(file.url) ? (
+                                  <Image
+                                    src={file.url}
+                                    alt={file.fileName}
+                                    width={48}
+                                    height={48}
+                                    style={{
+                                      objectFit: "cover",
+                                      borderRadius: 8,
+                                      marginRight: 8,
+                                      background: "#eee",
+                                      border: "1px solid #e6e6e6",
+                                    }}
+                                    preview={true}
+                                  />
+                                ) : (
+                                  <>
+                                    <FileIcon />
+                                    <FileInfo>
+                                      <a
+                                        href={`/api/download?file=${encodeURIComponent(file.fileName)}`}
+                                        target="_blank"
+                                        rel="noopener noreferrer"
+                                        title={file.fileName}
+                                      >
+                                        <FileName title={file.fileName}>{file.fileName}</FileName>
+                                      </a>
+                                    </FileInfo>
+                                  </>
+                                )}
                               </UserFileItem>
                             ))}
                           </UserFileListContainer>
                         )}
+
                         <>
                           <UserMessageCard
                             style={{
@@ -741,7 +775,6 @@ const UserFileItem = styled.div`
   background: #f5f8fd;
   border-radius: 12px;
   padding: 6px 14px 6px 8px;
-  min-width: 120px;
   max-width: 220px;
   position: relative;
   box-shadow: 0 2px 8px #e6eaf0;
@@ -765,7 +798,6 @@ const FileName = styled.div`
   white-space: nowrap;
   text-overflow: ellipsis;
   overflow: hidden;
-  max-width: 110px;
 `;
 
 

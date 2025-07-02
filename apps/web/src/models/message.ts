@@ -1,3 +1,8 @@
+export interface FileNameWithUrl {
+  fileName: string;
+  url?: string;
+}
+
 export interface Message {
   id?: number; // user_conversations 表的主键
   sender: "user" | "assistant" | "loading";
@@ -10,7 +15,7 @@ export interface Message {
   thinkTime?: number
   isEnd: boolean
   isEditing?: boolean
-  fileNames?: string[]
+  fileNames?: FileNameWithUrl[];
 }
 
 export interface DocItem {

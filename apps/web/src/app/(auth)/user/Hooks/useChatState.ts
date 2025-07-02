@@ -50,7 +50,7 @@ export function useChatState() {
   const [showChatWithAgent, setShowChatWithAgent] = useState(false);
   const [isConversationSidebarVisible, setIsConversationSidebarVisible] = useState(false);
   const [isKnowledgeSearch, setIsKnowledgeSearch] = useState(false);
-  const [modelName, setModelName] = useState<string>(envVariables.LLM_V3);
+  const [modelName, setModelName] = useState<string>(envVariables.MODEL_V3);
   const [expanded, setExpanded] = useState<string | null>(null);
   const [hoveredCodeBlock, setHoveredCodeBlock] = useState<number | null>(null);
   const [isModalVisible, setIsModalVisible] = useState(false);

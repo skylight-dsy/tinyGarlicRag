@@ -1,7 +1,13 @@
 import jwt from "jsonwebtoken";
-import { setCookie } from "nookies";
+import { parseCookies,setCookie } from "nookies";
 import { EXPIRE_TIME } from "src/server/trpc/middleware/verifyToken";
 import redis from "src/utils/redis/redis";
+
+export const config = {
+  api: {
+    bodyParser: false, // 关闭 Next.js 默认的 bodyParser
+  },
+};
 
 const r1 = process.env.R1_MODEL || "deepseek-r1";
 const v3 = process.env.V3_MODEL || "deepseek-v3";
@@ -12,48 +18,46 @@ export default async function handler(req, res) {
     return;
   }
 
-  const cookieHeader = req.headers.cookie || "";
-  const cookies = Object.fromEntries(
-    cookieHeader.split("; ").map((c) => {
-      const [key, ...value] = c.split("=");
-      return [key, value.join("=")];
-    }),
-  );
+  // 手动读取大body
+  let rawBody = "";
+  try {
+    await new Promise((resolve, reject) => {
+      req.on("data", (chunk) => {
+        rawBody += chunk;
+        // 可选：防止恶意大包
+        if (rawBody.length > 1024 * 1024 * 200) { // 200MB
+          res.status(413).json({ error: "Body too large" });
+          req.destroy();
+          reject(new Error("Body too large"));
+        }
+      });
+      req.on("end", resolve);
+      req.on("error", reject);
+    });
+  } catch (err) {
+    return; // 已响应
+  }
 
+  let body;
+  try {
+    body = JSON.parse(rawBody);
+  } catch (e) {
+    res.status(400).json({ error: "Invalid JSON" });
+    return;
+  }
+
+  // === 用 nookies 解析 token ===
+  const cookies = parseCookies({ req });
   const token = cookies.token;
 
   if (!token) {
     return res.status(401).json({ error: "未提供身份验证 Token" });
   }
 
-  const { conversation_id, messages, model,uploadedFiles,uploadResult } = req.body;
+  // === 这里用 body.xxx 取参数 ===
+  const { conversation_id, messages, model, uploadedFiles, uploadResult } = body;
 
   try {
-
-    // const decoded = jwt.verify(
-    //   token,
-    //   process.env.JWT_SECRET || "",
-    // ) as { id: number; sessionId: string; exp: number };
-
-    // if (!decoded.sessionId) {
-    //   return res.status(401).json({ error: "无效的 Token: sessionId 缺失" });
-    // }
-
-    // // **🔹 从 Redis 获取会话信息**
-    // const sessionKey = `sessions:${decoded.id}`;
-    // const activeSessions = await redis.lrange(sessionKey, 0, -1);
-
-    // if (!activeSessions.includes(decoded.sessionId)) {
-    //   return res.status(401).json({ error: "Session 已过期或无效" });
-    // }
-
-    // await redis.expire(`session:${decoded.id}`, EXPIRE_TIME);
-
-    // setCookie({ res }, "token", token, {
-    //   maxAge: EXPIRE_TIME,
-    //   path: "/",
-    // });
-
     const response = await fetch(process.env.NEXTCHAT_URL || "", {
       method: "POST",
       headers: {
@@ -61,10 +65,10 @@ export default async function handler(req, res) {
         "Authorization": `Bearer ${process.env.API_KEY}`,
       },
       body: JSON.stringify({
-        conversation_id, // 确保 conversation_id 传递给 DeepSeek API
-        messages: messages,
+        conversation_id,
+        messages,
         stream: true,
-        model: model === "deepseek-r1" ? r1 : v3,
+        model,
         temperature: 0.5,
       }),
     });
@@ -74,47 +78,44 @@ export default async function handler(req, res) {
       return;
     }
 
-    // 服务器发送事件 (SSE) 头部，确保前端流式接收数据
+    // SSE头部
     res.setHeader("Content-Type", "text/event-stream");
     res.setHeader("Cache-Control", "no-cache, no-transform");
     res.setHeader("Connection", "keep-alive");
-    res.setHeader("X-Accel-Buffering", "no"); // 关闭 Nginx 缓冲
+    res.setHeader("X-Accel-Buffering", "no");
 
     const reader = response.body?.getReader();
     if (!reader) return;
 
     const decoder = new TextDecoder("utf-8");
-    let buffer = ""; //  存储 JSON 片段，防止丢失数据
+    let buffer = "";
 
     while (true) {
       const { done, value } = await reader.read();
       if (done) break;
-
       buffer += decoder.decode(value, { stream: true });
 
-      const lines = buffer.split("\n"); //  按行拆分数据
-      buffer = lines.pop() || ""; //  保留不完整的 JSON 片段，等待下一个 chunk 拼接
+      const lines = buffer.split("\n");
+      buffer = lines.pop() || "";
 
       for (const line of lines) {
-        if (!line.trim().startsWith("data:")) continue; // 过滤无效数据
-
-        const jsonDataString = line.slice(5).trim(); // 移除 "data: "
-
+        if (!line.trim().startsWith("data:")) continue;
+        const jsonDataString = line.slice(5).trim();
         try {
           const jsonData = JSON.parse(jsonDataString);
-
           if (jsonData.choices && jsonData.choices.length > 0) {
             res.write(`data: ${JSON.stringify(jsonData)}\n\n`);
-            res.flush?.(); // 仅在支持 flush 时调用
+            res.flush?.();
           }
         } catch (error) {
-          buffer = jsonDataString; // ❗将不完整的 JSON 片段存储，等待完整数据
+          buffer = jsonDataString; // 等待下一轮补全
         }
       }
     }
 
     res.end();
   } catch (error) {
-    res.status(500).json({ error: error || "Unknown error" });
+    const errMsg = error instanceof Error ? error.message : String(error) || "Unknown error";
+    res.status(500).json({ error: errMsg });
   }
 }

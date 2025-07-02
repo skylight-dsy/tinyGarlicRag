@@ -1,11 +1,17 @@
 import { PauseCircleOutlined } from "@ant-design/icons";
-import { Button, ConfigProvider, Input, message,Select, Tooltip,Upload } from "antd";
+import { Button, ConfigProvider, Input, message, Select, Tooltip, Upload } from "antd";
 import React, { useEffect, useRef, useState } from "react";
 import { ICON_COLOR, ICON_COLOR_HOVER } from "src/app/clientLayout";
-import { AdminIcon,DeepSeekR1Icon, SendIcon, UploadIcon } from "src/icons/tinyGarlicIcon";
+import { AdminIcon, SendIcon, UploadIcon } from "src/icons/tinyGarlicIcon";
 import { useUserStore } from "src/store/userStore";
 import { Conversation, KnowledgeBase } from "src/types/knowledgeBase";
 import styled from "styled-components";
+
+interface OptionType {
+  value: string;
+  label: React.ReactNode;
+}
+
 const { TextArea } = Input;
 
 interface TextAreaWithButtonProps {
@@ -17,7 +23,7 @@ interface TextAreaWithButtonProps {
   isLoading: boolean;
   isProcessing: boolean;
   isSending: boolean;
-  isPaused: boolean; // 新增：判断是否暂停
+  isPaused: boolean;
   buttonColor: string;
   onSettingsClick?: () => void;
   isSettingDisPlay: boolean
@@ -61,41 +67,94 @@ const TextAreaWithButton: React.FC<TextAreaWithButtonProps> = ({
   setModelName,
   handleChangeConversationModel,
   directModelConversations,
+  modelName,
 }) => {
   const [internalValue, setInternalValue] = useState(value);
   const textAreaRef = useRef<HTMLTextAreaElement>(null);
   const { envVariables } = useUserStore();
-  // 1. 定义 LLM_MAP
-  const LLM_MAP = {
-    v3: {
-      direct: envVariables.MODEL_V3 ,
-      kb: envVariables.LLM_V3,
-    },
-    r1: {
-      direct: envVariables.MODEL_R1,
-      kb: envVariables.LLM_R1,
-    },
-  };
 
-  const selectOptions = selectedKnowledgeBase
+  // direct model options
+  const baseDirectOptions: OptionType[] = [
+    envVariables.MODEL_R1 && { value: envVariables.MODEL_R1, label: envVariables.MODEL_R1 },
+    envVariables.MODEL_V3 && { value: envVariables.MODEL_V3, label: envVariables.MODEL_V3 },
+  ].filter(Boolean) as OptionType[];
+
+  const dynamicModelOptions: OptionType[] = [];
+  for (let i = 3; i <= 10; i++) {
+    const key = `MODEL${i}` as keyof typeof envVariables;
+    if (envVariables[key]) {
+      dynamicModelOptions.push({
+        value: envVariables[key],
+        label: envVariables[key],
+      });
+    }
+  }
+
+  // 选项生成
+  const selectOptions: { value: string; label: React.ReactNode }[] = selectedKnowledgeBase
     ? [
-      { value: LLM_MAP.r1.kb, label: <DeepSeekR1 /> },
-      { value: LLM_MAP.v3.kb, label: "DeepSeek-V3" },
-    ]
+      envVariables.LLM_R1 && {
+        value: envVariables.LLM_R1,
+        label: <Tooltip title={envVariables.LLM_R1}>{envVariables.LLM_R1}</Tooltip>,
+      },
+      envVariables.LLM_V3 && {
+        value: envVariables.LLM_V3,
+        label: <Tooltip title={envVariables.LLM_V3}>{envVariables.LLM_V3}</Tooltip>,
+      },
+    ].filter(Boolean) as OptionType[]
     : [
-      { value: LLM_MAP.r1.direct, label: <DeepSeekR1 /> },
-      { value: LLM_MAP.v3.direct, label: "DeepSeek-V3" },
+      ...baseDirectOptions.map((opt) => ({
+        value: opt.value,
+        label: <Tooltip title={opt.value}>{opt.value}</Tooltip>,
+      })),
+      ...dynamicModelOptions.map((opt) => ({
+        value: opt.value,
+        label: <Tooltip title={opt.value}>{opt.value}</Tooltip>,
+      })),
     ];
 
-  const [unselectedModelValue, setUnselectedModelValue] = useState(selectOptions[1]?.value);
-  const handleKnowledgeSearchClick = () => { setIsKnowledgeSearch(!isKnowledgeSearch); };
-  const isDarkMode = false;
+  // 当前会话
+  const currentConversation = React.useMemo(() => {
+    if (!selectedConversationId) return null;
+    for (const kb of knowledgeBases) {
+      const found = kb.conversations.find((c) => c.id === selectedConversationId);
+      if (found) return found;
+    }
+    for (const conversation of directModelConversations) {
+      if (conversation.id === selectedConversationId) return conversation;
+    }
+    return null;
+  }, [selectedConversationId, knowledgeBases, directModelConversations]);
+
+  // 未选知识库下的选中模型
+  const [unselectedModelValue, setUnselectedModelValue] = useState<string>(
+    selectOptions[0]?.value ?? "",
+  );
+
+  // 外部 modelName 变化时同步
+  useEffect(() => {
+    if (!selectedKnowledgeBase && modelName !== unselectedModelValue) {
+      setUnselectedModelValue(modelName);
+    }
+  }, [modelName, selectedKnowledgeBase]);
+
+  // 选中项
+  const selectValue = React.useMemo(() => {
+    if (!selectedKnowledgeBase) {
+      return unselectedModelValue;
+    }
+    if (currentConversation?.llmId) {
+      return currentConversation.llmId;
+    }
+    // 没有会话时，优先用知识库 LLM
+    return selectOptions[0]?.value ?? "";
+  }, [selectedKnowledgeBase, currentConversation, unselectedModelValue, selectOptions]);
 
   useEffect(() => {
     setInternalValue(value);
   }, [value]);
 
-  const isComposingRef = useRef(false); // 使用ref跟踪输入法状态
+  const isComposingRef = useRef(false);
   const handleKeyDown = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
     if (e.key === "Enter" && e.ctrlKey) {
       e.preventDefault();
@@ -107,7 +166,7 @@ const TextAreaWithButton: React.FC<TextAreaWithButtonProps> = ({
       e.key === "Enter" &&
       !e.shiftKey &&
       !e.ctrlKey &&
-      !isComposingRef.current // 使用ref判断输入法状态
+      !isComposingRef.current
     ) {
       if (e.keyCode == 229) return;
       e.preventDefault();
@@ -115,42 +174,51 @@ const TextAreaWithButton: React.FC<TextAreaWithButtonProps> = ({
     }
   };
 
-
-  // 2. 获取当前会话
-  const currentConversation = React.useMemo(() => {
-    if (!selectedConversationId) return null;
-    for (const kb of knowledgeBases) {
-      const found = kb.conversations.find((c) => c.id === selectedConversationId);
-      if (found) return found;
-    }
-    for (const conversation of directModelConversations) {
-      if (conversation.id === selectedConversationId) return conversation;
-    }
-    return null;
-  }, [selectedConversationId, knowledgeBases,directModelConversations]);
-
-  // 3. 判断 llmType
-  function getLlmType(llmId: string | null) {
-    if (!llmId) return "v3"; // 默认
-    if (llmId.includes("v3")) return "v3";
-    return "r1";
+  function getBase64(file: File) {
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.readAsDataURL(file);
+      reader.onload = () => resolve(reader.result);
+      reader.onerror = (error) =>
+        reject(
+          new Error(
+            error instanceof Error
+              ? error.message
+              : String(error) || "FileReader error",
+          ),
+        );
+    });
   }
 
-  // 4. 计算 selectValue
-  const selectValue = React.useMemo(() => {
-    if (!currentConversation) return unselectedModelValue;
-    const llmType = getLlmType(currentConversation.llmId);
-    return selectedKnowledgeBase
-      ? LLM_MAP[llmType].kb
-      : LLM_MAP[llmType].direct;
-  }, [currentConversation, selectedKnowledgeBase, selectOptions, unselectedModelValue]);
+  async function uploadImageToBackend(file: File) {
+    const formData = new FormData();
+    formData.append("file", file);
+    const res = await fetch("/api/uploadImageLocal", {
+      method: "POST",
+      body: formData,
+      credentials: "include", // 保证 cookie 带上
+    });
+    const data = await res.json();
+    if (data.code === 0 && data.files?.[0]) {
+      return data.files[0].url;
+    }
+    throw new Error(data.message || "图片上传失败");
+  }
+
+
+  const isImage = (file: any) => file.type?.startsWith("image/");
+
   return (
-    <Container isDarkMode={isDarkMode}>
+    <Container isDarkMode={false}>
       {uploadedFiles.length > 0 && (
         <FileListContainer>
           {uploadedFiles.map((file, index) => (
             <FileItem key={file.uid} $status={file.status}>
-              <FileIcon />
+              {file.isImage && file.url ? (
+                <ImageThumb src={file.url} alt={file.name} />
+              ) : (
+                <FileIcon />
+              )}
               <FileInfo>
                 <FileName title={file.name}>{file.name}</FileName>
                 <FileSize>{(file.size / 1024).toFixed(2)}kb</FileSize>
@@ -168,7 +236,6 @@ const TextAreaWithButton: React.FC<TextAreaWithButtonProps> = ({
             </FileItem>
           ))}
         </FileListContainer>
-
       )}
 
       <StyledTextArea
@@ -176,7 +243,7 @@ const TextAreaWithButton: React.FC<TextAreaWithButtonProps> = ({
         ref={textAreaRef}
         value={internalValue}
         placeholder="开始问小蒜问题吧"
-        isDarkMode={isDarkMode}
+        isDarkMode={false}
         onChange={(e) => {
           setInternalValue(e.target.value);
           onChange(e);
@@ -199,43 +266,37 @@ const TextAreaWithButton: React.FC<TextAreaWithButtonProps> = ({
             <StyledSelect
               value={selectValue}
               options={selectOptions}
-              onChange={(value) => {
-                if (selectedConversationId) {
-                  handleChangeConversationModel({ modelName: value as string, conversationId: selectedConversationId });
-                  setModelName(value as string);
-                } else {
+              onChange={(value: unknown, option) => {
+                if (!selectedKnowledgeBase) {
                   setUnselectedModelValue(value as string);
                   setModelName(value as string);
+                } else {
+                  setModelName(value as string);
+                  if (selectedConversationId) {
+                    handleChangeConversationModel({
+                      modelName: value as string,
+                      conversationId: selectedConversationId,
+                    });
+                  }
                 }
               }}
+              optionLabelProp="label"
             />
-            {/* <Tooltip title={"按需联网搜索"}>
-              <SearchButton
-                type="text"
-                onClick={handleThinkButtonClick}
-                icon={<InternetSearchIcon />}
-                pressed={isThinkButtonPressed}
-                isDarkMode={isDarkMode}
-                isMobile={isMobile}
-              >
-                联网搜索
-              </SearchButton>
-            </Tooltip> */}
             <Tooltip
               title={
                 hasKnowledgeBase
                   ? ""
                   : "当前系统没有分配给您智能体"
-              } // 提示信息
+              }
             >
               <SearchButton
                 type="text"
-                onClick={handleKnowledgeSearchClick}
+                onClick={() => setIsKnowledgeSearch(!isKnowledgeSearch)}
                 icon={<AdminIcon />}
                 pressed={isKnowledgeSearch}
                 isDarkMode={false}
                 isMobile={false}
-                disabled={!hasKnowledgeBase} // 禁用按钮
+                disabled={!hasKnowledgeBase}
               >
                 搜索智能体
               </SearchButton>
@@ -249,26 +310,66 @@ const TextAreaWithButton: React.FC<TextAreaWithButtonProps> = ({
               multiple
               maxCount={3}
               showUploadList={false}
-              beforeUpload={(file, fileList) => {
-                // 最多3个文件
+              beforeUpload={async (file, fileList) => {
                 if (uploadedFiles.length + fileList.length > 3) {
                   message.warning("最多只能上传3个文件");
                   return Upload.LIST_IGNORE;
                 }
-                // 立即添加到已上传文件列表，状态为 uploading
-                setUploadedFiles((prev) => [
-                  ...prev,
-                  {
-                    uid: file.uid,
-                    name: file.name,
-                    size: file.size,
-                    status: "uploading",
-                  },
-                ]);
-                return true; // 继续上传
+                if (isImage(file)) {
+                  const base64 = await getBase64(file);
+                  // 先添加 uploading 状态
+                  setUploadedFiles((prev) => [
+                    ...prev,
+                    {
+                      uid: file.uid,
+                      name: file.name,
+                      size: file.size,
+                      status: "uploading",
+                      isImage: true,
+                      url:base64,
+                      localUrl: "", // 后端地址待补充
+                    },
+                  ]);
+                  // 异步上传
+                  try {
+                    const localUrl = await uploadImageToBackend(file);
+                    setUploadedFiles((prev) =>
+                      prev.map((f) =>
+                        f.uid === file.uid
+                          ? { ...f, status: "done", localUrl }
+                          : f,
+                      ),
+                    );
+                    message.success(`${file.name} 上传成功`);
+                  } catch (err) {
+                    setUploadedFiles((prev) =>
+                      prev.map((f) =>
+                        f.uid === file.uid
+                          ? { ...f, status: "error" }
+                          : f,
+                      ),
+                    );
+                    message.error(`${file.name} 上传失败`);
+                  }
+                  return Upload.LIST_IGNORE;
+                } else {
+                  setUploadedFiles((prev) => [
+                    ...prev,
+                    {
+                      uid: file.uid,
+                      name: file.name,
+                      size: file.size,
+                      status: "uploading",
+                      isImage: false,
+                      url: "", // 后端url待补充
+                    },
+                  ]);
+                  return true;
+                }
               }}
               onChange={(info) => {
                 const { file } = info;
+                if (isImage(file)) return;
                 setUploadedFiles((prev) => prev.map((f) => {
                   if (f.uid === file.uid) {
                     if (file.status === "done") {
@@ -306,6 +407,7 @@ const TextAreaWithButton: React.FC<TextAreaWithButtonProps> = ({
   );
 };
 
+// ... 样式部分保持不变
 const Container = styled.div<{ isDarkMode: boolean }>`
   position: relative;
   display: flex;
@@ -327,13 +429,13 @@ const StyledTextArea = styled(TextArea)<{ isDarkMode: boolean }>`
   outline: none;
   padding: 0 !important;
   display: flex;
-  box-sizing: border-box; /* 确保padding不会影响textarea的整体高度 */
+  box-sizing: border-box;
   color: black;
   font-size: 16px !important;
     &:focus {
-    border-bottom: none !important; /* 移除底部的边框 */
-    border: none !important; /* 聚焦时也移除边框 */
-    box-shadow: none !important; /* 去掉聚焦时的阴影 */
+    border-bottom: none !important;
+    border: none !important;
+    box-shadow: none !important;
   }
 `;
 
@@ -368,37 +470,42 @@ const RightButtonGroup = styled.div`
 `;
 
 const StyledSelect = styled(Select)`
-  &&& {
+  && {
     width: 150px;
     text-align: center;
     .ant-select-selector {
-    border:none !important;
+      border: none !important;
       color: #4A82EA;
       border-radius: 20px;
       .ant-select-selection-item {
         display: flex;
         justify-content: center;
+        align-items: center;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+        max-width: 150px;
       }
+    }
+    .ant-select-selection-item{
+      display: inline !important;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      max-width: 150px;
+    }
+    .ant-select-item-option-content {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      max-width: 150px;
     }
   }
 `;
 
-const DeepSeekR1 = () => (
-  <div style={{
-    display: "flex",
-    alignItems: "center",
-    gap: "5px",
-    fontSize: "12px",
-  }}
-  >
-    <DeepSeekR1Icon />
-    DeepSeek-R1
-  </div>
-);
-
 const SearchButton = styled(Button) <{ pressed: boolean; isDarkMode: boolean; isMobile: boolean }>`
   &:hover {
-    background-color: ${ICON_COLOR_HOVER} !important; /* 鼠标悬停时的背景色 */
+    background-color: ${ICON_COLOR_HOVER} !important;
     color: ${(props) => (props.pressed ? "#4A82EA" : "#595959")}  !important;
   }
   &.ant-btn.ant-btn-text {
@@ -408,9 +515,9 @@ const SearchButton = styled(Button) <{ pressed: boolean; isDarkMode: boolean; is
     (props.pressed ?
       props.isDarkMode ? "rgb(69,81,143)" : ICON_COLOR
       : props.isDarkMode ? "rgb(64,64,69)" : "#ffffff")
-    + (props.isMobile ? " !important" : ""))}; /* 按下时变色 */
+    + (props.isMobile ? " !important" : ""))};
     font-size: 12px;
-    transform: ${({ pressed }) => (pressed ? "scale(0.98)" : "scale(1)")}; /* 按下时缩小 */
+    transform: ${({ pressed }) => (pressed ? "scale(0.98)" : "scale(1)")};
   }
     border: ${(props) => (props.isDarkMode ? "1px solid rgb(98,98,98) !important" : "none")};
 `;
@@ -503,6 +610,16 @@ const FileName = styled.div`
 const FileSize = styled.div`
   font-size: 12px;
   color: #888;
+`;
+
+const ImageThumb = styled.img`
+  width: 28px;
+  height: 28px;
+  object-fit: cover;
+  border-radius: 6px;
+  margin-right: 8px;
+  background: #eee;
+  border: 1px solid #e6e6e6;
 `;
 
 export default TextAreaWithButton;

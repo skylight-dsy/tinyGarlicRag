@@ -27,7 +27,12 @@ export const SaveUserConversationSchema = z.object({
       }),
     )
     .optional(), // 新增字段：文档数组
-  fileNames:z.array(z.string()).optional(),
+  fileNames: z.array(
+    z.object({
+      fileName: z.string(),
+      url: z.string().optional(),
+    }),
+  ).optional(),
 });
 
 // 定义响应模式

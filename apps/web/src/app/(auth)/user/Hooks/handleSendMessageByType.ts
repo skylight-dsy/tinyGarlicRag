@@ -62,6 +62,7 @@ export const handleSendMessageByType = async ({
   uploadedFiles: any[],
   uploadResult: string[],
 }) => {
+  console.log(model);
   if (isDirectModelConversation) {
     // 如果是直接与大模型对话，调用 handleSendWithModel
     await handleSendWithModel(

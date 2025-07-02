@@ -1,12 +1,27 @@
 import { Message } from "src/models/message";
 import { Conversation } from "src/types/knowledgeBase";
-import { formatToValidJSON,isValidJSON } from "src/utils/jsonUtils";
+import { formatToValidJSON, isValidJSON } from "src/utils/jsonUtils";
 
 const MAX_TOKEN_LENGTH = Number(process.env.NEXT_PUBLIC_MAX_TOKEN_LENGTH) || 53000;
 
 interface History {
   role: string;
   content: string;
+}
+
+interface PromptContentText {
+  type: "text";
+  text: string;
+}
+interface PromptContentImage {
+  type: "image_url";
+  image_url: { url: string };
+}
+type PromptContent = PromptContentText | PromptContentImage;
+
+interface PromptMessage {
+  role: string;
+  content: string | PromptContent[];
 }
 
 export const handleSendWithModel = async (
@@ -39,11 +54,19 @@ export const handleSendWithModel = async (
 ) => {
   if (!text.trim() || isProcessing) return;
 
-  // 提取文件名
-  const fileNames = uploadedFiles.map((f) => f.name);
+
+
+  // 2. 构造 fileNames 数组（只存url用于历史和数据库）
+  const fileNames = uploadedFiles.map((f) =>
+    f.isImage
+      ? { fileName: f.name, url: f.localUrl }
+      : { fileName: f.name, url: f.url },
+  );
+
+  // 3. updateMessagesCallback 只存url
   updateMessagesCallback((prevMessages) => [
     ...prevMessages,
-    { sender: "user", text, isEnd: true,fileNames: fileNames },
+    { sender: "user", text, isEnd: true, fileNames },
     { sender: "loading", text: "...", isEnd: false },
   ]);
   setUploadedFiles([]);
@@ -62,66 +85,91 @@ export const handleSendWithModel = async (
   let thinkStartTime: number | null = null;
   let thinkEndTime: number | null = null;
 
-  let fileInfoStr = "";
-  if (uploadedFiles.length > 0) {
-    for (let i = 0; i < fileNames.length; i++) {
-      fileInfoStr += `文件${i + 1}的文件名是：${fileNames[i]}\n`;
-      fileInfoStr += `文件${i + 1}的内容是：${uploadResult[i] || ""}\n\n`;
+  // 判断是否有图片
+  const hasImage = uploadedFiles.some((f) => f.isImage && f.url?.startsWith("data:image/"));
+
+  let promptMessages: PromptMessage[] = [];
+  if (hasImage) {
+    // 多模态格式，contentArr用原始base64
+    const contentArr: PromptContent[] = [];
+    if (text.trim()) {
+      contentArr.push({ type: "text", text: text.trim() });
     }
-  }
-
-  const MAX_PROMPT_SIZE = 50 * 1024; // 50KB
-
-  const promptObj = {
-    "role": "system",
-    "content":
-    (process.env.NEXT_PUBLIC_SYSTEM_PROMPT || "") +
-    (uploadedFiles.length > 0
-      ? `用户上传了${fileNames.length}个文件。\n${fileInfoStr}`
-      : ""),
-  };
-  let promptMessages = [promptObj, ...history, { role: "user", content: text }];
-
-  const getPromptBytes =
-  (messages: History[]) => new TextEncoder().encode(JSON.stringify(messages)).length;
-
-  if (getPromptBytes(promptMessages) > MAX_PROMPT_SIZE) {
-    const historyAndUser = [{ ...promptObj, content: "" }, ...history, { role: "user", content: text }];
-    const usedBytes = getPromptBytes(historyAndUser);
-    let remainBytes = MAX_PROMPT_SIZE - usedBytes;
-    if (remainBytes < 0) remainBytes = 0;
-
-    // 二分法高效截断
-    const content = promptObj.content;
-    let truncatedContent = content;
-    let left = 0, right = content.length;
-    while (left < right) {
-      const mid = Math.floor((left + right) / 2);
-      const tryContent = content.slice(0, mid);
-      const tryPrompt = [{ ...promptObj, content: tryContent }, ...history, { role: "user", content: text }];
-      if (getPromptBytes(tryPrompt) <= MAX_PROMPT_SIZE) {
-        left = mid + 1;
-        truncatedContent = tryContent;
-      } else {
-        right = mid;
+    uploadedFiles.forEach((f) => {
+      if (f.isImage && f.url) {
+        contentArr.push({
+          type: "image_url",
+          image_url: { url: f.url }, // 这里用base64
+        });
+      }
+    });
+    promptMessages = [
+      {
+        role: "user",
+        content: contentArr,
+      },
+    ];
+  } else {
+    // 原有文本+文件内容拼接
+    let fileInfoStr = "";
+    if (fileNames.length > 0) {
+      for (let i = 0; i < fileNames.length; i++) {
+        fileInfoStr += `文件${i + 1}的文件名是：${fileNames[i].fileName}\n`;
+        fileInfoStr += `文件${i + 1}的内容是：${uploadResult[i] || ""}\n\n`;
       }
     }
-    promptObj.content = truncatedContent;
+
+    const MAX_PROMPT_SIZE = 50 * 1024; // 50KB
+
+    const promptObj = {
+      "role": "system",
+      "content":
+        (process.env.NEXT_PUBLIC_SYSTEM_PROMPT || "你是AI助手,为用户提供帮助") +
+        (fileNames.length > 0
+          ? `用户上传了${fileNames.length}个文件。\n${fileInfoStr}`
+          : ""),
+    };
     promptMessages = [promptObj, ...history, { role: "user", content: text }];
-  }
 
+    const getPromptBytes =
+      (messages: PromptMessage[]) => new TextEncoder().encode(JSON.stringify(messages)).length;
 
-  // 计算历史消息的长度
-  let totalLength = [promptObj, ...history, { role: "user", content: text }]
-    .reduce((sum, message) => sum + message.content.length, 0);
-  // 如果总长度超过最大限制，则移除历史消息，直到总长度在限制范围内
-  while (totalLength > MAX_TOKEN_LENGTH && history.length > 0) {
-    // 移除 history 的第一个元素
-    const removedMessage = history.shift();
+    if (getPromptBytes(promptMessages) > MAX_PROMPT_SIZE) {
+      const historyAndUser = [{ ...promptObj, content: "" }, ...history, { role: "user", content: text }];
+      const usedBytes = getPromptBytes(historyAndUser);
+      let remainBytes = MAX_PROMPT_SIZE - usedBytes;
+      if (remainBytes < 0) remainBytes = 0;
 
-    // 更新 totalLength，减少移除的历史项的 content 长度
-    if (removedMessage) {
-      totalLength -= removedMessage.content.length;
+      // 二分法高效截断
+      const content = promptObj.content;
+      let truncatedContent = content;
+      let left = 0, right = content.length;
+      while (left < right) {
+        const mid = Math.floor((left + right) / 2);
+        const tryContent = content.slice(0, mid);
+        const tryPrompt = [{ ...promptObj, content: tryContent }, ...history, { role: "user", content: text }];
+        if (getPromptBytes(tryPrompt) <= MAX_PROMPT_SIZE) {
+          left = mid + 1;
+          truncatedContent = tryContent;
+        } else {
+          right = mid;
+        }
+      }
+      promptObj.content = truncatedContent;
+      promptMessages = [promptObj, ...history, { role: "user", content: text }];
+    }
+
+    // 计算历史消息的长度
+    let totalLength = [promptObj, ...history, { role: "user", content: text }]
+      .reduce((sum, message) => sum + message.content.length, 0);
+    // 如果总长度超过最大限制，则移除历史消息，直到总长度在限制范围内
+    while (totalLength > MAX_TOKEN_LENGTH && history.length > 0) {
+      // 移除 history 的第一个元素
+      const removedMessage = history.shift();
+      // 更新 totalLength，减少移除的历史项的 content 长度
+      if (removedMessage) {
+        totalLength -= removedMessage.content.length;
+      }
     }
   }
 
@@ -138,7 +186,7 @@ export const handleSendWithModel = async (
         messages: promptMessages,
         model,
         uploadResult,
-        uploadedFiles,
+        uploadedFiles, // 这里可以把原始 uploadedFiles 传给后端，如有需要
       }),
       signal: abortControllerRef.current.signal,
     });
@@ -217,13 +265,10 @@ export const handleSendWithModel = async (
               // Now send each chunk progressively
               for (const chunk of chunks) {
                 finalAnswer += chunk;
-                // Ensure the content with line breaks (e.g., \n) is handled correctly
-                // const displayedText = finalAnswer.replace(/\n/g, "<br />"); // Replace `\n` with `<br />`
-
                 updateMessagesCallback((prevMessages) => {
                   return [
                     ...prevMessages,
-                    { sender: "user", text,isEnd:true,fileNames:fileNames },
+                    { sender: "user", text, isEnd: true, fileNames },
                     {
                       sender: "assistant",
                       text: finalAnswer,
@@ -241,7 +286,7 @@ export const handleSendWithModel = async (
             updateMessagesCallback((prevMessages) => {
               return [
                 ...prevMessages,
-                { sender: "user", text,isEnd:true,fileNames:fileNames },
+                { sender: "user", text, isEnd: true, fileNames },
                 {
                   sender: "assistant",
                   text: isThinking ? "" : finalAnswer, // 只在正式回答时更新 `text`
@@ -249,6 +294,7 @@ export const handleSendWithModel = async (
                   think: thinkContent,
                   thinkTime: thinkTime ? Number(thinkTime) : undefined,
                   isEnd: false,
+                  fileNames,
                 },
               ];
             });
@@ -267,16 +313,16 @@ export const handleSendWithModel = async (
     const res = await putQuestion.mutateAsync({
       answer: finalAnswer,
       question: text, conversationId,
-      knowledgeBaseName:"",
+      knowledgeBaseName: "",
       think: thinkContent,
       thinkTime: finalThinkTime ? Number(finalThinkTime) : undefined,
-      fileNames:fileNames,
+      fileNames: fileNames,
     });
 
     updateMessagesCallback((prevMessages) => {
       return [
         ...prevMessages,
-        { sender: "user", text, isEnd: true },
+        { sender: "user", text, isEnd: true, fileNames },
         {
           id: res.id,
           sender: "assistant",
@@ -285,7 +331,6 @@ export const handleSendWithModel = async (
           think: thinkContent,
           thinkTime: finalThinkTime ? Number(finalThinkTime) : thinkContent.length * 0.16,
           isEnd: true,
-          fileNames:fileNames,
         },
       ];
     });
@@ -297,7 +342,7 @@ export const handleSendWithModel = async (
           headers: {
             "Content-Type": "application/json",
           },
-          body: JSON.stringify({ question:text, conversation: finalAnswer }),
+          body: JSON.stringify({ question: text, conversation: finalAnswer }),
         });
 
         const data = await titleResponse.json();
