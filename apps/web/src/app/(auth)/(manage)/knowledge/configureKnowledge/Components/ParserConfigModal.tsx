@@ -51,12 +51,17 @@ const ParserConfigModal: React.FC<ParserConfigModalProps> = ({ visible, onCancel
 
   const [form] = Form.useForm();
 
-  form.setFieldsValue(initialConfig ?? {
+  // 初始化表单值
+  const defaultConfig = {
     parserId: "book",
     useRaptor: true,
     chunkTokenNum: 2048,
     delimiter: "\n",
     layoutRecognize: false,
+  };
+  form.setFieldsValue({
+    ...defaultConfig,
+    ...initialConfig,
   });
 
   const handleConfigSubmit = async () => {
