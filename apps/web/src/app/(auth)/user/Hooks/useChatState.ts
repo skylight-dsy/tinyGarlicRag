@@ -1,5 +1,5 @@
 // hooks/useChatState.ts
-import { useRef,useState } from "react";
+import { useEffect, useRef,useState } from "react";
 import type { Message } from "src/models/message";
 import type { SanitizedKnowledgeBase } from "src/server/trpc/route/user/getRecommendKnowledge";
 import { useUserStore } from "src/store/userStore";
@@ -79,6 +79,12 @@ export function useChatState() {
       return updated;
     });
   };
+
+  useEffect(() => {
+    if (envVariables.MODEL_V3) {
+      setModelName(envVariables.MODEL_V3);
+    }
+  }, [envVariables.MODEL_V3]);
 
   return {
     // 所有状态

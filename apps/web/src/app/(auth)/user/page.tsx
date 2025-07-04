@@ -110,7 +110,9 @@ export default function UserPage() {
         chatState.setIsFaqVisible(false);
       } else { chatState.setIsFaqVisible(true); }
     } else {
-      chatState.setModelName(envVariables.MODEL_V3); // 如果没有选中知识库，使用默认模型
+      if (envVariables.MODEL_V3) {
+        chatState.setModelName(envVariables.MODEL_V3); // 如果没有选中知识库，使用默认模型
+      }
     }
   }, [chatState.selectedKnowledgeBase]);
 
@@ -455,7 +457,6 @@ export default function UserPage() {
   const handleSendEdited = (text: string) => {
     handleSendMessage(text, 0.1, chatState.selectedConversationId);
   };
-
   const {
     handleNewConversation,
     handleDeleteConversation,

@@ -93,7 +93,7 @@ export default function LoginPage() {
   const loginMutation = trpc.login.authRouter.login.useMutation();
   const setAgreementStatusMutation = trpc.agreement.setUserAgreement.useMutation();
   const setUser = useUserStore((state) => state.setUser); // 获取 setUser 方法
-  const { setEnvVariables } = useUserStore();
+  const setEnvVariables = useUserStore((state) => state.setEnvVariables);
   const userRole = useUserStore((state) => state.role); // 获取用户的角色信息
   const [agreementsToSign, setAgreementsToSign] =
   useState<{ name: string; agreementContent: string; id: number }[]>([]);
