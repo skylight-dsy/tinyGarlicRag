@@ -198,6 +198,7 @@ function _MarkDownContent({ content }: { content: string }) {
       components={{
         code: CodeRenderer,
         p: (pProps) => <p {...pProps} dir="auto" />,
+        img: ({ node, alt, src }) => <div className="image-caption">{`[${alt}](${src})`}</div>,
       }}
     >
       {finalContent}
