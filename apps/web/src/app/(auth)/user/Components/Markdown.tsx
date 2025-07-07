@@ -75,8 +75,19 @@ function CodeRenderer({
 
   // 如果没有检测到 language，视为行内代码
   if (!lang) {
-    return <code>{children}</code>;
+    return (
+      <code
+        style={{
+          wordBreak: "break-all",
+          whiteSpace: "pre-wrap",
+          overflowWrap: "break-word",
+        }}
+      >
+        {children}
+      </code>
+    );
   }
+
 
   // 如果是 mermaid
   if (lang === "mermaid") {
