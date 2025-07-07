@@ -131,12 +131,24 @@ const TextAreaWithButton: React.FC<TextAreaWithButtonProps> = ({
     selectOptions[0]?.value ?? "",
   );
 
+  // 没有会话时的选中模型
+  const [noConversationModelValue, setNoConversationModelValue] = useState<string>(
+    selectOptions[0]?.value ?? "",
+  );
+
+
   // 外部 modelName 变化时同步
   useEffect(() => {
     if (!selectedKnowledgeBase && modelName !== unselectedModelValue) {
       setUnselectedModelValue(modelName);
     }
   }, [modelName, selectedKnowledgeBase]);
+
+  useEffect(() => {
+    if (!currentConversation?.llmId && modelName !== noConversationModelValue) {
+      setNoConversationModelValue(modelName);
+    }
+  }, [modelName, currentConversation?.llmId]);
 
   // 选中项
   const selectValue = React.useMemo(() => {
@@ -146,8 +158,7 @@ const TextAreaWithButton: React.FC<TextAreaWithButtonProps> = ({
     if (currentConversation?.llmId) {
       return currentConversation.llmId;
     }
-    // 没有会话时，优先用知识库 LLM
-    return selectOptions[0]?.value ?? "";
+    return noConversationModelValue;
   }, [selectedKnowledgeBase, currentConversation, unselectedModelValue, selectOptions]);
 
   useEffect(() => {
