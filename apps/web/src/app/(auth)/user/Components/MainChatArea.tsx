@@ -15,6 +15,8 @@ import styled from "styled-components";
 
 import KnowledgeBaseList from "./KnowledgeRecommendList";
 
+type HandleFeedbackType = (query: string, answer: string, feedback: number) => void;
+
 export interface UIProps {
   titleColor: string;
   fontColor: string;
@@ -153,15 +155,30 @@ const MainChatArea: React.FC<MainChatAreaProps> = ({
   const deleteDislikeQuestion = trpc.knowledge.deleteDislikeQuestion.useMutation();
   const sendFeedback = trpc.chat.sendFeedback.useMutation();
   const updateUserConversation = trpc.knowledge.updateUserConversation.useMutation();
-  const handleFeedback = async (query: string, answer: string, feedback: number) => {
-    try {
-      sendFeedback.mutate({ query, answer, feedback, username: username ?? ""
-        ,knowledgeBaseID:selectedKnowledgeBase ?? 0 });
+
+
+  const handleFeedback: HandleFeedbackType = (query, answer, feedback) => {
+    if (!selectedKnowledgeBase) {
       antMessage.success("反馈成功");
-    } catch (error: any) {
-      antMessage.error("反馈失败:" + error.message);
+      return;
     }
+    sendFeedback.mutate(
+      {
+        query,
+        answer,
+        feedback,
+        username: username ?? "",
+        knowledgeBaseID: selectedKnowledgeBase,
+      },
+      {
+        onSuccess: () => antMessage.success("反馈成功"),
+        onError: (error) => antMessage.error("反馈失败: " + (error as any)?.message || ""),
+      },
+    );
   };
+
+
+
 
   const updateMessageFeedback = async (
     text: string,

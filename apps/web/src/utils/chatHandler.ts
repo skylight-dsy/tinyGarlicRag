@@ -46,7 +46,7 @@ export const handleSend = async (
       fileInfoStr += `文件${i + 1}的内容是：${uploadResult[i] || ""}\n\n`;
     }
   }
-  
+
   let prompt = uploadedFiles.length > 0
     ? `你是一个问答助手，要根据用户的问题，与文件中的内容进行对话,用户的问题是：${text}
 现在用户上传了${fileNames.length}个文件。
@@ -259,15 +259,6 @@ ${text}`
       ? Number(((thinkEndTime - thinkStartTime) / 1000).toFixed(2))
       : thinkContent.length > 0 ? Number((thinkContent.length * 0.16).toFixed(2)) : undefined;
     // 更新最终答案和引用数据
-    updateMessagesCallback((prevMessages) => {
-      return [
-        ...prevMessages,
-        { sender: "user", text, isEnd: true,fileNames:fileNames },
-        { sender: "assistant",
-          text: allAnswer.replace(/<think>.*?<\/think>/s, ""),
-          docs: docsData, think: thinkContent, thinkTime: finalThinkTime,isEnd: true },
-      ];
-    });
 
     setIsProcessing(false);
     setIsPaused(false);
@@ -293,16 +284,32 @@ ${text}`
     }
 
     // 处理最终答案
-    await putQuestion.mutateAsync({
-      answer: allAnswer.replace(/<think>.*?<\/think>/s, ""),
-      question: text,
-      knowledgeBaseName,
-      conversationId,
-      think: thinkContent,
-      docs: sanitizedDocs, // 确保 image_base64 已清空
-      thinkTime: finalThinkTime,
-      fileNames:fileNames,
-    });
+    try {
+      const putRes = await putQuestion.mutateAsync({
+        answer: allAnswer.replace(/<think>.*?<\/think>/s, ""),
+        question: text,
+        knowledgeBaseName,
+        conversationId,
+        think: thinkContent,
+        docs: sanitizedDocs, // 确保 image_base64 已清空
+        thinkTime: finalThinkTime,
+        fileNames:fileNames,
+      });
+      updateMessagesCallback((prevMessages) => {
+        return [
+          ...prevMessages,
+          { sender: "user", text, isEnd: true,fileNames:fileNames },
+          {
+            id: putRes.id,
+            sender: "assistant",
+            text: allAnswer.replace(/<think>.*?<\/think>/s, ""),
+            docs: docsData, think: thinkContent, thinkTime: finalThinkTime,isEnd: true },
+        ];
+      });
+
+    } catch (error) {
+      console.error("保存问题和答案时发生错误:", error);
+    }
 
   } catch (error) {
     console.error(error);

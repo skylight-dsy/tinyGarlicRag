@@ -1,7 +1,7 @@
 import { message as antMessage } from "antd";
 import { Message } from "src/models/message";
 
-type HandleFeedbackType = (query: string, answer: string, feedback: number, knowledgeBaseId: number) => Promise<void>;
+type HandleFeedbackType = (query: string, answer: string, feedback: number, knowledgeBaseId: number) => void;
 type UpdateMessageFeedbackType = (
   text: string,
   feedbackGiven: boolean,
