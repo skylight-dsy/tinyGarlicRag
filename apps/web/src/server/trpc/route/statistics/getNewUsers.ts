@@ -52,7 +52,6 @@ export const getNewUsersCountByDay = authProcedure
       // 查询在时间范围内的所有新增用户
       const users = await em.find(User, {
         createTime: { $gte: startDate, $lte: endDate },
-        delete: false, // 排除被删除的用户
       });
 
       // 按天统计新增用户数

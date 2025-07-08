@@ -76,7 +76,10 @@ export const scheduleKnowledge = authProcedure
       throw new TRPCError({ code: "NOT_FOUND", message: "未找到知识库关联的用户" });
     }
 
-    const remoteKnowledgeBaseIds = knowledgeBases.map((kb) => kb.knowledgeBaseId);
+    // 返回不为undefined的知识库的 knowledgeBaseId
+    const remoteKnowledgeBaseIds = knowledgeBases
+      .map((kb) => kb.knowledgeBaseId)
+      .filter((id) => id !== undefined && id !== null);
 
     // 提取所有知识库的 knowledgeBaseId
     const remoteKnowledgeBaseId = knowledgeBases[0].knowledgeBaseId;
@@ -110,7 +113,7 @@ export const scheduleKnowledge = authProcedure
     if (!dialogId) {
       throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "远程服务返回的 Dialog ID 异常" });
     }
-
+    console.log(remoteKnowledgeBaseIds);
     // 调用远程后端接口的 URL
     const remoteApiUrl = process.env.REMOTE_URL + "/v1/dialog/schedule_knowledge";
     try {
