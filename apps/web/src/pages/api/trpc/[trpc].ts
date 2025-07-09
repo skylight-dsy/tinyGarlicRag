@@ -11,10 +11,15 @@ export default createNextApiHandler({
       console.error("Something went wrong", error);
     }
   },
-  /**
-   * Enable query batching
-   */
   batching: {
     enabled: true,
   },
 });
+
+export const config = {
+  api: {
+    bodyParser: {
+      sizeLimit: "5mb", // 或更大
+    },
+  },
+};
