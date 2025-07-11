@@ -128,7 +128,6 @@ const PermissionManagementPage: React.FC<PermissionManagementPageProps> = ({
         kb_id: knowledgeBaseId,
         permission,
       });
-      setPermissionType(permission);
 
       // 根据不同的权限类型设置成功消息
       const permissionText = {
@@ -140,8 +139,8 @@ const PermissionManagementPage: React.FC<PermissionManagementPageProps> = ({
       message.success(`智能体权限已成功更新为【${permissionText[permission]}】`);
 
       // 重新获取成员数据
-      const updatedMembers = await knowledgeBaseMembersQuery.refetch();
-      setData(updatedMembers.data?.data || []);
+      await knowledgeBaseMembersQuery.refetch();
+      setPermissionType(permission);
     } catch (error: any) {
       message.error(`权限更新失败：${error.message}`);
     }
