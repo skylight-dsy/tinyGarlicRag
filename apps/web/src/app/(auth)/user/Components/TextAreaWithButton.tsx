@@ -332,6 +332,11 @@ const TextAreaWithButton: React.FC<TextAreaWithButtonProps> = ({
               maxCount={3}
               showUploadList={false}
               beforeUpload={async (file, fileList) => {
+                // 禁止 SVG 上传
+                if (file.type === "image/svg+xml" || /\.svg$/i.test(file.name)) {
+                  message.error("不支持上传SVG文件");
+                  return Upload.LIST_IGNORE;
+                }
                 if (uploadedFiles.length + fileList.length > 3) {
                   message.warning("最多只能上传3个文件");
                   return Upload.LIST_IGNORE;
