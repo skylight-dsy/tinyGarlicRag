@@ -218,6 +218,7 @@ const TextAreaWithButton: React.FC<TextAreaWithButtonProps> = ({
 
 
   const isImage = (file: any) => file.type?.startsWith("image/");
+  const isUploadDisabled = modelName === "MedSeek-o1-72B" || isKnowledgeSearch;
 
   return (
     <Container isDarkMode={false}>
@@ -315,8 +316,16 @@ const TextAreaWithButton: React.FC<TextAreaWithButtonProps> = ({
           </LeftButtonGroup>
         </ConfigProvider>
         <RightButtonGroup>
-          <Tooltip title={"上传文件"}>
+          <Tooltip title={
+            modelName === "MedSeek-o1-72B"
+              ? "该模型不支持上传文件"
+              : isKnowledgeSearch
+                ? "推荐智能体激活时不可上传文件"
+                : "上传文件"
+          }
+          >
             <Upload
+              disabled={isUploadDisabled}
               action="/api/uploadAndParseGetContent"
               multiple
               maxCount={3}
@@ -326,7 +335,17 @@ const TextAreaWithButton: React.FC<TextAreaWithButtonProps> = ({
                   message.warning("最多只能上传3个文件");
                   return Upload.LIST_IGNORE;
                 }
+                // 如果当前模型是 Align-DS-V-72B-local，只允许图片类型
+                if (modelName === "Align-DS-V-72B-local" && !isImage(file)) {
+                  message.error("该模型只支持上传图片类型文件");
+                  return Upload.LIST_IGNORE;
+                }
                 if (isImage(file)) {
+                  // 只允许 Align-DS-V-72B-local 上传图片
+                  if (modelName !== "Align-DS-V-72B-local") {
+                    message.error("当前模型不支持上传图片类型文件");
+                    return Upload.LIST_IGNORE;
+                  }
                   const base64 = await getBase64(file);
                   // 先添加 uploading 状态
                   setUploadedFiles((prev) => [

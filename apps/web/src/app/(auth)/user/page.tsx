@@ -304,6 +304,7 @@ export default function UserPage() {
     allConversationsRefetch();
   };
 
+  console.log(chatState.modelName);
 
   const handlePauseResume = () => {
     chatState.setIsPaused((prevIsPaused) => {
