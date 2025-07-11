@@ -325,6 +325,7 @@ const TextAreaWithButton: React.FC<TextAreaWithButtonProps> = ({
           }
           >
             <Upload
+              fileList={uploadedFiles}
               disabled={isUploadDisabled}
               action="/api/uploadAndParseGetContent"
               multiple
