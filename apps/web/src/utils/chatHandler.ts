@@ -37,15 +37,22 @@ export const handleSend = async (
     return;
   }
 
-  // 提取文件名
-  const fileNames = uploadedFiles.map((f) => f.name);
+  // 1. 构造 fileNames 数组（对象形式，带 url）
+  const fileNames = uploadedFiles.map((f) =>
+    f.isImage
+      ? { fileName: f.name, url: f.localUrl }
+      : { fileName: f.name, url: f.url },
+  );
+
+  // 2. fileInfoStr 用 fileNames[i].fileName
   let fileInfoStr = "";
   if (uploadedFiles.length > 0) {
     for (let i = 0; i < fileNames.length; i++) {
-      fileInfoStr += `文件${i + 1}的文件名是：${fileNames[i]}\n`;
+      fileInfoStr += `文件${i + 1}的文件名是：${fileNames[i].fileName}\n`;
       fileInfoStr += `文件${i + 1}的内容是：${uploadResult[i] || ""}\n\n`;
     }
   }
+
 
   let prompt = uploadedFiles.length > 0
     ? `你是一个问答助手，要根据用户的问题，与文件中的内容进行对话,用户的问题是：${text}
