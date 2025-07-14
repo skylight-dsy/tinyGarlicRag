@@ -230,6 +230,11 @@ const ConfigForm: React.FC<ConfigFormProps> = ({
       handleIsNewChange?.(false);
       onStepChange?.(1);
       updateStepStatus?.(0,"finish");
+      if (searchParams && knowledgeBaseName !== name) {
+        const params = new URLSearchParams(searchParams.toString());
+        params.set("name", name);
+        router.replace(`?${params.toString()}`);
+      }
       message.success("智能体更新成功");
     } catch (error: any) {
       if (error.message) {
