@@ -38,15 +38,24 @@ const AppHeader: React.FC = () => {
   }, []);
 
   useEffect(() => {
-    const map = {
-      statisticsBoard: "dashboard",
-      userManagement: "userManagement",
-      operationLogs: "operationLogs",
-      admin: "knowledgeBaseManagement",
-      user: "togglePage",
-    };
-    setSelectedKey(map[pathname?.split("/").pop() || ""]);
-  }, []);
+  // 处理路径结尾
+    const last = pathname?.split("/").pop() || "";
+    let key = "";
+    if (last === "knowledge") {
+      key = "knowledgeBaseManagement";
+    } else {
+      const map = {
+        statisticsBoard: "dashboard",
+        userManagement: "userManagement",
+        operationLogs: "operationLogs",
+        admin: "knowledgeBaseManagement",
+        user: "togglePage",
+      };
+      key = map[last] || "";
+    }
+    setSelectedKey(key);
+  }, [pathname]);
+
 
   const logoutMutation = trpc.user.logoutRouter.logout.useMutation();
 
@@ -144,7 +153,7 @@ const AppHeader: React.FC = () => {
             <Menu
               mode="horizontal"
               items={rightMenuItems}
-              selectedKeys={[selectedKey]}
+              selectedKeys={[]}
               style={{ borderBottom: "none" }}
               onClick={handleMenuClick}
             />
