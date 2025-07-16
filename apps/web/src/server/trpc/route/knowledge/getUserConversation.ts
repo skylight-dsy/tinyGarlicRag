@@ -4,12 +4,35 @@ import { authProcedure } from "src/server/trpc/procedure/base";
 import { forkEntityManager } from "src/utils/getOrm";
 import { z } from "zod";
 
-// 定义查询参数 Schema
-export const GetConversationSchema = z.object({
-  conversationId: z.string(), // 需要查询的对话 ID
+// 结构化 report 类型
+const SubSectionSchema: z.ZodType<any> = z.lazy(() =>
+  z.object({
+    title: z.string(),
+    content: z.string(),
+    subSections: z.array(SubSectionSchema).optional(),
+  }),
+);
+
+const ReportSectionSchema = z.object({
+  title: z.string(),
+  content: z.string(),
+  subSections: z.array(SubSectionSchema).optional(),
+});
+const ReportOutlineItemSchema = z.object({
+  title: z.string(),
+  sections: z.array(ReportSectionSchema),
+});
+const ReportSchema = z.object({
+  outline: z.array(ReportOutlineItemSchema),
+  title: z.string().optional(), // 可选标题
 });
 
-// 定义查询返回 Schema
+// 查询参数
+export const GetConversationSchema = z.object({
+  conversationId: z.string(),
+});
+
+// 查询返回
 export const GetConversationResponseSchema = z.object({
   data: z.array(
     z.object({
@@ -25,20 +48,21 @@ export const GetConversationResponseSchema = z.object({
           z.object({
             content_ltks: z.string().nullable(),
             img_id: z.string().nullable(),
-            image_base64: z.string().nullable(), // 返回 Base64 数据
+            image_base64: z.string().nullable(),
             docName: z.string(),
             kb_name: z.string().nullable(),
             chunk_name: z.string(),
           }),
         )
         .optional(),
-      fileNames: z.array(
+      fileNames:  z.array(
         z.object({
           fileName: z.string(),
           url: z.string().optional(),
         }),
       ).optional(),
 
+      report: ReportSchema.optional(), // 结构化类型
     }),
   ),
 });
@@ -64,7 +88,7 @@ export const getUserConversation = authProcedure
       UserConversations,
       { conversationId },
       {
-        orderBy: { createTime: "ASC" }, // 按时间升序排序
+        orderBy: { createTime: "ASC" },
       },
     );
 
@@ -99,16 +123,14 @@ export const getUserConversation = authProcedure
               }
             }
 
-            // 返回处理后的文档数据
             return {
               ...doc,
-              image_base64: imageBase64, // 添加 Base64 数据
-              kb_name: doc.kb_name ?? "", // Ensure kb_name is null if undefined
+              image_base64: imageBase64,
+              kb_name: doc.kb_name ?? "",
             };
           }),
         );
 
-        // 返回格式化的对话记录
         return {
           id: conv.id,
           question: conv.question,
@@ -117,10 +139,11 @@ export const getUserConversation = authProcedure
           thinkTime: conv.thinkTime ?? null,
           disliked: conv.disliked ?? null,
           createTime: conv.createTime ? conv.createTime.toISOString() : null,
-          docs: docsWithBase64, // 返回处理过的 docs 数据
+          docs: docsWithBase64,
           fileNames: Array.isArray(conv.fileNames)
             ? conv.fileNames.map((f) => typeof f === "string" ? { fileName: f } : f)
             : [],
+          report: conv?.report ?? undefined, // 保持类型一致
         };
       }),
     );

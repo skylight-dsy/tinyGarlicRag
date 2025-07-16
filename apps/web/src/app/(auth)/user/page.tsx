@@ -6,7 +6,7 @@ import { Layout, message as antMessage,
 import { useEffect, useRef } from "react";
 import ChatWithAgentContainer from "src/app/(auth)/user/Components/ChatWithAgentContainer";
 import KnowledgeBaseSidebar from "src/app/(auth)/user/Components/KnowledgeBaseSidebar";
-import { History,Message } from "src/models/message";
+import { Message } from "src/models/message";
 import { trpc } from "src/server/trpc/api";
 import { useUserStore } from "src/store/userStore";
 import {
@@ -18,12 +18,11 @@ import {
   textColor,
   titleColor,
 } from "src/utils/chat/chatStyle";
-import { getConversationById, getMessages } from "src/utils/chat/findChat";
+import { getMessages } from "src/utils/chat/findChat";
 import { createGlobalStyle } from "styled-components";
 
 import MainChatArea from "./Components/MainChatArea";
-import { handleSendMessageByType } from "./Hooks/handleSendMessageByType";
-import { isDirectModelConversation } from "./Hooks/isDirectModelConversations";
+import { handleMessage } from "./Hooks/handleMessage";
 import { useChatState } from "./Hooks/useChatState";
 import { useConversationActions } from "./Hooks/useConversationActions";
 import { useMessageActions } from "./Hooks/useMessageActions";
@@ -88,6 +87,7 @@ export default function UserPage() {
               ...doc,
               kb_name: doc.kb_name ?? undefined, // Convert null to undefined
             })),
+            report: conv.report ?? undefined,
           },
         ],
       );
@@ -104,6 +104,17 @@ export default function UserPage() {
 
   useEffect(() => {
     if (chatState.selectedKnowledgeBase) {
+      const kb = chatState.knowledgeBases.find((kb) => kb.id === chatState.selectedKnowledgeBase);
+      if (kb && kb.name === "智慧报告") {
+        // 3. 打开报告模式
+        chatState.setShowReport(true);
+        // 把对话选择置为空
+        handleConversationChange(null);
+        chatState.setShowChatWithAgent(false);
+        chatState.setFullReportVisible(false);
+        // 把推荐智能体置为false
+        chatState.setIsKnowledgeSearch(false);
+      }
       chatState.setModelName(chatState.knowledgeBases.find((kb) => kb.id ===
                    chatState.selectedKnowledgeBase)?.llmId ?? envVariables.LLM_V3);
       if (chatState.selectedConversationId) {
@@ -155,6 +166,7 @@ export default function UserPage() {
     }
   }, [chatState.isLoading, chatState.queuedMessages, chatState.selectedConversationId]);
 
+
   // 存储对话记录
   const putQuestion = trpc.knowledge.saveUserConversation.useMutation();
 
@@ -171,140 +183,24 @@ export default function UserPage() {
   const recommendKnowledgeBase = trpc.user.scheduleKnowledge.useMutation();
   // 新建对话
   const createConversation = trpc.chat.createConversation.useMutation();
-  const handleSendMessage = async (text: string, tem: number, conversationId: string | null) => {
 
-    if (chatState.uploadedFiles.some((f) => f.status !== "done")) {
-      antMessage.warning("请等待文件解析完成");
-      return;
-    }
-
-    if (!text.trim()) {
-      antMessage.warning("不能发送空消息哦");
-      return;
-    }
-
-    if (chatState.isKnowledgeSearch) {
-      chatState.setInputValue("");
-      chatState.setIsLoadingRecommend(true); // 开始推荐时设置加载状态为 true
-      chatState.setRecommendedText(text); // 设置推荐文本
-      const result = await recommendKnowledgeBase.mutateAsync({
-        query: text,
-        knowledgeIds: chatState.knowledgeBases.map((kb) => kb.id.toString()),
-      });
-      chatState.setIsLoadingRecommend(false); // 推荐完成后设置加载状态为 false
-      // 如果推荐结果有值，则渲染推荐的知识库并终止后续操作
-      if (result.relatedKbs) {
-        chatState.setRecommendedKnowledgeBases(result.relatedKbs);
-        return; // 终止后续会话操作
-      }
-    } else {
-      chatState.setRecommendedKnowledgeBases(null);
-    }
-    let apiKey: string | undefined = undefined;
-
-    // 如果没有选中会话 ID，自动创建新会话
-    if (conversationId === null) {
-      try {
-        let result;
-        if (chatState.selectedKnowledgeBase === null) {
-        // 没有选中知识库时，直接与大模型对话
-          result = await handleNewDirectModelConversation(text);
-        } else {
-        // 如果选中了知识库，则创建一个新对话
-          result = await createConversation.mutateAsync({
-            conversationName: "新的对话",
-            knowledgeBaseId: chatState.selectedKnowledgeBase,
-            llm_id: chatState.modelName,
-          });
-        }
-
-        conversationId = result.conversationId; // 使用新创建的会话 ID
-        chatState.setSelectedConversationId(conversationId); // 设置当前选中的会话
-        apiKey = result.apiKey; // 获取会话的 API Key
-
-        // 更新知识库的对话列表
-        if (chatState.selectedKnowledgeBase !== null) {
-          chatState.setKnowledgeBases((prevKnowledgeBases) =>
-            prevKnowledgeBases.map((kb) =>
-              kb.id === chatState.selectedKnowledgeBase
-                ? {
-                  ...kb,
-                  conversations: [
-                    {
-                      id: result.conversationId,
-                      name: "新的对话",
-                      apiKey: result.apiKey,
-                      dialogID: result.dialogId,
-                      isDirectModelConversation: result.isDirectModelConversation,
-                      llmId: result.llmId,
-                      createTime:result.createTime,
-                    },
-                    ...kb.conversations,
-                  ],
-                }
-                : kb,
-            ),
-          );
-        }
-      } catch (error: any) {
-        antMessage.error("新建对话失败：" + error.message);
-        return; // 终止后续操作
-      }
-    }
-
-    const currentMessages = chatState.messages.get(conversationId || "") || [];
-    // 检查是否为直接与大模型对话
-    const isDirectModel = isDirectModelConversation(
-      chatState.selectedConversationId,
-      chatState.directModelConversations,
-      chatState.knowledgeBases,
-      chatState.selectedKnowledgeBase,
-    );
-    const history: History[] = currentMessages
-      .filter((msg) => msg.sender !== "loading")
-      .map((msg) => ({ role: msg.sender === "user" ? "user" : "assistant", content: msg.text }));
-
-    await handleSendMessageByType({
-      text,
-      isDirectModelConversation:isDirectModel,
-      isProcessing:chatState.isProcessing,
-      setIsLoading:chatState.setIsLoading,
-      setIsProcessing:chatState.setIsProcessing,
-      setInputValue:chatState.setInputValue,
-      isPausedRef,
-      updateMessagesCallback: (updateCallback) => {
-        // 更新特定对话的消息列表
-        chatState.setMessages((prevConversations) => {
-          const updatedMessages = updateCallback(currentMessages);
-          return new Map(prevConversations.set(conversationId || "", updatedMessages));
-        });
-      },
-      currentMessages,
-      setIsFaqVisible:chatState.setIsFaqVisible,
-      abortControllerRef,
-      scrollToBottom,
-      setIsPaused:chatState.setIsPaused,
-      knowledgeBases:chatState.knowledgeBases,
-      selectedKnowledgeBase:chatState.selectedKnowledgeBase,
+  const handleSendMessage = (text: string, tem: number, conversationId: string | null) =>
+    handleMessage(text, tem, conversationId, {
+      chatState,
+      recommendKnowledgeBase,
+      handleNewDirectModelConversation,
+      handleNewReportConversation,
+      createConversation,
+      renameConversation,
       putQuestion,
       putSpeed,
       putNoAnswer,
-      conversationId:conversationId ?? "",
-      apiKey: apiKey ?? " ",
-      history,
-      model: chatState.modelName, // 模型名称
-      setKnowledgeBases:chatState.setKnowledgeBases,
-      renameConversation,
-      setDirectModelConversations:chatState.setDirectModelConversations,
-      setUploadedFiles:chatState.setUploadedFiles,
-      uploadedFiles: chatState.uploadedFiles,
-      uploadResult:chatState.uploadResult,
+      allConversationsRefetch,
+      abortControllerRef,
+      isPausedRef,
+      envVariables,
+      handleCreateReport,
     });
-    // 重新获取对话数据
-    allConversationsRefetch();
-  };
-
-  console.log(chatState.modelName);
 
   const handlePauseResume = () => {
     chatState.setIsPaused((prevIsPaused) => {
@@ -323,13 +219,14 @@ export default function UserPage() {
   };
 
   // 加载智能体和对话
-  const { data: knowledgeBaseData, status: knowledgeBaseStatus } = trpc.chat.getUserAccessibleKnowledgeBases.useQuery(
-    undefined, // 无需传递参数
-    {
-      staleTime: Infinity,
-      cacheTime: Infinity,
-    },
-  );
+  const { data: knowledgeBaseData, status: knowledgeBaseStatus }
+   = trpc.chat.getUserAccessibleKnowledgeBases.useQuery(
+     undefined, // 无需传递参数
+     {
+       staleTime: Infinity,
+       cacheTime: Infinity,
+     },
+   );
 
   useEffect(() => {
     if (knowledgeBaseStatus === "success" && knowledgeBaseData) {
@@ -455,8 +352,45 @@ export default function UserPage() {
     chatState.setUploadResult((prev) => prev.filter((_, i) => i !== index));
   };
 
+  const handleConversationChange = (id) => {
+    chatState.setSelectedConversationId(id);
+    chatState.setRecommendedKnowledgeBases(null);
+    chatState.setFullReportVisible(false);
+    if (id == null) {
+      if (chatState.selectedKnowledgeBase !== null) {
+        chatState.setModelName(chatState.knowledgeBases.find((kb) => kb.id ===
+                   chatState.selectedKnowledgeBase)?.llmId ?? envVariables.LLM_V3);
+        if (chatState.knowledgeBases.find((kb) => kb.id === chatState.selectedKnowledgeBase)?.name === "智慧报告") {
+          chatState.setShowReport(true);
+        } else {
+          chatState.setShowReport(false);
+        }
+      } else {
+        chatState.setModelName(envVariables.MODEL_V3);
+      }
+    }
+  };
+
   const handleSendEdited = (text: string) => {
     handleSendMessage(text, 0.1, chatState.selectedConversationId);
+  };
+  const handleWithReport = () => {
+  // 1. 找到“智慧报告”智能体
+    const reportKb = chatState.knowledgeBases.find((kb) => kb.name === "智慧报告");
+    if (!reportKb) {
+      antMessage.error("未找到智慧报告智能体！");
+      return;
+    }
+    // 2. 选中它
+    chatState.setSelectedKnowledgeBase(reportKb.id);
+    // 3. 打开报告模式
+    chatState.setShowReport(true);
+    // 把对话选择置为空
+    handleConversationChange(null);
+    chatState.setShowChatWithAgent(false);
+    chatState.setFullReportVisible(false);
+    // 把推荐智能体置为false
+    chatState.setIsKnowledgeSearch(false);
   };
   const {
     handleNewConversation,
@@ -468,6 +402,9 @@ export default function UserPage() {
     handleClearAllAgentConversations,
     handleDeleteUserConversationsInKnowledgeBase,
     handleChangeConversationModel,
+    handleCreateReport,
+    handleNewReportConversation,
+    handleGenerateChapterContent,
   } = useConversationActions({
     selectedKnowledgeBase:chatState.selectedKnowledgeBase,
     setKnowledgeBases:chatState.setKnowledgeBases,
@@ -482,7 +419,10 @@ export default function UserPage() {
   });
   const handleChatWithAgent = () => {
     chatState.setShowChatWithAgent(true);
+    chatState.setShowReport(false);
+    chatState.setFullReportVisible(false);
   };
+
 
   return (
     <Layout style={{ marginLeft: chatState.isSidebarCollapsed ? "80px" : "250px",height:"calc(100vh - 64px)" }}>
@@ -499,32 +439,11 @@ export default function UserPage() {
             isSidebarCollapsed={chatState.isSidebarCollapsed}
             onCollapse={chatState.setIsSidebarCollapsed}
             onKnowledgeBaseChange={(id) => chatState.setSelectedKnowledgeBase(id)}
-            onConversationChange={(id) => {
-              chatState.setSelectedConversationId(id);
-              chatState.setRecommendedKnowledgeBases(null);
-              if (id == null) {
-                if (chatState.selectedKnowledgeBase !== null) {
-                  chatState.setModelName(chatState.knowledgeBases.find((kb) => kb.id ===
-                   chatState.selectedKnowledgeBase)?.llmId ?? envVariables.LLM_V3);
-                } else {
-                  chatState.setModelName(envVariables.MODEL_V3);
-                }
-              } else {
-                const conversation = getConversationById(
-                  id,
-                  chatState.knowledgeBases,
-                  chatState.directModelConversations,
-                );
-                if (conversation) {
-                  chatState.setModelName(conversation.llmId ?? envVariables.MODEL_V3);
-                } else {
-                  chatState.setModelName(envVariables.MODEL_V3);
-                }
-              }
-            }}
+            onConversationChange={handleConversationChange}
             onNewConversation={(kbId) => {
               chatState.setSelectedKnowledgeBase(kbId);
               chatState.setSelectedConversationId(null);
+              chatState.setFullReportVisible(false);
               if (chatState.selectedKnowledgeBase !== null) {
                 chatState.setModelName(chatState.knowledgeBases.find((kb) => kb.id ===
                    chatState.selectedKnowledgeBase)?.llmId ?? envVariables.LLM_V3);
@@ -540,6 +459,11 @@ export default function UserPage() {
             handleClearAllDirectModelConversations={handleClearAllDirectModelConversations}
             handleClearAllAgentConversations={handleClearAllAgentConversations}
             handleDeleteUserConversationsInKnowledgeBase={handleDeleteUserConversationsInKnowledgeBase}
+            handleWithReport={handleWithReport}
+            setShowReport={chatState.setShowReport}
+            setFullReportVisible={chatState.setFullReportVisible}
+            setCanGenerateReport={chatState.setCanGenerateReport}
+            knowledgeBaseStatus={knowledgeBaseStatus}
           />
 
           { chatState.showChatWithAgent ? (
@@ -550,12 +474,12 @@ export default function UserPage() {
             />
           ) : (
             <MainChatArea
-              ui={{ titleColor, fontColor, textColor, iconColor, buttonColor }}
+              ui={{ titleColor, fontColor, textColor, iconColor, buttonColor, showReport: chatState.showReport }}
               state={{
-                isFaqVisible:chatState.isFaqVisible,
-                isKnowledgeSearch:chatState.isKnowledgeSearch,
-                isConversationSidebarVisible:chatState.isConversationSidebarVisible,
-                isPaused:chatState.isPaused,
+                isFaqVisible: chatState.isFaqVisible,
+                isKnowledgeSearch: chatState.isKnowledgeSearch,
+                isConversationSidebarVisible: chatState.isConversationSidebarVisible,
+                isPaused: chatState.isPaused,
                 isProcessing:chatState.isProcessing,
                 isLoading:chatState.isLoading,
                 isLoadingRecommend:chatState.isLoadingRecommend,
@@ -571,6 +495,9 @@ export default function UserPage() {
                 isSettingDisPlay:false,
                 directModelConversations:chatState.directModelConversations,
                 modelName:chatState.modelName,
+                fullReportContent:chatState.fullReportContent,
+                fullReportVisible:chatState.fullReportVisible,
+                canGenerateReport:chatState.canGenerateReport,
               }}
               callbacks={{
                 handleViewDetails,
@@ -585,6 +512,7 @@ export default function UserPage() {
                 handleSetUploadResult,
                 handleDeleteFile,
                 handleChangeConversationModel,
+                handleGenerateChapterContent,
                 togglePanel,
                 setRecommendedKnowledgeBases:chatState.setRecommendedKnowledgeBases,
                 setSelectedConversationId:chatState.setSelectedConversationId,
@@ -595,6 +523,9 @@ export default function UserPage() {
                 setUploadedFiles:chatState.setUploadedFiles,
                 setMessages:chatState.setMessages,
                 setModelName:chatState.setModelName,
+                setFullReportContent:chatState.setFullReportContent,
+                setFullReportVisible:chatState.setFullReportVisible,
+                setCanGenerateReport:chatState.setCanGenerateReport,
               }}
               sidebarRef={sidebarRef}
               messagesEndRef={messagesEndRef}

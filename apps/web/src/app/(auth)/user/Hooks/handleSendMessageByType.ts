@@ -1,7 +1,8 @@
 import { History,Message } from "src/models/message";
 import { Conversation, KnowledgeBase } from "src/types/knowledgeBase";
-import { handleSend } from "src/utils/chatHandler";
-import { handleSendWithModel } from "src/utils/chatHandlerWithModel";
+import { handleSend } from "src/utils/chat/chatHandler";
+import { handleSendWithModel } from "src/utils/chat/chatHandlerWithModel";
+import { handleSendReportMessage } from "src/utils/chat/handleSendReportMessage";
 
 export const handleSendMessageByType = async ({
   text,
@@ -32,6 +33,8 @@ export const handleSendMessageByType = async ({
   setUploadedFiles,
   uploadedFiles,
   uploadResult,
+  showReport,
+  handleCreateReport,
 }: {
   text: string;
   isDirectModelConversation: boolean;
@@ -61,8 +64,36 @@ export const handleSendMessageByType = async ({
   setUploadedFiles: React.Dispatch<React.SetStateAction<any[]>>,
   uploadedFiles: any[],
   uploadResult: string[],
+  showReport: boolean;
+  handleCreateReport: ({ query, domain, llmId }: {
+    query: string;
+    domain?: string;
+    llmId?: string;
+    conversationId: string;
+  }) => Promise<void>
 }) => {
-  console.log(model);
+  // 报告模式优先
+  if (showReport) {
+    await handleSendReportMessage({
+      text,
+      setIsLoading,
+      setIsProcessing,
+      setInputValue,
+      setIsFaqVisible,
+      setIsPaused,
+      updateMessagesCallback,
+      handleCreateReport,
+      putQuestion,
+      conversationId,
+      model,
+      scrollToBottom,
+      currentMessages,
+      renameConversation,
+      setKnowledgeBases,
+    });
+    return;
+  }
+
   if (isDirectModelConversation) {
     // 如果是直接与大模型对话，调用 handleSendWithModel
     await handleSendWithModel(

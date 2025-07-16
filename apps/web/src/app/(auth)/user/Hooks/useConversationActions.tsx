@@ -51,7 +51,12 @@ export const useConversationActions = ({
   const clearAllAgentConversations = trpc.chat.clearAllAgentConversations.useMutation();
   // 更改对话模型
   const changeConversationModel = trpc.chat.changeConversationModel.useMutation();
-
+  // 智慧报告
+  const createReport = trpc.chat.createReport.useMutation();
+  // 创建智慧报告对话
+  const createReportConversation = trpc.chat.createReportConversation.useMutation();
+  // 生成章节
+  const generateChapterContent = trpc.chat.generateChapterContent.useMutation();
 
   // 新建直接与大模型的对话
   const handleNewDirectModelConversation = async (
@@ -418,6 +423,106 @@ export const useConversationActions = ({
     }
   };
 
+  const handleCreateReport = async ({
+    query,
+    domain,
+    llmId,
+    conversationId,
+  }: {
+    query: string;
+    domain?: string;
+    llmId?: string;
+    conversationId: string;
+  }) => {
+
+    try {
+      const res = await createReport.mutateAsync({
+        query,
+        ...(domain ? { domain } : {}),
+        ...(llmId ? { llmId } : {}),
+        conversationId: conversationId,
+      });
+      return res;
+    } catch (error: any) {
+      antMessage.error("报告接口调用失败: " + (error.message || error));
+    }
+  };
+
+  const handleNewReportConversation = async (conversationName?: string, llmId?: string) => {
+    try {
+      const response = await createReportConversation.mutateAsync({
+        conversationName: conversationName || "智慧报告对话",
+        llmId: llmId || modelName,
+      });
+      if (response.status === "success") {
+        antMessage.success("智慧报告会话创建成功");
+
+        // 1. 选中新会话
+        setSelectedConversationId(response.conversationId);
+
+        // 2. 同步到 knowledgeBases 的 conversations
+        setKnowledgeBases((prev) =>
+          prev.map((kb) =>
+            kb.name === "智慧报告"
+              ? {
+                ...kb,
+                conversations: [
+                  {
+                    id: response.conversationId,
+                    name:  "智慧报告对话",
+                    apiKey: response.token,
+                    dialogID: response.dialogID,
+                    isDirectModelConversation: false,
+                    llmId: response.llmId,
+                    createTime: response.createTime,
+                  },
+                  ...(kb.conversations || []),
+                ],
+              }
+              : kb,
+          ),
+        );
+
+      } else {
+        antMessage.error("智慧报告会话创建失败");
+      }
+      return response;
+    } catch (error: any) {
+      antMessage.error("智慧报告会话创建失败：" + (error.message || error));
+      return null;
+    }
+  };
+
+
+  const handleGenerateChapterContent = async ({
+    parentDialogId,
+    promptContent,
+    knowledgeBaseIdList,
+  }: {
+    parentDialogId: string;
+    promptContent: {
+      paperTitle: string;
+      chapterTitle: string;
+      sections: {
+        title: string;
+        content: string;
+        wordCount?: string;
+      }[];
+    };
+    knowledgeBaseIdList: string[];
+  }) => {
+    try {
+      const res = await generateChapterContent.mutateAsync({
+        parentDialogId,
+        promptContent,
+        knowledgeBaseIdList,
+      });
+      return res;
+    } catch (error: any) {
+      antMessage.error("生成章节内容失败: " + (error.message || error));
+      return null;
+    }
+  };
 
   return {
     handleNewConversation,
@@ -430,5 +535,8 @@ export const useConversationActions = ({
     handleClearAllAgentConversations,
     handleDeleteUserConversationsInKnowledgeBase,
     handleChangeConversationModel,
+    handleCreateReport,
+    handleNewReportConversation,
+    handleGenerateChapterContent,
   };
 };

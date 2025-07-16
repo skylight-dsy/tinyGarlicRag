@@ -11,6 +11,7 @@ import { agreementEntitySchema } from "src/server/db/entities/protocol";
 import { satisfactoryQuestionEntitySchema } from "src/server/db/entities/satisfactoryQuestion";
 import { tokenSpeedEntitySchema } from "src/server/db/entities/tokenSpeed";
 import { userAgreementEntitySchema } from "src/server/db/entities/userAgreement";
+import { userConversationEssayEntitySchema } from "src/server/db/entities/userConversationEssays";
 import { userFavoriteKnowledgeBaseEntitySchema } from "src/server/db/entities/userFavoriteKnowledgeBase";
 
 export const entities = [
@@ -28,6 +29,7 @@ export const entities = [
   conversationListEntitySchema,
   knowledgeBaseLLMEntitySchema,
   userFavoriteKnowledgeBaseEntitySchema,
+  userConversationEssayEntitySchema,
 ];
 
 

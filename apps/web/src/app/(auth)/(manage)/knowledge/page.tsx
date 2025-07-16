@@ -246,7 +246,14 @@ function KnowledgeBasePage() {
                   <CardCol key={kb.id}>
                     <StyledCard
                       bordered={false}
-                      onClick={() => handleEdit(kb.id, kb.name, kb.knowledgeBaseId ?? "")}
+                      onClick={() => {
+                        if (kb.name === "智慧报告") {
+                          message.info("系统内置智慧报告不可编辑");
+                          return;
+                        }
+                        handleEdit(kb.id, kb.name, kb.knowledgeBaseId ?? "");
+                      }}
+
                     >
                       <CardContent>
                         <TopSection>

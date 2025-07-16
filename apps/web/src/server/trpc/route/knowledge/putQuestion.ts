@@ -7,32 +7,53 @@ import { authProcedure } from "src/server/trpc/procedure/base";
 import { forkEntityManager } from "src/utils/getOrm";
 import { z } from "zod";
 
+
+// 定义 Report 的 zod schema
+const ReportSectionSchema = z.object({
+  title: z.string(),
+  content: z.string(),
+});
+const ReportOutlineItemSchema = z.object({
+  title: z.string(),
+  sections: z.array(ReportSectionSchema),
+});
+const ReportSchema = z.object({
+  outline: z.array(ReportOutlineItemSchema),
+});
+
+// 定义查询参数 Schema
+export const GetConversationSchema = z.object({
+  conversationId: z.string(), // 需要查询的对话 ID
+});
+
+
 // 定义输入模式
 export const SaveUserConversationSchema = z.object({
-  knowledgeBaseName: z.string(), // 智能体名称
-  question: z.string(), // 用户提问
-  answer: z.string(), // AI 回答
-  conversationId: z.string(), // 对话 ID
-  think: z.string().optional(), // 思考内容
-  thinkTime: z.number().optional(), // 思考时间
+  knowledgeBaseName: z.string(),
+  question: z.string(),
+  answer: z.string(),
+  conversationId: z.string(),
+  think: z.string().optional(),
+  thinkTime: z.number().optional(),
   docs: z
     .array(
       z.object({
-        content_ltks: z.string().nullable(), // 文本内容
-        img_id: z.string().nullable(), // 图像ID
-        image_base64: z.string().nullable(), // 图像Base64数据
-        docName: z.string(), // 文档名称
-        kb_name: z.string().optional(), // 知识库名称
-        chunk_name: z.string(), // 文档块名称
+        content_ltks: z.string().nullable(),
+        img_id: z.string().nullable(),
+        image_base64: z.string().nullable(),
+        docName: z.string(),
+        kb_name: z.string().optional(),
+        chunk_name: z.string(),
       }),
     )
-    .optional(), // 新增字段：文档数组
-  fileNames: z.array(
+    .optional(),
+  fileNames:  z.array(
     z.object({
       fileName: z.string(),
       url: z.string().optional(),
     }),
   ).optional(),
+  report: ReportSchema.optional(),
 });
 
 // 定义响应模式
@@ -45,37 +66,29 @@ export const SaveUserConversationResponseSchema = z.object({
 // 使用 authProcedure 创建路由
 export const saveUserConversation = authProcedure
   .meta({
-    openapi: {
-      method: "POST",
-      path: "/conversations/save",
-      tags: ["conversations"],
-      summary: "保存用户对话记录",
-    },
+    openapi: { method: "POST", path: "/conversations/save", tags: ["conversations"], summary: "保存用户对话记录" },
   })
   .input(SaveUserConversationSchema)
   .output(SaveUserConversationResponseSchema)
   .mutation(async ({ input, ctx: { user } }) => {
     const em: EntityManager = await forkEntityManager();
 
-    // 验证用户是否存在
     const foundUser = await em.findOne(User, { id: user?.id });
     if (!foundUser) {
       throw new TRPCError({ code: "NOT_FOUND", message: "用户未找到" });
     }
 
     let knowledgeBase: KnowledgeBase | null = null;
-
-    // 如果提供了 knowledgeBaseName，则尝试查找对应的智能体
     if (input.knowledgeBaseName) {
       knowledgeBase = await em.findOne(KnowledgeBase, { name: input.knowledgeBaseName });
       if (!knowledgeBase) {
         throw new TRPCError({ code: "NOT_FOUND", message: "智能体未找到" });
       }
     }
-    // 创建 UserConversations 实例
+
     const newConversation = new UserConversations({
       user: foundUser,
-      knowledgeBase: knowledgeBase || null, // 如果没有智能体，将其设置为 null
+      knowledgeBase: knowledgeBase || null,
       question: input.question,
       answer: input.answer,
       conversationId: input.conversationId,
@@ -83,12 +96,12 @@ export const saveUserConversation = authProcedure
       thinkTime: input.thinkTime,
       docs: input.docs?.map((doc) => ({
         ...doc,
-        kb_name: doc.kb_name ?? "", // Ensure kb_name is set to an empty string if undefined
-      })), // 处理新增的 docs 字段
+        kb_name: doc.kb_name ?? "",
+      })),
       fileNames: input.fileNames ?? [],
+      report: input.report ?? undefined, // 新增
     });
 
-    // 将对话记录保存到数据库
     await em.persistAndFlush(newConversation);
 
     return {

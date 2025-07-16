@@ -20,6 +20,7 @@ export const getConversationNameById = (conversationId: string | null, knowledge
   return "未找到对话"; // 若找不到对应的对话
 };
 
+
 // 获取特定会话的消息
 export const getMessages = (conversationId: string | null,messages: Map<string, Message[]>): Message[] => {
   if (!conversationId) return [];

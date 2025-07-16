@@ -10,19 +10,23 @@ interface FaqSectionProps {
   titleColor: string;
   fontColor: string
   selectedKnowledgeBase: number | null;
+  showReport: boolean
 }
 
-const FaqSection: React.FC<FaqSectionProps> = ({ selectedKnowledgeBase }) => {
+const FaqSection: React.FC<FaqSectionProps> = ({ selectedKnowledgeBase,showReport }) => {
 
   return (
     <Container>
       <HeaderContainer>
         <Title>
           <span style={{ position:"relative", top:"5px", left:"-10px" }}><GarlicLogo /></span>
-          我是小蒜，欢迎向我提问
+          {showReport ? "智慧报告" : "我是小蒜，欢迎向我提问"}
         </Title>
-        <Description>{selectedKnowledgeBase ? "我加载了领域专业知识，请你把任务交给我吧~" :
-          "我可以帮你了解规章制度、写作各种创意内容，请把你的任务交给我吧~"}</Description>
+        <Description>{showReport
+          ? "我可以帮你生成各种体裁报告"
+          : selectedKnowledgeBase
+            ? "我加载了领域专业知识，请你把任务交给我吧~"
+            : "我可以帮你了解规章制度、写作各种创意内容，请把你的任务交给我吧~"}</Description>
       </HeaderContainer>
     </Container>
   );

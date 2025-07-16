@@ -43,6 +43,7 @@ interface TextAreaWithButtonProps {
   handleChangeConversationModel: (params: { modelName: string; conversationId: string }) => Promise<void>;
   directModelConversations: Conversation[];
   modelName: string;
+  showReport: boolean;
 }
 
 const TextAreaWithButton: React.FC<TextAreaWithButtonProps> = ({
@@ -68,6 +69,7 @@ const TextAreaWithButton: React.FC<TextAreaWithButtonProps> = ({
   handleChangeConversationModel,
   directModelConversations,
   modelName,
+  showReport,
 }) => {
   const [internalValue, setInternalValue] = useState(value);
   const textAreaRef = useRef<HTMLTextAreaElement>(null);
@@ -275,162 +277,170 @@ const TextAreaWithButton: React.FC<TextAreaWithButtonProps> = ({
           }}
         >
           <LeftButtonGroup>
-            <StyledSelect
-              value={selectValue}
-              options={selectOptions}
-              onChange={(value: unknown, option) => {
-                if (!selectedKnowledgeBase) {
-                  setUnselectedModelValue(value as string);
-                  setModelName(value as string);
-                } else {
-                  setModelName(value as string);
-                  if (selectedConversationId) {
-                    handleChangeConversationModel({
-                      modelName: value as string,
-                      conversationId: selectedConversationId,
-                    });
+            {!showReport && (
+              <StyledSelect
+                value={selectValue}
+                options={selectOptions}
+                onChange={(value: unknown, option) => {
+                  if (!selectedKnowledgeBase) {
+                    setUnselectedModelValue(value as string);
+                    setModelName(value as string);
+                  } else {
+                    setModelName(value as string);
+                    if (selectedConversationId) {
+                      handleChangeConversationModel({
+                        modelName: value as string,
+                        conversationId: selectedConversationId,
+                      });
+                    }
                   }
+                }}
+                optionLabelProp="label"
+              />
+            )}
+            {!showReport && (
+              <Tooltip
+                title={
+                  hasKnowledgeBase
+                    ? ""
+                    : "当前系统没有分配给您智能体"
                 }
-              }}
-              optionLabelProp="label"
-            />
-            <Tooltip
-              title={
-                hasKnowledgeBase
-                  ? ""
-                  : "当前系统没有分配给您智能体"
-              }
-            >
-              <SearchButton
-                type="text"
-                onClick={() => setIsKnowledgeSearch(!isKnowledgeSearch)}
-                icon={<AdminIcon />}
-                pressed={isKnowledgeSearch}
-                isDarkMode={false}
-                isMobile={false}
-                disabled={!hasKnowledgeBase}
               >
-                搜索智能体
-              </SearchButton>
-            </Tooltip>
+                <SearchButton
+                  type="text"
+                  onClick={() => setIsKnowledgeSearch(!isKnowledgeSearch)}
+                  icon={<AdminIcon />}
+                  pressed={isKnowledgeSearch}
+                  isDarkMode={false}
+                  isMobile={false}
+                  disabled={!hasKnowledgeBase}
+                >
+                  搜索智能体
+                </SearchButton>
+              </Tooltip>
+            )}
           </LeftButtonGroup>
         </ConfigProvider>
         <RightButtonGroup>
-          <Tooltip title={
-            modelName === "MedSeek-o1-72B"
-              ? "该模型不支持上传文件"
-              : isKnowledgeSearch
-                ? "推荐智能体激活时不可上传文件"
-                : "上传文件"
-          }
-          >
-            <Upload
-              fileList={uploadedFiles}
-              disabled={isUploadDisabled}
-              action="/api/uploadAndParseGetContent"
-              multiple
-              maxCount={3}
-              showUploadList={false}
-              beforeUpload={async (file, fileList) => {
+          {!showReport && (
+            <Tooltip title={
+              modelName === "MedSeek-o1-72B"
+                ? "该模型不支持上传文件"
+                : isKnowledgeSearch
+                  ? "推荐智能体激活时不可上传文件"
+                  : "上传文件"
+            }
+            >
+              <Upload
+                fileList={uploadedFiles}
+                disabled={isUploadDisabled}
+                action="/api/uploadAndParseGetContent"
+                multiple
+                maxCount={3}
+                showUploadList={false}
+                beforeUpload={async (file, fileList) => {
                 // 禁止 SVG 上传
-                if (file.type === "image/svg+xml" || /\.svg$/i.test(file.name)) {
-                  message.error("不支持上传SVG文件");
-                  return Upload.LIST_IGNORE;
-                }
-                if (uploadedFiles.length + fileList.length > 3) {
-                  message.warning("最多只能上传3个文件");
-                  return Upload.LIST_IGNORE;
-                }
-                // 如果当前模型是 Align-DS-V-72B-local，只允许图片类型
-                if (modelName === "Align-DS-V-72B-local" && !isImage(file)) {
-                  message.error("该模型只支持上传图片类型文件");
-                  return Upload.LIST_IGNORE;
-                }
-                if (isImage(file)) {
-                  // 只允许 Align-DS-V-72B-local 上传图片
-                  if (modelName !== "Align-DS-V-72B-local") {
-                    message.error("当前模型不支持上传图片类型文件");
+                  if (file.type === "image/svg+xml" || /\.svg$/i.test(file.name)) {
+                    message.error("不支持上传SVG文件");
                     return Upload.LIST_IGNORE;
                   }
-                  const base64 = await getBase64(file);
-                  // 先添加 uploading 状态
-                  setUploadedFiles((prev) => [
-                    ...prev,
-                    {
-                      uid: file.uid,
-                      name: file.name,
-                      size: file.size,
-                      status: "uploading",
-                      isImage: true,
-                      url:base64,
-                      localUrl: "", // 后端地址待补充
-                    },
-                  ]);
-                  // 异步上传
-                  try {
-                    const localUrl = await uploadImageToBackend(file);
-                    setUploadedFiles((prev) =>
-                      prev.map((f) =>
-                        f.uid === file.uid
-                          ? { ...f, status: "done", localUrl }
-                          : f,
-                      ),
-                    );
-                    message.success(`${file.name} 上传成功`);
-                  } catch (err) {
-                    setUploadedFiles((prev) =>
-                      prev.map((f) =>
-                        f.uid === file.uid
-                          ? { ...f, status: "error" }
-                          : f,
-                      ),
-                    );
-                    message.error(`${file.name} 上传失败`);
+                  // 删除已存在同名或同uid的文件，避免状态污染
+                  setUploadedFiles((prev) => prev.filter((f) => f.uid !== file.uid && f.name !== file.name));
+                  if (uploadedFiles.length + fileList.length > 3) {
+                    message.warning("最多只能上传3个文件");
+                    return Upload.LIST_IGNORE;
                   }
-                  return Upload.LIST_IGNORE;
-                } else {
-                  setUploadedFiles((prev) => [
-                    ...prev,
-                    {
-                      uid: file.uid,
-                      name: file.name,
-                      size: file.size,
-                      status: "uploading",
-                      isImage: false,
-                      url: "", // 后端url待补充
-                    },
-                  ]);
-                  return true;
-                }
-              }}
-              onChange={(info) => {
-                const { file } = info;
-                if (isImage(file)) return;
-                setUploadedFiles((prev) => prev.map((f) => {
-                  if (f.uid === file.uid) {
-                    if (file.status === "done") {
-                      message.success(`${file.name} 上传成功`);
-                      const index = prev.findIndex((ff) => ff.uid === file.uid);
-                      if (file.response?.data?.result && index !== -1) {
-                        handleSetUploadResult(file.response.data.result, index);
-                      }
-                      return { ...f, status: "done", url: file.response?.url };
-                    } else if (file.status === "error") {
-                      message.error(`${file.name} 上传失败`);
-                      return { ...f, status: "error" };
-                    } else if (file.status === "uploading") {
-                      return { ...f, status: "uploading" };
+                  // 如果当前模型是 Align-DS-V-72B-local，只允许图片类型
+                  if (modelName === "Align-DS-V-72B-local" && !isImage(file)) {
+                    message.error("该模型只支持上传图片类型文件");
+                    return Upload.LIST_IGNORE;
+                  }
+                  if (isImage(file)) {
+                  // 只允许 Align-DS-V-72B-local 上传图片
+                    if (modelName !== "Align-DS-V-72B-local") {
+                      message.error("当前模型不支持上传图片类型文件");
+                      return Upload.LIST_IGNORE;
                     }
+                    const base64 = await getBase64(file);
+                    // 先添加 uploading 状态
+                    setUploadedFiles((prev) => [
+                      ...prev,
+                      {
+                        uid: file.uid,
+                        name: file.name,
+                        size: file.size,
+                        status: "uploading",
+                        isImage: true,
+                        url:base64,
+                        localUrl: "", // 后端地址待补充
+                      },
+                    ]);
+                    // 异步上传
+                    try {
+                      const localUrl = await uploadImageToBackend(file);
+                      setUploadedFiles((prev) =>
+                        prev.map((f) =>
+                          f.uid === file.uid
+                            ? { ...f, status: "done", localUrl }
+                            : f,
+                        ),
+                      );
+                      message.success(`${file.name} 上传成功`);
+                    } catch (err) {
+                      setUploadedFiles((prev) =>
+                        prev.map((f) =>
+                          f.uid === file.uid
+                            ? { ...f, status: "error" }
+                            : f,
+                        ),
+                      );
+                      message.error(`${file.name} 上传失败`);
+                    }
+                    return Upload.LIST_IGNORE;
+                  } else {
+                    setUploadedFiles((prev) => [
+                      ...prev,
+                      {
+                        uid: file.uid,
+                        name: file.name,
+                        size: file.size,
+                        status: "uploading",
+                        isImage: false,
+                        url: "", // 后端url待补充
+                      },
+                    ]);
+                    return true;
                   }
-                  return f;
-                }));
-              }}
-            >
-              <UploadButton type="button" isSending={isSending}>
-                <UploadIcon />
-              </UploadButton>
-            </Upload>
-          </Tooltip>
+                }}
+                onChange={(info) => {
+                  const { file } = info;
+                  if (isImage(file)) return;
+                  setUploadedFiles((prev) => prev.map((f) => {
+                    if (f.uid === file.uid) {
+                      if (file.status === "done") {
+                        message.success(`${file.name} 上传成功`);
+                        const index = prev.findIndex((ff) => ff.uid === file.uid);
+                        if (file.response?.data?.result && index !== -1) {
+                          handleSetUploadResult(file.response.data.result, index);
+                        }
+                        return { ...f, status: "done", url: file.response?.url };
+                      } else if (file.status === "error") {
+                        message.error(`${file.name} 上传失败`);
+                        return { ...f, status: "error" };
+                      } else if (file.status === "uploading") {
+                        return { ...f, status: "uploading" };
+                      }
+                    }
+                    return f;
+                  }));
+                }}
+              >
+                <UploadButton disabled={isUploadDisabled} isSending={isSending} ghost>
+                  <UploadIcon />
+                </UploadButton>
+              </Upload>
+            </Tooltip>
+          )}
           <SendButton
             onClick={isSending ? onPause : onButtonClick}
             disabled={!(isSending && !isPaused) && internalValue === ""}
@@ -558,9 +568,9 @@ const SearchButton = styled(Button) <{ pressed: boolean; isDarkMode: boolean; is
     border: ${(props) => (props.isDarkMode ? "1px solid rgb(98,98,98) !important" : "none")};
 `;
 
-const UploadButton = styled.button<{ isSending?: boolean }>`
+const UploadButton = styled(Button)<{ isSending?: boolean }>`
   position: relative;
-  top:${(isSending) => (isSending ? "5px" : "0")};
+  top: ${(props) => (props.isSending ? "5px" : "0")};
 `;
 
 const SendButton = styled.button`

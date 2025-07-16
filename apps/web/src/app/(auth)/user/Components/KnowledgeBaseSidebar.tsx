@@ -1,9 +1,9 @@
 import { CommentOutlined, DeleteOutlined,
-  EditOutlined, SearchOutlined } from "@ant-design/icons";
-import { Button, Dropdown, Input, List,Menu, Modal, Tooltip } from "antd";
+  EditOutlined, FileTextOutlined,SearchOutlined } from "@ant-design/icons";
+import { Button, Dropdown, Input, List,Menu, Tooltip } from "antd";
 import { Layout } from "antd";
-import React, { forwardRef, useEffect, useImperativeHandle, useState } from "react";
-import { DEFAULT_BACKGROUND_COLOR,DEFAULT_PRIMARY_COLOR,ICON_COLOR,ICON_COLOR_HOVER } from "src/app/clientLayout";
+import React, { forwardRef, useImperativeHandle, useState } from "react";
+import { DEFAULT_PRIMARY_COLOR,ICON_COLOR,ICON_COLOR_HOVER } from "src/app/clientLayout";
 import {
   KnowledgeIcon,
   MenuFoldIcon,
@@ -39,6 +39,11 @@ interface KnowledgeBaseSidebarProps {
   handleClearAllDirectModelConversations: () => void;
   handleClearAllAgentConversations: () => void;
   handleDeleteUserConversationsInKnowledgeBase: (knowledgeBaseId: number) => void;
+  handleWithReport: () => void;
+  setShowReport: (show: boolean) => void;
+  setFullReportVisible: (visible: boolean) => void;
+  setCanGenerateReport: (canGenerate: boolean) => void;
+  knowledgeBaseStatus: "loading" | "error" | "success";
 }
 
 interface KnowledgeBaseSidebarRef {
@@ -65,6 +70,11 @@ const KnowledgeBaseSidebar = forwardRef<KnowledgeBaseSidebarRef, KnowledgeBaseSi
     handleClearAllDirectModelConversations,
     handleClearAllAgentConversations,
     handleDeleteUserConversationsInKnowledgeBase,
+    handleWithReport,
+    setShowReport,
+    setFullReportVisible,
+    setCanGenerateReport,
+    knowledgeBaseStatus,
   },
   ref,
 ) => {
@@ -213,6 +223,9 @@ const KnowledgeBaseSidebar = forwardRef<KnowledgeBaseSidebarRef, KnowledgeBaseSi
     setIsConversationSidebarVisible(false);
     onKnowledgeBaseChange(null);
     onConversationChange(null);
+    setCanGenerateReport(true); // 重置报告生成状态
+    setShowReport(false);
+    setFullReportVisible(false);
   };
 
   return (
@@ -260,7 +273,13 @@ const KnowledgeBaseSidebar = forwardRef<KnowledgeBaseSidebarRef, KnowledgeBaseSi
                 shape="circle"
                 icon={<CommentOutlined style={{ fontSize: 20 }} />}
                 onClick={() => { onConversationChange(null);
-                  onKnowledgeBaseChange(null); setIsConversationSidebarVisible(false); setShowChatWithAgent(false); }}
+                  onKnowledgeBaseChange(null);
+                  setIsConversationSidebarVisible(false);
+                  setShowChatWithAgent(false);
+                  setShowReport(false);
+                  setFullReportVisible(false);
+                  setCanGenerateReport(true); // 重置报告生成状态
+                }}
                 style={{
                   marginTop: "26px",
                   display: "flex",
@@ -287,6 +306,25 @@ const KnowledgeBaseSidebar = forwardRef<KnowledgeBaseSidebarRef, KnowledgeBaseSi
                 }}
               />
             </Tooltip>
+            <Tooltip title="智慧报告" placement="right">
+              <Button
+                ghost
+                type="default"
+                shape="circle"
+                icon={<FileTextOutlined style={{ fontSize: 20 }} />}
+                onClick={handleWithReport}
+                style={{
+                  marginTop: "16px",
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "center",
+                  border: "none",
+                  color:DEFAULT_PRIMARY_COLOR,
+                }}
+                loading={knowledgeBaseStatus === "loading"}
+                disabled={knowledgeBaseStatus !== "success"}
+              />
+            </Tooltip>
           </>
         ) : (
           <>
@@ -308,7 +346,13 @@ const KnowledgeBaseSidebar = forwardRef<KnowledgeBaseSidebarRef, KnowledgeBaseSi
                 borderRadius: "12px",
               }}
               onClick={() => { onConversationChange(null);
-                onKnowledgeBaseChange(null); setIsConversationSidebarVisible(false); setShowChatWithAgent(false); }}
+                onKnowledgeBaseChange(null);
+                setIsConversationSidebarVisible(false);
+                setShowChatWithAgent(false);
+                setShowReport(false);
+                setFullReportVisible(false);
+                setCanGenerateReport(true); // 重置报告生成状态
+              }}
             >
               和大模型对话
             </Button>
@@ -331,6 +375,27 @@ const KnowledgeBaseSidebar = forwardRef<KnowledgeBaseSidebarRef, KnowledgeBaseSi
               onClick={handleChatWithKB}
             >
               和智能体对话
+            </Button>
+            {/* 智慧报告 */}
+            <Button
+              type="primary"
+              icon={<FileTextOutlined style={{ fontSize: 20 }} />}
+              style={{
+                width: "9.57rem",
+                marginBottom: "16px",
+                height: "2.85rem",
+                position: "relative",
+                left: "50%",
+                transform: "translateX(calc(-50% - 20px))",
+                background:ICON_COLOR,
+                color:DEFAULT_PRIMARY_COLOR,
+                borderRadius: "12px",
+              }}
+              onClick={handleWithReport}
+              loading={knowledgeBaseStatus === "loading"}
+              disabled={knowledgeBaseStatus !== "success"}
+            >
+              智慧报告
             </Button>
             {/* 搜索框 */}
             <Input
@@ -440,8 +505,8 @@ const KnowledgeBaseSidebar = forwardRef<KnowledgeBaseSidebarRef, KnowledgeBaseSi
                             onKnowledgeBaseChange(null);
                             setIsConversationSidebarVisible(false);
                             setShowChatWithAgent(false);
-                          }
-                          }
+                            setShowReport(false);
+                          }}
                         >
                           <SpanWithMask>{conv.name}</SpanWithMask>
                         </ConversationName>

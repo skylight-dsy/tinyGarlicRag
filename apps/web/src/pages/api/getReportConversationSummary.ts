@@ -1,0 +1,55 @@
+export default async function handler(req, res) {
+  if (req.method !== "POST") {
+    res.status(405).json({ error: "Method Not Allowed" });
+    return;
+  }
+
+
+  const { question, conversation } = req.body; // 前端传来的提问和对话
+
+  if (!question || !conversation) {
+    res.status(400).json({ error: "缺少必要参数: question 或 conversation" });
+    return;
+  }
+
+  try {
+    const prompt = `
+      你是一个智能助手，请根据以下对话生成一个简洁的标题：
+      - 用户想生成一份学术报告，用户发送的消息是${question}
+
+      请用20个字符以内的中文，提炼出一个精准的标题。
+      直接返回标题，不要添加其他内容。
+    `;
+
+    const response = await fetch(process.env.NEXTCHAT_URL || "", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "Authorization": `Bearer ${process.env.API_KEY}`,
+      },
+      body: JSON.stringify({
+        model: "deepseek-v3",
+        messages: [{ role: "user", content: prompt }],
+        temperature: 0.5,
+        stream: false,
+        conversation_id:"1X",
+      }),
+    });
+
+    if (!response.ok) {
+      res.status(response.status).json({ error: `请求失败: ${response.statusText}` });
+      return;
+    }
+
+    const data = await response.json();
+    const generatedTitle = data.choices?.[0]?.message?.content?.trim() || "未命名对话";
+
+    res.status(200).json({
+      title: generatedTitle,
+      question,
+      conversation,
+    });
+  } catch (error: any) {
+    res.status(500).json({ error: error.message || "未知错误" });
+  }
+}

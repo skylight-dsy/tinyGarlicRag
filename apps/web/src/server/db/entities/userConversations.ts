@@ -10,27 +10,48 @@ export interface FileNameWithImgurl {
   imgurl?: string; // base64字符串，可选
 }
 
+export interface SubSection {
+  title: string;
+  content: string;
+  subSections?: SubSection[]; // 递归支持多级
+}
+
+export interface ReportSection {
+  title: string;
+  content: string;
+  subSections?: SubSection[];
+}
+export interface ReportOutlineItem {
+  title: string;
+  sections: ReportSection[];
+}
+export interface Report {
+  outline: ReportOutlineItem[];
+}
+
 export class UserConversations {
   id!: number;
-  user!: User; // 关联用户表
-  knowledgeBase: KnowledgeBase | null; // 关联智能体表，允许为空
+  user!: User;
+  knowledgeBase: KnowledgeBase | null;
   question: string;
   answer: string;
-  isProcessed: boolean; // 是否已处理
-  conversationId: string; // 对话 ID
+  report?: Report; // <--- 新增结构化大纲字段
+  isProcessed: boolean;
+  conversationId: string;
   think?: string;
   thinkTime?: number;
-  disliked?: number; // 点赞或点踩
+  disliked?: number;
   createTime?: Date;
   docs?: DocItem[]; // 新增字段：文档数组
   fileNames?: FileNameWithImgurl[]; // 现在是对象数组
 
   constructor(init: {
     user: User;
-    knowledgeBase?: KnowledgeBase | null; // 可选或为空
+    knowledgeBase?: KnowledgeBase | null;
     question: string;
     answer: string;
-    isProcessed?: boolean; // 默认为 false
+    report?: Report; // <--- 新增
+    isProcessed?: boolean;
     conversationId: string;
     think?: string;
     thinkTime?: number;
@@ -43,6 +64,7 @@ export class UserConversations {
     this.knowledgeBase = init.knowledgeBase ?? null;
     this.question = init.question;
     this.answer = init.answer;
+    this.report = init.report; // <--- 新增
     this.isProcessed = init.isProcessed ?? false;
     this.conversationId = init.conversationId;
     this.disliked = init.disliked;
@@ -53,7 +75,6 @@ export class UserConversations {
     this.fileNames = init.fileNames;
   }
 }
-
 export const conversationEntitySchema = new EntitySchema<UserConversations>({
   class: UserConversations,
   tableName: "user_conversations",
@@ -96,3 +117,7 @@ conversationEntitySchema.addProperty("createTime", Date, {
 });
 conversationEntitySchema.addProperty("docs", "json", { nullable: true });
 conversationEntitySchema.addProperty("fileNames", "json", { nullable: true });
+
+conversationEntitySchema.addProperty("report", "json", {
+  nullable: true, // 可为空
+});

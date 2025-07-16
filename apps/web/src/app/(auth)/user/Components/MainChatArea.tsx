@@ -1,12 +1,13 @@
 import { message as antMessage } from "antd";
-import React from "react";
-import MessageListContainer from "src/app/(auth)/user/Components/MessageListContainer";
+import React, { useRef, useState } from "react";
+import MessageListContainer from "src/app/(auth)/user/Components/MessageList/MessageListContainer";
 import FaqSection from "src/app/(auth)/user/Components/QuestionSection";
 import TextAreaWithButton from "src/app/(auth)/user/Components/TextAreaWithButton";
+import { handleGenerateFullReport } from "src/app/(auth)/user/Hooks/handleGenerateFullReport";
+import { handleGenerateReportClick } from "src/app/(auth)/user/Hooks/handleGenerateReportClick";
 import { Message } from "src/models/message";
 import { trpc } from "src/server/trpc/api";
 import { SanitizedKnowledgeBase } from "src/server/trpc/route/user/getRecommendKnowledge";
-import { useUserStore } from "src/store/userStore";
 import { Conversation, KnowledgeBase } from "src/types/knowledgeBase";
 import { categories } from "src/utils/chat/categories";
 import { handleDislike,handleLike } from "src/utils/chat/feedBackHandler";
@@ -23,6 +24,7 @@ export interface UIProps {
   textColor: string;
   iconColor: string;
   buttonColor: string;
+  showReport: boolean;
 }
 export interface StateProps {
   isFaqVisible: boolean;
@@ -44,6 +46,9 @@ export interface StateProps {
   messages: Map<string, Message[]>;
   directModelConversations: Conversation[];
   modelName: string;
+  fullReportContent: string;
+  fullReportVisible: boolean
+  canGenerateReport: boolean;
 }
 export interface Callbacks {
   handleViewDetails: (id: number) => void;
@@ -58,6 +63,18 @@ export interface Callbacks {
   handleSetUploadResult: (text: string,index: number) => void;
   handleDeleteFile: (index: number) => void;
   handleChangeConversationModel: (params: { modelName: string; conversationId: string }) => Promise<void>;
+  handleGenerateChapterContent: (params: { parentDialogId: string;
+    promptContent: {
+      paperTitle: string;
+      chapterTitle: string;
+      sections: {
+        title: string;
+        content: string;
+        wordCount?: string;
+      }[];
+    };
+    knowledgeBaseIdList: string[];
+  }) => Promise<{ title: string; content: string }[] | null>;
   togglePanel: (key: string) => void;
   setRecommendedKnowledgeBases: React.Dispatch<React.SetStateAction<SanitizedKnowledgeBase[] | null>>;
   setSelectedConversationId: React.Dispatch<React.SetStateAction<string | null>>;
@@ -68,6 +85,9 @@ export interface Callbacks {
   setUploadedFiles: React.Dispatch<React.SetStateAction<any[]>>;
   setMessages: React.Dispatch<React.SetStateAction<Map<string, Message[]>>>;
   setModelName: React.Dispatch<React.SetStateAction<string>>;
+  setFullReportContent: React.Dispatch<React.SetStateAction<string>>;
+  setFullReportVisible: React.Dispatch<React.SetStateAction<boolean>>;
+  setCanGenerateReport: React.Dispatch<React.SetStateAction<boolean>>;
 }
 
 export interface MainChatAreaProps {
@@ -116,6 +136,9 @@ const MainChatArea: React.FC<MainChatAreaProps> = ({
     messages,
     directModelConversations,
     modelName,
+    fullReportContent,
+    fullReportVisible,
+    canGenerateReport,
   } = state;
 
   const {
@@ -124,6 +147,7 @@ const MainChatArea: React.FC<MainChatAreaProps> = ({
     textColor,
     iconColor,
     buttonColor,
+    showReport,
   } = ui;
 
   const {
@@ -139,6 +163,7 @@ const MainChatArea: React.FC<MainChatAreaProps> = ({
     handleSetUploadResult,
     handleDeleteFile,
     handleChangeConversationModel,
+    handleGenerateChapterContent,
     togglePanel,
     setRecommendedKnowledgeBases,
     setSelectedConversationId,
@@ -149,12 +174,21 @@ const MainChatArea: React.FC<MainChatAreaProps> = ({
     setUploadedFiles,
     setMessages,
     setModelName,
+    setFullReportContent,
+    setFullReportVisible,
+    setCanGenerateReport,
   } = callbacks;
 
   const putDislikeQuestion = trpc.knowledge.putDislikeQuestion.useMutation();
   const deleteDislikeQuestion = trpc.knowledge.deleteDislikeQuestion.useMutation();
   const sendFeedback = trpc.chat.sendFeedback.useMutation();
   const updateUserConversation = trpc.knowledge.updateUserConversation.useMutation();
+  const saveEssay = trpc.chat.saveEssay.useMutation();
+  const [fullReportLoading, setFullReportLoading] = useState(false);
+  const [selectedKbIdMap, setSelectedKbIdMap] = useState<Record<number, Set<string>>>({});
+  const fullReportTaskIdRef = useRef(0);
+  // 存储对话记录
+  const putQuestion = trpc.knowledge.saveUserConversation.useMutation();
 
 
   const handleFeedback: HandleFeedbackType = (query, answer, feedback) => {
@@ -177,8 +211,18 @@ const MainChatArea: React.FC<MainChatAreaProps> = ({
     );
   };
 
-
-
+  const handleKbChange = (chapterIdx: number, kbId: string, checked: boolean) => {
+    setSelectedKbIdMap((prev) => {
+      const prevSet: Set<string> = prev[chapterIdx] ? new Set(prev[chapterIdx]) : new Set<string>();
+      if (checked) {
+        prevSet.add(kbId);
+      } else {
+        prevSet.delete(kbId);
+      }
+      // 明确返回类型
+      return { ...prev, [chapterIdx]: prevSet } as Record<number, Set<string>>;
+    });
+  };
 
   const updateMessageFeedback = async (
     text: string,
@@ -197,7 +241,7 @@ const MainChatArea: React.FC<MainChatAreaProps> = ({
 
     // 如果未找到目标消息，直接返回
     if (!targetMessage) {
-      antMessage.warning("未找到目标消息，无法更新反馈状态");
+      antMessage.warning(" ");
       return;
     }
 
@@ -226,6 +270,25 @@ const MainChatArea: React.FC<MainChatAreaProps> = ({
     });
   };
 
+  React.useEffect(() => {
+    if (fullReportVisible) {
+      setCanGenerateReport(false);
+    }
+  }, [fullReportVisible]);
+
+  const currentMessages = getMessages(selectedConversationId, messages);
+
+  const updateMessagesCallback = (cb: (prev: Message[]) => Message[]) => {
+    setMessages((prevMap) => {
+      const oldList = prevMap.get(selectedConversationId || "") || [];
+      const newList = cb(oldList);
+      const newMap = new Map(prevMap);
+      newMap.set(selectedConversationId || "", newList);
+      return newMap;
+    });
+  };
+
+
   return (
     <ChatContainer>
       {isFaqVisible && (
@@ -241,6 +304,7 @@ const MainChatArea: React.FC<MainChatAreaProps> = ({
             titleColor={titleColor}
             fontColor={fontColor}
             selectedKnowledgeBase={selectedKnowledgeBase}
+            showReport={showReport}
           />
         </div>
       )}
@@ -248,7 +312,7 @@ const MainChatArea: React.FC<MainChatAreaProps> = ({
         marginTop: isConversationSidebarVisible ? "calc(11.14rem - 64px)" : "0px",
         marginLeft: isConversationSidebarVisible ? "250px" : "0px",
         height: isConversationSidebarVisible ? "66%" : "80%",
-        overflow: "auto",
+        overflow:  "auto",
       }}
       >
         {recommendedKnowledgeBases || isLoadingRecommend ? (
@@ -280,6 +344,7 @@ const MainChatArea: React.FC<MainChatAreaProps> = ({
             iconColor={iconColor}
             copyIcons={copyIcons}
             handleCopyCode={handleCopyCode}
+            showReport={showReport}
             handleLike={(message, index) =>
               handleLike(
                 message,
@@ -303,9 +368,65 @@ const MainChatArea: React.FC<MainChatAreaProps> = ({
             expanded={expanded}
             userName={username}
             handleAddAnswer={handleSaveQA}
+            fullReportContent={fullReportContent}
+            fullReportLoading={fullReportLoading}
+            fullReportVisible={fullReportVisible}
+            onCloseReportContent={() => { setFullReportVisible(false); setCanGenerateReport(true); }}
+            onKbChange={handleKbChange}
+            setFullReportVisible={setFullReportVisible}
+            setFullReportLoading={setFullReportLoading}
+            setFullReportContent={setFullReportContent}
           />
         )}
       </div>
+      {showReport && !(isProcessing && !isPaused) && selectedConversationId && canGenerateReport && (
+        <div style={{
+          width: "100%",
+          display: "flex",
+          justifyContent: "center",
+          position: "relative",
+          bottom: "70px",
+          marginBottom: "8px",
+          zIndex: 20,
+        }}
+        >
+          <button
+            style={{
+              borderRadius: 20,
+              background: "#4A82EA",
+              color: "#fff",
+              fontWeight: 500,
+              fontSize: 16,
+              border: "none",
+              padding: "8px 32px",
+              boxShadow: "0 2px 8px rgba(74,130,234,0.08)",
+              cursor: "pointer",
+            }}
+            onClick={() =>
+              handleGenerateReportClick({
+                setFullReportVisible,
+                setFullReportLoading,
+                setFullReportContent,
+                setCanGenerateReport,
+                fullReportTaskIdRef,
+                selectedConversationId: selectedConversationId,
+                knowledgeBases,
+                directModelConversations,
+                antMessage,
+                messages,
+                handleGenerateFullReport,
+                handleGenerateChapterContent,
+                selectedKbIdMap,
+                saveEssay,
+                putQuestion,
+                updateMessagesCallback,
+              })
+            }
+          >
+            基于大纲生成报告文档
+          </button>
+        </div>
+      )}
       <StickyInputContainer
         isSidebarCollapsed={isSidebarCollapsed}
         isFaqVisible={isFaqVisible}
@@ -339,6 +460,7 @@ const MainChatArea: React.FC<MainChatAreaProps> = ({
           handleChangeConversationModel={handleChangeConversationModel}
           directModelConversations={directModelConversations}
           modelName={modelName}
+          showReport={showReport}
         />
       </StickyInputContainer>
       <StickyDisclaimerContainer
@@ -402,9 +524,4 @@ const StickyDisclaimerContainer = styled.div<{ isSidebarCollapsed: boolean;isCon
   border-radius: 8px;
   width: 60%;
 `;
-
-
-
-
 export default MainChatArea;
-

@@ -5,13 +5,18 @@ import { clearAllAgentConversations } from "./clearAllconversationsWithKnowledge
 import { clearAllDirectModelConversations } from "./clearAllConversationsWithModal";
 import { createConversation } from "./createNewConversation";
 import { createConversationWithModel } from "./createNewConversationWithModel";
+import { createReport } from "./createReport";
+import { createReportConversation } from "./createReportConversation";
 import { deleteUserConversationsInKnowledgeBase } from "./deleteChatInKnowledge";
 import { deleteConversation } from "./deleteConversation";
 import { sendFeedback } from "./feedback";
+import { generateChapterContent } from "./generateChapterContent";
+import { generateFullReport } from "./generateFullReport";
 import { getUserAccessibleKnowledgeBases } from "./getAvailableKnowLedge";
 import { getLastReference } from "./getChatRefrence";
 import { getKnowledgeBaseStatistics } from "./getClassificationQuestion";
 import { getUserConversationsInKnowledgeBase } from "./getConversation";
+import { getEssay } from "./getEssay";
 import { getConversationHistory } from "./getHistoryConversation";
 import { getUnansweredQuestions } from "./getNoAnswerDetail";
 import { getUnansweredQuestionsInRange } from "./getNoAnswerQuestion";
@@ -22,6 +27,9 @@ import { getMentionedQuestionsStatistics } from "./getUserQuestion";
 import { createUnansweredQuestion } from "./putNoAnswerQuestion";
 import { createTokenSpeedEntry } from "./putSpeed";
 import { renameConversation } from "./renameConversation";
+import { saveEssay } from "./saveEssay";
+import { saveReport } from "./saveReport";
+import { updateReportOutlineItem } from "./updateReportOutlineItem";
 
 export const chat = router({
   sendFeedback,
@@ -47,4 +55,12 @@ export const chat = router({
   clearAllAgentConversations,
   deleteUserConversationsInKnowledgeBase,
   changeConversationModel,
+  createReport,
+  createReportConversation,
+  generateChapterContent,
+  updateReportOutlineItem,
+  saveEssay,
+  saveReport,
+  getEssay,
+  generateFullReport,
 });

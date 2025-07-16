@@ -55,15 +55,19 @@ export function useChatState() {
   const [hoveredCodeBlock, setHoveredCodeBlock] = useState<number | null>(null);
   const [isModalVisible, setIsModalVisible] = useState(false);
   const [copyIcons, setCopyIcons] = useState<Record<number, React.ReactNode>>({});
-
+  const [showReport, setShowReport] = useState(false);
+  const [fullReportContent, setFullReportContent] = useState("");
+  const [canGenerateReport, setCanGenerateReport] = useState(true);
   // 消息队列
   const [queuedMessages, setQueuedMessages] = useState<Message[]>([]);
 
   // ref
   const abortControllerRef = useRef<AbortController | null>(null);
+  const [fullReportVisible, setFullReportVisible] = useState(false);
 
   // 封装一些常用操作
   const updateMessages = (conversationId: string, newMessages: Message[]) => {
+    if (newMessages.length === 0) return;
     setMessages((prev) => {
       const updated = new Map(prev);
       updated.set(conversationId, newMessages);
@@ -115,5 +119,9 @@ export function useChatState() {
     copyIcons, setCopyIcons,
     queuedMessages, setQueuedMessages,
     abortControllerRef,
+    showReport, setShowReport,
+    fullReportContent, setFullReportContent,
+    fullReportVisible, setFullReportVisible,
+    canGenerateReport, setCanGenerateReport,
   };
 }
