@@ -27,6 +27,11 @@ const ConversationSidebar: React.FC<ConversationSidebarProps> = ({
 }) => {
   if (!knowledgeBase) return null;
 
+  // 排序：createTime降序（最新的在最上面）
+  const sortedConversations = [...knowledgeBase.conversations].sort(
+    (a, b) => new Date(b.createTime).getTime() - new Date(a.createTime).getTime(),
+  );
+
   const handleMenuClick = (key: string, conversationId: string) => {
     if (key === "rename") {
       onRenameConversation(conversationId);
@@ -46,8 +51,8 @@ const ConversationSidebar: React.FC<ConversationSidebarProps> = ({
         },
         {
           key: "delete",
-          label: <span style={{ color: "red" }}>删除</span>, // 设置文字为红色
-          icon: <DeleteOutlined style={{ color: "red" }} />, // 设置图标为红色
+          label: <span style={{ color: "red" }}>删除</span>,
+          icon: <DeleteOutlined style={{ color: "red" }} />,
         },
       ]}
     />
@@ -86,7 +91,7 @@ const ConversationSidebar: React.FC<ConversationSidebarProps> = ({
 
       {/* 对话列表 */}
       <List
-        dataSource={knowledgeBase.conversations}
+        dataSource={sortedConversations}
         renderItem={(conv) => (
           <ConversationItem
             className={selectedConversationId === conv.id ? "selected" : ""}
@@ -136,11 +141,11 @@ const ConversationItem = styled.div`
   transition: background-color 0.3s;
 
   &:hover {
-    background-color: ${ICON_COLOR_HOVER}; /* 鼠标悬停时的背景色 */
+    background-color: ${ICON_COLOR_HOVER};
   }
 
   &.selected {
-    background-color: ${ICON_COLOR} !important; /* 使用动态透明背景 */
+    background-color: ${ICON_COLOR} !important;
   }
 
   &:hover > div {
