@@ -2,7 +2,6 @@ import { EntityManager } from "@mikro-orm/core";
 import { TRPCError } from "@trpc/server";
 import axios from "axios";
 import { KnowledgeBase } from "src/server/db/entities/knowledgeBase";
-import { KnowledgeBaseLLM } from "src/server/db/entities/knowledgeBaseLLM";
 import { User } from "src/server/db/entities/user";
 import { UserFavoriteKnowledgeBase } from "src/server/db/entities/userFavoriteKnowledgeBase";
 import { authProcedure } from "src/server/trpc/procedure/base";
@@ -60,7 +59,7 @@ export const scheduleKnowledge = authProcedure
 
     // 获取当前用户的收藏记录
     const favoriteRecords = await em.find(UserFavoriteKnowledgeBase, {
-      user: { id: user!.id },
+      user: { id: user.id },
       knowledgeBase: { id: { $in: knowledgeBases.map((kb) => kb.id) } },
     });
 

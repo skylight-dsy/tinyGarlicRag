@@ -20,12 +20,9 @@ export const getManageableKnowledgeBases = libraryAdminAuthProcedure
   .query(async ({ ctx: { user }, input }) => {
     const em: EntityManager = await forkEntityManager();
 
-    // 验证用户是否存在
-    const foundUser = await em.findOne(User, { id: user!.id });
-
     // 获取用户收藏的知识库 ID 列表
     const favoriteRelations = await em.find(UserFavoriteKnowledgeBase, {
-      user: { id: foundUser!.id },
+      user: { id: user.id },
     });
     const favoriteKnowledgeBaseIds = new Set(favoriteRelations.map((rel) => rel.knowledgeBase.id));
 
@@ -69,14 +66,14 @@ export const getManageableKnowledgeBases = libraryAdminAuthProcedure
     let manageableKnowledgeBases: KnowledgeBase[] = [];
 
     // 如果是 ADMIN，获取所有知识库
-    if (foundUser!.role === Role.ADMIN) {
+    if (user.role === Role.ADMIN) {
       manageableKnowledgeBases = await em.find(KnowledgeBase, {});
     }
     // 如果是 LIBRARY_ADMIN，获取 isAdmin = true 的关联知识库
-    else if (foundUser!.role === Role.LIBRARY_ADMIN) {
+    else if (user.role === Role.LIBRARY_ADMIN) {
       const adminRelations = await em.find(
         KnowledgeBaseUserRelation,
-        { user: foundUser!.id, isAdmin: true },
+        { user: user.id, isAdmin: true },
         { populate: ["knowledgeBase"]},
       );
       manageableKnowledgeBases = adminRelations.map((rel) => rel.knowledgeBase);

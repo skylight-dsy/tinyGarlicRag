@@ -60,14 +60,16 @@ export const libraryAdminMiddleware = middleware(async ({ ctx, next }) => {
       });
     }
 
-    // 将用户信息存储到 ctx 中，供后续使用
-    ctx.user = {
-      id: userId,
-      role: sessionData.role,
-    };
-
     // 如果用户具有 LIBRARY_ADMIN 或 ADMIN 权限，继续执行下一个中间件或 resolver
-    return next();
+    return next({
+      ctx: {
+        ...ctx,
+        user: {
+          id: userId,
+          role: sessionData.role, // 确保 role 属性在这里被赋值
+        },
+      },
+    });
   } catch (error) {
     throw new TRPCError({ code: "UNAUTHORIZED", message: "无效的 token" });
   }

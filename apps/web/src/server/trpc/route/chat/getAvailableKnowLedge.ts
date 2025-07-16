@@ -50,7 +50,7 @@ export const getUserAccessibleKnowledgeBases = authProcedure
     // 1. 获取与当前用户相关的所有 KnowledgeBaseUserRelation 实体
     const userRelations = await em.find(
       KnowledgeBaseUserRelation,
-      { user: user!.id },
+      { user: user.id },
       { populate: ["knowledgeBase"]},
     );
 
@@ -86,7 +86,7 @@ export const getUserAccessibleKnowledgeBases = authProcedure
 
     // 6. 查找用户已收藏的知识库id
     const favorites = await em.find(UserFavoriteKnowledgeBase, {
-      user: user!.id,
+      user: user.id,
     }, { populate: ["knowledgeBase"]});
     const favoriteKbIds = new Set(favorites.map((f) => f.knowledgeBase.id));
 

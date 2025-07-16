@@ -46,12 +46,20 @@ export const authMiddleware = middleware(async ({ ctx, next }) => {
     }
 
     // 将用户信息存储到 ctx 中，包含 role
-    ctx.user = {
-      id: userId,
-      role: sessionData.role, // 确保 role 属性在这里被赋值
-    };
+    // ctx.user = {
+    //   id: userId,
+    //   role: sessionData.role, // 确保 role 属性在这里被赋值
+    // };
 
-    return next();
+    return next({
+      ctx: {
+        ...ctx,
+        user: {
+          id: userId,
+          role: sessionData.role, // 确保 role 属性在这里被赋值
+        },
+      },
+    });
   // eslint-disable-next-line @typescript-eslint/no-unused-vars
   } catch (error) {
     throw new TRPCError({ code: "UNAUTHORIZED", message: "无效的 token" });

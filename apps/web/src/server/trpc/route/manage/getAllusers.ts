@@ -50,12 +50,6 @@ export const userRouter = libraryAdminAuthProcedure
   .query(async ({ input, ctx: { user } }) => {
     const em: EntityManager = await forkEntityManager();
 
-    // 验证用户是否存在
-    const foundUser = await em.findOne(User, { id: user?.id });
-    if (!foundUser) {
-      throw new TRPCError({ code: "NOT_FOUND", message: "用户未找到" });
-    }
-
     const { page, pageSize, identity, name, role } = input;
 
     try {

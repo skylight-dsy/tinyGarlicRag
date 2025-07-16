@@ -27,7 +27,7 @@ export const clearAllAgentConversations = authProcedure
     // 查找所有属于该用户、且 isDirectModelConversation = false 的对话
     const conversations = await em.find(
       ConversationList,
-      { userId: user!.id, isDirectModelConversation: false },
+      { userId: user.id, isDirectModelConversation: false },
     );
 
     // 记录清空数量

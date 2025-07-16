@@ -24,7 +24,7 @@ export const getUserDirectModelConversations = authProcedure
     // 查询用户所有与大模型相关的对话（knowledgeBaseId 为 null 且 isDirectModelConversation 为 true）
     const conversations = await em.find(ConversationList, {
       knowledgeBaseId: null, // 仅查找 knowledgeBaseId 为 null 的记录
-      userId: user!.id,
+      userId: user.id,
       isDirectModelConversation: true, // 仅查找直接与大模型对话的记录
     });
 

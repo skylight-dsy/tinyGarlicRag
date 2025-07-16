@@ -23,10 +23,6 @@ export const getUserConversationsInKnowledgeBase = authProcedure
   .query(async ({ input, ctx: { user } }) => {
     const em: EntityManager = await forkEntityManager();
 
-    if (!user) {
-      throw new TRPCError({ code: "UNAUTHORIZED", message: "用户未认证" });
-    }
-
     // 统一处理，转为数组
     const kbIds = Array.isArray(input.knowledgeBaseId)
       ? input.knowledgeBaseId
