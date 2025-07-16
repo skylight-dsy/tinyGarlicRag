@@ -51,7 +51,7 @@
     "markdown-it": "14.1.0",
     "mermaid": "11.5.0",
     "mime-types": "^3.0.1",
-    "next": "14.2.4",
+    "next": "14.2.30",
     "nextjs-cors": "2.2.0",
     "node-cron": "3.0.3",
     "node-fetch": "3.3.2",
