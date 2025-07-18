@@ -4,7 +4,6 @@ import fetch from "node-fetch";
 import { ConversationList } from "src/server/db/entities/conversationList";
 import { KnowledgeBase } from "src/server/db/entities/knowledgeBase";
 import { KnowledgeBaseUserRelation } from "src/server/db/entities/knowledgeBaseUserRelation";
-import { User } from "src/server/db/entities/user";
 import { authProcedure } from "src/server/trpc/procedure/base";
 import { forkEntityManager } from "src/utils/getOrm";
 import { z } from "zod";

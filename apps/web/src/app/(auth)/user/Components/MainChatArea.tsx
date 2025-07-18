@@ -101,6 +101,7 @@ export interface MainChatAreaProps {
   expanded: string | null;
   username: string | null;
   knowledgeBases: KnowledgeBase[];
+  updateMessages: (conversationId: string, newMessages: Message[]) => void;
 }
 
 const MainChatArea: React.FC<MainChatAreaProps> = ({
@@ -114,6 +115,7 @@ const MainChatArea: React.FC<MainChatAreaProps> = ({
   expanded,
   username,
   knowledgeBases,
+  updateMessages,
 }) => {
   // 结构 props
   const {
@@ -376,6 +378,8 @@ const MainChatArea: React.FC<MainChatAreaProps> = ({
             setFullReportVisible={setFullReportVisible}
             setFullReportLoading={setFullReportLoading}
             setFullReportContent={setFullReportContent}
+            updateMessages={updateMessages}
+            selectedConversationId={selectedConversationId || ""}
           />
         )}
       </div>

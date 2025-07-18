@@ -534,6 +534,7 @@ export default function UserPage() {
               expanded={chatState.expanded}
               username={username}
               knowledgeBases={chatState.knowledgeBases}
+              updateMessages={chatState.updateMessages}
             />
 
           )}

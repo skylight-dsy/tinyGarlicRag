@@ -42,6 +42,8 @@ interface MessageListContainerProps {
   fullReportVisible?: boolean;
   onCloseReportContent?: () => void;
   onKbChange?: (chapterIdx: number, kbId: string, checked: boolean) => void;
+  updateMessages: (conversationId: string, newMessages: Message[]) => void;
+  selectedConversationId: string;
 }
 
 const MessageListContainer: React.FC<MessageListContainerProps> = ({
@@ -65,6 +67,8 @@ const MessageListContainer: React.FC<MessageListContainerProps> = ({
   fullReportVisible,
   onCloseReportContent,
   onKbChange,
+  updateMessages,
+  selectedConversationId,
 }) => {
 
   // 当前编辑框index
@@ -209,6 +213,13 @@ const MessageListContainer: React.FC<MessageListContainerProps> = ({
                         id={message.id ?? 0}
                         onKbChange={onKbChange}
                         fullReportLoading={fullReportLoading}
+                        onChange={(newReport) => {
+                          // 用 updateMessages 替换 setMessages
+                          const newMsgs = messages.map((msg, i) =>
+                            i === index ? { ...msg, report: newReport } : msg,
+                          );
+                          updateMessages(selectedConversationId || "", newMsgs);
+                        }}
                       />
                     </div>
                   );
@@ -304,6 +315,13 @@ const MessageListContainer: React.FC<MessageListContainerProps> = ({
                   id={message.id ?? 0}
                   onKbChange={onKbChange}
                   fullReportLoading={fullReportLoading} // 是否加载全量报告
+                  onChange={(newReport) => {
+                    // 用 updateMessages 替换 setMessages
+                    const newMsgs = messages.map((msg, i) =>
+                      i === index ? { ...msg, report: newReport } : msg,
+                    );
+                    updateMessages(selectedConversationId || "", newMsgs);
+                  }}
                 />
               </div>
             );
