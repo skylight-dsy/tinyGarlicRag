@@ -29,7 +29,7 @@ export const libraryAdminMiddleware = middleware(async ({ ctx, next }) => {
       throw new TRPCError({ code: "UNAUTHORIZED", message: "无效的 token" });
     }
 
-    const userId = decoded.id;
+    const userId = decoded.id as number;
 
     // 从 Redis 中获取 session 信息
     const session = await redis.get(`session:${userId}`);

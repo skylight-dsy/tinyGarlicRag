@@ -33,9 +33,15 @@ export const requireAdmin = middleware(async ({ ctx, next }) => {
     }
 
     // 将用户信息存入上下文，并继续执行逻辑
-    ctx.user = { id: foundUser.id, role: foundUser.role };
-
-    return next();
+    return next({
+      ctx: {
+        ...ctx,
+        user: {
+          id: foundUser.id,
+          role: foundUser.role, // 确保 role 属性在这里被赋值
+        },
+      },
+    });
   } catch (error) {
     throw new TRPCError({
       code: "INTERNAL_SERVER_ERROR",
