@@ -1,5 +1,6 @@
 import { EntityManager } from "@mikro-orm/core";
 import { KnowledgeBase } from "src/server/db/entities/knowledgeBase"; // 假设 KnowledgeBase 类的路径
+import { User } from "src/server/db/entities/user";
 import { UserFavoriteKnowledgeBase } from "src/server/db/entities/userFavoriteKnowledgeBase";
 import { authProcedure } from "src/server/trpc/procedure/base";
 import { forkEntityManager } from "src/utils/getOrm";
@@ -48,9 +49,10 @@ export const addUserFavoriteKnowledgeBase = authProcedure
       };
     }
 
+    const foundUser = await em.findOne(User, { id: user.id });
     // 创建新的收藏记录
     const favorite = new UserFavoriteKnowledgeBase({
-      user: user.id,
+      user: foundUser!,
       knowledgeBase,
     });
 
