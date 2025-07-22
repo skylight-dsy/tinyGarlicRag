@@ -20,6 +20,10 @@ export const getUnansweredQuestions = libraryAdminAuthProcedure
       knowledgeBase: z.string(), // 智能体名称
       page: z.number().min(1).default(1), // 页码，默认为1
       pageSize: z.number().min(1).max(100).default(10), // 每页数量，默认为10
+      question: z.string().optional(), // 可选的查询问题内容
+      startDate: z.string().optional(), // 可选的开始日期
+      endDate: z.string().optional(), // 可选的结束日期
+      isProcessed: z.boolean().optional(), // 是否已处理
     }),
   )
   .query(async ({ input }) => {
@@ -34,10 +38,33 @@ export const getUnansweredQuestions = libraryAdminAuthProcedure
     // 计算分页偏移量
     const offset = (input.page - 1) * input.pageSize;
 
+
+    // 创建查询条件
+    const where: Record<string, any> = {};
+
+    // 模糊匹配 question 字段
+    if (input.question) {
+      where.question = { $like: `%${input.question}%` };
+    }
+
+    // 时间范围
+    where.createdAt = {};
+    if (input.startDate) {
+      where.createdAt.$gte = new Date(input.startDate);
+    }
+    if (input.endDate) {
+      where.createdAt.$lte = new Date(input.endDate);
+    }
+
+    // 是否处理
+    if (input.isProcessed !== undefined) {
+      where.isProcessed = input.isProcessed;
+    }
+
     // 查询指定智能体的未回答问题，按 isProcessed 排序
     const [unansweredQuestions, totalCount] = await em.findAndCount(
       UnansweredQuestion,
-      { knowledgeBase: knowledgeBase.id }, // 使用 KnowledgeBase 的 id 进行查询
+      { knowledgeBase: knowledgeBase.id, ...where }, // 使用 KnowledgeBase 的 id 进行查询
       {
         orderBy: { isProcessed: "ASC", createdAt: "DESC" }, // 未处理的排前面，按创建时间降序排列
         offset,
@@ -51,8 +78,9 @@ export const getUnansweredQuestions = libraryAdminAuthProcedure
       id: question.id,
       question: question.question, // 具体问题内容
       isProcessed: question.isProcessed,
-      createdAt: question.createdAt,
+      createTime: question.createdAt,
       userName: question.user?.name || "Unknown User", // 返回 user.name
+      identity: question.user?.identity || "Unknown User", // 返回 user.name
     }));
 
     return {

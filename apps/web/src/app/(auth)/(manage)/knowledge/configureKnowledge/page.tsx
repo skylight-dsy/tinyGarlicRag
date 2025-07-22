@@ -27,8 +27,10 @@ import HeaderSection
 import SectionWrapper
   from "src/app/(auth)/(manage)/knowledge/newKnowledge/Components/knowledge/HeaderSection/SectionWrapper";
 import { trpc } from "src/server/trpc/api";
-import { useUserStore } from "src/store/userStore";
 import { BOOK_PLACEHOLDER_BASE64 } from "src/utils/imgs";
+
+import PublishKnowledge from "./Components/PublishKnowledge";
+import QuestionRecord from "./Components/QuestionRecord";
 
 interface FileData {
   name: string;
@@ -49,12 +51,12 @@ const { Sider, Content } = Layout;
 const { SubMenu } = Menu;
 
 const KnowledgeBaseEditPage = () => {
+
   const searchParams = useSearchParams();
   const name = searchParams?.get("name") ?? "Unknown";
   const id = searchParams?.get("id") ?? "Unknown";
   const initialTab = searchParams?.get("tab") ?? "dataset";
   const remoteId = searchParams?.get("remoteId") ?? "Unknown";
-  const { envVariables } = useUserStore();
 
   const [collapsed, setCollapsed] = useState(false);
   const [activeTab, setActiveTab] = useState(initialTab);
@@ -74,7 +76,7 @@ const KnowledgeBaseEditPage = () => {
   const [isUploading, setIsUploading] = useState(false); // 控制上传按钮的禁用状态
 
   // 初始设置 openKeys 使其默认展开
-  const [openKeys, setOpenKeys] = useState<string[]>(["1", "2"]);
+  const [openKeys, setOpenKeys] = useState<string[]>(["1", "2", "3"]);
 
   const [currentPage, setCurrentPage] = useState(1); // 当前页码
   const [pageSize, setPageSize] = useState(10);
@@ -366,7 +368,7 @@ const KnowledgeBaseEditPage = () => {
     {
       title: "操作",
       key: "action",
-      render: (_, record, index) => (
+      render: (_, record) => (
         <div>
           <Popconfirm
             title="确认删除?"
@@ -514,31 +516,36 @@ const KnowledgeBaseEditPage = () => {
       />
 
       <Sider
+        theme="light"
         collapsible
         collapsed={collapsed}
         onCollapse={(value) => setCollapsed(value)}
         style={{ position: "fixed", height: "100vh", overflow: "auto" }}
       >
-        <div style={{ color: "white", padding: "16px", textAlign: "center" }}>{name}</div>
+        <div style={{ padding: "16px", textAlign: "center" }}>{name}</div>
         <Menu
-          theme="dark"
+          theme="light"
           selectedKeys={[activeTab]}
           mode="inline"
           openKeys={openKeys}
           onOpenChange={(keys) => setOpenKeys(keys)}
         >
-          <SubMenu key="1" title="数据统计">
-            <Menu.Item key="dashboard" onClick={() => handleTabChange("dashboard")}>智能体仪表盘</Menu.Item>
-            <Menu.Item key="unanswered" onClick={() => handleTabChange("unanswered")}>未回答问题统计</Menu.Item>
-            <Menu.Item key="mentioned" onClick={() => handleTabChange("mentioned")}>问题被提及次数统计</Menu.Item>
-            <Menu.Item key="satisfaction" onClick={() => handleTabChange("satisfaction")}>用户满意度统计</Menu.Item>
-          </SubMenu>
-          <SubMenu key="2" title="智能体配置">
-            <Menu.Item key="dataset" onClick={() => handleTabChange("dataset")}>数据集</Menu.Item>
+          <SubMenu key="1" title="智能体配置">
+            <Menu.Item key="dataset" onClick={() => handleTabChange("dataset")}>数据</Menu.Item>
             {/* <Menu.Item key="searchTest" onClick={() => handleTabChange("searchTest")}>检索测试</Menu.Item> */}
             <Menu.Item key="config" onClick={() => handleTabChange("config")}>配置</Menu.Item>
-            <Menu.Item key="permission" onClick={() => handleTabChange("permission")}>权限管理</Menu.Item>
-            <Menu.Item key="delete" onClick={() => handleTabChange("delete")}>发布和删除</Menu.Item>
+            <Menu.Item key="permission" onClick={() => handleTabChange("permission")}>权限</Menu.Item>
+          </SubMenu>
+          <SubMenu key="2" title="数据统计">
+            <Menu.Item key="dashboard" onClick={() => handleTabChange("dashboard")}>仪表盘</Menu.Item>
+            <Menu.Item key="question" onClick={() => handleTabChange("question")}>问题记录</Menu.Item>
+            {/* <Menu.Item key="unanswered" onClick={() => handleTabChange("unanswered")}>未回答问题统计</Menu.Item>
+            <Menu.Item key="mentioned" onClick={() => handleTabChange("mentioned")}>问题被提及次数统计</Menu.Item> */}
+            <Menu.Item key="satisfaction" onClick={() => handleTabChange("satisfaction")}>用户反馈</Menu.Item>
+          </SubMenu>
+          <SubMenu key="3" title="发布与删除">
+            <Menu.Item key="publish" onClick={() => handleTabChange("publish")}>发布智能体</Menu.Item>
+            <Menu.Item key="delete" onClick={() => handleTabChange("delete")}>删除智能体</Menu.Item>
           </SubMenu>
         </Menu>
       </Sider>
@@ -550,6 +557,8 @@ const KnowledgeBaseEditPage = () => {
         <Content style={{ margin: "16px" }}>
           {activeTab === "dashboard" ? (
             <KnowledgeDashboard knowledgeBaseName={name} knowledgeBaseId={Number(id)} />
+          ) : activeTab === "question" ? (
+            <QuestionRecord knowledgeBaseName={name} />
           ) : activeTab === "unanswered" ? (
             <UnansweredQuestionsStatistics knowledgeBaseName={name} />
           ) : activeTab === "mentioned" ? (
@@ -593,6 +602,8 @@ const KnowledgeBaseEditPage = () => {
               knowledgeBaseName={name}
               isNew={false}
             />
+          ) : activeTab === "publish" ? (
+            <PublishKnowledge knowledgeBaseId={Number(id)} setActiveTab={setActiveTab} />
           ) : activeTab === "delete" ? (
             <DeleteManagementPage knowledgeBaseId={Number(id)} />
           ) : (

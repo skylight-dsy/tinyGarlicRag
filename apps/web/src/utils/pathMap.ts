@@ -76,6 +76,7 @@ export const pathMap = new Map<string, string>([
   ["docs.changeParserMethod","更改文档解析方式"],
   ["docs.submitAnswerMethod","提交答案并上传到智能体"],
   ["docs.renameDocument","重命名文档"],
+  ["docs.changeQAStatus","更改问题处理状态"],
   ["agreement.getUserAgreementsStatus","获取用户签署平台协议情况"],
 ]);
 
@@ -197,6 +198,15 @@ export const inputDescriptionMap = new Map<string, Record<string, string>>([
     {
       startDate:"起始时间",
       endDate:"结束时间",
+    },
+  ],
+  [
+    "docs.changeQAStatus",
+    {
+      questionId:"问题ID",
+      kbName:"智能体名",
+      source:"来源",
+      isProcessed:"状态",
     },
   ],
 ]);

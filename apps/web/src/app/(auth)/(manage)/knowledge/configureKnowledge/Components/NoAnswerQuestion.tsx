@@ -51,7 +51,7 @@ const UnansweredQuestionsStatistics: React.FC<noAnswerQuestionProps> = ({ knowle
     unansweredQuestionsQuery.data?.data.map((item, index) => ({
       key: item.id,
       userName:item.userName,
-      createdAt:item.createdAt,
+      createdAt:item.createTime,
       index: index + 1 + (currentPage - 1) * pageSize, // 动态序号
       question: item.question,
       count: 1, // 默认次数为1

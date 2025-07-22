@@ -1,5 +1,6 @@
 import { router } from "../../def";
 import { changeParserMethod } from "./changeParser";
+import { changeStatus } from "./changeQAStatus";
 import { editChunkContent } from "./editChunk";
 import { enableChunksMethod } from "./enableChunk";
 import { getChunkImage } from "./getChunkImage";
@@ -17,4 +18,5 @@ export const docs = router({
   removeChunksMethod,
   enableChunksMethod,
   submitAnswerMethod,
+  changeStatus,
 });

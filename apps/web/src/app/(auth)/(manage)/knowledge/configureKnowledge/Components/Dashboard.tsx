@@ -1,4 +1,4 @@
-import { Button, Card, Col, DatePicker, Layout, message, Row, theme, Typography } from "antd";
+import { Card, Col, DatePicker, Layout, message, Row, theme, Typography } from "antd";
 import dayjs, { Dayjs } from "dayjs";
 import ReactECharts from "echarts-for-react";
 import { useEffect, useRef,useState } from "react";
@@ -188,33 +188,29 @@ const KnowledgeDashboard: React.FC<KnowledgeDashboardProps> = ({ knowledgeBaseNa
       <GlobalStyle />
       <Content>
         {/* 日期选择器和查询按钮 */}
-        <Row gutter={16} style={{ marginBottom: "24px" }}>
-          <Col>
-            <RangePicker
-              value={dateRange}
-              onChange={handleDateChange}
-              presets={[
-                {
-                  label: "最近1天",
-                  value: [dayjs().subtract(1, "day"), dayjs()],
-                },
-                {
-                  label: "最近7天",
-                  value: [dayjs().subtract(7, "day"), dayjs()],
-                },
-                {
-                  label: "最近1个月",
-                  value: [dayjs().subtract(1, "month"), dayjs()],
-                },
-              ]}
-            />
-          </Col>
-          <Col>
-            <Button type="primary" onClick={handleSearch}>
-              查看
-            </Button>
-          </Col>
-        </Row>
+        <div style={{ display: "flex", alignItems:"center", marginBottom: "24px" }}>
+          <p>
+            选择日期：
+          </p>
+          <RangePicker
+            value={dateRange}
+            onChange={handleDateChange}
+            presets={[
+              {
+                label: "最近1天",
+                value: [dayjs().subtract(1, "day"), dayjs()],
+              },
+              {
+                label: "最近7天",
+                value: [dayjs().subtract(7, "day"), dayjs()],
+              },
+              {
+                label: "最近1个月",
+                value: [dayjs().subtract(1, "month"), dayjs()],
+              },
+            ]}
+          />
+        </div>
 
         {/* 用户满意度和 Token 输出速度 */}
         <Row gutter={16} style={{ marginBottom: "24px" }}>

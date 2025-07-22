@@ -17,9 +17,11 @@ import { getLastReference } from "./getChatRefrence";
 import { getKnowledgeBaseStatistics } from "./getClassificationQuestion";
 import { getUserConversationsInKnowledgeBase } from "./getConversation";
 import { getEssay } from "./getEssay";
+import { getFeedbackCount } from "./getFeedbackCount";
 import { getConversationHistory } from "./getHistoryConversation";
 import { getUnansweredQuestions } from "./getNoAnswerDetail";
 import { getUnansweredQuestionsInRange } from "./getNoAnswerQuestion";
+import { getQuestionCountInKnowledge } from "./getQuestionCountInKnowledge";
 import { getTokenSpeedInRange } from "./getSpeed";
 import { getUserDirectModelConversations } from "./getUserConversationWithModel";
 import { getUserSatisfactionFeedback } from "./getUserFeedBack";
@@ -63,4 +65,6 @@ export const chat = router({
   saveReport,
   getEssay,
   generateFullReport,
+  getQuestionCountInKnowledge,
+  getFeedbackCount,
 });

@@ -56,7 +56,7 @@ const MentionedQuestionsStatistics: React.FC<MentionedQuestionsStatisticsProps> 
               count: item.count,
               status: item.status,
               answer: item.answer,
-              username: item.username,
+              username: item.userName,
               createTime: item.createTime,
             })),
           );

@@ -18,6 +18,7 @@ export const getUserSatisfactionFeedback = authProcedure
     z.object({
       knowledgeBase: z.string(), // 智能体名称
       userSearch: z.string().optional(), // 用户ID或用户名模糊匹配（可选）
+      questionSearch: z.string().optional(), // 问题模糊匹配（可选）
       isSatisfied: z.boolean().optional(), // 满意或不满意（可选）
       isProcessed: z.boolean().optional(), // 是否已处理（可选）
       startDate: z.date().optional(), // 起始时间（可选）
@@ -48,7 +49,9 @@ export const getUserSatisfactionFeedback = authProcedure
         ],
       };
     }
-
+    if (input.questionSearch) {
+      filters.question = { $like: `%${input.questionSearch}%` }; // 模糊匹配问题
+    }
     if (input.isProcessed !== undefined) {
       filters.isProcessed = input.isProcessed;
     }

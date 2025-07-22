@@ -1,64 +1,25 @@
-import { CloudUploadOutlined, DeleteOutlined, ExclamationCircleOutlined, StopOutlined } from "@ant-design/icons";
-import { Button, Card, Layout, message, Popconfirm, Spin } from "antd";
+import { DeleteOutlined, ExclamationCircleOutlined, WarningFilled } from "@ant-design/icons";
+import { Button, Layout, message, Modal, Typography } from "antd";
 import { useRouter } from "next/navigation";
 import { trpc } from "src/server/trpc/api";
-import styled, { createGlobalStyle } from "styled-components";
+import styled from "styled-components";
 
 const { Content } = Layout;
-const MATERIAL_BLUE = "#1976d2";
-const MATERIAL_RED = "#d32f2f";
-const MATERIAL_GRAY_BG = "#f5f7fa";
+const { Title } = Typography;
 
-const GlobalStyle = createGlobalStyle`
-  html {
-    font-size: 15px;
-    background: ${MATERIAL_GRAY_BG};
-  }
-`;
-
-const CenterBox = styled.div`
-  min-height: 60vh;
+const WarningBox = styled.div`
   display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
+  gap: 15px;
+  padding: 15px;
+  border: 1px solid #ffa39e;
+  background: #fff1f0;
+  border-radius: 8px;
+  margin-bottom: 36px;
 `;
 
-const StyledCard = styled(Card)`
-  border-radius: 16px;
-  box-shadow: 0 3px 16px rgba(60, 60, 60, 0.12), 0 1.5px 8px rgba(180, 180, 180, 0.09);
-  background: #fff;
-  min-width: 340px;
-  max-width: 400px;
-  margin: 0 auto;
-  & > .ant-card-body {
-    padding: 40px 32px 32px 32px;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-  }
-`;
-
-const Title = styled.h2`
-  font-weight: 700;
-  font-size: 1.5rem;
-  letter-spacing: 1px;
-  margin-bottom: 32px;
-  color: ${MATERIAL_BLUE};
-`;
-
-const ButtonRow = styled.div`
-  display: flex;
-  gap: 24px;
-  margin-bottom: 16px;
-`;
-
-const Desc = styled.div`
-  margin-top: 24px;
-  color: #888;
-  font-size: 1rem;
-  opacity: 0.92;
-  text-align: center;
+const IconWrapper = styled.div`
+  color: #d9001b;
+  font-size: 20px;
 `;
 
 const MaterialButton = styled(Button)`
@@ -77,19 +38,11 @@ const MaterialButton = styled(Button)`
 `;
 
 const DeleteMaterialButton = styled(MaterialButton)`
-  background: ${MATERIAL_RED} !important;
+  background: #a60014 !important;
   color: #fff !important;
+  font-size: 14px !important;
   &:hover, &:focus {
-    background: #b71c1c !important;
-    color: #fff !important;
-  }
-`;
-
-const PublishMaterialButton = styled(MaterialButton)`
-  background: ${MATERIAL_BLUE} !important;
-  color: #fff !important;
-  &:hover, &:focus {
-    background: #115293 !important;
+    background: #a10013 !important;
     color: #fff !important;
   }
 `;
@@ -101,31 +54,8 @@ interface DeleteManagementPageProps {
 const DeleteManagementPage: React.FC<DeleteManagementPageProps> = ({ knowledgeBaseId }) => {
   const router = useRouter();
 
-  // 查询发布状态
-  const { data, isLoading, refetch } = trpc.knowledge.getKnowledgeBasePublishStatus.useQuery({
-    knowledgeBaseId,
-  });
-
-  // 发布/取消发布
-  const togglePublishMutation = trpc.knowledge.togglePublishKnowledgeBase.useMutation();
-
   // 删除
   const deleteKnowledgeBaseMutation = trpc.knowledge.deleteKnowledgeBase.useMutation();
-
-  // 发布/取消发布按钮
-  const handleTogglePublish = async () => {
-    if (!data) return;
-    try {
-      await togglePublishMutation.mutateAsync({
-        knowledgeBaseId,
-        isPublished: !data.isPublished,
-      });
-      message.success(`智能体已${data.isPublished ? "取消发布" : "发布"}！`);
-      refetch();
-    } catch (error: any) {
-      message.error(error?.message || "操作失败，请重试");
-    }
-  };
 
   // 删除
   const handleDelete = async () => {
@@ -140,56 +70,44 @@ const DeleteManagementPage: React.FC<DeleteManagementPageProps> = ({ knowledgeBa
     }
   };
 
+  const showDeleteConfirm = () => {
+    Modal.confirm({
+      title: "警告：确认删除智能体？",
+      icon: <ExclamationCircleOutlined style={{ color: "red" }} />,
+      content: "如果确认删除该智能体，则该智能体相关的文件、数据统计、配置都会被永久删除",
+      okText: "删除",
+      okType: "danger",
+      cancelText: "取消",
+      onOk() {
+        handleDelete();
+      },
+    });
+  };
+
   return (
     <Layout style={{ minHeight: "60vh", padding: "32px" }}>
-      <GlobalStyle />
+      <Title level={2}>删除</Title>
       <Content>
-        <CenterBox>
-          <StyledCard>
-            <Title>
-              智能体发布与删除
-            </Title>
-            <ButtonRow>
-              {isLoading ? (
-                <Spin />
-              ) : (
-                <PublishMaterialButton
-                  type="primary"
-                  size="large"
-                  icon={data?.isPublished ? <StopOutlined /> : <CloudUploadOutlined />}
-                  onClick={handleTogglePublish}
-                  loading={togglePublishMutation.isLoading}
-                  danger={!!data?.isPublished}
-                >
-                  {data?.isPublished ? "取消发布" : "发布智能体"}
-                </PublishMaterialButton>
-              )}
-              <Popconfirm
-                title="确定要删除该智能体吗？此操作不可恢复！"
-                icon={<ExclamationCircleOutlined style={{ color: "#faad14" }} />}
-                okText="确认删除"
-                cancelText="取消"
-                onConfirm={handleDelete}
-                okButtonProps={{ loading: deleteKnowledgeBaseMutation.isLoading }}
-                disabled={deleteKnowledgeBaseMutation.isLoading}
-              >
-                <DeleteMaterialButton
-                  type="primary"
-                  size="large"
-                  icon={<DeleteOutlined />}
-                  danger
-                  loading={deleteKnowledgeBaseMutation.isLoading}
-                >
-                  删除智能体
-                </DeleteMaterialButton>
-              </Popconfirm>
-            </ButtonRow>
-            <Desc>
-              <div>请谨慎操作，发布后智能体将对外可用，</div>
-              <div>删除后所有数据不可恢复！</div>
-            </Desc>
-          </StyledCard>
-        </CenterBox>
+        <WarningBox>
+          <IconWrapper>
+            <WarningFilled />
+          </IconWrapper>
+          <div>
+            <p style={{ fontSize: 16, color: "#e65566" }}>警告</p>
+            <p style={{ color: "#928a89" }}>如果确认删除该智能体，则该智能体相关的文件、数据统计、配置都会被永久删除</p>
+            <p style={{ color: "#928a89" }}>删除前请谨慎操作</p>
+          </div>
+        </WarningBox>
+        <DeleteMaterialButton
+          type="primary"
+          size="large"
+          icon={<DeleteOutlined />}
+          danger
+          loading={deleteKnowledgeBaseMutation.isLoading}
+          onClick={() => showDeleteConfirm()}
+        >
+          永久删除智能体
+        </DeleteMaterialButton>
       </Content>
     </Layout>
   );
