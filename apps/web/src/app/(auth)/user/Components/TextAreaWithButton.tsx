@@ -46,6 +46,12 @@ interface TextAreaWithButtonProps {
   showReport: boolean;
 }
 
+function formatModelLabel(name: string) {
+  if (/deepseek-v3/i.test(name)) return "deepseek-v3";
+  if (/deepseek-r1/i.test(name)) return "deepseek-r1";
+  return name;
+}
+
 const TextAreaWithButton: React.FC<TextAreaWithButtonProps> = ({
   value,
   onChange,
@@ -92,26 +98,26 @@ const TextAreaWithButton: React.FC<TextAreaWithButtonProps> = ({
     }
   }
 
-  // 选项生成
+  // 选项生成（label用formatModelLabel处理）
   const selectOptions: { value: string; label: React.ReactNode }[] = selectedKnowledgeBase
     ? [
       envVariables.LLM_R1 && {
         value: envVariables.LLM_R1,
-        label: <Tooltip title={envVariables.LLM_R1}>{envVariables.LLM_R1}</Tooltip>,
+        label: <Tooltip title={envVariables.LLM_R1}>{formatModelLabel(envVariables.LLM_R1)}</Tooltip>,
       },
       envVariables.LLM_V3 && {
         value: envVariables.LLM_V3,
-        label: <Tooltip title={envVariables.LLM_V3}>{envVariables.LLM_V3}</Tooltip>,
+        label: <Tooltip title={envVariables.LLM_V3}>{formatModelLabel(envVariables.LLM_V3)}</Tooltip>,
       },
     ].filter(Boolean) as OptionType[]
     : [
       ...baseDirectOptions.map((opt) => ({
         value: opt.value,
-        label: <Tooltip title={opt.value}>{opt.value}</Tooltip>,
+        label: <Tooltip title={opt.value}>{formatModelLabel(opt.value)}</Tooltip>,
       })),
       ...dynamicModelOptions.map((opt) => ({
         value: opt.value,
-        label: <Tooltip title={opt.value}>{opt.value}</Tooltip>,
+        label: <Tooltip title={opt.value}>{formatModelLabel(opt.value)}</Tooltip>,
       })),
     ];
 
