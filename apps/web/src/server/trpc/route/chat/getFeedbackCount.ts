@@ -1,4 +1,5 @@
 import { EntityManager } from "@mikro-orm/core";
+import { TRPCError } from "@trpc/server";
 import { UnsatisfactoryAnswer } from "src/server/db/entities/dislikeQuestion";
 import { KnowledgeBase } from "src/server/db/entities/knowledgeBase"; // 引入 KnowledgeBase 实体
 import { SatisfactoryQuestion } from "src/server/db/entities/satisfactoryQuestion";
@@ -27,11 +28,13 @@ export const getFeedbackCount = libraryAdminAuthProcedure
     // 根据智能体名称查找对应的 KnowledgeBase 实体
     const knowledgeBase = await em.findOne(KnowledgeBase, { name: input.knowledgeBaseName });
     if (!knowledgeBase) {
-      throw new Error("KnowledgeBase not found");
+      throw new TRPCError({ code: "NOT_FOUND", message: "智能体未找到" });
     }
 
-    const satisfactoryCount = await em.count(SatisfactoryQuestion, { knowledgeBase });
-    const unsatisfactoryCount = await em.count(UnsatisfactoryAnswer, { knowledgeBase });
+    const [satisfactoryCount, unsatisfactoryCount] = await Promise.all([
+      em.count(SatisfactoryQuestion, { knowledgeBase }),
+      em.count(UnsatisfactoryAnswer, { knowledgeBase }),
+    ]);
 
     const totalCount = satisfactoryCount + unsatisfactoryCount;
 

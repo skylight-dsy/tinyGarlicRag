@@ -35,16 +35,13 @@ export const updateKnowledgeBasePermission = authProcedure
   .mutation(async ({ input, ctx: { user } }) => {
     const em: EntityManager = await forkEntityManager();
 
-
-    const foundUser = await em.findOne(User, { id: user.id });
-
-    // **2. 查找智能体**
+    // **1. 查找智能体**
     const knowledgeBase = await em.findOne(KnowledgeBase, { id: input.kb_id });
     if (!knowledgeBase) {
       throw new TRPCError({ code: "NOT_FOUND", message: "智能体未找到" });
     }
 
-    // **3. 处理 `me`，仅保留操作者的访问权限**
+    // **2. 处理 `me`，仅保留操作者的访问权限**
     if (input.permission === "me") {
 
       // 查找所有有权限的用户
@@ -65,25 +62,25 @@ export const updateKnowledgeBasePermission = authProcedure
       };
     }
 
-    // **4. 处理 `public`，添加所有用户访问权限**
+    // **3. 处理 `public`，添加所有用户访问权限**
     if (input.permission === "public") {
       const allUsers = await em.find(User, {});
       const relations: KnowledgeBaseUserRelation[] = [];
 
-      for (const user of allUsers) {
-        const isAdmin = user.id === foundUser!.id;
+      for (const user_add of allUsers) {
+        const isAdmin = user_add.id === user!.id;
 
         // **检查是否已存在权限**
         const existingRelation = await em.findOne(KnowledgeBaseUserRelation, {
           knowledgeBase,
-          user,
+          user: user_add,
         });
 
         // **如果不存在，则创建**
         if (!existingRelation) {
           const relation = new KnowledgeBaseUserRelation({
             knowledgeBase,
-            user,
+            user: user_add,
             isAdmin,
             createTime: new Date(),
           });
@@ -105,7 +102,7 @@ export const updateKnowledgeBasePermission = authProcedure
       };
     }
 
-    //  **5. 处理 `team`*
+    //  **4. 处理 `team`*
     if (input.permission === "team") {
 
       // 查找所有有权限的用户
