@@ -46,6 +46,8 @@ export default function UserPage() {
     { enabled: !!chatState.selectedConversationId }, // 仅在 conversationId 存在时请求数据
   );
 
+  console.log("test");
+
   // 打开知识库详情卡片
   const handleViewDetails = (id: number) => {
     const kb = chatState.knowledgeBases.find((kb) => kb.id === id);

@@ -485,7 +485,7 @@ const MessageListContainer: React.FC<MessageListContainerProps> = ({
                               <UserFileItem key={fileName.fileName + String(i)}>
                                 <FileIcon />
                                 <FileInfo>
-                                  <FileName title={fileName}>{fileName}</FileName>
+                                  <FileName title={fileName.fileName}>{fileName.fileName}</FileName>
                                 </FileInfo>
                               </UserFileItem>
                             ))}
