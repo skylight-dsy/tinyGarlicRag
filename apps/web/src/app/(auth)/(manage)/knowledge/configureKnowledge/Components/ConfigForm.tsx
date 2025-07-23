@@ -354,9 +354,9 @@ const ConfigForm: React.FC<ConfigFormProps> = ({
   };
 
   return (
-    <div style={{ maxWidth: "800px", margin: "0 auto" }}>
-      <h2>配置</h2>
-      <p>在这里配置您的智能体或者调整其属性。尤其是解析方法。</p>
+    <div style={{ maxWidth: "900px", margin: "0 auto" }}>
+      <h2>基础信息配置</h2>
+      <p style={{ marginBottom: "36px" }}>在这里配置您的智能体或者调整其属性，尤其是解析方法。</p>
       <Spin spinning={isLoading} tip="正在从云端加载配置，请稍后...">
         <Form
           layout="vertical"
@@ -434,7 +434,7 @@ const ConfigForm: React.FC<ConfigFormProps> = ({
             />
           )}
 
-          <Collapse>
+          <Collapse style={{ backgroundColor: "#FFFFFF" }}>
             {/* 折叠的面板 */}
             <Panel header="模型设置" key="1">
               <Form.Item

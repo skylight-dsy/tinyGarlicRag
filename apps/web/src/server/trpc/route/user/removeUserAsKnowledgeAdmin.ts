@@ -10,7 +10,7 @@ import { z } from "zod";
 // 定义取消管理员的输入模式
 export const RemoveKnowledgeBaseAdminInput = z.object({
   knowledgeBaseId: z.number().min(1),
-  userId: z.number().min(1),
+  userId: z.union([z.number().min(1), z.array(z.number().min(1))]),
 });
 
 export const removeKnowledgeBaseAdmin = authProcedure
@@ -26,6 +26,9 @@ export const removeKnowledgeBaseAdmin = authProcedure
   .mutation(async ({ input, ctx: { user } }) => {
     const em: EntityManager = await forkEntityManager();
 
+    // 统一作为数组处理
+    const userIds = Array.isArray(input.userId) ? input.userId : [input.userId];
+
     // 验证请求的用户是否存在
     const requestingUser = await em.findOne(User, { id: user?.id });
     if (!requestingUser) {
@@ -34,32 +37,55 @@ export const removeKnowledgeBaseAdmin = authProcedure
     if (requestingUser.role !== Role.ADMIN && requestingUser.role !== Role.LIBRARY_ADMIN) {
       throw new TRPCError({ code: "FORBIDDEN", message: "权限不足" });
     }
-    // 查找目标用户和智能体
-    const targetUser = await em.findOne(User, { id: input.userId });
+    // 检查智能体是否存在
     const knowledgeBase = await em.findOne(KnowledgeBase, { id: input.knowledgeBaseId });
-    if (!targetUser || !knowledgeBase) {
-      throw new TRPCError({ code: "NOT_FOUND", message: "目标用户或智能体未找到" });
+    if (!knowledgeBase) {
+      throw new TRPCError({ code: "NOT_FOUND", message: "智能体未找到" });
     }
 
-    // 查找智能体和用户的关联关系
-    const relation = await em.findOne(KnowledgeBaseUserRelation, { user: targetUser, knowledgeBase });
-    if (!relation || !relation.isAdmin) {
-      throw new TRPCError({ code: "BAD_REQUEST", message: "该用户不是该智能体的管理员" });
-    }
+    const succeeded: number[] = [];
+    const failed: { userId: number; reason: string }[] = [];
 
-    // 取消管理员权限
-    relation.isAdmin = false;
-    await em.persistAndFlush(relation);
+    for (const userId of userIds) {
+      const targetUser = await em.findOne(User, { id: userId });
+      if (!targetUser) {
+        failed.push({ userId, reason: "用户不存在" });
+        continue;
+      }
 
-    // 如果用户的角色是智能体管理员并且不再管理任何智能体，将其角色降级为普通用户
-    const remainingAdminRelations = await em.count(KnowledgeBaseUserRelation, { user: targetUser, isAdmin: true });
-    if (targetUser.role === Role.LIBRARY_ADMIN && remainingAdminRelations === 0) {
-      targetUser.role = Role.USER;
-      await em.persistAndFlush(targetUser);
+      // 查找智能体和用户的关联关系
+      const relation = await em.findOne(KnowledgeBaseUserRelation, {
+        user: targetUser,
+        knowledgeBase,
+      });
+
+      if (!relation || !relation.isAdmin) {
+        failed.push({ userId, reason: "该用户不是该智能体的管理员" });
+        continue;
+      }
+
+      // 取消管理员权限
+      relation.isAdmin = false;
+      await em.persistAndFlush(relation);
+
+      // 如果用户的角色是智能体管理员并且不再管理任何智能体，将其角色降级为普通用户
+      const remainingAdminRelations = await em.count(KnowledgeBaseUserRelation, {
+        user: targetUser,
+        isAdmin: true,
+      });
+
+      if (targetUser.role === Role.LIBRARY_ADMIN && remainingAdminRelations === 0) {
+        targetUser.role = Role.USER;
+        await em.persistAndFlush(targetUser);
+      }
+
+      succeeded.push(userId);
     }
 
     return {
-      status: "success",
-      message: `用户 ${targetUser.name} 的管理员权限已从智能体 ${knowledgeBase.name} 中移除`,
+      status: failed.length === 0,
+      message: failed.length > 0 ? "部分用户设置失败" : `成功设置 ${userIds.length} 个用户为管理员`,
+      succeeded,
+      failed,
     };
   });

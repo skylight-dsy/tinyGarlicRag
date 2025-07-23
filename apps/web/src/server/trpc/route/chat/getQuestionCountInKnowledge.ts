@@ -1,5 +1,4 @@
 import { EntityManager } from "@mikro-orm/core";
-import { TRPCError } from "@trpc/server";
 import { KnowledgeBase } from "src/server/db/entities/knowledgeBase"; // 引入 KnowledgeBase 实体
 import { UnansweredQuestion } from "src/server/db/entities/noAnswerQuestion";
 import { UserConversations } from "src/server/db/entities/userConversations";
@@ -28,20 +27,13 @@ export const getQuestionCountInKnowledge = libraryAdminAuthProcedure
     // 根据智能体名称查找对应的 KnowledgeBase 实体
     const knowledgeBase = await em.findOne(KnowledgeBase, { name: input.knowledgeBaseName });
     if (!knowledgeBase) {
-      throw new TRPCError({ code: "NOT_FOUND", message: "智能体未找到" });
+      throw new Error("KnowledgeBase not found");
     }
 
-    const [
-      unansweredCount,
-      unansweredProcessedCount,
-      answeredCount,
-      answeredProcessedCount,
-    ] = await Promise.all([
-      em.count(UnansweredQuestion, { knowledgeBase }),
-      em.count(UnansweredQuestion, { knowledgeBase, isProcessed: true }),
-      em.count(UserConversations, { knowledgeBase }),
-      em.count(UserConversations, { knowledgeBase, isProcessed: true }),
-    ]);
+    const unansweredCount = await em.count(UnansweredQuestion, { knowledgeBase });
+    const unansweredProcessedCount = await em.count(UnansweredQuestion, { knowledgeBase, isProcessed: true });
+    const answeredCount = await em.count(UserConversations, { knowledgeBase });
+    const answeredProcessedCount = await em.count(UserConversations, { knowledgeBase, isProcessed: true });
 
     const totalCount = unansweredCount + answeredCount;
     const totalProcessedCount = unansweredProcessedCount + answeredProcessedCount;

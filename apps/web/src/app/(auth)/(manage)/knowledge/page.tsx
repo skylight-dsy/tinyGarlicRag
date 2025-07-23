@@ -50,7 +50,7 @@ function KnowledgeBasePage() {
   const handleCreateKnowledgeBase = () => {
     // 清除历史步骤信息
     sessionStorage.removeItem("step");
-    router.push("/knowledge/newKnowledge?isNew=true");
+    router.push("/knowledge/newKnowledgeSteps?isNew=true");
   };
 
   const handleEdit = (id: number, name: string, knowledgeBaseId: string) => {

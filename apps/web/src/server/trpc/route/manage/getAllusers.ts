@@ -9,8 +9,8 @@ import { z } from "zod";
 export const QueryUsersInput = z.object({
   page: z.number().min(1).default(1), // 页码，最小值为1，默认值为1
   pageSize: z.number().min(1).max(100).default(10), // 每页条数，最小值为1，最大值为100，默认值为10
-  identity: z.string().optional(), // 可选筛选项，模糊匹配用户ID
-  name: z.string().optional(), // 可选筛选项，模糊匹配用户名
+  identity: z.string().optional(), // 可选筛选项，精确匹配用户ID
+  name: z.string().optional(), // 可选筛选项，精确匹配用户名
   role: z.string().optional(), // 可选筛选项，匹配角色
 });
 
@@ -56,14 +56,14 @@ export const userRouter = libraryAdminAuthProcedure
       // 创建查询条件
       const whereClause: Record<string, any> = { delete: false }; // 确保只查询未被标记为删除的用户
 
-      // 模糊匹配 identity 字段
+      // 精确匹配 identity 字段
       if (identity) {
-        whereClause.identity = { $like: `%${identity}%` };
+        whereClause.identity = identity;
       }
 
-      // 模糊匹配 name 字段
+      // 精确匹配 name 字段
       if (name) {
-        whereClause.name = { $like: `%${name}%` };
+        whereClause.name = name;
       }
 
       // 精确匹配 role 字段

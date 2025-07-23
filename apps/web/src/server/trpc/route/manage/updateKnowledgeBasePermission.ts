@@ -32,9 +32,11 @@ export const updateKnowledgeBasePermission = authProcedure
   })
   .input(UpdateKnowledgeBasePermissionSchema)
   .output(UpdateKnowledgeBasePermissionResponseSchema)
-  .mutation(async ({ input, ctx: { user: loginUser } }) => {
+  .mutation(async ({ input, ctx: { user } }) => {
     const em: EntityManager = await forkEntityManager();
 
+
+    const foundUser = await em.findOne(User, { id: user.id });
 
     // **2. 查找智能体**
     const knowledgeBase = await em.findOne(KnowledgeBase, { id: input.kb_id });
@@ -42,23 +44,23 @@ export const updateKnowledgeBasePermission = authProcedure
       throw new TRPCError({ code: "NOT_FOUND", message: "智能体未找到" });
     }
 
-    // **3. 处理 `me` 和 `team`，仅保留操作者的访问权限**
-    if (input.permission === "me" || input.permission === "team") {
+    // **3. 处理 `me`，仅保留操作者的访问权限**
+    if (input.permission === "me") {
 
       // 查找所有有权限的用户
       const relations = (await em.find(KnowledgeBaseUserRelation, { knowledgeBase }))
-        .filter((relation) => relation.user.id !== loginUser.id);
+        .filter((relation) => relation.user.id !== user.id);
 
       // 移除用户与智能体的关系
       await em.removeAndFlush(relations);
 
       // 修改智能体权限状态
-      knowledgeBase.permission = input.permission;
+      knowledgeBase.permission = "me";
       await em.flush();
 
       return {
         status: "success",
-        message: "智能体权限已修改为" + input.permission === "me" ? "仅自己" : "团队",
+        message: "智能体权限已修改为仅自己",
         knowledgeBaseId: knowledgeBase.id,
       };
     }
@@ -69,7 +71,7 @@ export const updateKnowledgeBasePermission = authProcedure
       const relations: KnowledgeBaseUserRelation[] = [];
 
       for (const user of allUsers) {
-        const isAdmin = user.id === loginUser.id;
+        const isAdmin = user.id === foundUser!.id;
 
         // **检查是否已存在权限**
         const existingRelation = await em.findOne(KnowledgeBaseUserRelation, {
@@ -99,6 +101,27 @@ export const updateKnowledgeBasePermission = authProcedure
       return {
         status: "success",
         message: "智能体权限已修改为公开",
+        knowledgeBaseId: knowledgeBase.id,
+      };
+    }
+
+    //  **5. 处理 `team`*
+    if (input.permission === "team") {
+
+      // 查找所有有权限的用户
+      const relations = (await em.find(KnowledgeBaseUserRelation, { knowledgeBase }))
+        .filter((relation) => relation.user.id !== user.id);
+
+      // 移除用户与智能体的关系
+      await em.removeAndFlush(relations);
+
+      // 修改智能体权限状态
+      knowledgeBase.permission = "team";
+      await em.flush();
+
+      return {
+        status: "success",
+        message: "智能体权限已修改为团队",
         knowledgeBaseId: knowledgeBase.id,
       };
     }

@@ -694,6 +694,7 @@ const KnowledgeBaseEditPage = () => {
               stepStatus={stepStatus!}
               knowledgeBaseId={Number(id)}
               knowledgeBaseName={name}
+              setActiveTab={setActiveTab}
             />
           ) : (
             <div>

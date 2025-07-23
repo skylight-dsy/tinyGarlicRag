@@ -10,13 +10,18 @@ import { z } from "zod";
 // 定义移除用户的输入模式
 export const RemoveUserFromKnowledgeBaseInput = z.object({
   knowledgeBaseId: z.number().min(1), // 智能体ID，必须大于等于1
-  userId: z.number().min(1), // 用户ID，不能为空
+  userId: z.union([z.number().min(1), z.array(z.number().min(1))]), // 用户ID或用户ID数组
 });
 
 // 定义移除用户的输出模式
 export const RemoveUserFromKnowledgeBaseResponse = z.object({
   success: z.boolean(),
   message: z.string(),
+  succeeded: z.array(z.number()), // 实际成功移除的用户ID
+  failed: z.array(z.object({
+    userId: z.number(),
+    reason: z.string(),
+  })),
 });
 
 export const removeUserFromKnowledgeBase = libraryAdminAuthProcedure
@@ -33,10 +38,8 @@ export const removeUserFromKnowledgeBase = libraryAdminAuthProcedure
   .mutation(async ({ input, ctx: { user } }) => {
     const em: EntityManager = await forkEntityManager();
 
-    // 添加限制：不能移除自己
-    if (input.userId === user?.id) {
-      throw new TRPCError({ code: "BAD_REQUEST", message: "不能移除自己" });
-    }
+    // 统一作为数组处理
+    const userIds = Array.isArray(input.userId) ? input.userId : [input.userId];
 
     // 查找指定智能体
     const knowledgeBase = await em.findOne(KnowledgeBase, { id: input.knowledgeBaseId });
@@ -45,31 +48,54 @@ export const removeUserFromKnowledgeBase = libraryAdminAuthProcedure
     }
 
     // 查找指定用户
-    const externalUser = await em.findOne(User, { id: input.userId });
-    if (!externalUser) {
-      throw new TRPCError({ code: "NOT_FOUND", message: "用户未找到" });
-    }
+    const users = await em.find(User, { id: { $in: userIds } });
+    const userMap = new Map(users.map((u) => [u.id, u]));
 
     // 查找该用户在智能体中的关系
-    const relation = await em.findOne(KnowledgeBaseUserRelation, {
+    const relations = await em.find(KnowledgeBaseUserRelation, {
       knowledgeBase,
-      user: externalUser,
+      user: { id: { $in: userIds } },
     });
+    const relationMap = new Map(relations.map((r) => [r.user.id, r]));
 
-    if (!relation) {
-      throw new TRPCError({ code: "NOT_FOUND", message: "该用户不是该智能体的成员" });
+    const succeeded: number[] = [];
+    const failed: { userId: number; reason: string }[] = [];
+
+    for (const userId of userIds) {
+      const targetUser = userMap.get(userId);
+
+      // 添加限制：不能移除自己
+      if (userId === user?.id) {
+        failed.push({ userId, reason: "不能移除自己" });
+        continue;
+      }
+
+      if (!targetUser) {
+        failed.push({ userId, reason: "用户不存在" });
+        continue;
+      }
+
+      const relation = relationMap.get(userId);
+      if (!relation) {
+        failed.push({ userId, reason: "用户不是该智能体的成员" });
+        continue;
+      }
+
+      if (relation.isAdmin) {
+        failed.push({ userId, reason: "不能移除智能体管理员" });
+        continue;
+      }
+
+      em.remove(relation);
+      succeeded.push(userId);
     }
 
-    // 检查该成员是否是管理员
-    if (relation.isAdmin) {
-      throw new TRPCError({ code: "BAD_REQUEST", message: "不能移除智能体管理员" });
-    }
-
-    // 移除用户与智能体的关系
-    await em.removeAndFlush(relation);
+    await em.flush();
 
     return {
-      success: true,
-      message: "用户成功从智能体中移除",
+      success: failed.length === 0,
+      message: failed.length > 0 ? "部分用户移除失败" : `成功移除 ${userIds.length} 个用户`,
+      succeeded,
+      failed,
     };
   });
