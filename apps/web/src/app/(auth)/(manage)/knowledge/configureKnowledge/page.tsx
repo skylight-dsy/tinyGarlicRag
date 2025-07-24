@@ -520,7 +520,7 @@ const KnowledgeBaseEditPage = () => {
         collapsible
         collapsed={collapsed}
         onCollapse={(value) => setCollapsed(value)}
-        style={{ position: "fixed", height: "100vh", overflow: "auto" }}
+        style={{ position: "fixed", height: "calc(100vh - 64px - 48px)", overflow: "auto" }}
       >
         <div style={{ padding: "16px", textAlign: "center" }}>{name}</div>
         <Menu

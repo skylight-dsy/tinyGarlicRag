@@ -68,7 +68,7 @@ export const updateKnowledgeBasePermission = authProcedure
       const relations: KnowledgeBaseUserRelation[] = [];
 
       for (const user_add of allUsers) {
-        const isAdmin = user_add.id === user!.id;
+        const isAdmin = user_add.id === user.id;
 
         // **检查是否已存在权限**
         const existingRelation = await em.findOne(KnowledgeBaseUserRelation, {
