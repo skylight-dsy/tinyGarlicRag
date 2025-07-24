@@ -304,7 +304,12 @@ const KnowledgeBaseEditPage = () => {
               style={{ marginRight: 8 }}
               onError={handleImageError} // 图片加载失败时触发
             />
-            <span>{name}</span>
+            <span
+              onClick={(e) => {
+                e.stopPropagation(); // 防止冒泡
+                handleRowClick(record);
+              }}
+            >{name}</span>
           </div>
         );
       },
@@ -666,9 +671,6 @@ const KnowledgeBaseEditPage = () => {
                   dataSource={paginatedList} // ✅ 只显示当前页数据
                   columns={columns}
                   rowKey="id"
-                  onRow={(record) => ({
-                    onClick: () => handleRowClick(record),
-                  })}
                   pagination={{
                     current: currentPage,
                     total: totalRecords, // ✅ 由前端计算总数
