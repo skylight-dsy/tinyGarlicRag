@@ -47,12 +47,6 @@ export const getKnowledgeBaseMembers = authProcedure
   .query(async ({ input, ctx: { user } }) => {
     const em: EntityManager = await forkEntityManager();
 
-    // 验证当前用户
-    const foundUser = await em.findOne(User, { id: user?.id });
-    if (!foundUser) {
-      throw new TRPCError({ code: "NOT_FOUND", message: "用户未找到" });
-    }
-
     // 查找指定智能体
     const knowledgeBase = await em.findOne(KnowledgeBase, { id: input.knowledgeBaseId });
     if (!knowledgeBase) {
@@ -68,7 +62,7 @@ export const getKnowledgeBaseMembers = authProcedure
     if (query) {
       conditions.user = {
         $or: [
-          { id: { $like: `%${query}%` } },
+          { identity: { $like: `%${query}%` } },
           { name: { $like: `%${query}%` } },
         ],
         delete: false, // 仅查询未标记为删除的用户
@@ -100,7 +94,7 @@ export const getKnowledgeBaseMembers = authProcedure
 
       return {
         id: user.id,
-        identity: user.identity, 
+        identity: user.identity,
         name: user.name,
         role,
         isAdmin: relation.isAdmin,
