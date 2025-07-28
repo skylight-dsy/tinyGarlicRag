@@ -542,15 +542,26 @@ export default function Step2Dataset(
   };
 
   // 表格数据
-  const tableData = (data?.data || []).map((doc) => ({
-    key: doc.id,
-    id: doc.id,
-    name: doc.name,
-    enabled: doc.status === "1",
-    progress: Math.round(Number(doc.progress.toFixed(2)) * 100),
-    status: doc.run === "1" ? "active" : "success",
-    parserConfig: doc?.parser_config,
-  }));
+  const tableData = (data?.data || []).map((doc) => {
+    const progress = Math.round(Number(doc.progress.toFixed(2)) * 100);
+    let status: "normal" | "active" | "exception" | "success" = "normal";
+    if (progress === 0) {
+      status = "normal"; // 等待（灰色圆圈）
+    } else if (progress > 0 && progress < 100) {
+      status = "active"; // 进行中（蓝圈动画）
+    } else if (progress === 100) {
+      status = "success"; // 完成（绿色对勾）
+    }
+    return {
+      key: doc.id,
+      id: doc.id,
+      name: doc.name,
+      enabled: doc.status === "1",
+      progress,
+      status,
+      parserConfig: doc?.parser_config,
+    };
+  });
 
   const columns = [
     {
