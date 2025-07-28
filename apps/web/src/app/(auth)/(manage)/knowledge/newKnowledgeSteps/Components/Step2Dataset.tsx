@@ -2,7 +2,7 @@
 
 import { ReloadOutlined, UploadOutlined } from "@ant-design/icons";
 import { Button, Checkbox, Input, message, Modal, Progress, Switch, Table, Upload } from "antd";
-import React, { useCallback, useState } from "react";
+import React, { useCallback, useEffect, useState } from "react";
 import ParserConfigModal, { ParserConfig }
   from "src/app/(auth)/(manage)/knowledge/configureKnowledge/Components/ParserConfigModal";
 import SectionWrapper
@@ -177,8 +177,6 @@ export default function Step2Dataset(
   const [parserModalVisible, setParserModalVisible] = useState(false);
   const [selectedFile, setSelectedFile] = useState<any>(null);
 
-  console.log("当前 knowledgeBaseId:", knowledgeBaseId);
-  console.log("接口查询参数:", { kbId: knowledgeBaseId });
   // 获取文件列表
   const { data, refetch, isLoading } = trpc.knowledge.getKnowledgeBaseDocuments.useQuery(
     { kbId: knowledgeBaseId },
@@ -199,6 +197,7 @@ export default function Step2Dataset(
   const renameDocumentMutation = trpc.docs.renameDocument.useMutation();
   // 配置
   const changeParserMethodMutation = trpc.docs.changeParserMethod.useMutation();
+  const [autoRefresh, setAutoRefresh] = useState(true);
 
   // 上传逻辑
   const handleFileChange: any = ({ file, fileList }) => {
@@ -258,6 +257,15 @@ export default function Step2Dataset(
     }
     setIsUploading(false);
   };
+
+  // 自动刷新
+  useEffect(() => {
+    if (!autoRefresh) return;
+    const timer = setInterval(() => {
+      refetch();
+    }, 5000); // 5秒刷新一次
+    return () => clearInterval(timer);
+  }, [autoRefresh, refetch]);
 
   // 禁用逻辑
   const isInvalidId = !knowledgeBaseId || isNaN(Number(knowledgeBaseId));
@@ -633,7 +641,7 @@ export default function Step2Dataset(
           <SectionDesc>上传智能体所需的数据集和信息</SectionDesc>
           <div style={{ display: "flex", alignItems: "center", marginBottom: 16 }}>
             <span style={{ fontSize: 15, fontWeight: 500, marginRight: 16 }}>启用自动刷新</span>
-            <Switch style={{ marginRight: 8 }} />
+            <Switch style={{ marginRight: 8 }} checked={autoRefresh} onChange={setAutoRefresh} />
           </div>
           <Upload.Dragger
             multiple
