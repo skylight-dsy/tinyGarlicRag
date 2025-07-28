@@ -161,24 +161,30 @@ const QuestionRecord: React.FC<QuestionRecordProps> = ({ knowledgeBaseName }) =>
         source: isAnswered ? "mentionedQuestion" : "noAnswer",
       });
 
+      // 自动设为已处理
+      if (!isAnswered) {
+        await handleProcess("已处理", currentQuestion.key);
+      }
+
       message.success("处理成功");
 
-      setLoading(true); // 设置加载状态
+      setLoading(true);
       if (isAnswered) {
         await answeredQuestionsQuery.refetch();
       } else {
         await unansweredQuestionsQuery.refetch();
       }
       await questionCountQuery.refetch();
-      setLoading(false); // 加载完成
+      setLoading(false);
 
-      setVisible(false); // 关闭模态框
-      setAnswer(""); // 清空答案输入框
+      setVisible(false);
+      setAnswer("");
     } catch (error: any) {
       message.error("提交答案失败:" + error.message);
-      setLoading(false); // 确保加载完成
+      setLoading(false);
     }
   };
+
 
   // 编辑答案操作
   const handleEditAnswer = (record: any) => {
@@ -200,21 +206,31 @@ const QuestionRecord: React.FC<QuestionRecordProps> = ({ knowledgeBaseName }) =>
 
       message.success("修改问题状态成功");
 
-      // 更新当前问题的状态
-      setLoading(true); // 设置加载状态
+      setLoading(true);
+
+      // 关键：保证最后刷新的是当前tab的数据
       if (isAnswered) {
+        await unansweredQuestionsQuery.refetch();
         await answeredQuestionsQuery.refetch();
       } else {
+        await answeredQuestionsQuery.refetch();
         await unansweredQuestionsQuery.refetch();
       }
       await questionCountQuery.refetch();
-      setLoading(false); // 加载完成
 
+      if (!isAnswered && data.length === 1 && currentPage > 1) {
+        setCurrentPage(currentPage - 1);
+      // setLoading(false) 由 useEffect 触发
+      } else {
+        setLoading(false);
+      }
     } catch (error: any) {
       message.error("更新问题状态出错:" + error.message);
-      setLoading(false); // 确保加载完成
+      setLoading(false);
     }
   };
+
+
 
   const columns = [
     {

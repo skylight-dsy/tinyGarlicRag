@@ -1,5 +1,6 @@
 import { EntityManager } from "@mikro-orm/core";
 import { TRPCError } from "@trpc/server";
+import crypto from "crypto";
 import FormData from "form-data";
 import fs from "fs";
 import fetch from "node-fetch";
@@ -34,11 +35,20 @@ interface UploadFileResponse {
 const getBeijingTimeFileName = (question) => {
   const utcDate = new Date(); // 获取当前UTC时间
   const beijingDate = new Date(utcDate.getTime() + 8 * 60 * 60 * 1000); // 添加8小时转换为北京时间
-  const timeString = beijingDate.toISOString().replace(/[:-]|\.\d{3}|[TZ]/g, ""); // 格式化时间字符串，去除不适合文件名的字符，包括 'T' 和 'Z'
-  const answerFileName = `${question}-${timeString}.txt`;
+  const timeString = beijingDate.toISOString().replace(/[:-]|\.\d{3}|[TZ]/g, ""); // 格式化时间字符串
+
+  // 截断question
+  const MAX_QUESTION_LENGTH = 30;
+  let shortQuestion = question.slice(0, MAX_QUESTION_LENGTH);
+  // 替换掉不适合文件名的字符
+  shortQuestion = shortQuestion.replace(/[\\/:*?"<>|]/g, "");
+
+  // 加hash
+  const hash = crypto.createHash("md5").update(question).digest("hex").slice(0, 8);
+
+  const answerFileName = `${shortQuestion}-${hash}-${timeString}.txt`;
   return answerFileName;
 };
-
 // 定义响应模式
 export const SubmitAnswerResponseSchema = z.object({
   status: z.string(),
