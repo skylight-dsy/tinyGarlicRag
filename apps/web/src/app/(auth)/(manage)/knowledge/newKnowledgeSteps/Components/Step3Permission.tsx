@@ -321,6 +321,7 @@ const Step3Permission: React.FC<Step3PermissionProps> = ({
             open={isModalVisible}
             onCancel={() => setIsModalVisible(false)}
             onOk={handleAddUsers}
+            okButtonProps={{ disabled: selectedUsers.length === 0 }}
           >
             <div style={{ color: "#faad14", marginBottom: 8 }}>
               请同时匹配用户ID与用户名
