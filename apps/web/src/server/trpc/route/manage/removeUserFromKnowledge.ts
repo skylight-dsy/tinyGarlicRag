@@ -92,6 +92,14 @@ export const removeUserFromKnowledgeBase = libraryAdminAuthProcedure
 
     await em.flush();
 
+    // 单个用户移除失败时直接报错
+    if (userIds.length === 1 && failed.length === 1) {
+      throw new TRPCError({
+        code: "BAD_REQUEST",
+        message: failed[0].reason,
+      });
+    }
+
     return {
       success: failed.length === 0,
       message: failed.length > 0 ? "部分用户移除失败" : `成功移除 ${userIds.length} 个用户`,
