@@ -605,7 +605,7 @@ export default function Step2Dataset(
     {
       title: () => (
         <>
-          解析进度（{selectedRowKeys.length}/{tableData.length}）
+          解析进度（{tableData.filter((i) => i.status === "success").length}/{tableData.length}）
         </>
       ),
       dataIndex: "progress",
