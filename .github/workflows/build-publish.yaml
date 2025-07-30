@@ -2,8 +2,12 @@ name: Build and Publish Projects
 
 on:
   workflow_dispatch:
+  schedule:
+    - cron: '0 18 * * *'
   pull_request:
-    branches: [master]
+    branches:
+      - master
+      - release/*
   push:
     tags:
       - "v**"
@@ -13,6 +17,9 @@ on:
 env:
   INTERNAL_CR: ccimage.pku.edu.cn
   RUN_RELEASE: true
+  PROXY_URL: http://crane:hf2lH9UUC3E0@192.168.1.1:7890
+  MYSQL_ROOT_PASSWORD: "mysqlrootpassword"
+  REDIS_PASSWORD: "usaveh!"
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.head_ref || github.run_id }}
@@ -21,7 +28,7 @@ concurrency:
 jobs:
   version-packages:
     name: Version packages
-    runs-on: pkuhpc-k8s-runners
+    runs-on: [ "self-hosted", "frontend" ]
 
     permissions:
       contents: write
@@ -30,51 +37,52 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          # changelog generation requires full history
-          # to track each changelog file to its submission commit
           fetch-depth: 0
           ref: ${{ github.event.pull_request.head.sha }}
+        env:
+          http_proxy: ${{ env.PROXY_URL }}
+          https_proxy: ${{ env.PROXY_URL }}
 
-      - name: Install packages
+      - name: Install system dependencies
         run: |
-          # Use PKU mirrors
-          sudo sed -ri.bak -e 's/\/\/.*?(archive.ubuntu.com|mirrors.*?)\/ubuntu/\/\/mirrors.pku.edu.cn\/ubuntu/g' -e '/security.ubuntu.com\/ubuntu/d' /etc/apt/sources.list
-
-          # Prepare sources for docker compose
-          curl -fsSL https://mirrors.pku.edu.cn/docker-ce/linux/ubuntu/gpg | sudo gpg --dearmor -o /etc/apt/keyrings/docker.gpg
-          echo \
-            "deb [arch=$(dpkg --print-architecture) signed-by=/etc/apt/keyrings/docker.gpg] https://mirrors.pku.edu.cn/docker-ce/linux/ubuntu \
-            $(lsb_release -cs) stable" | sudo tee /etc/apt/sources.list.d/docker.list > /dev/null
-
-          sudo apt update
-          sudo apt install -y openssh-client docker-compose-plugin
-
-          export HTTPS_PROXY=${{ vars.HTTPS_PROXY }}
+          sudo dnf install -y openssh podman podman-docker curl gpg
+        env:
+          http_proxy: ${{ env.PROXY_URL }}
+          https_proxy: ${{ env.PROXY_URL }}
 
       - uses: pnpm/action-setup@v4.0.0
+        env:
+          http_proxy: ${{ env.PROXY_URL }}
+          https_proxy: ${{ env.PROXY_URL }}
 
       - uses: actions/setup-node@v4
         with:
           node-version: 20.x
           cache: pnpm
           registry-url: https://registry.npmmirror.com
+        env:
+          http_proxy: ${{ env.PROXY_URL }}
+          https_proxy: ${{ env.PROXY_URL }}
 
       - name: Install dependencies
         run: |
           pnpm config set registry https://registry.npmmirror.com
-          pnpm i --frozen-lockfile
+          pnpm install --frozen-lockfile
+        env:
+          http_proxy: ${{ env.PROXY_URL }}
+          https_proxy: ${{ env.PROXY_URL }}
 
       - name: Configure git for private access
         run: |
           git config --global credential.helper 'store --file=/tmp/git-credentials'
           echo "https://${{ secrets.RAG_GITHUB_USER_NAME }}:${{ secrets.RAG_GITHUB_PAT }}@github.com" > /tmp/git-credentials
+        env:
+          http_proxy: ${{ env.PROXY_URL }}
+          https_proxy: ${{ env.PROXY_URL }}
 
       - name: Log in to the ${{ env.INTERNAL_CR }}
-        uses: docker/login-action@7ca345011ac4304463197fac0e56eab1bc7e6af0
-        with:
-          registry: ${{ env.INTERNAL_CR }}
-          username: ${{ secrets.CCIMAGE_USERNAME }}
-          password: ${{ secrets.CCIMAGE_PASSWORD }}
+        run: |
+          podman login -u ${{ secrets.CCIMAGE_USERNAME }} -p ${{ secrets.CCIMAGE_PASSWORD }} ${{ env.INTERNAL_CR }}
 
       - name: Create Release Pull Request
         id: changesets
@@ -84,10 +92,12 @@ jobs:
           version: pnpm ci:version
         env:
           GITHUB_TOKEN: ${{ github.token }}
+          http_proxy: ${{ env.PROXY_URL }}
+          https_proxy: ${{ env.PROXY_URL }}
 
   build-images:
-    runs-on: pkuhpc-k8s-runners
-
+    name: Build and Push Images with Podman
+    runs-on: ["self-hosted", "frontend"]
     permissions:
       contents: read
       packages: write
@@ -102,38 +112,66 @@ jobs:
 
     steps:
       - uses: actions/checkout@v4
+        env:
+          http_proxy: ${{ env.PROXY_URL }}
+          https_proxy: ${{ env.PROXY_URL }}
 
-      - name: Log in to the ${{ env.INTERNAL_CR }}
-        uses: docker/login-action@7ca345011ac4304463197fac0e56eab1bc7e6af0
-        with:
-          registry: ${{ env.INTERNAL_CR }}
-          username: ${{ secrets.CCIMAGE_USERNAME }}
-          password: ${{ secrets.CCIMAGE_PASSWORD }}
+      - name: Install Podman
+        run: |
+          sudo dnf install -y podman podman-docker
+        env:
+          http_proxy: ${{ env.PROXY_URL }}
+          https_proxy: ${{ env.PROXY_URL }}
 
-      - name: Docker meta
+      - name: Configure Podman auth
+        run: |
+          mkdir -p ~/.docker
+          echo '{
+            "auths": {
+              "'${{ env.INTERNAL_CR }}'": {
+                "auth": "'$(echo -n "${{ secrets.CCIMAGE_USERNAME }}:${{ secrets.CCIMAGE_PASSWORD }}" | base64 -w 0)'"
+              }
+            }
+          }' > ~/.docker/config.json
+
+      - name: Podman metadata
         id: meta
-        uses: docker/metadata-action@v5
-        with:
-          images: |
-            ${{ env.INTERNAL_CR }}/${{ matrix.project }}/${{ matrix.name }}
+        run: |
+          # Simplified metadata generation for Podman
+          TAG="${{ env.INTERNAL_CR }}/${{ matrix.project }}/${{ matrix.name }}:$(date +%Y%m%d)-$(git rev-parse --short HEAD)"
+          echo "::set-output name=tags::$TAG"
 
-      - name: Build and push Docker image
-        uses: docker/build-push-action@v6
-        with:
-          context: .
-          push: true
-          build-args: |
-            HTTPS_PROXY=${{ secrets.HTTPS_PROXY }}
-            GITHUB_NAME=${{secrets.RAG_GITHUB_USER_NAME}}
-            GITHUB_PAT=${{secrets.RAG_GITHUB_PAT}}
-            NO_PROXY=mirrors.tuna.tsinghua.edu.cn
-            ${{ matrix.build_args }}
-          tags: ${{ steps.meta.outputs.tags }}
-          file: Dockerfile
-          labels: ${{ steps.meta.outputs.labels }}
+      - name: Setup PNPM storage
+        run: |
+          export PNPM_HOME=/tmp/pnpm-store
+          mkdir -p $PNPM_HOME
+          chown -R $(id -u):$(id -g) $PNPM_HOME
+          pnpm config set store-dir $PNPM_HOME
+          pnpm config set registry https://registry.npmmirror.com
+
+      - name: Build with Podman
+        run: |
+          podman build \
+            --volume /usr/local/node20/bin/node:/usr/bin/node:ro \
+            --build-arg PNPM_STORE_DIR=/tmp/pnpm-store \
+            --build-arg HTTPS_PROXY=${{ env.PROXY_URL }} \
+            --build-arg GITHUB_NAME=${{secrets.RAG_GITHUB_USER_NAME}} \
+            --build-arg GITHUB_PAT=${{secrets.RAG_GITHUB_PAT}} \
+            --build-arg ${{ matrix.build_args }} \
+            --env HTTP_PROXY=${{ env.PROXY_URL }} \
+            --env HTTPS_PROXY=${{ env.PROXY_URL }} \
+            -t ${{ steps.meta.outputs.tags }} \
+            -f Dockerfile .
+        env:
+          http_proxy: ${{ env.PROXY_URL }}
+          https_proxy: ${{ env.PROXY_URL }}
+
+      - name: Push with Podman
+        run: |
+          podman push ${{ steps.meta.outputs.tags }}
 
   release:
-    runs-on: pkuhpc-k8s-runners
+    runs-on: ["self-hosted", "frontend"]
     needs:
       - build-images
 
@@ -144,6 +182,9 @@ jobs:
 
     steps:
       - uses: actions/checkout@v4
+        env:
+          http_proxy: ${{ env.PROXY_URL }}
+          https_proxy: ${{ env.PROXY_URL }}
 
       - uses: pnpm/action-setup@v4.0.0
 
@@ -160,3 +201,231 @@ jobs:
           body_path: changelogs/${{ github.ref_name }}.md
           generate_release_notes: false
           prerelease: false
+
+  podman-test:
+    name: Podman Integration Test
+    runs-on: ["self-hosted", "frontend"]
+    needs: build-images
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        env:
+          http_proxy: ${{ env.PROXY_URL }}
+          https_proxy: ${{ env.PROXY_URL }}
+
+      - name: Install Podman and dependencies
+        run: |
+          sudo dnf install -y podman podman-docker curl gpg
+          sudo groupadd podman 2>/dev/null || true
+          sudo usermod -aG podman runner
+        env:
+          http_proxy: ${{ env.PROXY_URL }}
+          https_proxy: ${{ env.PROXY_URL }}
+
+      - name: Create test network
+        run: |
+          podman rm -f $(podman ps -aq --filter network=test-network) 2>/dev/null || true
+          podman network rm -f test-network 2>/dev/null || true
+          podman network create --subnet 10.89.100.0/24 test-network
+
+      - name: Start test database
+        run: |
+          set -e
+          podman rm -f ci-test-db 2>/dev/null || true
+          rm -rf ci_db_data
+          mkdir -p ci_db_data
+          chmod 777 ci_db_data
+
+          podman run -d \
+            --name ci-test-db \
+            --memory 1g \
+            -e MYSQL_ROOT_PASSWORD=${{ env.MYSQL_ROOT_PASSWORD }} \
+            -e MYSQL_LOG_CONSOLE=true \
+            -v $PWD/ci_db_data:/var/lib/mysql:Z \
+            --network test-network \
+            -p 3306:3306 \
+            docker.io/library/mysql:8.0 \
+            --skip-log-bin
+
+          for i in {1..30}; do
+            if podman logs ci-test-db 2>&1 | grep -q "mysqld: ready for connections"; then
+              echo "MySQL is ready (log check)"
+              break
+            fi
+            sleep 5
+          done
+
+          for i in {1..5}; do
+            if podman exec ci-test-db mysqladmin ping \
+               -uroot -p${{ env.MYSQL_ROOT_PASSWORD }} \
+               --protocol=tcp >/dev/null 2>&1; then
+              echo "MySQL connection OK"
+              exit 0
+            fi
+            sleep 3
+          done
+
+          echo "::error::MySQL connection failed"
+          podman logs ci-test-db
+          exit 1
+        env:
+          http_proxy: ${{ env.PROXY_URL }}
+          https_proxy: ${{ env.PROXY_URL }}
+
+      - name: Start test redis
+        run: |
+          set -e
+          podman rm -f ci-test-redis 2>/dev/null || true
+          podman run -d \
+            --name ci-test-redis \
+            -e REDIS_PASSWORD=${{ env.REDIS_PASSWORD }} \
+            --network test-network \
+            -p 6379:6379 \
+            docker.io/library/redis:latest \
+            redis-server --requirepass ${{ env.REDIS_PASSWORD }}
+
+          timeout 30 bash -c '
+            until podman exec ci-test-redis redis-cli -a "$REDIS_PASSWORD" ping | grep -q PONG; do
+              sleep 1
+            done
+          '
+        env:
+          http_proxy: ${{ env.PROXY_URL }}
+          https_proxy: ${{ env.PROXY_URL }}
+          REDIS_PASSWORD: ${{ env.REDIS_PASSWORD }}
+
+      - name: Configure container registry auth
+        run: |
+          mkdir -p ~/.docker
+          echo '{
+            "auths": {
+              "'${{ env.INTERNAL_CR }}'": {
+                "auth": "'$(echo -n "${{ secrets.CCIMAGE_USERNAME }}:${{ secrets.CCIMAGE_PASSWORD }}" | base64 -w 0)'"
+              }
+            }
+          }' > ~/.docker/config.json
+
+      - name: Setup Node.js
+        run: |
+          export PATH=/usr/local/node20/bin:$PATH
+          corepack enable pnpm
+
+      - name: Install project dependencies
+        run: |
+          pnpm config set registry https://registry.npmmirror.com
+          pnpm install --frozen-lockfile
+        env:
+          http_proxy: ${{ env.PROXY_URL }}
+          https_proxy: ${{ env.PROXY_URL }}
+
+      - name: Copy development environment file
+        run: |
+          # Copy the development env file to root .env
+          cp apps/web/.env.development .env
+          cat >> .env <<EOL
+          DB_HOST=ci-test-db
+          REDIS_HOST=ci-test-redis
+          EOL
+          # print env
+          echo "=== .env content (non-sensitive) ==="
+          grep -vE '^(#|$|.*SECRET.*|.*PASSWORD.*|.*KEY.*)' .env || true
+          echo "==================================="
+
+      - name: Start test container
+        run: |
+          podman rm -f test-web 2>/dev/null || true
+
+          podman run -d --rm \
+            --network test-network \
+            -p 8028:3000 \
+            --name test-web \
+            --env-file .env \
+            ${{ env.INTERNAL_CR }}/tiny-garlic-rag/web:latest
+
+          echo "Waiting for container to stabilize..."
+          timeout 120 bash -c '
+            while ! podman inspect -f "{{.State.Status}}" test-web | grep -q "running" ||
+                  ! curl -s http://localhost:8028 >/dev/null; do
+              sleep 2
+              echo -n "."
+            done
+          ' || {
+            echo "::error::Container failed to stabilize"
+            podman logs test-web
+            exit 1
+          }
+          echo "Container is healthy!"
+
+          echo "Testing port connectivity..."
+          if curl -s -o /dev/null --connect-timeout 5 http://localhost:8028; then
+            echo "Port 8028 is reachable (HTTP response received)"
+          else
+            echo "::error::Port 8028 is not reachable"
+            podman logs test-web
+            exit 1
+          fi
+
+          {
+            podman logs -f test-web &
+            LOG_PID=$!
+            echo "LOG_PID=$LOG_PID" >> $GITHUB_ENV
+            wait $LOG_PID
+          } > service.log 2>&1 &
+
+      - name: Register test user via tRPC API
+        run: |
+          echo "=== Registering user zhtest ==="
+          curl -i -X POST "http://localhost:8028/api/trpc/logon.register?batch=1" \
+            -H "Content-Type: application/json" \
+            --data '{
+              "0": {
+                "json": {
+                  "name": "zhtest",
+                  "identity": "zhtest",
+                  "password": "AAA123",
+                  "email": null,
+                  "role": "ADMIN",
+                  "phone": null,
+                  "department": "自动化测试"
+                },
+                "meta": {
+                  "values": {
+                    "email": ["undefined"],
+                    "phone": ["undefined"]
+                  }
+                }
+              }
+            }'
+
+      - name: Run API tests
+        run: |
+          pnpm dlx newman run test/api_test.json \
+            -e test/ci_env.json \
+            --reporters cli,json \
+            --reporter-json-export newman-results.json
+
+      - name: Stop log capture and get final logs
+        if: always()
+        run: |
+          # Kill the background log process
+          kill $LOG_PID || true
+
+          # Get any remaining logs
+          podman logs test-web >> service.log 2>&1 || true
+
+      - name: Cleanup container
+        if: always()
+        run: |
+          podman stop test-web ci-test-db ci-test-redis 2>/dev/null || true
+          podman rm -f test-web ci-test-db ci-test-redis 2>/dev/null || true
+          podman network rm test-network 2>/dev/null || true
+          sudo rm -rf ci_db_data
+
+      - name: Backup log
+        if: always()
+        run: |
+          timestamp=$(date +%Y%m%d_%H%M%S)
+          backup_dir="/opt/backup/$timestamp"
+          sudo mkdir -p "$backup_dir"
+          sudo cp service.log "$backup_dir/"
+          sudo cp newman-results.json "$backup_dir/"
