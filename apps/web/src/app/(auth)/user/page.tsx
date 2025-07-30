@@ -46,8 +46,6 @@ export default function UserPage() {
     { enabled: !!chatState.selectedConversationId }, // 仅在 conversationId 存在时请求数据
   );
 
-  console.log("test");
-
   // 打开知识库详情卡片
   const handleViewDetails = (id: number) => {
     const kb = chatState.knowledgeBases.find((kb) => kb.id === id);
@@ -387,6 +385,8 @@ export default function UserPage() {
     chatState.setSelectedKnowledgeBase(reportKb.id);
     // 3. 打开报告模式
     chatState.setShowReport(true);
+    // 取消对话侧边栏
+    chatState.setIsConversationSidebarVisible(false);
     // 把对话选择置为空
     handleConversationChange(null);
     chatState.setShowChatWithAgent(false);
@@ -471,7 +471,11 @@ export default function UserPage() {
           { chatState.showChatWithAgent ? (
             <ChatWithAgentContainer
               onKnowledgeBaseClick={(id) => {
-                sidebarRef.current?.handleKnowledgeBaseClick(id);
+                if (id === chatState.knowledgeBases.find((kb) => kb.name === "智慧报告")?.id) {
+                  handleWithReport();
+                } else {
+                  sidebarRef.current?.handleKnowledgeBaseClick(id);
+                }
               }}
             />
           ) : (
