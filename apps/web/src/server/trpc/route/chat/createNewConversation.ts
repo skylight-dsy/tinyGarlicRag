@@ -117,17 +117,17 @@ export const createConversation = authProcedure
     const dialogPayload = {
       name: input.conversationName,
       kb_ids: [kbId], // 使用智能体 ID
-      top_n: input.top_n,
-      top_k: input.top_k,
-      similarity_threshold: input.similarity_threshold,
-      vector_similarity_weight: input.vector_similarity_weight,
+      top_n: knowledgeBaseLLM?.topN ?? input.top_n,
+      top_k: knowledgeBaseLLM?.topK ?? input.top_k,
+      similarity_threshold: knowledgeBaseLLM?.similarityThreshold ?? input.similarity_threshold,
+      vector_similarity_weight: knowledgeBaseLLM?.vectorSimilarityWeight ?? input.vector_similarity_weight,
       prompt_config: {
-        quote: input.prompt_config?.quote ?? true, // 是否返回引用
-        self_rag: input.prompt_config?.self_rag ?? false, // 是否使用 Self-RAG
-        system: input.prompt_config?.system || "{knowledge}", // 系统提示
-        prologue: input.prompt_config?.prologue || "", // 对话开始提示
-        parameters: input.prompt_config?.parameters || [{ key: "knowledge", optional: false }],
-        empty_response: input.prompt_config?.empty_response || "", // 智能体未找到时的回复
+        quote: knowledgeBaseLLM?.quote ?? true, // 是否返回引用
+        self_rag: knowledgeBaseLLM?.selfRag ?? false, // 是否使用 Self-RAG
+        system: knowledgeBaseLLM?.systemPrompt || "{knowledge}", // 系统提示
+        prologue: knowledgeBaseLLM?.prologue || "", // 对话开始提示
+        parameters: knowledgeBaseLLM?.parameters || [{ key: "knowledge", optional: false }],
+        empty_response: knowledgeBaseLLM?.emptyResponse || "", // 智能体未找到时的回复
       },
       llm_id: input.llm_id || process.env.NEXT_PUBLIC_LLM_V3, // 默认 LLM 模型为
       llm_setting: llmSetting,
