@@ -67,7 +67,8 @@ const Step3Permission: React.FC<Step3PermissionProps> = ({
     {
       page: modalPage,
       pageSize: itemsPerPage,
-      name: modalSearchQuery,
+      name: modalUserName,
+      identity: modalUserId,
     },
   );
 
@@ -152,10 +153,15 @@ const Step3Permission: React.FC<Step3PermissionProps> = ({
 
   // 移除成员
   const handleRemoveUser = async (id: number, name: string, identity: string) => {
-    await removeUserFromKnowledgeBase.mutateAsync({ knowledgeBaseId, userId: id });
-    message.success(`用户 ${name}（ID：${identity}）已移除`);
-    refetchMembers();
+    try {
+      await removeUserFromKnowledgeBase.mutateAsync({ knowledgeBaseId, userId: id });
+      message.success(`用户 ${name}（ID：${identity}）已移除`);
+      refetchMembers();
+    } catch (error: any) {
+      message.error(`移除用户 ${name}（ID：${identity}）失败：${error?.message || "未知错误"}`);
+    }
   };
+
 
   // 管理员切换
   const handleToggleAdmin = async (id: number, isAdmin: boolean, name: string, identity: string) => {
@@ -171,10 +177,36 @@ const Step3Permission: React.FC<Step3PermissionProps> = ({
 
   // 添加成员
   const handleAddUsers = async () => {
-    for (const user of selectedUsers) {
-      await addUserToKnowledgeBase.mutateAsync({ knowledgeBaseId, userId: user.id });
+    // 用 Promise.allSettled 并发添加，避免串行慢
+    const results = await Promise.allSettled(
+      selectedUsers.map((user) =>
+        addUserToKnowledgeBase.mutateAsync({ knowledgeBaseId, userId: user.id }).then(
+          () => user,
+        ),
+      ),
+    );
+
+    // 类型守卫
+    const successUsers = results
+      .filter((r): r is PromiseFulfilledResult<any> => r.status === "fulfilled")
+      .map((r) => r.value);
+
+    const failedUsers = results
+      .filter((r): r is PromiseRejectedResult => r.status === "rejected")
+      .map((r, i) => ({
+        ...selectedUsers[i],
+        error: (r.reason as Error)?.message || "未知错误",
+      }));
+
+    if (successUsers.length > 0) {
+      message.success(`成功添加 ${successUsers.length} 位用户`);
     }
-    message.success("添加成功");
+    if (failedUsers.length > 0) {
+      message.error(
+        `以下用户添加失败：\n${failedUsers.map((u) => `${u.name}(${u.identity}): ${u.error}`).join("\n")}`,
+        6,
+      );
+    }
     setIsModalVisible(false);
     setSelectedRowKeys([]);
     setSelectedUsers([]);

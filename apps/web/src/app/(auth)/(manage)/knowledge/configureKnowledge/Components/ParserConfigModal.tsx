@@ -1,7 +1,5 @@
-// 重新选择解析方法的弹出遮罩框
-
 import { Form, Input, message,Modal, Select,Slider, Switch } from "antd";
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 
 const { Option } = Select;
 
@@ -34,45 +32,38 @@ const parserOptions = [
   { label: "Manual", value: "manual" },
 ];
 
-const ParserConfigModal: React.FC<ParserConfigModalProps> = ({ visible, onCancel, onSubmit,
-  parserConfig: initialConfig }) => {
+const ParserConfigModal: React.FC<ParserConfigModalProps> = ({
+  visible, onCancel, onSubmit, parserConfig: initialConfig,
+}) => {
+  const [form] = Form.useForm();
+  const [loading, setLoading] = useState(false); // 新增
 
   useEffect(() => {
     if (visible) {
       document.body.style.overflow = "hidden";
+      // 初始化表单值
+      form.setFieldsValue({
+        ...initialConfig,
+      });
     } else {
       document.body.style.overflow = "";
     }
-    // 组件卸载时恢复
     return () => {
       document.body.style.overflow = "";
     };
-  }, [visible]);
-
-  const [form] = Form.useForm();
-
-  // 初始化表单值
-  const defaultConfig = {
-    parserId: "book",
-    useRaptor: true,
-    chunkTokenNum: 2048,
-    delimiter: "\n",
-    layoutRecognize: false,
-  };
-  form.setFieldsValue({
-    ...defaultConfig,
-    ...initialConfig,
-  });
+  }, [visible, initialConfig, form]);
 
   const handleConfigSubmit = async () => {
-
-    const values = await form.validateFields();
     try {
+      const values = await form.validateFields();
+      setLoading(true); // 进入loading
       await onSubmit(values);
       message.success("文档解析方式更改成功");
+      setLoading(false);
       onCancel();
     } catch (error: any) {
-      message.error("解析方式更改失败，请重试" + error.message);
+      setLoading(false);
+      message.error("解析方式更改失败，请重试：" + (error?.message || ""));
     }
   };
 
@@ -84,12 +75,13 @@ const ParserConfigModal: React.FC<ParserConfigModalProps> = ({ visible, onCancel
       onCancel={onCancel}
       okText="确认"
       cancelText="取消"
+      okButtonProps={{ loading }} // 关键：按钮loading
+      maskClosable={false}
+      destroyOnClose
     >
       <Form layout="vertical" form={form}>
         <Form.Item label="解析方法" name="parserId">
-          <Select
-            getPopupContainer={(triggerNode) => triggerNode.parentElement}
-          >
+          <Select getPopupContainer={(triggerNode) => triggerNode.parentElement}>
             {parserOptions.map((option) => (
               <Option key={option.value} value={option.value}>
                 {option.label}
@@ -97,16 +89,11 @@ const ParserConfigModal: React.FC<ParserConfigModalProps> = ({ visible, onCancel
             ))}
           </Select>
         </Form.Item>
-
         <Form.Item label="Raptor 模式" name="useRaptor">
           <Switch />
         </Form.Item>
         <Form.Item label="Token 分块数量" name="chunkTokenNum">
-          <Slider
-            min={0}
-            max={2048}
-            step={1}
-          />
+          <Slider min={0} max={2048} step={1} />
         </Form.Item>
         <Form.Item label="分隔符" name="delimiter">
           <Input />
