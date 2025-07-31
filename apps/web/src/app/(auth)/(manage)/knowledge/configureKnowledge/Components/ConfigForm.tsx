@@ -372,7 +372,7 @@ const ConfigForm: React.FC<ConfigFormProps> = ({
               { max: 15, message: "智能体名称不能超过15个字符" },
             ]}
           >
-            <Input maxLength={15} showCount />
+            <Input maxLength={15} showCount autoComplete="off" />
           </Form.Item>
 
           <Form.Item

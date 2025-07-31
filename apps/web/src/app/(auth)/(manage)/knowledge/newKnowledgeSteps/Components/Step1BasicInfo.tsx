@@ -328,7 +328,7 @@ const Step1BasicInfo = forwardRef<unknown, Step1BasicInfoProps>(
                   { max: 15, message: "智能体名称不能超过15个字符" },
                 ]}
               >
-                <Input placeholder="请输入" maxLength={15} showCount />
+                <Input placeholder="请输入" maxLength={15} showCount autoComplete="off" />
               </Form.Item>
 
               <Form.Item
