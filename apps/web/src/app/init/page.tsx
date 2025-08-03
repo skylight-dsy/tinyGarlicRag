@@ -74,7 +74,7 @@ export default function InitPage() {
     try {
       const response = await initMutation.mutateAsync({
         name: values.username,
-        identity:values.username,
+        identity: values.username,
         password: values.password,
         department: values.department,
         email: values.email,
@@ -133,6 +133,14 @@ export default function InitPage() {
             rules={[{ required: true, message: "请输入手机号!" }]}
           >
             <Input placeholder="手机号码" />
+          </StyledFormItem>
+
+          {/* 新增部门字段 */}
+          <StyledFormItem
+            name="department"
+            rules={[{ required: true, message: "请输入部门!" }]}
+          >
+            <Input placeholder="部门" />
           </StyledFormItem>
 
           <StyledFormItem>
