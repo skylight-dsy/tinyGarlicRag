@@ -493,13 +493,15 @@ const ConfigForm: React.FC<ConfigFormProps> = ({
                     <Option value="BAAI/bge-small-en-v1.5">BAAI/bge-small-en-v1.5</Option>
                     <Option value="BAAI/bge-small-zh-v1.5">BAAI/bge-small-zh-v1.5</Option>
                     <Option value="BAAI/bge-large-zh-v1.5">BAAI/bge-large-zh-v1.5</Option>
-                    <Option value="BAAI/bge-m3">BAAI/bge-m3</Option>
                     <Option value="jinaai/jina-embeddings-v2-base-en">jinaai/jina-embeddings-v2-base-en</Option>
                     <Option value="jinaai/jina-embeddings-v2-small-en">jinaai/jina-embeddings-v2-small-en</Option>
                     <Option value="nomic-ai/nomic-embed-text-v1.5">nomic-ai/nomic-embed-text-v1.5</Option>
                     <Option value="sentence-transformers/all-MiniLM-L6-v2">
                       sentence-transformers/all-MiniLM-L6-v2
                     </Option>
+                  </Select.OptGroup>
+                  <Select.OptGroup label="pku">
+                    <Option value="BAAI/bge-m3">BAAI/bge-m3</Option>
                   </Select.OptGroup>
 
                   {/* OpenAI 组 */}
