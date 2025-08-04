@@ -396,8 +396,8 @@ const Step1BasicInfo = forwardRef<unknown, Step1BasicInfoProps>(
                     tooltip="选择要使用的 LLM 模型。"
                   >
                     <Select placeholder="请选择 LLM 名称">
-                      <Option value={envVariables.LLM_R1}>deepseek-r1</Option>
-                      <Option value={envVariables.LLM_V3}>deepseek-v3</Option>
+                      <Option value={envVariables.LLM_R1}>{envVariables.LLM_R1}</Option>
+                      <Option value={envVariables.LLM_V3}>{envVariables.LLM_V3}</Option>
                     </Select>
                   </Form.Item>
 
@@ -440,8 +440,8 @@ const Step1BasicInfo = forwardRef<unknown, Step1BasicInfoProps>(
                           sentence-transformers/all-MiniLM-L6-v2
                         </Option>
                       </Select.OptGroup>
-                      <Select.OptGroup label="pku">
-                        <Option value="BAAI/bge-m3">BAAI/bge-m3</Option>
+                      <Select.OptGroup label="PKU">
+                        <Option value="bge-m3">bge-m3</Option>
                       </Select.OptGroup>
 
                       {/* OpenAI 组 */}
