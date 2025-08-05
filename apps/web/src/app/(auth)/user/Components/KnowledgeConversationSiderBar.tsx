@@ -15,6 +15,7 @@ interface ConversationSidebarProps {
   onNewConversation: (knowledgeBaseId: number) => void;
   onRenameConversation: (conversationId: string) => void;
   onDeleteConversation: (conversationId: string) => void;
+  headerVisible: boolean;
 }
 
 const ConversationSidebar: React.FC<ConversationSidebarProps> = ({
@@ -24,6 +25,7 @@ const ConversationSidebar: React.FC<ConversationSidebarProps> = ({
   onNewConversation,
   onRenameConversation,
   onDeleteConversation,
+  headerVisible,
 }) => {
   if (!knowledgeBase) return null;
 
@@ -64,8 +66,9 @@ const ConversationSidebar: React.FC<ConversationSidebarProps> = ({
       style={{
         background: "rgb(255, 255, 255)",
         overflowY: "auto",
-        top: "11.14rem",
-        height: "calc(100vh - 11.14rem)",
+        top: headerVisible ? "11.14rem" : "64px",
+        // height: "calc(100vh - 11.14rem)",
+        height: "100vh",
         position: "fixed",
         borderRight: "rgba(217, 217, 217, 1) solid 1px",
         paddingLeft: "12px",

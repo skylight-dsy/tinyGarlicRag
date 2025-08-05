@@ -3,7 +3,7 @@
 import { Layout, message as antMessage,
   Watermark }
   from "antd";
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import ChatWithAgentContainer from "src/app/(auth)/user/Components/ChatWithAgentContainer";
 import KnowledgeBaseSidebar from "src/app/(auth)/user/Components/KnowledgeBaseSidebar";
 import { Message } from "src/models/message";
@@ -45,6 +45,9 @@ export default function UserPage() {
     { conversationId: chatState.selectedConversationId ?? "" },
     { enabled: !!chatState.selectedConversationId }, // 仅在 conversationId 存在时请求数据
   );
+
+  // sidebar边上区域的顶部的header是否显示
+  const [headerVisible, setHeaderVisible] = useState(true);
 
   // 打开知识库详情卡片
   const handleViewDetails = (id: number) => {
@@ -467,8 +470,9 @@ export default function UserPage() {
             setFullReportVisible={chatState.setFullReportVisible}
             setCanGenerateReport={chatState.setCanGenerateReport}
             knowledgeBaseStatus={knowledgeBaseStatus}
+            headerVisible={headerVisible}
+            setHeaderVisible={setHeaderVisible}
           />
-
           { chatState.showChatWithAgent ? (
             <ChatWithAgentContainer
               onKnowledgeBaseClick={(id) => {
@@ -542,6 +546,7 @@ export default function UserPage() {
               username={username}
               knowledgeBases={chatState.knowledgeBases}
               updateMessages={chatState.updateMessages}
+              headerVisible={headerVisible}
             />
 
           )}

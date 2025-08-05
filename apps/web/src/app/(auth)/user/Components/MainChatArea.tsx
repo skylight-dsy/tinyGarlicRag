@@ -102,6 +102,7 @@ export interface MainChatAreaProps {
   username: string | null;
   knowledgeBases: KnowledgeBase[];
   updateMessages: (conversationId: string, newMessages: Message[]) => void;
+  headerVisible: boolean;
 }
 
 const MainChatArea: React.FC<MainChatAreaProps> = ({
@@ -116,6 +117,7 @@ const MainChatArea: React.FC<MainChatAreaProps> = ({
   username,
   knowledgeBases,
   updateMessages,
+  headerVisible,
 }) => {
   // 结构 props
   const {
@@ -311,9 +313,11 @@ const MainChatArea: React.FC<MainChatAreaProps> = ({
         </div>
       )}
       <div style={{
-        marginTop: isConversationSidebarVisible ? "calc(11.14rem - 64px)" : "0px",
+        marginTop: !headerVisible
+          ? "0px"
+          : (isConversationSidebarVisible ? "calc(11.14rem - 64px)" : "0px"),
         marginLeft: isConversationSidebarVisible ? "250px" : "0px",
-        height: isConversationSidebarVisible ? "66%" : "80%",
+        height: !headerVisible ? "97%" : (isConversationSidebarVisible ? "66%" : "80%"),
         overflow:  "auto",
       }}
       >
@@ -436,36 +440,38 @@ const MainChatArea: React.FC<MainChatAreaProps> = ({
         isFaqVisible={isFaqVisible}
         isConversationSidebarVisible={isConversationSidebarVisible}
       >
-        <TextAreaWithButton
-          hasKnowledgeBase={knowledgeBases.length > 0}
-          isKnowledgeSearch={isKnowledgeSearch}
-          setIsKnowledgeSearch={setIsKnowledgeSearch}
-          value={inputValue}
-          onChange={(e) => setInputValue(e.target.value)}
-          onPressEnter={() => handleSendMessage(inputValue, 0, selectedConversationId)}
-          onButtonClick={() => handleSendMessage(inputValue, 0, selectedConversationId)}
-          onPause={handlePauseResume}
-          isLoading={isLoading}
-          isProcessing={isProcessing}
-          isSending={!isPaused && isProcessing}
-          isPaused={isPaused}
-          buttonColor={buttonColor}
-          isSettingDisPlay={isSettingDisPlay}
-          isLoadingRecommend={isLoadingRecommend}
-          selectedKnowledgeBase={selectedKnowledgeBase}
-          knowledgeBases={knowledgeBases}
-          selectedConversationId={selectedConversationId}
-          uploadedFiles={uploadedFiles}
-          setUploadedFiles={setUploadedFiles}
-          handleNewConversation={handleNewConversation}
-          handleSetUploadResult={handleSetUploadResult}
-          handleDeleteFile={handleDeleteFile}
-          setModelName={setModelName}
-          handleChangeConversationModel={handleChangeConversationModel}
-          directModelConversations={directModelConversations}
-          modelName={modelName}
-          showReport={showReport}
-        />
+        {!fullReportVisible && (
+          <TextAreaWithButton
+            hasKnowledgeBase={knowledgeBases.length > 0}
+            isKnowledgeSearch={isKnowledgeSearch}
+            setIsKnowledgeSearch={setIsKnowledgeSearch}
+            value={inputValue}
+            onChange={(e) => setInputValue(e.target.value)}
+            onPressEnter={() => handleSendMessage(inputValue, 0, selectedConversationId)}
+            onButtonClick={() => handleSendMessage(inputValue, 0, selectedConversationId)}
+            onPause={handlePauseResume}
+            isLoading={isLoading}
+            isProcessing={isProcessing}
+            isSending={!isPaused && isProcessing}
+            isPaused={isPaused}
+            buttonColor={buttonColor}
+            isSettingDisPlay={isSettingDisPlay}
+            isLoadingRecommend={isLoadingRecommend}
+            selectedKnowledgeBase={selectedKnowledgeBase}
+            knowledgeBases={knowledgeBases}
+            selectedConversationId={selectedConversationId}
+            uploadedFiles={uploadedFiles}
+            setUploadedFiles={setUploadedFiles}
+            handleNewConversation={handleNewConversation}
+            handleSetUploadResult={handleSetUploadResult}
+            handleDeleteFile={handleDeleteFile}
+            setModelName={setModelName}
+            handleChangeConversationModel={handleChangeConversationModel}
+            directModelConversations={directModelConversations}
+            modelName={modelName}
+            showReport={showReport}
+          />
+        )}
       </StickyInputContainer>
       <StickyDisclaimerContainer
         isSidebarCollapsed={isSidebarCollapsed}

@@ -44,6 +44,8 @@ interface KnowledgeBaseSidebarProps {
   setFullReportVisible: (visible: boolean) => void;
   setCanGenerateReport: (canGenerate: boolean) => void;
   knowledgeBaseStatus: "loading" | "error" | "success";
+  headerVisible: boolean;
+  setHeaderVisible: (headerVisible: boolean) => void;
 }
 
 interface KnowledgeBaseSidebarRef {
@@ -75,6 +77,8 @@ const KnowledgeBaseSidebar = forwardRef<KnowledgeBaseSidebarRef, KnowledgeBaseSi
     setFullReportVisible,
     setCanGenerateReport,
     knowledgeBaseStatus,
+    headerVisible,
+    setHeaderVisible,
   },
   ref,
 ) => {
@@ -111,6 +115,15 @@ const KnowledgeBaseSidebar = forwardRef<KnowledgeBaseSidebarRef, KnowledgeBaseSi
     handleKnowledgeBaseClick(kb.id);
     onConversationChange(null);
     setModalVisible(false);
+    onCollapse(true);
+    const kb_side = knowledgeBases.find((kb_from_page) => kb_from_page.id === kb.id);
+    if (kb_side && kb_side.name === "智慧报告") {
+      setShowReport(true);
+      setHeaderVisible(false);
+    } else {
+      setShowReport(false);
+      setHeaderVisible(true);
+    }
   };
 
   const openDetailModal = (kbId: number) => {
@@ -226,6 +239,7 @@ const KnowledgeBaseSidebar = forwardRef<KnowledgeBaseSidebarRef, KnowledgeBaseSi
     setCanGenerateReport(true); // 重置报告生成状态
     setShowReport(false);
     setFullReportVisible(false);
+    onCollapse(true);
   };
 
   return (
@@ -584,7 +598,7 @@ const KnowledgeBaseSidebar = forwardRef<KnowledgeBaseSidebarRef, KnowledgeBaseSi
         )}
       </Sider>
       {/* 如果对话侧边栏展开，显示顶部 Header */}
-      {isConversationSidebarVisible && selectedKnowledgeBaseData && (
+      {isConversationSidebarVisible && selectedKnowledgeBaseData && headerVisible && (
         <KnowledgeBaseHeader
           knowledgeBaseName={selectedKnowledgeBaseData.name}
           knowledgeBaseDescription={selectedKnowledgeBaseData.description || "暂无描述"}
@@ -630,6 +644,7 @@ const KnowledgeBaseSidebar = forwardRef<KnowledgeBaseSidebarRef, KnowledgeBaseSi
           onNewConversation={onNewConversation}
           onRenameConversation={onRenameConversation}
           onDeleteConversation={onDeleteConversation}
+          headerVisible={headerVisible}
         />
       )}
     </>
