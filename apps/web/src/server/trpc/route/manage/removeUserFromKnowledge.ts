@@ -1,5 +1,6 @@
 import { EntityManager } from "@mikro-orm/core";
 import { TRPCError } from "@trpc/server";
+import { ConversationList } from "src/server/db/entities/conversationList";
 import { KnowledgeBase } from "src/server/db/entities/knowledgeBase";
 import { KnowledgeBaseUserRelation } from "src/server/db/entities/knowledgeBaseUserRelation";
 import { User } from "src/server/db/entities/user";
@@ -85,6 +86,12 @@ export const removeUserFromKnowledgeBase = libraryAdminAuthProcedure
         failed.push({ userId, reason: "不能移除智能体管理员" });
         continue;
       }
+
+      // === 新增：删除该用户与该知识库的历史对话记录 ===
+      await em.nativeDelete(ConversationList, {
+        knowledgeBaseId: input.knowledgeBaseId,
+        userId: userId,
+      });
 
       em.remove(relation);
       succeeded.push(userId);
