@@ -338,12 +338,14 @@ const PermissionManagementPage: React.FC<PermissionManagementPageProps> = ({
     if (modalSearchQuery) {
       fetchUsers.refetch();
     }
-  }, [modalSearchQuery]);
+  }, [modalSearchQuery, modalPage]);
 
   // 关闭模态框
   const handleCancel = () => {
     setIsModalVisible(false);
+    form.resetFields();
     clearCheckbox("modal");
+    setModalSearchQuery(undefined);
   };
 
   // 选择用户
@@ -397,8 +399,11 @@ const PermissionManagementPage: React.FC<PermissionManagementPageProps> = ({
     });
   };
 
+  const [form] = Form.useForm();
+
   const showAddUserModal = () => {
     setIsModalVisible(true);
+    form.resetFields();
   };
 
   // 切换页码时更新模态框表格
@@ -555,7 +560,7 @@ const PermissionManagementPage: React.FC<PermissionManagementPageProps> = ({
               <Input
                 placeholder="搜索用户ID或姓名"
                 value={mainSearchQuery}
-                onChange={(e) => setMainSearchQuery(e.target.value)}
+                onChange={(e) => { setMainSearchQuery(e.target.value); setCurrentPage(1); }}
                 style={{ width: 200 }}
               />
               <Button
@@ -692,9 +697,12 @@ const PermissionManagementPage: React.FC<PermissionManagementPageProps> = ({
             <p>需要用户ID和姓名都匹配</p>
           </div>
           <Form
+            form={form}
             style={{ marginBottom: "20px" }}
             layout="inline"
-            onFinish={(value) => setModalSearchQuery(value)}
+            onFinish={(value) => {
+              setModalSearchQuery(value);
+            }}
           >
             <Form.Item
               label="用户ID"
