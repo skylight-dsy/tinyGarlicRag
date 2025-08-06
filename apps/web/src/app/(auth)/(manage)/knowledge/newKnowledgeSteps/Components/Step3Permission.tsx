@@ -351,7 +351,13 @@ const Step3Permission: React.FC<Step3PermissionProps> = ({
           <Modal
             title="选择用户"
             open={isModalVisible}
-            onCancel={() => setIsModalVisible(false)}
+            onCancel={() => {
+              setIsModalVisible(false);
+              setModalUserId("");
+              setModalUserName("");
+              setSelectedRowKeys([]);
+              setSelectedUsers([]);
+            }}
             onOk={handleAddUsers}
             okButtonProps={{ disabled: selectedUsers.length === 0 }}
           >
