@@ -29,9 +29,9 @@ const ConversationSidebar: React.FC<ConversationSidebarProps> = ({
 }) => {
   if (!knowledgeBase) return null;
 
-  // 排序：createTime降序（最新的在最上面）
+  // 排序：updateTime 降序（最新的在最上面）
   const sortedConversations = [...knowledgeBase.conversations].sort(
-    (a, b) => new Date(b.createTime).getTime() - new Date(a.createTime).getTime(),
+    (a, b) => new Date(b.updateTime).getTime() - new Date(a.updateTime).getTime(),
   );
 
   const handleMenuClick = (key: string, conversationId: string) => {

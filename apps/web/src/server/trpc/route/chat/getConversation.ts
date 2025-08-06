@@ -41,6 +41,7 @@ export const getUserConversationsInKnowledgeBase = authProcedure
             id: conversation.remoteConversationId!,
             name: conversation.conversationName,
             createTime: conversation.createTime,
+            updateTime: conversation.updateTime,
             apiKey: conversation.apiKey!,
             dialogId: conversation.dialogID,
             llmId: conversation.llmId || null,

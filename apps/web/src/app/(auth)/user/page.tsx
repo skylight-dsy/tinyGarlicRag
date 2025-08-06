@@ -260,15 +260,19 @@ export default function UserPage() {
 
   // 获取选定智能体的对话
   const {
-    data: allConversationsData,
-    status: allConversationsStatus,
-    error: allConversationsError,
-    refetch: allConversationsRefetch,
+    data: KnowledgeBaseConversationsData,
+    status: KnowledgeBaseConversationsStatus,
+    error: KnowledgeBaseConversationsError,
+    refetch: KnowledgeBaseConversationsRefetch,
   } = trpc.chat.getUserConversationsInKnowledgeBase.useQuery(
     { knowledgeBaseId: chatState.knowledgeBases.map((kb) => kb.id) },
   );
 
-  const { data: directModelConversationsData, status: directModelConversationsStatus } =
+  const {
+    data: directModelConversationsData,
+    status: directModelConversationsStatus,
+    refetch: directModelConversationsRefetch,
+  } =
   trpc.chat.getUserDirectModelConversations.useQuery(
     {
       onSuccess: (data) => {
@@ -280,6 +284,11 @@ export default function UserPage() {
     },
   );
 
+  const allConversationsRefetch = () => {
+    KnowledgeBaseConversationsRefetch();
+    directModelConversationsRefetch();
+  };
+
   useEffect(() => {
     if (directModelConversationsStatus === "success" && directModelConversationsData) {
       chatState.setDirectModelConversations(directModelConversationsData.data); // 更新状态
@@ -288,10 +297,10 @@ export default function UserPage() {
 
 
   useEffect(() => {
-    if (allConversationsStatus === "success" && allConversationsData) {
+    if (KnowledgeBaseConversationsStatus === "success" && KnowledgeBaseConversationsData) {
       chatState.setKnowledgeBases((prev) =>
         prev.map((kb) => {
-          const found = allConversationsData.data.find((item) => item.knowledgeBaseId === kb.id);
+          const found = KnowledgeBaseConversationsData.data.find((item) => item.knowledgeBaseId === kb.id);
           return found
             ? {
               ...kb,
@@ -303,15 +312,16 @@ export default function UserPage() {
                 isDirectModelConversation: conv.isDirectModelConversation,
                 llmId: conv.llmId,
                 createTime: conv.createTime ?? new Date(),
+                updateTime: conv.updateTime ?? new Date(),
               })),
             }
             : kb;
         }),
       );
-    } else if (allConversationsStatus === "error" && allConversationsError) {
-      antMessage.error("加载对话失败：" + allConversationsError.message);
+    } else if (KnowledgeBaseConversationsStatus === "error" && KnowledgeBaseConversationsError) {
+      antMessage.error("加载对话失败：" + KnowledgeBaseConversationsError.message);
     }
-  }, [allConversationsData,knowledgeBaseData]);
+  }, [KnowledgeBaseConversationsData,knowledgeBaseData]);
 
 
   const { handleRetry, handleCopyCode } = useMessageActions({

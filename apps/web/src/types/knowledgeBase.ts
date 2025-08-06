@@ -7,7 +7,8 @@ export interface Conversation {
   dialogID: string | undefined; // 对话的唯一标识符（可选）
   llmId: string | null; // 大模型的 ID（可选）
   isDirectModelConversation: boolean; // 是否直接与大模型对话
-  createTime: Date
+  createTime: Date;
+  updateTime: Date;
 }
 
 export type KnowledgeBase = KnowledgeBaseData & {

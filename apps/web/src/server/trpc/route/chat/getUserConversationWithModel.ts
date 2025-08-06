@@ -38,7 +38,8 @@ export const getUserDirectModelConversations = authProcedure
         dialogID: conversation.dialogID, // 返回对话唯一标识符（可选）
         llmId: conversation.llmId || null, // 返回大模型 ID（如果存在）
         isDirectModelConversation: conversation.isDirectModelConversation, // 是否直接与大模型对话
-        createTime:conversation.createTime ?? new Date(),
+        createTime: conversation.createTime ?? new Date(),
+        updateTime: conversation.updateTime ?? new Date(),
       }));
 
     return {

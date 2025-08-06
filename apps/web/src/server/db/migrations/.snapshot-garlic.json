@@ -50,6 +50,17 @@
           "default": "current_timestamp(6)",
           "mappedType": "datetime"
         },
+        "update_time": {
+          "name": "update_time",
+          "type": "DATETIME(6)",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": false,
+          "length": 6,
+          "default": "current_timestamp(6)",
+          "mappedType": "datetime"
+        },
         "remote_conversation_id": {
           "name": "remote_conversation_id",
           "type": "varchar(255)",

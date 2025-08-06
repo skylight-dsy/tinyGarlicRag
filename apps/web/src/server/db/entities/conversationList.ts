@@ -8,6 +8,7 @@ export class ConversationList {
   conversationName!: string; // 对话的名称
   userId!: number; // 关联到创建用户的外键
   createTime?: Date; // 对话的创建时间，自动设置为当前时间
+  updateTime?: Date; // 对话的更新时间
   remoteConversationId?: string; // 远程返回的对话 ID
   apiKey?: string; // 记录远程后端返回的 API Key
   dialogID?: string; // 字段 dialogID，用于表示对话的唯一标识符
@@ -20,8 +21,9 @@ export class ConversationList {
     conversationName: string;
     userId: number;
     createTime?: Date;
+    updateTime?: Date;
     remoteConversationId?: string;
-    apiKey?: string; 
+    apiKey?: string;
     dialogID?: string;
     isDirectModelConversation: boolean;
     llmId?: string;
@@ -30,6 +32,7 @@ export class ConversationList {
     this.conversationName = init.conversationName;
     this.userId = init.userId;
     this.createTime = init.createTime || new Date();
+    this.updateTime = init.updateTime || new Date();
     this.remoteConversationId = init.remoteConversationId;
     this.apiKey = init.apiKey;
     this.dialogID = init.dialogID;
@@ -59,6 +62,12 @@ conversationListEntitySchema.addProperty("userId", Number);
 
 // 添加 createTime 字段，类型为 Date，默认值为当前时间，使用 DATETIME_TYPE 格式
 conversationListEntitySchema.addProperty("createTime", Date, {
+  columnType: DATETIME_TYPE,
+  defaultRaw: CURRENT_TIMESTAMP,
+});
+
+// 添加 updateTime 字段，类型为 Date，默认值为当前时间，使用 DATETIME_TYPE 格式
+conversationListEntitySchema.addProperty("updateTime", Date, {
   columnType: DATETIME_TYPE,
   defaultRaw: CURRENT_TIMESTAMP,
 });

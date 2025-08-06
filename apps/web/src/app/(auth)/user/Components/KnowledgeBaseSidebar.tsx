@@ -150,7 +150,7 @@ const KnowledgeBaseSidebar = forwardRef<KnowledgeBaseSidebarRef, KnowledgeBaseSi
 
   // 当前显示的对话列表
   const displayedConversations = [...directModelConversations]
-    .sort((a, b) => new Date(b.createTime).getTime() - new Date(a.createTime).getTime()) // 根据 createTime 降序排序
+    .sort((a, b) => new Date(b.updateTime).getTime() - new Date(a.updateTime).getTime()) // 根据 updateTime 降序排序
     .slice(0, conversationLimit); // 显示前 conversationLimit 个对话
   // 点击“更多历史对话”加载更多
   const handleLoadMoreConversations = () => {
@@ -161,8 +161,8 @@ const KnowledgeBaseSidebar = forwardRef<KnowledgeBaseSidebarRef, KnowledgeBaseSi
   const displayKnowledgeBaseList = [...knowledgeBases]
     .filter((kb) => kb.conversations && kb.conversations.length > 0) // 先过滤掉没有对话的知识库
     .sort((a, b) => {
-      const aLatest = Math.max(...a.conversations.map((c) => new Date(c.createTime).getTime()));
-      const bLatest = Math.max(...b.conversations.map((c) => new Date(c.createTime).getTime()));
+      const aLatest = Math.max(...a.conversations.map((c) => new Date(c.updateTime).getTime()));
+      const bLatest = Math.max(...b.conversations.map((c) => new Date(c.updateTime).getTime()));
       return bLatest - aLatest;
     })
     .slice(0, knowledgeBaseLimit);
@@ -202,7 +202,7 @@ const KnowledgeBaseSidebar = forwardRef<KnowledgeBaseSidebarRef, KnowledgeBaseSi
         conv.name.toLowerCase().includes(searchValue.toLowerCase()) || // 搜索对话名称
         conv.knowledgeBaseName.toLowerCase().includes(searchValue.toLowerCase()), // 搜索智能体名称或大模型对话
     )
-    .sort((a, b) => new Date(b.createTime).getTime() - new Date(a.createTime).getTime()); // 根据 createTime 降序排序
+    .sort((a, b) => new Date(b.updateTime).getTime() - new Date(a.updateTime).getTime()); // 根据 updateTime 降序排序
 
 
   const filteredKnowledgeBases = knowledgeBases

@@ -1,5 +1,6 @@
 import { EntityManager, t } from "@mikro-orm/core";
 import { TRPCError } from "@trpc/server";
+import { ConversationList } from "src/server/db/entities/conversationList";
 import { KnowledgeBase } from "src/server/db/entities/knowledgeBase"; // 引入 KnowledgeBase 实体
 import { User } from "src/server/db/entities/user"; // 引入相关实体
 import { UserConversations } from "src/server/db/entities/userConversations";
@@ -86,6 +87,8 @@ export const saveUserConversation = authProcedure
       }
     }
 
+    const currentTime = new Date();
+
     const newConversation = new UserConversations({
       user: foundUser,
       knowledgeBase: knowledgeBase || null,
@@ -94,6 +97,7 @@ export const saveUserConversation = authProcedure
       conversationId: input.conversationId,
       think: input.think,
       thinkTime: input.thinkTime,
+      createTime: currentTime,
       docs: input.docs?.map((doc) => ({
         ...doc,
         kb_name: doc.kb_name ?? "",
@@ -102,7 +106,19 @@ export const saveUserConversation = authProcedure
       report: input.report ?? undefined, // 新增
     });
 
-    await em.persistAndFlush(newConversation);
+    em.persist(newConversation);
+
+    // 更新对话时间
+    const conversation = await em.findOne(ConversationList, {
+      remoteConversationId: input.conversationId,
+      userId: user.id,
+    });
+    if (!conversation) {
+      throw new TRPCError({ code: "NOT_FOUND", message: "对话未找到" });
+    }
+    conversation.updateTime = currentTime;
+
+    await em.flush();
 
     return {
       id: newConversation.id,
