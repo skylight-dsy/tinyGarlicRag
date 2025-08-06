@@ -64,7 +64,7 @@ const MainTitle = styled.h1`
   padding: 0;
   line-height: 1.2;
   text-align: center;
-  margin-top: 28px !important;
+  margin-top: 20px !important;
   margin-bottom: 8px !important;
 `;
 
@@ -73,7 +73,7 @@ const StepsWrapper = styled.div`
   max-width: 900px;
   margin: 0 auto;
   background: #fff;
-  padding-bottom: 28px;
+  padding: 5px 0 5px 0;
 `;
 
 const ContentWrapper = styled.div`
@@ -84,10 +84,9 @@ const ContentWrapper = styled.div`
 
 const HeaderRow = styled.div`
   display: flex;
-  align-items: center;
+  align-items: start;
   justify-content: space-between;
   min-height: 56px;
-  margin-bottom: 12px;
 `;
 
 const HeaderCol = styled.div`
