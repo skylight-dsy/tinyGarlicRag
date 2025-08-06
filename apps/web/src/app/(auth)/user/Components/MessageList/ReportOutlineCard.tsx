@@ -358,6 +358,14 @@ const ReportOutlineCard: React.FC<ReportOutlineCardProps> = ({
                         onChange(updatedReport); // 同步到父组件
                         return updatedReport;
                       });
+                      startEdit(
+                        {
+                          type: "sectionTitle",
+                          chapterIdx: idx + 1,
+                          sectionIdx: report.outline[idx + 1].sections.length,
+                        },
+                        `新子章节${report.outline[idx + 1].sections.length + 1}`,
+                      );
                     }}
                   />
                   <Text
@@ -461,6 +469,15 @@ const ReportOutlineCard: React.FC<ReportOutlineCardProps> = ({
                               onChange(updatedReport); // 同步到父组件
                               return updatedReport;
                             });
+                            startEdit(
+                              {
+                                type: "subSectionTitle",
+                                chapterIdx: idx + 1,
+                                sectionIdx: i,
+                                subIdx: report.outline[idx + 1].sections[i].subSections?.length ?? 0,
+                              },
+                              `新副标题${(report.outline[idx + 1].sections[i].subSections?.length ?? 0) + 1}`,
+                            );
                           }}
                         />
                         <Button
