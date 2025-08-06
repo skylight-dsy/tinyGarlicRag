@@ -84,6 +84,8 @@ export const changeParserMethod = libraryAdminAuthProcedure
       });
     }
 
+    await new Promise((res) => setTimeout(res, 3000));
+
     // 返回成功响应
     return {
       status: "success",

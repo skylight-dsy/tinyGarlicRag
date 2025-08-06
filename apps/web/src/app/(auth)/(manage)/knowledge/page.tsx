@@ -2,11 +2,13 @@
 
 import { PlusOutlined, SearchOutlined, StarOutlined } from "@ant-design/icons";
 import { Button, Card, Col, Input, message, Row, Select, Tabs } from "antd";
+import { Skeleton } from "antd";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { trpc } from "src/server/trpc/api";
 import { formatDate } from "src/utils/dayjs";
 import styled from "styled-components";
+
 
 type SortType =
   | "default"
@@ -229,114 +231,131 @@ function KnowledgeBasePage() {
           </SearchAndFilterContainer>
         </TabsAndSearchContainer>
 
-        {Object.entries(getFilteredKnowledgeBases()).map(([permission, kbs]) => {
-          if (kbs.length === 0) return null;
+        {(!data?.data) ? (
+        // 加载中骨架屏
+          <CardGrid gutter={[24, 24]}>
+            {Array.from({ length: 4 }).map((_, idx) => (
+              <CardCol key={idx}>
+                <StyledCard>
+                  <Skeleton
+                    avatar
+                    active
+                    paragraph={{ rows: 3 }}
+                    title={{ width: "60%" }}
+                  />
+                </StyledCard>
+              </CardCol>
+            ))}
+          </CardGrid>
+        ) : (
+          Object.entries(getFilteredKnowledgeBases()).map(([permission, kbs]) => {
+            if (kbs.length === 0) return null;
 
-          const groupTitle = {
-            public: "公开智能体",
-            team: "团队智能体",
-            me: "个人智能体",
-          }[permission];
+            const groupTitle = {
+              public: "公开智能体",
+              team: "团队智能体",
+              me: "个人智能体",
+            }[permission];
 
-          return (
-            <div key={permission}>
-              <GroupTitle>{groupTitle}</GroupTitle>
-              <CardGrid gutter={[24, 24]}>
-                {kbs.map((kb) => (
-                  <CardCol key={kb.id}>
-                    <StyledCard
-                      bordered={false}
-                      onClick={() => {
-                        if (kb.name === "智慧报告") {
-                          message.info("系统内置智慧报告不可编辑");
-                          return;
-                        }
-                        handleEdit(kb.id, kb.name, kb.knowledgeBaseId ?? "");
-                      }}
-
-                    >
-                      <CardContent>
-                        <TopSection>
-                          <ImageWrapper>
-                            <CardImage
-                              src={kb.coverImage || "/default_agent.jpg"}
-                              alt={kb.name}
-                              onError={(e) => {
-                                const img = e.target as HTMLImageElement;
-                                img.src = "/default_agent.jpg";
-                              }}
-                            />
-                          </ImageWrapper>
-                          <ContentArea>
-                            <TitleRow>
-                              <Title>{kb.name}</Title>
-                              <CollectButton
-                                onClick={(e) => {
-                                  e.stopPropagation(); // 阻止点击事件冒泡到卡片
-                                  if (kb.isFavorite) {
-                                    handleUnfavorite(kb.id); // 取消收藏
-                                  } else {
-                                    handleFavorite(kb.id); // 收藏
-                                  }
+            return (
+              <div key={permission}>
+                <GroupTitle>{groupTitle}</GroupTitle>
+                <CardGrid gutter={[24, 24]}>
+                  {kbs.map((kb) => (
+                    <CardCol key={kb.id}>
+                      <StyledCard
+                        bordered={false}
+                        onClick={() => {
+                          if (kb.name === "智慧报告") {
+                            message.info("系统内置智慧报告不可编辑");
+                            return;
+                          }
+                          handleEdit(kb.id, kb.name, kb.knowledgeBaseId ?? "");
+                        }}
+                      >
+                        <CardContent>
+                          <TopSection>
+                            <ImageWrapper>
+                              <CardImage
+                                src={kb.coverImage || "/default_agent.jpg"}
+                                alt={kb.name}
+                                onError={(e) => {
+                                  const img = e.target as HTMLImageElement;
+                                  img.src = "/default_agent.jpg";
                                 }}
-                              >
-                                <StarOutlined
-                                  style={{
-                                    color: kb.isFavorite ? "#FFD700" : "#8C8C8C",
+                              />
+                            </ImageWrapper>
+                            <ContentArea>
+                              <TitleRow>
+                                <Title>{kb.name}</Title>
+                                <CollectButton
+                                  onClick={(e) => {
+                                    e.stopPropagation(); // 阻止点击事件冒泡到卡片
+                                    if (kb.isFavorite) {
+                                      handleUnfavorite(kb.id); // 取消收藏
+                                    } else {
+                                      handleFavorite(kb.id); // 收藏
+                                    }
                                   }}
-                                />
-                                {kb.isFavorite ? "已收藏" : "收藏"}
-                              </CollectButton>
-                            </TitleRow>
-                            <Description>
-                              {kb.description
-                                ? kb.description.length > 20
-                                  ? kb.description.slice(0, 20) + "..."
-                                  : kb.description
-                                : "无描述"}
-                            </Description>
-                          </ContentArea>
-                        </TopSection>
-                        <BottomSection>
-                          <InfoColumn>
-                            <span>
-                              创建人：
-                              {kb.creator?.name
-                                ? kb.creator.name.length > 7
-                                  ? kb.creator.name.slice(0, 7) + "..."
-                                  : kb.creator.name
-                                : "未知"}
-                            </span>
-                            <span>
-                              权限：
-                              {kb.permission === "team"
-                                ? "团队"
-                                : kb.permission === "public"
-                                  ? "公开"
-                                  : "私有"}
-                            </span>
-                            <span>
-                              部门：
-                              {kb.creator?.department
-                                ? kb.creator.department.length > 7
-                                  ? kb.creator.department.slice(0, 7) + "..."
-                                  : kb.creator.department
-                                : "未知"}
-                            </span>
-                          </InfoColumn>
-                          <InfoColumn>
-                            <span>创建时间：{formatDate(kb.createTime)}</span>
-                            <span>修改时间：{formatDate(kb.createTime)}</span>
-                          </InfoColumn>
-                        </BottomSection>
-                      </CardContent>
-                    </StyledCard>
-                  </CardCol>
-                ))}
-              </CardGrid>
-            </div>
-          );
-        })}
+                                >
+                                  <StarOutlined
+                                    style={{
+                                      color: kb.isFavorite ? "#FFD700" : "#8C8C8C",
+                                    }}
+                                  />
+                                  {kb.isFavorite ? "已收藏" : "收藏"}
+                                </CollectButton>
+                              </TitleRow>
+                              <Description>
+                                {kb.description
+                                  ? kb.description.length > 20
+                                    ? kb.description.slice(0, 20) + "..."
+                                    : kb.description
+                                  : "无描述"}
+                              </Description>
+                            </ContentArea>
+                          </TopSection>
+                          <BottomSection>
+                            <InfoColumn>
+                              <span>
+                                创建人：
+                                {kb.creator?.name
+                                  ? kb.creator.name.length > 7
+                                    ? kb.creator.name.slice(0, 7) + "..."
+                                    : kb.creator.name
+                                  : "未知"}
+                              </span>
+                              <span>
+                                权限：
+                                {kb.permission === "team"
+                                  ? "团队"
+                                  : kb.permission === "public"
+                                    ? "公开"
+                                    : "私有"}
+                              </span>
+                              <span>
+                                部门：
+                                {kb.creator?.department
+                                  ? kb.creator.department.length > 7
+                                    ? kb.creator.department.slice(0, 7) + "..."
+                                    : kb.creator.department
+                                  : "未知"}
+                              </span>
+                            </InfoColumn>
+                            <InfoColumn>
+                              <span>创建时间：{formatDate(kb.createTime)}</span>
+                              <span>修改时间：{formatDate(kb.createTime)}</span>
+                            </InfoColumn>
+                          </BottomSection>
+                        </CardContent>
+                      </StyledCard>
+                    </CardCol>
+                  ))}
+                </CardGrid>
+              </div>
+            );
+          })
+        )}
       </ContentContainer>
     </PageContainer>
   );
