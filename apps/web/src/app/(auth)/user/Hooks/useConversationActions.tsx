@@ -202,6 +202,8 @@ export const useConversationActions = ({
       title: "重命名对话",
       content: (
         <Input
+          showCount
+          maxLength={100}
           onChange={(e) => {
             renameRef.current = e.target.value;
           }}
