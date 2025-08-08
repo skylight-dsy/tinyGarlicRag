@@ -67,6 +67,7 @@ const ReportOutlineCard: React.FC<ReportOutlineCardProps> = ({
     setChapterReferences((prev) => {
       if (!prev[chapterIdx]) {
         const kbList = kbData?.data ?? [];
+        // 初始化时所有智能体都未选中
         return {
           ...prev,
           [chapterIdx]: kbList.map((kb) => ({

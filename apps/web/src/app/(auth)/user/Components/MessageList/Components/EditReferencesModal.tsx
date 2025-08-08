@@ -1,6 +1,6 @@
 import { UploadOutlined } from "@ant-design/icons";
 import { Button, Checkbox, Input, List, message, Modal, Spin, Upload } from "antd";
-import React from "react";
+import React, { useEffect } from "react";
 import { KnowledgeBaseData } from "src/server/trpc/route/chat/getAvailableKnowLedge";
 
 export interface Reference {
@@ -36,14 +36,34 @@ const EditReferencesModal: React.FC<EditReferencesModalProps> = ({
   const [showKbList, setShowKbList] = React.useState(false);
   const [uploading, setUploading] = React.useState(false);
 
+  const [defaultReferences, setDefaultReferences] = React.useState<Reference[]>([]);
+  const [kbReferences, setKbReferences] = React.useState<Reference[]>([]);
+
+  // 初始化智能体列表
+  useEffect(() => {
+    if (kbData && kbReferences.length === 0) {
+      const initialKbRefs = kbData.map((kb) => ({
+        title: kb.name,
+        checked: false,
+      }));
+      setKbReferences(initialKbRefs);
+      onReferencesChange(initialKbRefs);
+    }
+  }, [kbData]);
+
   // 切换引用源
   const handleSwitchList = () => {
     if (showKbList) {
-      // 返回默认引用
-      onReferencesChange([]);
+      // 保存当前智能体选择状态
+      setKbReferences(references);
+      // 切换到默认引用
+      onReferencesChange(defaultReferences);
     } else {
+      // 保存当前默认引用状态
+      setDefaultReferences(references);
+      // 切换到智能体列表
       if (kbLoading) return;
-      onReferencesChange(
+      onReferencesChange(kbReferences.length > 0 ? kbReferences :
         (kbData ?? []).map((kb) => ({
           title: kb.name,
           checked: false,
