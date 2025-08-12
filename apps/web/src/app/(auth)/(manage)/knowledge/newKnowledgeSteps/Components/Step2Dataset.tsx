@@ -29,42 +29,6 @@ const SectionDesc = styled.div`
   margin-bottom: 24px;
 `;
 
-const UploadArea = styled.div`
-  border: 1.5px dashed #bdbdbd;
-  border-radius: 8px;
-  background: #fafbfc;
-  padding: 32px 0;
-  text-align: center;
-  margin-bottom: 16px;
-`;
-
-const FileListArea = styled.div`
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  margin-bottom: 12px;
-`;
-
-const FileItem = styled.div`
-  background: #fff;
-  border: 1px solid #eee;
-  border-radius: 6px;
-  padding: 4px 12px;
-  display: flex;
-  align-items: center;
-  font-size: 13px;
-  gap: 6px;
-`;
-
-// const FileName = styled.span`
-//   color: #333;
-// `;
-//
-// const FileSize = styled.span`
-//   color: #aaa;
-//   font-size: 12px;
-// `;
-
 const UploadTip = styled.div`
   color: #aaa;
   font-size: 13px;
@@ -183,6 +147,10 @@ export default function Step2Dataset(
     { enabled: !!knowledgeBaseId },
   );
 
+  const { data: parserData, refetch: refetchParserId, isLoading: loadingParserId } =
+  trpc.knowledge.getParserIdByRemoteId.useQuery(remoteId, { enabled: !!remoteId });
+
+
   if (data) {
     console.log("文件：", data.data);
   }
@@ -215,6 +183,7 @@ export default function Step2Dataset(
     }, 0);
   };
 
+
   // 移除文件
   const handleRemove = (file: any) => {
     setPendingFiles((prev) => prev.filter((item) => item.uid !== file.uid));
@@ -232,6 +201,15 @@ export default function Step2Dataset(
     }
     setIsUploading(true);
     try {
+    // 这里优先用缓存的 parserData.parserId，没有就 refetch 一下
+      let parserId = parserData?.parserId;
+      if (!parserId) {
+      // refetch 返回 { data: { parserId } }
+        const refetchResult = await refetchParserId();
+        parserId = refetchResult.data?.parserId;
+      }
+      if (!parserId) parserId = "book"; // 兜底
+
       for (const file of pendingFiles) {
         if (!file.originFileObj || !(file.originFileObj instanceof Blob)) {
           message.error(`${file.name}文件格式不正确，无法上传`);
@@ -240,14 +218,14 @@ export default function Step2Dataset(
         const formData = new FormData();
         formData.append("file", file.originFileObj, file.name ?? file.originFileObj?.name);
         formData.append("run", "1");
-        formData.append("parser_id", "book");
-        // 这里可以加 knowledgeBaseId
+        formData.append("parser_id", parserId);
         formData.append("kb_id", String(remoteId));
         const response = await fetch("/api/upload", {
           method: "POST",
           body: formData,
         });
-        if (!response.ok) throw new Error(`文件上传到远程智能体失败: ${await response.text()}`);
+        if (!response.ok)
+          throw new Error(`文件上传到远程智能体失败: ${await response.text()}`);
         message.success(`${file.originFileObj?.name} 上传成功`);
       }
       setPendingFiles([]);
@@ -257,6 +235,7 @@ export default function Step2Dataset(
     }
     setIsUploading(false);
   };
+
 
   // 自动刷新
   useEffect(() => {
@@ -559,7 +538,13 @@ export default function Step2Dataset(
       enabled: doc.status === "1",
       progress,
       status,
-      parserConfig: doc?.parser_config,
+      parserConfig: {
+        delimiter: doc?.parser_config?.delimiter,
+        layoutRecognize: doc?.parser_config?.layout_recognize,
+        useRaptor: doc?.parser_config?.raptor?.use_raptor,
+        chunkTokenNum: doc?.parser_config?.raptor?.max_token,
+        parserId: doc.parser_id,
+      },
     };
   });
 

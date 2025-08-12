@@ -7,6 +7,7 @@ import { deleteKnowledgeBase } from "./deleteKnowledge";
 import { downloadKnowledgeBaseDocument } from "./downloadFile";
 import { getManageableKnowledgeBases } from "./getAdminKnowledge";
 import { getKnowledgeBaseDocuments } from "./getFileList";
+import { getParserIdByRemoteId } from "./getKbFileParserId";
 import { getKnowledgeBases } from "./getKnowledge";
 import { getLLMSettings } from "./getKnowledgeLmmset";
 import { getKnowledgeBasePermission } from "./getKnowledgePression";
@@ -49,4 +50,5 @@ export const knowledge = router({
   updateUserConversation,
   getKnowledgeBasePermission,
   getKnowledgeBasePublishStatus,
+  getParserIdByRemoteId,
 });

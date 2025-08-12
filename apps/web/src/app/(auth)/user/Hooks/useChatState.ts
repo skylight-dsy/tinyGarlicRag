@@ -1,15 +1,37 @@
-// hooks/useChatState.ts
-import { useEffect, useRef,useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { Message } from "src/models/message";
 import type { SanitizedKnowledgeBase } from "src/server/trpc/route/user/getRecommendKnowledge";
 import { useUserStore } from "src/store/userStore";
 import type { Conversation, KnowledgeBase } from "src/types/knowledgeBase";
 
 export function useChatState() {
-
   const { envVariables } = useUserStore();
-  // 聊天输入
-  const [inputValue, setInputValue] = useState("");
+
+  // 聊天输入：每个会话一个输入
+  const DEFAULT_CONV_KEY = "__default__";
+  const [inputValuesByConversation, setInputValuesByConversation] = useState<Map<string, string>>(new Map());
+
+  // 当前选中的知识库和会话
+  const [selectedKnowledgeBase, setSelectedKnowledgeBase] = useState<number | null>(null);
+  const [selectedConversationId, setSelectedConversationId] = useState<string | null>(null);
+
+  // 获取当前会话的输入key
+  const currentInputKey = selectedConversationId ?? DEFAULT_CONV_KEY;
+  // 当前输入内容
+  const inputValue = inputValuesByConversation.get(currentInputKey) ?? "";
+
+  // setter：只影响当前会话输入
+  const setInputValue = (valueOrUpdater: string | ((prev: string) => string)) => {
+    setInputValuesByConversation((prev) => {
+      const next = new Map(prev);
+      const prevVal = prev.get(currentInputKey) ?? "";
+      const nextVal = typeof valueOrUpdater === "function"
+        ? (valueOrUpdater as (p: string) => string)(prevVal)
+        : valueOrUpdater;
+      next.set(currentInputKey, nextVal);
+      return next;
+    });
+  };
 
   // 消息数据
   const [messages, setMessages] = useState<Map<string, Message[]>>(new Map());
@@ -23,10 +45,6 @@ export function useChatState() {
 
   // 侧边栏收起
   const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(false);
-
-  // 当前选中的知识库和会话
-  const [selectedKnowledgeBase, setSelectedKnowledgeBase] = useState<number | null>(null);
-  const [selectedConversationId, setSelectedConversationId] = useState<string | null>(null);
 
   // 上传相关
   const [uploadedFiles, setUploadedFiles] = useState<any[]>([]);
@@ -84,6 +102,16 @@ export function useChatState() {
     });
   };
 
+  // 可选：删除会话时清理输入缓存
+  const clearInputFor = (conversationId?: string | null) => {
+    const key = conversationId ?? DEFAULT_CONV_KEY;
+    setInputValuesByConversation((prev) => {
+      const next = new Map(prev);
+      next.delete(key);
+      return next;
+    });
+  };
+
   useEffect(() => {
     if (envVariables.MODEL_V3) {
       setModelName(envVariables.MODEL_V3);
@@ -92,7 +120,7 @@ export function useChatState() {
 
   return {
     // 所有状态
-    inputValue, setInputValue,
+    inputValue, setInputValue, // 只暴露这两个即可，组件用法不变
     messages, setMessages, updateMessages, appendMessage,
     isPaused, setIsPaused, isPausedRef,
     isFaqVisible, setIsFaqVisible,
@@ -123,5 +151,7 @@ export function useChatState() {
     fullReportContent, setFullReportContent,
     fullReportVisible, setFullReportVisible,
     canGenerateReport, setCanGenerateReport,
+    // 可选暴露
+    clearInputFor,
   };
 }
