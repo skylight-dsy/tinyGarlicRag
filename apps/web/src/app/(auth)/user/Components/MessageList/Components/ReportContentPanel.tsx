@@ -3,7 +3,9 @@ import {
   CopyOutlined,
   DownloadOutlined,
 } from "@ant-design/icons";
-import { Button, message, Modal, Skeleton, Space, Tooltip } from "antd";
+import { Button, Dropdown, MenuProps, message, Modal, Skeleton, Space, Tooltip } from "antd";
+import { Document, HeadingLevel,Packer, Paragraph, TextRun } from "docx";
+import { saveAs } from "file-saver";
 import { QRCodeCanvas } from "qrcode.react";
 import React, { useState } from "react";
 // 用 react-icons 替代本地 SVG
@@ -13,6 +15,7 @@ import rehypeKatex from "rehype-katex";
 import remarkGfm from "remark-gfm";
 import remarkMath from "remark-math";
 import styled from "styled-components";
+
 
 interface ReportContentPanelProps {
   fullReportContent?: string;
@@ -45,15 +48,144 @@ const ReportContentPanel: React.FC<ReportContentPanelProps> = ({
     }
   };
 
-  const handleDownload = () => {
+  const downloadMarkdown = () => {
     if (fullReportContent) {
-      const blob = new Blob([fullReportContent], { type: "text/markdown" });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement("a");
-      a.href = url;
-      a.download = "报告.md";
-      a.click();
-      URL.revokeObjectURL(url);
+      const blob = new Blob([fullReportContent], { type: "text/markdown;charset=utf-8" });
+      saveAs(blob, "报告.md");
+      message.success("Markdown 文件下载成功");
+    }
+  };
+
+  // const handleDownload = () => {
+  //   if (fullReportContent) {
+  //     const blob = new Blob([fullReportContent], { type: "text/markdown" });
+  //     const url = URL.createObjectURL(blob);
+  //     const a = document.createElement("a");
+  //     a.href = url;
+  //     a.download = "报告.md";
+  //     a.click();
+  //     URL.revokeObjectURL(url);
+  //   }
+  // };
+
+  const handleDownload = (format: "markdown" | "pdf" | "docx") => {
+    switch (format) {
+      case "markdown":
+        downloadMarkdown();
+        break;
+      case "docx":
+        downloadDOCX();
+        break;
+      default:
+        downloadMarkdown();
+    }
+  };
+
+  const downloadMenuItems: MenuProps["items"] = [
+    {
+      key: "markdown",
+      label: "Markdown (.md)",
+      onClick: () => handleDownload("markdown"),
+    },
+    {
+      key: "docx",
+      label: "Word (.docx)",
+      onClick: () => handleDownload("docx"),
+    },
+  ];
+
+  // 解析 Markdown 到 DOCX 段落
+  const parseMarkdownToDocx = (markdown: string): Paragraph[] => {
+    const lines = markdown.split("\n");
+    const paragraphs: Paragraph[] = [];
+
+    for (const line of lines) {
+      if (line.trim() === "") {
+        // 空行
+        paragraphs.push(new Paragraph({ children: [new TextRun("")]}));
+      } else if (line.startsWith("# ")) {
+        // 一级标题
+        paragraphs.push(new Paragraph({
+          heading: HeadingLevel.HEADING_1,
+          children: [new TextRun({ text: line.substring(2), bold: true, size: 32 })],
+        }));
+      } else if (line.startsWith("## ")) {
+        // 二级标题
+        paragraphs.push(new Paragraph({
+          heading: HeadingLevel.HEADING_2,
+          children: [new TextRun({ text: line.substring(3), bold: true, size: 28 })],
+        }));
+      } else if (line.startsWith("### ")) {
+        // 三级标题
+        paragraphs.push(new Paragraph({
+          heading: HeadingLevel.HEADING_3,
+          children: [new TextRun({ text: line.substring(4), bold: true, size: 24 })],
+        }));
+      } else {
+        // 普通段落
+        const textRuns: TextRun[] = [];
+        const parts = line.split(/(\*\*.*?\*\*|\*.*?\*)/);
+
+        for (const part of parts) {
+          if (part.startsWith("**") && part.endsWith("**")) {
+            // 粗体
+            textRuns.push(new TextRun({
+              text: part.substring(2, part.length - 2),
+              bold: true,
+            }));
+          } else if (part.startsWith("*") && part.endsWith("*")) {
+            // 斜体
+            textRuns.push(new TextRun({
+              text: part.substring(1, part.length - 1),
+              italics: true,
+            }));
+          } else if (part.trim()) {
+            // 普通文本
+            textRuns.push(new TextRun({ text: part }));
+          }
+        }
+
+        if (textRuns.length > 0) {
+          paragraphs.push(new Paragraph({ children: textRuns }));
+        }
+      }
+    }
+
+    return paragraphs;
+  };
+
+
+  const downloadDOCX = async () => {
+    if (!fullReportContent) return;
+
+    try {
+      message.loading("正在生成 DOCX 文件...", 0);
+
+      // 解析 Markdown 内容
+      const paragraphs = parseMarkdownToDocx(fullReportContent);
+
+      // 创建文档
+      const doc = new Document({
+        sections: [{
+          properties: {},
+          children: paragraphs,
+        }],
+      });
+
+      // 生成并下载
+      const buffer = await Packer.toBuffer(doc);
+      const blob = new Blob([buffer], {
+        type: "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+      });
+
+      saveAs(blob, "报告.docx");
+
+      message.destroy();
+      message.success("DOCX 文件下载成功");
+    } catch (error) {
+      message.destroy();
+      message.error("DOCX 生成失败，请稍后重试");
+      console.error("DOCX generation error:", error);
     }
   };
 
@@ -81,9 +213,11 @@ const ReportContentPanel: React.FC<ReportContentPanelProps> = ({
           <Button type="text" icon={<CopyOutlined />} onClick={handleCopy}>
             复制
           </Button>
-          <Button type="text" icon={<DownloadOutlined />} onClick={handleDownload}>
-            下载
-          </Button>
+          <Dropdown menu={{ items: downloadMenuItems }} placement="bottomRight">
+            <Button type="text" icon={<DownloadOutlined />}>
+              下载
+            </Button>
+          </Dropdown>
           <Tooltip title="微信扫码分享">
             <Button
               type="text"
