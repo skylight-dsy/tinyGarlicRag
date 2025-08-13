@@ -262,7 +262,7 @@ const TextAreaWithButton: React.FC<TextAreaWithButtonProps> = ({
         autoSize={{ minRows: 3, maxRows: 10 }}
         ref={textAreaRef}
         value={internalValue}
-        placeholder="开始问小蒜问题吧"
+        placeholder={showReport ? "帮我写一篇关于[主题]的研究报告" : "开始问小蒜问题吧"}
         isDarkMode={false}
         onChange={(e) => {
           setInternalValue(e.target.value);
