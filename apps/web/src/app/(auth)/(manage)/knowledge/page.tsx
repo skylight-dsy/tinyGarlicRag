@@ -8,6 +8,8 @@ import { trpc } from "src/server/trpc/api";
 import { formatDate } from "src/utils/dayjs";
 import styled from "styled-components";
 
+import EllipsisText from "./configureKnowledge/Components/EllipsisText";
+
 type SortType =
   | "default"
   | "createTime"
@@ -288,24 +290,18 @@ function KnowledgeBasePage() {
                                 {kb.isFavorite ? "已收藏" : "收藏"}
                               </CollectButton>
                             </TitleRow>
+
                             <Description>
-                              {kb.description
-                                ? kb.description.length > 20
-                                  ? kb.description.slice(0, 20) + "..."
-                                  : kb.description
-                                : "无描述"}
+                              <EllipsisText text={kb.description} length={20} />
                             </Description>
+
                           </ContentArea>
                         </TopSection>
                         <BottomSection>
                           <InfoColumn>
                             <span>
                               创建人：
-                              {kb.creator?.name
-                                ? kb.creator.name.length > 7
-                                  ? kb.creator.name.slice(0, 7) + "..."
-                                  : kb.creator.name
-                                : "未知"}
+                              <EllipsisText text={kb.creator?.name || "未知"} length={7} />
                             </span>
                             <span>
                               权限：
@@ -317,11 +313,7 @@ function KnowledgeBasePage() {
                             </span>
                             <span>
                               部门：
-                              {kb.creator?.department
-                                ? kb.creator.department.length > 7
-                                  ? kb.creator.department.slice(0, 7) + "..."
-                                  : kb.creator.department
-                                : "未知"}
+                              <EllipsisText text={kb.creator?.department || "未知"} length={7} />
                             </span>
                           </InfoColumn>
                           <InfoColumn>

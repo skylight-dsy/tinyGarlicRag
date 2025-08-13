@@ -1,0 +1,33 @@
+import { Tooltip } from "antd";
+import React from "react";
+
+/**
+ * 超长文本自动省略，hover 显示完整内容
+ * @param {string} text - 显示内容
+ * @param {number} length - 省略长度，默认 20
+ * @param {object} style - 额外样式
+ */
+const EllipsisText = ({ text, length = 20, style = {}, ...props }) => {
+  if (!text) return null;
+  if (text.length <= length) return <span style={style} {...props}>{text}</span>;
+  return (
+    <Tooltip title={text}>
+      <span
+        style={{
+          maxWidth: 200,
+          display: "inline-block",
+          whiteSpace: "nowrap",
+          overflow: "hidden",
+          textOverflow: "ellipsis",
+          verticalAlign: "bottom",
+          ...style,
+        }}
+        {...props}
+      >
+        {text}
+      </span>
+    </Tooltip>
+  );
+};
+
+export default EllipsisText;
