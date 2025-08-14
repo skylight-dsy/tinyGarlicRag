@@ -14,6 +14,7 @@ import Markdown from "react-markdown";
 import rehypeKatex from "rehype-katex";
 import remarkGfm from "remark-gfm";
 import remarkMath from "remark-math";
+import { DEFAULT_PRIMARY_COLOR } from "src/app/clientLayout";
 import styled from "styled-components";
 
 
@@ -210,15 +211,15 @@ const ReportContentPanel: React.FC<ReportContentPanelProps> = ({
     <RightPanel>
       <ReportContentHeader>
         <ButtonGroup>
-          <Button type="text" icon={<CopyOutlined />} onClick={handleCopy}>
+          <Button className="action-btn" icon={<CopyOutlined />} onClick={handleCopy}>
             复制
           </Button>
           <Dropdown menu={{ items: downloadMenuItems }} placement="bottomRight">
-            <Button type="text" icon={<DownloadOutlined />}>
+            <Button className="action-btn" icon={<DownloadOutlined />}>
               下载
             </Button>
           </Dropdown>
-          <Tooltip title="微信扫码分享">
+          {/* <Tooltip title="微信扫码分享">
             <Button
               type="text"
               icon={<SiWechat style={{ fontSize: 20, color: "#09bb07" }} />}
@@ -238,10 +239,10 @@ const ReportContentPanel: React.FC<ReportContentPanelProps> = ({
               icon={<SiTiktok style={{ fontSize: 20, color: "#000" }} />}
               onClick={handleShareTikTok}
             />
-          </Tooltip>
-          <Button type="text" icon={<CloseOutlined />} onClick={onCloseReportContent} />
+          </Tooltip> */}
+          <Button className="close-btn" icon={<CloseOutlined />} onClick={onCloseReportContent} />
         </ButtonGroup>
-        <Modal
+        {/* <Modal
           open={showQr}
           onCancel={() => setShowQr(false)}
           footer={null}
@@ -253,7 +254,7 @@ const ReportContentPanel: React.FC<ReportContentPanelProps> = ({
               用微信或其他扫码工具扫描上方二维码分享本页面链接。
             </div>
           </div>
-        </Modal>
+        </Modal> */}
       </ReportContentHeader>
       <ReportContentArea>
         <Markdown
@@ -285,9 +286,6 @@ const RightPanel = styled.div`
   position: relative;
   display: flex;
   flex-direction: column;
-  &::-webkit-scrollbar { display: none; }
-  -ms-overflow-style: none;
-  scrollbar-width: none;
 `;
 
 const ButtonGroup = styled(Space)`
@@ -297,17 +295,27 @@ const ButtonGroup = styled(Space)`
   z-index: 10;
   border-radius: 24px;
   padding: 2px 10px;
-  box-shadow: 0 2px 8px rgba(0,0,0,0.02);
-  .ant-btn {
-    font-size: 16px;
+  &&&& .ant-btn {
     padding: 0 10px;
     height: 32px;
-    background: transparent;
     border: none;
-    color: #444;
-    &:hover {
-      color: #4A82EA;
-      background: #f4f6fa;
+    color: #8c8c8c;
+    box-shadow: none;
+
+    &.action-btn {
+      background-color: #f9f9f9;
+      &:hover {
+        color: ${DEFAULT_PRIMARY_COLOR};
+        background: #f5f9ff;
+      }
+    }
+
+    &.close-btn {
+      background-color: transparent;
+      &:hover {
+        color: #fff;
+        background-color: #e81123;
+      }
     }
   }
 `;
@@ -322,12 +330,8 @@ const ReportContentArea = styled.div`
   background: #fff;
   border-radius: 6px;
   padding: 0;
-  overflow: auto;
   flex: 1 1 0;
   position: relative;
-  &::-webkit-scrollbar { display: none; }
-  -ms-overflow-style: none;
-  scrollbar-width: none;
 `;
 
 const ReportContentHeader = styled.div`
@@ -336,5 +340,5 @@ const ReportContentHeader = styled.div`
   align-items: center;
   font-weight: bold;
   font-size: 18px;
-  margin-bottom: 20px;
+  margin-bottom: 40px;
 `;

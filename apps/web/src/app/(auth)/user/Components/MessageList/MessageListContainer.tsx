@@ -390,7 +390,7 @@ const MessageListContainer: React.FC<MessageListContainerProps> = ({
 
 const SplitLayout = styled.div<{ fullReportVisible: boolean }>`
   display: flex;
-  height: ${({ fullReportVisible }) => (fullReportVisible ? "95vh" : "80vh")};
+  height: ${({ fullReportVisible }) => (fullReportVisible ? "100%" : "80vh")};
   // min-height: 600px;
 `;
 
