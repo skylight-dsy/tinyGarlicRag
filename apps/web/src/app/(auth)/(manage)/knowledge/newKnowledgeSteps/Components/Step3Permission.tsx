@@ -175,6 +175,14 @@ const Step3Permission: React.FC<Step3PermissionProps> = ({
     refetchMembers();
   };
 
+  const clearModal = () => {
+    setIsModalVisible(false);
+    setModalUserId("");
+    setModalUserName("");
+    setSelectedRowKeys([]);
+    setSelectedUsers([]);
+  };
+
   // 添加成员
   const handleAddUsers = async () => {
     // 用 Promise.allSettled 并发添加，避免串行慢
@@ -207,9 +215,8 @@ const Step3Permission: React.FC<Step3PermissionProps> = ({
         6,
       );
     }
-    setIsModalVisible(false);
-    setSelectedRowKeys([]);
-    setSelectedUsers([]);
+
+    clearModal();
     refetchMembers();
   };
 
@@ -351,13 +358,7 @@ const Step3Permission: React.FC<Step3PermissionProps> = ({
           <Modal
             title="选择用户"
             open={isModalVisible}
-            onCancel={() => {
-              setIsModalVisible(false);
-              setModalUserId("");
-              setModalUserName("");
-              setSelectedRowKeys([]);
-              setSelectedUsers([]);
-            }}
+            onCancel={() => clearModal()}
             onOk={handleAddUsers}
             okButtonProps={{ disabled: selectedUsers.length === 0 }}
           >
