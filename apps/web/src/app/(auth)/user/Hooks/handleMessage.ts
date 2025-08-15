@@ -200,6 +200,10 @@ export async function handleMessage(
     chatState.setIsLoadingRecommend(false); // 推荐完成后设置加载状态为 false
     // 如果推荐结果有值，则渲染推荐的知识库并终止后续操作
     if (result.relatedKbs) {
+      if (chatState.showReport) {
+        chatState.setRecommendedKnowledgeBases(null);
+        return;
+      }
       chatState.setRecommendedKnowledgeBases(result.relatedKbs);
       return; // 终止后续会话操作
     }

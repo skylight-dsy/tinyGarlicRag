@@ -385,6 +385,8 @@ export default function UserPage() {
     chatState.setSelectedKnowledgeBase(id);
   };
 
+  console.log(chatState.showReport);
+
   const handleSendEdited = (text: string) => {
     handleSendMessage(text, 0.1, chatState.selectedConversationId);
   };
@@ -407,6 +409,7 @@ export default function UserPage() {
     chatState.setFullReportVisible(false);
     // 把推荐智能体置为false
     chatState.setIsKnowledgeSearch(false);
+    chatState.setIsLoadingRecommend(false);
   };
   const {
     handleNewConversation,

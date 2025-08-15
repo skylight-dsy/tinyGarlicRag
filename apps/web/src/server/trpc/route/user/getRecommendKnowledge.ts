@@ -47,10 +47,10 @@ export const scheduleKnowledge = authProcedure
     // 初始化 EntityManager
     const em: EntityManager = await forkEntityManager();
 
-    // 根据传入的 knowledgeIds 查询对应的 KnowledgeBase 实体
-    const knowledgeBases = await em.find(KnowledgeBase, {
+    // 根据传入的 knowledgeIds 查询对应的 KnowledgeBase 实体，并剔除名字为“智慧报告”的知识库
+    const knowledgeBases = (await em.find(KnowledgeBase, {
       id: { $in: knowledgeIds.map((id) => parseInt(id, 10)) },
-    });
+    })).filter((kb) => kb.name !== "智慧报告");
 
     // 如果找不到任何知识库，抛出错误
     if (!knowledgeBases || knowledgeBases.length === 0) {
@@ -63,7 +63,7 @@ export const scheduleKnowledge = authProcedure
       knowledgeBase: { id: { $in: knowledgeBases.map((kb) => kb.id) } },
     });
 
-    // 创建一个 Map，用于快速判断知识库是否被用户收藏
+    // 创建一个 Set，用于快速判断知识库是否被用户收藏
     const favoriteKnowledgeBaseIds = new Set(favoriteRecords.map((record) => record.knowledgeBase.id));
 
     // 获取第一个知识库的 userId
@@ -112,7 +112,7 @@ export const scheduleKnowledge = authProcedure
     if (!dialogId) {
       throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "远程服务返回的 Dialog ID 异常" });
     }
-    console.log(remoteKnowledgeBaseIds);
+
     // 调用远程后端接口的 URL
     const remoteApiUrl = process.env.REMOTE_URL + "/v1/dialog/schedule_knowledge";
     try {
@@ -164,6 +164,5 @@ export const scheduleKnowledge = authProcedure
         mostRelevantKb: undefined,
         relatedKbs: [],
       };
-      throw new Error("调用知识库调度服务失败，请稍后重试");
     }
   });

@@ -321,7 +321,7 @@ const MainChatArea: React.FC<MainChatAreaProps> = ({
         overflow:  "auto",
       }}
       >
-        {recommendedKnowledgeBases || isLoadingRecommend ? (
+        {!showReport && (recommendedKnowledgeBases || isLoadingRecommend) ? (
           <KnowledgeBaseList
             data={recommendedKnowledgeBases || []}
             isLoading={isLoadingRecommend}
