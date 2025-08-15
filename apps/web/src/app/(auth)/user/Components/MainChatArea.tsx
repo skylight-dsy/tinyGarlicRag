@@ -295,13 +295,14 @@ const MainChatArea: React.FC<MainChatAreaProps> = ({
 
   return (
     <ChatContainer>
-      {isFaqVisible && (
-        <div style={{
-          position: "absolute",
-          top: "50%",
-          left: isConversationSidebarVisible ? "calc(50% + 125px)" : "50%",
-          transform: isConversationSidebarVisible ? "translate(-50%,-100%)" : "translate(-50%,-140%)",
-        }}
+      {isFaqVisible && !isLoadingRecommend && (
+        <div
+          style={{
+            position: "absolute",
+            top: "50%",
+            left: isConversationSidebarVisible ? "calc(50% + 125px)" : "50%",
+            transform: isConversationSidebarVisible ? "translate(-50%,-100%)" : "translate(-50%,-140%)",
+          }}
         >
           <FaqSection
             categories={categories}
@@ -312,6 +313,7 @@ const MainChatArea: React.FC<MainChatAreaProps> = ({
           />
         </div>
       )}
+
       <div style={{
         marginTop: !headerVisible
           ? "0px"
@@ -439,6 +441,7 @@ const MainChatArea: React.FC<MainChatAreaProps> = ({
         isSidebarCollapsed={isSidebarCollapsed}
         isFaqVisible={isFaqVisible}
         isConversationSidebarVisible={isConversationSidebarVisible}
+        isLoadingRecommend={isLoadingRecommend}
       >
         {!fullReportVisible && (
           <TextAreaWithButton
@@ -499,24 +502,38 @@ const ChatContainer = styled.div`
 const StickyInputContainer = styled.div<{
   isSidebarCollapsed: boolean;
   isFaqVisible: boolean;
-  isConversationSidebarVisible: boolean
+  isConversationSidebarVisible: boolean;
+  isLoadingRecommend: boolean;
 }>`
   position: fixed;
-  bottom:${(props) => (props.isFaqVisible ? "50%" : "33px")};
-  transform: ${(props) => (props.isFaqVisible ?
-    props.isConversationSidebarVisible ? "translate(-50%, 120%)" : "translate(-50%, 70%)"
-    : "translateX(-50%)")};
+  bottom: ${({ isLoadingRecommend, isFaqVisible }) =>
+    isLoadingRecommend ? "33px" : isFaqVisible ? "50%" : "33px"};
+  transform: ${({ isLoadingRecommend, isFaqVisible, isConversationSidebarVisible }) =>
+    isLoadingRecommend
+      ? "translateX(-50%)"
+      : isFaqVisible
+        ? isConversationSidebarVisible
+          ? "translate(-50%, 120%)"
+          : "translate(-50%, 70%)"
+        : "translateX(-50%)"};
   align-items: end;
   border-radius: 15px;
   width: 55%;
-  left: calc(50% + ${(props) => (props.isSidebarCollapsed ? props.isConversationSidebarVisible ? "160px" : "30px"
-    : props.isConversationSidebarVisible ? "250px" : "125px")});
+  left: calc(50% + ${({ isSidebarCollapsed, isConversationSidebarVisible }) =>
+    isSidebarCollapsed
+      ? isConversationSidebarVisible
+        ? "160px"
+        : "30px"
+      : isConversationSidebarVisible
+        ? "250px"
+        : "125px"});
   transition: left 0.3s ease;
   @media (max-width: 768px) {
     width: 95%;
   }
-    max-width:800px;
+  max-width: 800px;
 `;
+
 
 const StickyDisclaimerContainer = styled.div<{ isSidebarCollapsed: boolean;isConversationSidebarVisible: boolean }>`
   position: fixed;
