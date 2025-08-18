@@ -395,7 +395,8 @@ const MainChatArea: React.FC<MainChatAreaProps> = ({
           display: "flex",
           justifyContent: "center",
           position: "relative",
-          bottom: "70px",
+          left: "120px",
+          bottom: "160px",
           marginBottom: "8px",
           zIndex: 20,
         }}

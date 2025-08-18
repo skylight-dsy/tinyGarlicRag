@@ -191,7 +191,7 @@ const MessageListContainer: React.FC<MessageListContainerProps> = ({
     return (
       <SplitLayout fullReportVisible={fullReportVisible}>
         <LeftPanel>
-          <MessageContainer hideScrollbar={fullReportVisible}>
+          <MessageContainer fullReportVisible={fullReportVisible}>
             <List
               locale={{ emptyText: " " }}
               dataSource={messages}
@@ -294,7 +294,7 @@ const MessageListContainer: React.FC<MessageListContainerProps> = ({
 
   // 单栏模式
   return (
-    <MessageContainer>
+    <MessageContainer showReport={showReport}>
       <List
         locale={{ emptyText: " " }}
         dataSource={messages}
@@ -404,10 +404,10 @@ const LeftPanel = styled.div`
 `;
 
 
-const MessageContainer = styled.div<{ hideScrollbar?: boolean }>`
+const MessageContainer = styled.div<{ fullReportVisible?: boolean, showReport?: boolean }>`
   position: relative;
   flex-grow: 1;
-  padding-bottom: 100px;
+  padding-bottom: ${({ fullReportVisible, showReport }) => fullReportVisible ? "0" : showReport ? "160px" : "20px"};
   width: 95%;
   max-width: 800px;
   margin: 0 auto;
@@ -416,8 +416,9 @@ const MessageContainer = styled.div<{ hideScrollbar?: boolean }>`
   transition: height 0.5s ease;
   overflow: auto;
 
-  ${({ hideScrollbar }) =>
-    hideScrollbar &&
+  // 隐藏滚动条
+  ${({ fullReportVisible }) =>
+    fullReportVisible &&
     `
     scrollbar-width: none;
     -ms-overflow-style: none;
