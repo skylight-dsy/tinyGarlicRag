@@ -7,6 +7,7 @@ import React, { useEffect, useState } from "react";
 import { PublicIcon } from "src/icons/tinyGarlicIcon";
 import { User } from "src/server/db/entities/user";
 import { trpc } from "src/server/trpc/api";
+import { QueryUser } from "src/server/trpc/route/manage/getAllusers";
 import { KnowledgeBaseMember } from "src/server/trpc/route/manage/getAllusersByKnowledge";
 
 const { confirm } = Modal;
@@ -38,6 +39,7 @@ const PermissionManagementPage: React.FC<PermissionManagementPageProps> = ({
   updateStepStatus }) => {
   const [mainSearchQuery, setMainSearchQuery] = useState<string>("");
   const [modalSearchQuery, setModalSearchQuery] = useState<SearchQuery>();
+  const [modalTableData, setModalTableData] = useState<QueryUser[]>([]);
   const [data, setData] = useState<KnowledgeBaseMember[]>([]); // 主表格数据
   const [currentPage, setCurrentPage] = useState<number>(1);
   const [totalItems, setTotalItems] = useState<number>(0);
@@ -320,12 +322,15 @@ const PermissionManagementPage: React.FC<PermissionManagementPageProps> = ({
   // 获取平台用户列表
   const fetchUsers = trpc.manage.userRouter.useQuery(
     {
-      page: modalPage, // 使用模态框表格的分页
+      page: modalPage,
       pageSize: itemsPerPage,
       ...modalSearchQuery,
     },
     {
-      enabled: false, // 禁用自动调用
+      enabled: false,
+      onSuccess: (response) => {
+        setModalTableData(response.data);
+      },
       onError: (error) => {
         if (!isNew) {
           message.error("获取用户失败: " + error.message);
@@ -346,6 +351,7 @@ const PermissionManagementPage: React.FC<PermissionManagementPageProps> = ({
     form.resetFields();
     clearCheckbox("modal");
     setModalSearchQuery(undefined);
+    setModalTableData([]); // 关键：清空
   };
 
   // 选择用户
@@ -397,6 +403,9 @@ const PermissionManagementPage: React.FC<PermissionManagementPageProps> = ({
           message.error(`用户 ${user.name}（ID：${user.identity}）添加失败: ` + error.message);
         });
     });
+    // 清空模态框选择
+    setModalSearchQuery(undefined);
+    setModalTableData([]);
   };
 
   const [form] = Form.useForm();
@@ -741,7 +750,7 @@ const PermissionManagementPage: React.FC<PermissionManagementPageProps> = ({
                 key: "name",
               },
             ]}
-            dataSource={fetchUsers.data?.data || []}
+            dataSource={modalTableData}
             rowSelection={{
               type: "checkbox",
               selectedRowKeys: selectedRowKeys.modal,

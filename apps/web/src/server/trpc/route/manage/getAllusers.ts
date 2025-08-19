@@ -35,6 +35,9 @@ export const QueryUsersResponseSchema = z.object({
   totalPages: z.number(), // 总页数
 });
 
+export type QueryUsersResponse = z.infer<typeof QueryUsersResponseSchema>;
+export type QueryUser = QueryUsersResponse["data"][number]; ;
+
 // 创建用户分页查询的路由器
 export const userRouter = libraryAdminAuthProcedure
   .meta({

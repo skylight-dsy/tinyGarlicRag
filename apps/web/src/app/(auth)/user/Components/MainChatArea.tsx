@@ -295,7 +295,7 @@ const MainChatArea: React.FC<MainChatAreaProps> = ({
 
   return (
     <ChatContainer>
-      {isFaqVisible && !isLoadingRecommend && (
+      {isFaqVisible && (
         <div
           style={{
             position: "absolute",
@@ -319,11 +319,11 @@ const MainChatArea: React.FC<MainChatAreaProps> = ({
           ? "0px"
           : (isConversationSidebarVisible ? "calc(11.14rem - 64px)" : "0px"),
         marginLeft: isConversationSidebarVisible ? "250px" : "0px",
-        height: !headerVisible ? "97%" : (isConversationSidebarVisible ? "66%" : "80%"),
+        height: !headerVisible ? "97%" : (isConversationSidebarVisible ? "66%" : fullReportVisible ? "100%" : "80%"),
         overflow:  "auto",
       }}
       >
-        {!showReport && (recommendedKnowledgeBases || isLoadingRecommend) ? (
+        {!isFaqVisible && !showReport && (recommendedKnowledgeBases || isLoadingRecommend) ? (
           <KnowledgeBaseList
             data={recommendedKnowledgeBases || []}
             isLoading={isLoadingRecommend}
@@ -394,7 +394,7 @@ const MainChatArea: React.FC<MainChatAreaProps> = ({
           width: "100%",
           display: "flex",
           justifyContent: "center",
-          position: "relative",
+          position: "fixed",
           left: "120px",
           bottom: "160px",
           marginBottom: "8px",

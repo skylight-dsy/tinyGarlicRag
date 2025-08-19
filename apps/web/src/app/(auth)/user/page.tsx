@@ -149,7 +149,9 @@ export default function UserPage() {
   useEffect(() => {
     if (chatState.isLoadingRecommend || (chatState.recommendedKnowledgeBases
       && chatState.recommendedKnowledgeBases.length > 0)) {
-      chatState.setIsFaqVisible(false);
+      if (chatState.isLoadingRecommend) {
+        chatState.setIsFaqVisible(false);
+      }
     }
   }, [chatState.isLoadingRecommend, chatState.recommendedKnowledgeBases]);
 
