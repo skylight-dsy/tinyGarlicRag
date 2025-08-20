@@ -2,7 +2,8 @@
 ARG NPM_REGISTRY=https://registry.npmmirror.com
 
 # Stage 1: 构建应用
-FROM node:lts-alpine AS builder
+# FROM node:lts-alpine AS builder
+FROM ccimage.pku.edu.cn/mirror/library/node:22-alpine AS builder
 
 RUN sed -i 's/dl-cdn.alpinelinux.org/mirrors.ustc.edu.cn/g' /etc/apk/repositories
 
@@ -30,7 +31,8 @@ RUN pnpm install
 RUN pnpm run build
 
 # Stage 2: 运行应用
-FROM node:lts-alpine AS runner
+# FROM node:lts-alpine AS runner
+FROM ccimage.pku.edu.cn/mirror/library/node:22-alpine AS runner
 
 # 设置工作目录
 WORKDIR /app
@@ -44,7 +46,8 @@ COPY --from=builder /app/pnpm-workspace.yaml ./pnpm-workspace.yaml
 
 
 # 设置镜像源为国内镜像，加速依赖安装,安装 pnpm
-RUN npm install -g pnpm && \
+RUN npm config set registry ${NPM_REGISTRY} && \
+    npm install -g pnpm && \
     pnpm i --prod
 
 # 设置环境变量
