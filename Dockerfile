@@ -44,8 +44,7 @@ COPY --from=builder /app/pnpm-workspace.yaml ./pnpm-workspace.yaml
 
 
 # 设置镜像源为国内镜像，加速依赖安装,安装 pnpm
-RUN npm config set registry ${NPM_REGISTRY} && \
-    npm install -g pnpm && \
+RUN npm install -g pnpm && \
     pnpm i --prod
 
 # 设置环境变量
