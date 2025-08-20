@@ -126,7 +126,7 @@ jobs:
             HTTPS_PROXY=${{ secrets.HTTPS_PROXY }}
             GITHUB_NAME=${{secrets.RAG_GITHUB_USER_NAME}}
             GITHUB_PAT=${{secrets.RAG_GITHUB_PAT}}
-            NO_PROXY=mirrors.tuna.tsinghua.edu.cn
+            NO_PROXY=mirrors.ustc.edu.cn
             ${{ matrix.build_args }}
           tags: ${{ steps.meta.outputs.tags }}
           file: Dockerfile

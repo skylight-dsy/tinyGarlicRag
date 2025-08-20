@@ -279,11 +279,6 @@ export async function handleMessage(
       content: msg.text,
     }));
 
-  const currentConversation = getConversationById(
-    chatState.selectedConversationId,
-    chatState.knowledgeBases,
-    chatState.directModelConversations,
-  );
   await handleSendMessageByType({
     text,
     isDirectModelConversation: isDirectModel,

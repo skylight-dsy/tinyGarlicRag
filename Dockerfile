@@ -1,8 +1,10 @@
 # 使用 ARG 设置默认的 npm 镜像源，方便更改
-ARG NPM_REGISTRY=https://registry.npmmirror.com
+# ARG NPM_REGISTRY=https://registry.npmmirror.com
 
 # Stage 1: 构建应用
 FROM node:lts-alpine AS builder
+
+RUN sed -i 's/dl-cdn.alpinelinux.org/mirrors.ustc.edu.cn/g' /etc/apk/repositories
 
 RUN apk update && apk add git
 

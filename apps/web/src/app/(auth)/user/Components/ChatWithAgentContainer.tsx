@@ -1,12 +1,12 @@
 import { FireOutlined, SearchOutlined, StarOutlined } from "@ant-design/icons";
 import { Input, message, Spin, Tag } from "antd";
+import { Skeleton } from "antd";
 import { useEffect, useState } from "react";
 import { useCallback } from "react";
 import AgentDetailModal from "src/app/(auth)/user/Components/AgentDetailModal";
 import { trpc } from "src/server/trpc/api";
 import { KnowledgeBaseData } from "src/server/trpc/route/chat/getAvailableKnowLedge";
 import styled from "styled-components";
-
 interface AgentCardProps extends React.HTMLAttributes<HTMLDivElement> {
   agent: KnowledgeBaseData;
   fireCount: number;
@@ -199,8 +199,6 @@ const ChatWithAgentContainer: React.FC<ChatWithAgentContainerProps> = ({
 
   const [searchValue, setSearchValue] = useState("");
 
-  // 使用 TRPC query hook 获取数据
-  // const { data: knowledgeBaseData, isLoading } = trpc.knowledge.getManageableKnowledgeBases.useQuery();
 
   // 过滤搜索结果
   const filteredKnowledgeBases = knowledgeBases?.filter((kb) =>
@@ -226,9 +224,72 @@ const ChatWithAgentContainer: React.FC<ChatWithAgentContainerProps> = ({
 
   if (isLoading) {
     return (
-      <LoadingContainer>
-        <Spin size="large" />
-      </LoadingContainer>
+      <Container>
+        <Header>
+          <Title>和智能体对话</Title>
+          <SearchWrapper>
+            <StyledInput
+              placeholder="搜索智能体"
+              prefix={<SearchOutlined style={{ color: "#595959" }} />}
+              disabled
+            />
+          </SearchWrapper>
+        </Header>
+        <Section>
+          <SectionTitle>热门智能体</SectionTitle>
+          <CardGrid>
+            {Array.from({ length: 6 }).map((_, idx) => (
+              <SkeletonCard key={idx}>
+                <Skeleton.Avatar active size={80} shape="square" style={{ marginBottom: 12 }} />
+                <Skeleton
+                  active
+                  title={{ width: "60%" }}
+                  paragraph={{ rows: 2, width: ["80%", "60%"]}}
+                />
+                <div style={{ marginTop: 8 }}>
+                  <Skeleton.Button active size="small" style={{ width: 100 }} />
+                </div>
+              </SkeletonCard>
+            ))}
+          </CardGrid>
+        </Section>
+        <Section>
+          <SectionTitle>收藏的智能体</SectionTitle>
+          <CardGrid>
+            {Array.from({ length: 3 }).map((_, idx) => (
+              <SkeletonCard key={idx}>
+                <Skeleton.Avatar active size={80} shape="square" style={{ marginBottom: 12 }} />
+                <Skeleton
+                  active
+                  title={{ width: "60%" }}
+                  paragraph={{ rows: 2, width: ["80%", "60%"]}}
+                />
+                <div style={{ marginTop: 8 }}>
+                  <Skeleton.Button active size="small" style={{ width: 100 }} />
+                </div>
+              </SkeletonCard>
+            ))}
+          </CardGrid>
+        </Section>
+        <Section>
+          <SectionTitle>更多智能体</SectionTitle>
+          <CardGrid>
+            {Array.from({ length: 3 }).map((_, idx) => (
+              <SkeletonCard key={idx}>
+                <Skeleton.Avatar active size={80} shape="square" style={{ marginBottom: 12 }} />
+                <Skeleton
+                  active
+                  title={{ width: "60%" }}
+                  paragraph={{ rows: 2, width: ["80%", "60%"]}}
+                />
+                <div style={{ marginTop: 8 }}>
+                  <Skeleton.Button active size="small" style={{ width: 100 }} />
+                </div>
+              </SkeletonCard>
+            ))}
+          </CardGrid>
+        </Section>
+      </Container>
     );
   }
 
@@ -467,13 +528,6 @@ const CollectButton = styled.button`
   }
 `;
 
-const LoadingContainer = styled.div`
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  height: 100vh;
-`;
-
 const Container = styled.div`
   padding: 24px;
   max-width: 1200px;
@@ -529,11 +583,18 @@ const CardGrid = styled.div`
 `;
 
 
-const TextCard = styled.div`
-  border: 1px solid #e8e8e8;
+const SkeletonCard = styled.div`
+  border: 1px solid #E8E8E8;
   border-radius: 12px;
   background: white;
-  height: 100%;
+  padding: 16px;
+  min-width: 360px;
+  min-height: 180px;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
 `;
+
 
 export default ChatWithAgentContainer;

@@ -352,7 +352,7 @@ const ReportOutlineCard: React.FC<ReportOutlineCardProps> = ({
                         const newSections = [...newOutline[idx + 1].sections];
                         newSections.push({
                           title: `新子章节${newSections.length + 1}`,
-                          content: "",
+                          content: "新子章节内容",
                         });
                         newOutline[idx + 1] = { ...newOutline[idx + 1], sections: newSections };
                         const updatedReport = { ...prev, outline: newOutline };
