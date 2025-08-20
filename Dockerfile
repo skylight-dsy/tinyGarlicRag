@@ -34,6 +34,8 @@ RUN pnpm run build
 # FROM node:lts-alpine AS runner
 FROM ccimage.pku.edu.cn/mirror/library/node:22-alpine AS runner
 
+RUN sed -i 's/dl-cdn.alpinelinux.org/mirrors.ustc.edu.cn/g' /etc/apk/repositories
+
 # 设置工作目录
 WORKDIR /app
 
