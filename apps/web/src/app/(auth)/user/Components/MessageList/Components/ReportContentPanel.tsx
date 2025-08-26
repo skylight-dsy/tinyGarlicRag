@@ -281,7 +281,7 @@ const RightPanel = styled.div`
   flex: 1 1 0;
   min-width: 0;
   background: #fff;
-  padding: 20px 0px 15px 40px;
+  padding: 0px 0px 15px 40px;
   overflow: auto;
   position: relative;
   display: flex;
@@ -289,11 +289,8 @@ const RightPanel = styled.div`
 `;
 
 const ButtonGroup = styled(Space)`
-  position: absolute;
-  top: 12px;
-  right: 24px;
-  z-index: 10;
-  border-radius: 24px;
+  width: 100%;
+  justify-content: flex-end;
   padding: 2px 10px;
   &&&& .ant-btn {
     padding: 0 10px;
@@ -340,5 +337,9 @@ const ReportContentHeader = styled.div`
   align-items: center;
   font-weight: bold;
   font-size: 18px;
-  margin-bottom: 40px;
+  padding: 15px 0 10px 0;
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  background-color: #fff;
 `;
