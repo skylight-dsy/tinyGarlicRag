@@ -387,8 +387,6 @@ export default function UserPage() {
     chatState.setSelectedKnowledgeBase(id);
   };
 
-  console.log(chatState.showReport);
-
   const handleSendEdited = (text: string) => {
     handleSendMessage(text, 0.1, chatState.selectedConversationId);
   };

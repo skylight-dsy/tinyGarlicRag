@@ -228,6 +228,14 @@ const TextAreaWithButton: React.FC<TextAreaWithButtonProps> = ({
   const isImage = (file: any) => file.type?.startsWith("image/");
   const isUploadDisabled = modelName === "MedSeek-o1-72B" || isKnowledgeSearch;
 
+  useEffect(() => {
+    if (showReport) {
+      setTimeout(() => {
+        textAreaRef.current?.focus();
+      }, 100);
+    }
+  }, [showReport]);
+
   return (
     <Container isDarkMode={false}>
       {uploadedFiles.length > 0 && (
@@ -262,11 +270,17 @@ const TextAreaWithButton: React.FC<TextAreaWithButtonProps> = ({
         autoSize={{ minRows: 3, maxRows: 10 }}
         ref={textAreaRef}
         value={internalValue}
-        placeholder={showReport ? "帮我写一篇关于[主题]的研究报告" : "开始问小蒜问题吧"}
+        placeholder={showReport ? "" : "开始问小蒜问题吧"}
         isDarkMode={false}
         onChange={(e) => {
           setInternalValue(e.target.value);
           onChange(e);
+        }}
+        onFocus={(e) => {
+          console.log(showReport);
+          if (showReport) {
+            e.currentTarget.setSelectionRange(8, 8);
+          }
         }}
         onKeyDown={handleKeyDown}
         disabled={isLoadingRecommend}

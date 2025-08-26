@@ -1,5 +1,5 @@
 import { message as antMessage } from "antd";
-import React, { useRef, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import MessageListContainer from "src/app/(auth)/user/Components/MessageList/MessageListContainer";
 import FaqSection from "src/app/(auth)/user/Components/QuestionSection";
 import TextAreaWithButton from "src/app/(auth)/user/Components/TextAreaWithButton";
@@ -274,11 +274,17 @@ const MainChatArea: React.FC<MainChatAreaProps> = ({
     });
   };
 
-  React.useEffect(() => {
+  useEffect(() => {
     if (fullReportVisible) {
       setCanGenerateReport(false);
     }
   }, [fullReportVisible]);
+
+  useEffect(() => {
+    if (showReport) {
+      setInputValue("帮我写一篇关于[]的研究报告");
+    }
+  }, [showReport]);
 
   const currentMessages = getMessages(selectedConversationId, messages);
 
