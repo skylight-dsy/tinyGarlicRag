@@ -9,6 +9,7 @@ import { getManageableKnowledgeBases } from "./getAdminKnowledge";
 import { getKnowledgeBaseDocuments } from "./getFileList";
 import { getParserIdByRemoteId } from "./getKbFileParserId";
 import { getKnowledgeBases } from "./getKnowledge";
+import { getKnowledgeBaseCoverImage } from "./getKnowledgeBaseCoverImage";
 import { getLLMSettings } from "./getKnowledgeLmmset";
 import { getKnowledgeBasePermission } from "./getKnowledgePression";
 import { getUserConversation } from "./getUserConversation";
@@ -51,4 +52,5 @@ export const knowledge = router({
   getKnowledgeBasePermission,
   getKnowledgeBasePublishStatus,
   getParserIdByRemoteId,
+  getKnowledgeBaseCoverImage,
 });

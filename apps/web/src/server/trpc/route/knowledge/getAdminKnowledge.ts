@@ -35,7 +35,7 @@ export const getManageableKnowledgeBases = libraryAdminAuthProcedure
         description: kb.description || "无描述",
         isPublished: kb.isPublished,
         createTime: kb.createTime,
-        coverImage: kb.coverImage || null,
+        coverImage: null,
         knowledgeBaseId: kb.knowledgeBaseId,
         isFavorite: favoriteKnowledgeBaseIds.has(kb.id), // 判断是否被用户收藏
         creator: {
