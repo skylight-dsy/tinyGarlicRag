@@ -77,6 +77,7 @@ export const pathMap = new Map<string, string>([
   ["docs.submitAnswerMethod","提交答案并上传到智能体"],
   ["docs.renameDocument","重命名文档"],
   ["docs.changeQAStatus","更改问题处理状态"],
+  ["docs.importExpertAnswers","批量导入专家答复"],
   ["agreement.getUserAgreementsStatus","获取用户签署平台协议情况"],
 ]);
 

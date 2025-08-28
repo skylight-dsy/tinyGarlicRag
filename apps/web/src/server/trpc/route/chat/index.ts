@@ -12,6 +12,7 @@ import { deleteConversation } from "./deleteConversation";
 import { sendFeedback } from "./feedback";
 import { generateChapterContent } from "./generateChapterContent";
 import { generateFullReport } from "./generateFullReport";
+import { getAllQuestionsMerged } from "./getAllQuestions";
 import { getUserAccessibleKnowledgeBases } from "./getAvailableKnowLedge";
 import { getLastReference } from "./getChatRefrence";
 import { getKnowledgeBaseStatistics } from "./getClassificationQuestion";
@@ -67,4 +68,5 @@ export const chat = router({
   generateFullReport,
   getQuestionCountInKnowledge,
   getFeedbackCount,
+  getAllQuestionsMerged,
 });

@@ -30,7 +30,7 @@ import { trpc } from "src/server/trpc/api";
 import { BOOK_PLACEHOLDER_BASE64 } from "src/utils/imgs";
 
 import PublishKnowledge from "./Components/PublishKnowledge";
-import QuestionRecord from "./Components/QuestionRecord";
+import QuestionRecord from "./Components/QuestionRecord/QuestionRecord";
 
 interface FileData {
   name: string;
@@ -556,9 +556,7 @@ const KnowledgeBaseEditPage = () => {
       </Sider>
 
       <Layout style={{ marginLeft: collapsed ? 80 : 200, overflow: "auto" }}>
-        <SectionWrapper>
-          <HeaderSection activeTab={activeTab} setActiveTab={setActiveTab} />
-        </SectionWrapper>
+        <HeaderSection activeTab={activeTab} setActiveTab={setActiveTab} />
         <Content style={{ margin: "16px" }}>
           {activeTab === "dashboard" ? (
             <KnowledgeDashboard knowledgeBaseName={name} knowledgeBaseId={Number(id)} />

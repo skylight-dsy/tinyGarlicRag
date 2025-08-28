@@ -1,29 +1,31 @@
 import { Cascade, EntitySchema } from "@mikro-orm/core";
-import { KnowledgeBase } from "src/server/db/entities/knowledgeBase"; // 引用 KnowledgeBase 实体
-import { User } from "src/server/db/entities/user"; // 引用 User 实体
+import { KnowledgeBase } from "src/server/db/entities/knowledgeBase";
+import { User } from "src/server/db/entities/user";
 import { CURRENT_TIMESTAMP, DATETIME_TYPE } from "src/utils/orm";
 
-// 定义 UnansweredQuestion 类，用于表示未回复的问题实体
 export class UnansweredQuestion {
-  id!: number; // 唯一标识符
-  user!: User; // 关联用户
-  question: string; // 问题内容
-  knowledgeBase!: KnowledgeBase; // 关联智能体（使用 KnowledgeBase 实体）
-  createdAt: Date; // 问题创建时间
-  isProcessed: boolean; // 标记是否被处理
+  id!: number;
+  user!: User;
+  question: string;
+  knowledgeBase!: KnowledgeBase;
+  createdAt: Date;
+  isProcessed: boolean;
+  expertAnswer: string; // 新增字段
 
   constructor(init: {
     user: User;
     question: string;
-    knowledgeBase: KnowledgeBase; // 修改为关联 KnowledgeBase 实体
+    knowledgeBase: KnowledgeBase;
     createdAt?: Date;
     isProcessed?: boolean;
+    expertAnswer?: string;
   }) {
     this.user = init.user;
     this.question = init.question;
     this.knowledgeBase = init.knowledgeBase;
-    this.createdAt = init.createdAt || new Date(); // 默认设置为当前时间
-    this.isProcessed = init.isProcessed ?? false; // 默认为未处理
+    this.createdAt = init.createdAt || new Date();
+    this.isProcessed = init.isProcessed ?? false;
+    this.expertAnswer = init.expertAnswer ?? ""; // 默认空字符串
   }
 }
 
@@ -34,29 +36,35 @@ export const unansweredQuestionEntitySchema = new EntitySchema({
   name: "unanswered_question",
 });
 
-// 设置主键 id
+// 主键 id
 unansweredQuestionEntitySchema.addPrimaryKey("id", Number);
 
-// 添加用户关联字段
+// 用户关联
 unansweredQuestionEntitySchema.addManyToOne("user", "User", { nullable: false });
 
-// 添加问题字段
+// 问题字段
 unansweredQuestionEntitySchema.addProperty("question", String);
 
-// 修改为关联智能体（使用 KnowledgeBase 实体）
-unansweredQuestionEntitySchema.addManyToOne("knowledgeBase", "KnowledgeBase",
-  {
-    nullable: false,
-    cascade: [Cascade.PERSIST, Cascade.REMOVE],
-  });
+// 关联智能体 KnowledgeBase
+unansweredQuestionEntitySchema.addManyToOne("knowledgeBase", "KnowledgeBase", {
+  nullable: false,
+  cascade: [Cascade.PERSIST, Cascade.REMOVE],
+});
 
-// 添加创建时间字段，使用 DATETIME_TYPE 格式，默认值为当前时间
+// 创建时间
 unansweredQuestionEntitySchema.addProperty("createdAt", Date, {
   columnType: DATETIME_TYPE,
   defaultRaw: CURRENT_TIMESTAMP,
 });
 
-// 添加 isProcessed 字段，表示是否被处理，布尔类型，默认值为 false
+// 是否已处理
 unansweredQuestionEntitySchema.addProperty("isProcessed", Boolean, {
   default: false,
 });
+
+// 新增专家回复字段，长文本
+unansweredQuestionEntitySchema.addProperty("expertAnswer", String, {
+  columnType: "mediumtext", 
+  nullable: true,
+});
+

@@ -23,7 +23,7 @@ export const getUnansweredQuestions = libraryAdminAuthProcedure
       question: z.string().optional(), // 可选的查询问题内容
       startDate: z.string().optional(), // 可选的开始日期
       endDate: z.string().optional(), // 可选的结束日期
-      isProcessed: z.boolean().optional(), // 是否已处理
+      isProcessed: z.boolean().optional().nullable(), // 是否已处理
     }),
   )
   .query(async ({ input }) => {
@@ -74,7 +74,8 @@ export const getUnansweredQuestions = libraryAdminAuthProcedure
     );
 
     // 格式化结果，返回 user.name 而非 user.id
-    const data = unansweredQuestions.map((question) => ({
+    const data = unansweredQuestions.map((question, idx) => ({
+      key: offset + idx + 1, // 跨页唯一递增
       id: question.id,
       question: question.question, // 具体问题内容
       isProcessed: question.isProcessed,

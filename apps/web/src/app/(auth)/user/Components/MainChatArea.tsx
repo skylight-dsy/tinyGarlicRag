@@ -194,7 +194,6 @@ const MainChatArea: React.FC<MainChatAreaProps> = ({
   // 存储对话记录
   const putQuestion = trpc.knowledge.saveUserConversation.useMutation();
 
-
   const handleFeedback: HandleFeedbackType = (query, answer, feedback) => {
     if (!selectedKnowledgeBase) {
       antMessage.success("反馈成功");

@@ -14,14 +14,14 @@ export const getMentionedQuestionsStatistics = libraryAdminAuthProcedure
       question: z.string().optional(), // 可选的查询问题内容
       startDate: z.string().optional(), // 可选的开始日期
       endDate: z.string().optional(), // 可选的结束日期
-      isProcessed: z.boolean().optional(), // 是否已处理
+      isProcessed: z.boolean().optional().nullable(), // 是否已处理
     }),
   )
   .query(async ({ input }) => {
     const em: EntityManager = await forkEntityManager();
     const { knowledgeBaseName, page, pageSize } = input;
 
-    // 根据 knowledgeBaseName 查找 KnowledgeBase 实体
+    // 查找 KnowledgeBase 实体
     const knowledgeBase = await em.findOne(KnowledgeBase, { name: knowledgeBaseName });
 
     if (!knowledgeBase) {
@@ -45,34 +45,35 @@ export const getMentionedQuestionsStatistics = libraryAdminAuthProcedure
       where.createTime.$lte = new Date(input.endDate);
     }
 
-    // 是否处理
-    if (input.isProcessed !== undefined) {
+    // 是否处理，仅当 isProcessed 为 true/false 时加筛选条件
+    if (input.isProcessed !== undefined && input.isProcessed !== null) {
       where.isProcessed = input.isProcessed;
     }
 
-    // 通过 KnowledgeBase 关联查询 UserConversations 表，并关联用户信息
+    // 查询
     const [questions, total] = await em.findAndCount(
       UserConversations,
-      { knowledgeBase, ...where }, // 使用关联实体查询
+      { knowledgeBase, ...where },
       {
         limit: pageSize,
         offset: (page - 1) * pageSize,
         orderBy: { createTime: "DESC" },
-        populate: ["user"], // 关联用户信息
+        populate: ["user"],
       },
     );
 
-    // 格式化结果数据
+    // 格式化结果
     const data = questions.map((question, index) => ({
       key: question.id,
-      index: index + 1 + (page - 1) * pageSize, // 动态序号
+      index: index + 1 + (page - 1) * pageSize,
       question: question.question,
-      count: 1, // 假设每个问题计数为1
-      status: question.isProcessed ? "已处理" : "未处理", // 使用 isProcessed 字段判断状态
-      answer: question.answer, // 返回答案内容
-      userName: question.user?.name || "未知用户", // 返回关联用户的用户名
-      identity: question.user?.identity || "未知用户", // 返回关联用户的用户名
-      createTime: question.createTime, // 返回创建时间
+      count: 1,
+      status: question.isProcessed ? "已处理" : "未处理",
+      answer: question.answer,
+      userName: question.user?.name || "未知用户",
+      identity: question.user?.identity || "未知用户",
+      createTime: question.createTime,
+      expertAnswer: question.expertAnswer || "",
     }));
 
     // 统计已处理的问题数量
@@ -81,10 +82,10 @@ export const getMentionedQuestionsStatistics = libraryAdminAuthProcedure
     return {
       data,
       pagination: {
-        total, // 总记录数
-        page, // 当前页码
-        pageSize, // 每页数量
+        total,
+        page,
+        pageSize,
       },
-      processedCount, // 已处理数量
+      processedCount,
     };
   });

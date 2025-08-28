@@ -799,6 +799,15 @@
           "primary": false,
           "nullable": true,
           "mappedType": "text"
+        },
+        "expert_answer": {
+          "name": "expert_answer",
+          "type": "varchar(255)",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": true,
+          "mappedType": "string"
         }
       },
       "name": "unsatisfactory_answer",
@@ -922,6 +931,15 @@
           "nullable": false,
           "default": "false",
           "mappedType": "boolean"
+        },
+        "expert_answer": {
+          "name": "expert_answer",
+          "type": "mediumtext",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": true,
+          "mappedType": "unknown"
         }
       },
       "name": "unanswered_question",
@@ -1023,6 +1041,15 @@
           "autoincrement": false,
           "primary": false,
           "nullable": false,
+          "mappedType": "unknown"
+        },
+        "expert_answer": {
+          "name": "expert_answer",
+          "type": "mediumtext",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": true,
           "mappedType": "unknown"
         },
         "knowledge_base_id": {
@@ -1636,6 +1663,15 @@
           "primary": false,
           "nullable": false,
           "mappedType": "text"
+        },
+        "expert_answer": {
+          "name": "expert_answer",
+          "type": "mediumtext",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": true,
+          "mappedType": "unknown"
         },
         "is_processed": {
           "name": "is_processed",

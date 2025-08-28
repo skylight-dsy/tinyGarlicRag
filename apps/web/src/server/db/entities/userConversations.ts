@@ -7,13 +7,13 @@ import { CURRENT_TIMESTAMP, DATETIME_TYPE } from "src/utils/orm";
 // 新增类型
 export interface FileNameWithImgurl {
   fileName: string;
-  imgurl?: string; // base64字符串，可选
+  imgurl?: string;
 }
 
 export interface SubSection {
   title: string;
   content: string;
-  subSections?: SubSection[]; // 递归支持多级
+  subSections?: SubSection[];
 }
 
 export interface ReportSection {
@@ -35,36 +35,39 @@ export class UserConversations {
   knowledgeBase: KnowledgeBase | null;
   question: string;
   answer: string;
-  report?: Report; // <--- 新增结构化大纲字段
+  expertAnswer?: string; // 新增专家回复字段
+  report?: Report;
   isProcessed: boolean;
   conversationId: string;
   think?: string;
   thinkTime?: number;
   disliked?: number;
   createTime?: Date;
-  docs?: DocItem[]; // 新增字段：文档数组
-  fileNames?: FileNameWithImgurl[]; // 现在是对象数组
+  docs?: DocItem[];
+  fileNames?: FileNameWithImgurl[];
 
   constructor(init: {
     user: User;
     knowledgeBase?: KnowledgeBase | null;
     question: string;
     answer: string;
-    report?: Report; // <--- 新增
+    expertAnswer?: string; // 新增
+    report?: Report;
     isProcessed?: boolean;
     conversationId: string;
     think?: string;
     thinkTime?: number;
     disliked?: number;
     createTime?: Date;
-    docs?: DocItem[]; // 初始化文档数据
-    fileNames?: FileNameWithImgurl[]; // 初始化对象数组
+    docs?: DocItem[];
+    fileNames?: FileNameWithImgurl[];
   }) {
     this.user = init.user;
     this.knowledgeBase = init.knowledgeBase ?? null;
     this.question = init.question;
     this.answer = init.answer;
-    this.report = init.report; // <--- 新增
+    this.expertAnswer = init.expertAnswer ?? ""; // 默认空字符串
+    this.report = init.report;
     this.isProcessed = init.isProcessed ?? false;
     this.conversationId = init.conversationId;
     this.disliked = init.disliked;
@@ -75,6 +78,7 @@ export class UserConversations {
     this.fileNames = init.fileNames;
   }
 }
+
 export const conversationEntitySchema = new EntitySchema<UserConversations>({
   class: UserConversations,
   tableName: "user_conversations",
@@ -106,6 +110,13 @@ conversationEntitySchema.addManyToOne("knowledgeBase", "KnowledgeBase", {
 // 其他字段
 conversationEntitySchema.addProperty("question", "text");
 conversationEntitySchema.addProperty("answer", "text");
+
+// 新增专家回复字段
+conversationEntitySchema.addProperty("expertAnswer", 
+  String,
+  { columnType: "mediumtext", nullable: true },
+);
+
 conversationEntitySchema.addProperty("isProcessed", Boolean, { default: false });
 conversationEntitySchema.addProperty("conversationId", String);
 conversationEntitySchema.addProperty("think", "text", { nullable: true });
@@ -117,7 +128,4 @@ conversationEntitySchema.addProperty("createTime", Date, {
 });
 conversationEntitySchema.addProperty("docs", "json", { nullable: true });
 conversationEntitySchema.addProperty("fileNames", "json", { nullable: true });
-
-conversationEntitySchema.addProperty("report", "json", {
-  nullable: true, // 可为空
-});
+conversationEntitySchema.addProperty("report", "json", { nullable: true });

@@ -83,7 +83,7 @@ export const changeStatus = libraryAdminAuthProcedure
     // 更新字段
     for (const record of records) {
       if ("isProcessed" in record) {
-        record.isProcessed = input.isProcessed;
+        record.isProcessed = !input.isProcessed;
       }
       if ("createdAt" in record) {
         record.createdAt = new Date();
