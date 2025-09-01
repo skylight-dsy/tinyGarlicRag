@@ -2,7 +2,7 @@ import { EntityManager } from "@mikro-orm/core";
 import { TRPCError } from "@trpc/server";
 import bcrypt from "bcryptjs";
 import { sign } from "jsonwebtoken";
-import { OperationLog } from "src/server/db/entities/operationLog"; // 引入操作日志和用户相关的实体
+import { OperationLog } from "src/server/db/entities/operationLog";
 import { User } from "src/server/db/entities/user";
 import { procedure, router } from "src/server/trpc/def";
 import { JWT_SECRET } from "src/server/trpc/middleware/verifyToken";
@@ -24,7 +24,9 @@ export const LoginResponseSchema = z.object({
   role: z.string(),
 });
 
-// 创建 auth 路由器
+const MAX_FAIL = 5;
+const LOCK_TIME_SECONDS = 2 * 60 * 60; // 2小时
+
 export const authRouter = router({
   login: procedure
     .meta({
@@ -40,44 +42,68 @@ export const authRouter = router({
     .mutation(async ({ input, ctx }) => {
       const em: EntityManager = await forkEntityManager();
       const start = Date.now();
-
       const ip = ctx.req.headers["x-forwarded-for"] || ctx.req.connection.remoteAddress;
 
       try {
-        // 根据用户的身份标识（用户名、邮箱或其他身份字段）查找用户
+        // 检查是否被锁定
+        const lockKey = `login:lock:${input.identity}`;
+        const failKey = `login:fail:${input.identity}`;
+        const isLocked = await redis.get(lockKey);
+        if (isLocked) {
+          const durationMs = Date.now() - start;
+          const operationLog = new OperationLog({
+            path: "用户登录",
+            type: "mutation",
+            input: `尝试登录用户ID: ${input.identity}`,
+            output: "账号已锁定",
+            durationMs,
+            status: "NOT-OK",
+            ip: ip ? ip.toString() : "unknown",
+            operator: null,
+            timestamp: new Date(),
+          });
+          await em.persistAndFlush(operationLog);
+
+          throw new TRPCError({
+            code: "FORBIDDEN",
+            message: "该账号因连续输错密码已被锁定，请2小时后再试。",
+          });
+        }
+
+        // 查找用户
         const user = await em.findOne(User, { identity: input.identity });
 
-        // 如果用户不存在
+        // 用户不存在
         if (!user) {
           const durationMs = Date.now() - start;
           const operationLog = new OperationLog({
             path: "用户登录",
             type: "mutation",
-            input: `尝试登录用户ID: ${input.identity}`, // 记录尝试的用户ID
-            output: "用户未找到", // 输出错误信息
+            input: `尝试登录用户ID: ${input.identity}`,
+            output: "用户未找到",
             durationMs,
-            status: "NOT-OK", // 状态为失败
-            ip: ip ? ip.toString() : "unknown", // 如果 IP 不存在，记录为 'unknown'
+            status: "NOT-OK",
+            ip: ip ? ip.toString() : "unknown",
             timestamp: new Date(),
-            operator: null, // 没有找到用户，操作人设置为 null
+            operator: null,
           });
           await em.persistAndFlush(operationLog);
 
           throw new TRPCError({ code: "NOT_FOUND", message: "用户未找到" });
         }
 
-        // 如果用户已被逻辑删除
+        // 用户已被逻辑删除
         if (user.delete) {
           const durationMs = Date.now() - start;
           const operationLog = new OperationLog({
             path: "用户登录",
             type: "mutation",
-            input: `尝试登录用户ID: ${input.identity}`, // 记录尝试的用户ID
-            output: "用户已被删除", // 输出错误信息
+            input: `尝试登录用户ID: ${input.identity}`,
+            output: "用户已被删除",
             durationMs,
-            status: "NOT-OK", // 状态为失败
+            status: "NOT-OK",
             ip: ip ? ip.toString() : "unknown",
-            operator: user, // 将尝试登录的用户关联到日志
+            operator: user,
             timestamp: new Date(),
           });
           await em.persistAndFlush(operationLog);
@@ -88,34 +114,72 @@ export const authRouter = router({
         // 验证密码
         const isPasswordValid = await bcrypt.compare(input.password, user.password);
         if (!isPasswordValid) {
-          const durationMs = Date.now() - start;
-          const operationLog = new OperationLog({
-            path: "用户登录",
-            type: "mutation",
-            input: `尝试登录用户ID: ${input.identity}`, // 记录尝试的用户ID
-            output: "密码错误", // 输出错误信息
-            durationMs,
-            status: "NOT-OK", // 状态为失败
-            ip: ip ? ip.toString() : "unknown",
-            operator: user, // 将尝试登录的用户关联到日志
-            timestamp: new Date(),
-          });
-          await em.persistAndFlush(operationLog);
+          // 增加失败次数
+          const failCount = await redis.incr(failKey);
+          if (failCount === 1) {
+            // 第一次失败，设置24小时有效（防止永远累积）
+            await redis.expire(failKey, 24 * 60 * 60);
+          }
+          if (failCount >= MAX_FAIL) {
+            // 达到最大失败次数，锁定2小时
+            await redis.set(lockKey, "1", "EX", LOCK_TIME_SECONDS);
+            await redis.del(failKey); // 重置失败计数
 
-          throw new TRPCError({ code: "UNAUTHORIZED", message: "无效的凭据" });
+            const durationMs = Date.now() - start;
+            const operationLog = new OperationLog({
+              path: "用户登录",
+              type: "mutation",
+              input: `尝试登录用户ID: ${input.identity}`,
+              output: "账号已锁定",
+              durationMs,
+              status: "NOT-OK",
+              ip: ip ? ip.toString() : "unknown",
+              operator: user,
+              timestamp: new Date(),
+            });
+            await em.persistAndFlush(operationLog);
+
+            throw new TRPCError({
+              code: "FORBIDDEN",
+              message: "该账号因连续输错密码已被锁定，请2小时后再试。",
+            });
+          } else {
+            const durationMs = Date.now() - start;
+            const operationLog = new OperationLog({
+              path: "用户登录",
+              type: "mutation",
+              input: `尝试登录用户ID: ${input.identity}`,
+              output: `密码错误，第${failCount}次`,
+              durationMs,
+              status: "NOT-OK",
+              ip: ip ? ip.toString() : "unknown",
+              operator: user,
+              timestamp: new Date(),
+            });
+            await em.persistAndFlush(operationLog);
+
+            throw new TRPCError({
+              code: "UNAUTHORIZED",
+              message: `密码错误，累计${failCount}次，输错${MAX_FAIL}次将锁定账号2小时。`,
+            });
+          }
         }
 
-        // 生成JWT令牌，并将用户的 id 字段包含在 payload 中
+        // 登录成功，清除失败计数和锁定状态
+        await redis.del(failKey);
+        await redis.del(lockKey);
+
+        // 生成JWT令牌
         const token = sign({ id: user.id }, JWT_SECRET, {
           expiresIn: "1d",
         });
 
-        // 将用户信息存储在 Redis 中，使用用户ID作为键
+        // 将用户信息存储在 Redis 中
         await redis.set(
           `session:${user.id}`,
-          JSON.stringify({ token, role: user.role }), // 将 role 信息一起存储
+          JSON.stringify({ token, role: user.role }),
           "EX",
-          36000, // 设置 10 小时过期时间
+          36000,
         );
 
         // 记录操作日志（登录成功）
@@ -123,12 +187,12 @@ export const authRouter = router({
         const operationLog = new OperationLog({
           path: "用户登录",
           type: "mutation",
-          input: `用户${user.name}登录`, // 序列化输入
-          output: `用户${user.name}登录成功`, // 序列化输出
+          input: `用户${user.name}登录`,
+          output: `用户${user.name}登录成功`,
           durationMs,
-          status: "OK", // 登录成功，状态为OK
-          ip: ip ? ip.toString() : "unknown", // 如果 IP 不存在，记录为 'unknown'
-          operator: user, // 将当前登录用户关联到操作日志
+          status: "OK",
+          ip: ip ? ip.toString() : "unknown",
+          operator: user,
           timestamp: new Date(),
         });
 
@@ -147,7 +211,7 @@ export const authRouter = router({
         };
       } catch (error) {
         console.error("Login error:", error);
-        throw error; // 抛出错误以便前端捕获
+        throw error;
       }
     }),
 });
