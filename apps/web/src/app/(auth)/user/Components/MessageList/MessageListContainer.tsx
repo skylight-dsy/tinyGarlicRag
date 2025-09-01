@@ -162,13 +162,15 @@ const MessageListContainer: React.FC<MessageListContainerProps> = ({
     }));
   };
   const [reportMessageId, setReportMessageId] = useState<number | null>(null);
+  const [reportTitle, setReportTitle] = useState<string>("报告");
 
   const { data, isLoading, error } = trpc.chat.getEssay.useQuery(
     { messageId: reportMessageId! },
     { enabled: reportMessageId !== null },
   );
 
-  const handleShowFullReport = (messageId: number) => {
+  const handleShowFullReport = (title: string, messageId: number) => {
+    setReportTitle(title);
     setReportMessageId(messageId);
     setFullReportVisible(true);
     setFullReportLoading(true);
@@ -284,6 +286,7 @@ const MessageListContainer: React.FC<MessageListContainerProps> = ({
           </MessageContainer>
         </LeftPanel>
         <ReportContentPanel
+          reportTitle={reportTitle}
           fullReportContent={fullReportContent}
           onCloseReportContent={onCloseReportContent}
           fullReportLoading={fullReportLoading} // 是否加载全量报告

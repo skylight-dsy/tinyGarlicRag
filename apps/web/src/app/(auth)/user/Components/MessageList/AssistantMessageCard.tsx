@@ -31,7 +31,7 @@ interface AssistantMessageCardProps {
   toggleDocItem: (docIndex: number) => void;
   isReportFile: boolean; // 是否是报告文件
   setFullReportVisible: React.Dispatch<React.SetStateAction<boolean>>;
-  handleShowFullReport: (messageId: number) => void;
+  handleShowFullReport: (title: string, messageId: number) => void;
 }
 
 const AssistantMessageCard: React.FC<AssistantMessageCardProps> = ({
@@ -69,7 +69,7 @@ const AssistantMessageCard: React.FC<AssistantMessageCardProps> = ({
         />
         <ReportFileCard
           title={title}
-          onClick={() => message.id !== undefined && handleShowFullReport(message.id - 1)}
+          onClick={() => message.id !== undefined && handleShowFullReport(title, message.id - 1)}
         />
       </div>
     );

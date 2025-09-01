@@ -19,12 +19,14 @@ import styled from "styled-components";
 
 
 interface ReportContentPanelProps {
+  reportTitle: string;
   fullReportContent?: string;
   onCloseReportContent?: () => void;
   fullReportLoading: boolean; // 是否加载全量报告
 }
 
 const ReportContentPanel: React.FC<ReportContentPanelProps> = ({
+  reportTitle,
   fullReportContent,
   onCloseReportContent,
   fullReportLoading,
@@ -52,7 +54,7 @@ const ReportContentPanel: React.FC<ReportContentPanelProps> = ({
   const downloadMarkdown = () => {
     if (fullReportContent) {
       const blob = new Blob([fullReportContent], { type: "text/markdown;charset=utf-8" });
-      saveAs(blob, "报告.md");
+      saveAs(blob, `${reportTitle}.md`);
       message.success("Markdown 文件下载成功");
     }
   };
@@ -179,7 +181,7 @@ const ReportContentPanel: React.FC<ReportContentPanelProps> = ({
         type: "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
       });
 
-      saveAs(blob, "报告.docx");
+      saveAs(blob, `${reportTitle}.docx`);
 
       message.destroy();
       message.success("DOCX 文件下载成功");
