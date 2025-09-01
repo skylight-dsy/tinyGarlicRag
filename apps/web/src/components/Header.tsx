@@ -138,7 +138,7 @@ const AppHeader: React.FC = () => {
             mode="horizontal"
             items={menuItems}
             selectedKeys={[selectedKey]}
-            style={{ flex: 1, borderBottom: "none" }}
+            style={{ minWidth: 460, borderBottom: "none" }}
             onClick={handleMenuClick}
           />
         ) : (
@@ -154,7 +154,7 @@ const AppHeader: React.FC = () => {
               mode="horizontal"
               items={rightMenuItems}
               selectedKeys={[]}
-              style={{ borderBottom: "none" }}
+              style={{ minWidth: 120, borderBottom: "none" }}
               onClick={handleMenuClick}
             />
           ) : (
