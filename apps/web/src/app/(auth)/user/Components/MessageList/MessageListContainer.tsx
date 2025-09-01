@@ -115,7 +115,6 @@ const MessageListContainer: React.FC<MessageListContainerProps> = ({
       ([entry]) => {
         isAtBottomRef.current = entry.isIntersecting;
       },
-      { rootMargin: "0px 0px -200px 0px" },
     );
 
     if (messagesEnd) {
@@ -133,7 +132,7 @@ const MessageListContainer: React.FC<MessageListContainerProps> = ({
   useEffect(() => {
     const messagesEnd = messagesEndRef.current;
     if (messagesEnd && isAtBottomRef.current) {
-      messagesEnd.scrollIntoView({ behavior: "auto" });
+      messagesEnd.scrollIntoView({ behavior: "smooth" });
     }
   }, [messages]);
 
