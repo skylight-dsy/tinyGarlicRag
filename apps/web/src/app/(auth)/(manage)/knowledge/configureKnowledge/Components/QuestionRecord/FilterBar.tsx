@@ -54,8 +54,12 @@ const FilterRadioGroup = styled.div`
   display: flex;
   align-items: center;
   margin-left: 24px;
-  .ant-radio-group {
+  && .ant-radio-group {
     display: flex;
+    gap: 5px;
+    .ant-radio-button-wrapper::before {
+      content: none;
+    }
   }
 `;
 

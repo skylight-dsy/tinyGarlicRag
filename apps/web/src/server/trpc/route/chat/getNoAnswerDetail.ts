@@ -57,7 +57,7 @@ export const getUnansweredQuestions = libraryAdminAuthProcedure
     }
 
     // 是否处理
-    if (input.isProcessed !== undefined) {
+    if (input.isProcessed !== undefined && input.isProcessed !== null) {
       where.isProcessed = input.isProcessed;
     }
 

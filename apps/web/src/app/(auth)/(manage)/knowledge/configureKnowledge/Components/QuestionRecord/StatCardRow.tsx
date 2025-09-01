@@ -16,12 +16,10 @@ const StatCardRowWrapper = styled.div`
   display: flex;
   gap: 10px;
   margin-bottom: 24px;
-  width: 640px;
 `;
 
 const StatCardBoxBlue = styled.div`
-  flex: 1;
-  min-width: 200px;
+  white-space: nowrap;
   background: #e8f2ff;
   border: 1px solid #b3d8fd;
   border-radius: 12px;
@@ -47,8 +45,7 @@ const StatCardBoxBlue = styled.div`
 `;
 
 const StatCardBoxGreen = styled.div`
-  flex: 1;
-  min-width: 190px;
+  white-space: nowrap;
   background: #e8ffe8;
   border: 1px solid #b7f5c6;
   border-radius: 12px;

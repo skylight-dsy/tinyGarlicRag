@@ -96,6 +96,7 @@ interface EditAnswerModalProps {
   visible: boolean;
   onCancel: () => void;
   onOk: () => Promise<void> | void;
+  onSubmit: () => Promise<void> | void;
   currentQuestion?: QuestionTableItem;
   answer: string;
   setAnswer: (v: string) => void;
@@ -106,6 +107,7 @@ const EditAnswerModal: React.FC<EditAnswerModalProps> = ({
   visible,
   onCancel,
   onOk,
+  onSubmit,
   currentQuestion,
   answer,
   setAnswer,
@@ -141,7 +143,7 @@ const EditAnswerModal: React.FC<EditAnswerModalProps> = ({
 
   // 保存
   const handleSave = async () => {
-    await onOk();
+    await onSubmit();
     setSuccess(true);
     setEditable(false);
     setCount(5);

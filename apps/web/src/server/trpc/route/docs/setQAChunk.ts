@@ -118,7 +118,6 @@ export const submitAnswerMethod = libraryAdminAuthProcedure
             const unansweredQuestion = await em.findOne(UnansweredQuestion, {
               question: input.question,
               knowledgeBase: knowledgeBase,
-              isProcessed: false,
             });
 
             if (unansweredQuestion) {
@@ -135,7 +134,6 @@ export const submitAnswerMethod = libraryAdminAuthProcedure
             const userConversation = await em.findOne(UserConversations, {
               question: input.question,
               knowledgeBase: knowledgeBase,
-              isProcessed: false,
             });
 
             if (userConversation) {
@@ -153,7 +151,6 @@ export const submitAnswerMethod = libraryAdminAuthProcedure
             const satisfactoryQuestion = await em.findOne(SatisfactoryQuestion, {
               question: input.question,
               knowledgeBase: knowledgeBase,
-              isProcessed: false,
             });
 
             if (satisfactoryQuestion) {
@@ -170,7 +167,6 @@ export const submitAnswerMethod = libraryAdminAuthProcedure
             const unsatisfactoryAnswer = await em.findOne(UnsatisfactoryAnswer, {
               question: input.question,
               knowledgeBase: knowledgeBase,
-              isProcessed: false,
             });
 
             if (unsatisfactoryAnswer) {

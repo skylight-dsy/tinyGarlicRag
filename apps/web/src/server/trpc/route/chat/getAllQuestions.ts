@@ -27,29 +27,25 @@ export const getAllQuestionsMerged = libraryAdminAuthProcedure
 
     // 构造 WHERE 条件
     const conditions: string[] = [];
-    const params: any[] = [knowledgeBase.id, knowledgeBase.id];
+    const params: any[] = [knowledgeBase.id];
 
     if (question) {
       conditions.push("q.question LIKE ?");
-      params.push(`%${question}%`);
       conditions.push("uq.question LIKE ?");
       params.push(`%${question}%`);
     }
     if (startDate) {
       conditions.push("q.create_time >= ?");
-      params.push(new Date(startDate));
       conditions.push("uq.created_at >= ?");
       params.push(new Date(startDate));
     }
     if (endDate) {
       conditions.push("q.create_time <= ?");
-      params.push(new Date(endDate));
       conditions.push("uq.created_at <= ?");
       params.push(new Date(endDate));
     }
     if (isProcessed !== undefined && isProcessed !== null) {
       conditions.push("q.is_processed = ?");
-      params.push(isProcessed);
       conditions.push("uq.is_processed = ?");
       params.push(isProcessed);
     }
@@ -111,8 +107,8 @@ export const getAllQuestionsMerged = libraryAdminAuthProcedure
     `;
 
     // 参数组装
-    const mainParams = [...params, limit, offset];
-    const countParams = params;
+    const mainParams = [...params, ...params, limit, offset];
+    const countParams = [...params, ...params];
 
     // 查询
     const rows = await em.getConnection().execute(sql, mainParams);

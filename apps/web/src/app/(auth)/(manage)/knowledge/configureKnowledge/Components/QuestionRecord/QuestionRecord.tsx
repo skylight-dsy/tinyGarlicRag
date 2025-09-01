@@ -244,14 +244,14 @@ const QuestionRecord: React.FC<QuestionRecordProps> = ({ knowledgeBaseName }) =>
     try {
       await submitAnswerMethod.mutateAsync({
         question: currentQuestion?.question ?? "",
-        answer: currentQuestion?.answer ?? "",
+        answer,
         kbName: knowledgeBaseName,
         source: currentQuestion?.source || (isAnswered ? "mentionedQuestion" : "noAnswer"),
       });
 
       // 自动设为已处理
       if (!isAnswered) {
-        await handleProcess([currentQuestion]);
+        await handleProcess([currentQuestion], "已处理");
       }
 
       message.success("处理成功");
@@ -275,7 +275,7 @@ const QuestionRecord: React.FC<QuestionRecordProps> = ({ knowledgeBaseName }) =>
 
   // 处理状态
   const processQuestion = trpc.docs.changeStatus.useMutation();
-  const handleProcess = async (questions: QuestionTableItem[]) => {
+  const handleProcess = async (questions: QuestionTableItem[], status: string) => {
     if (!questions || questions.length === 0) return;
     setLoading(true);
     try {
@@ -285,7 +285,7 @@ const QuestionRecord: React.FC<QuestionRecordProps> = ({ knowledgeBaseName }) =>
             questionId: question.questionId,
             kbName: knowledgeBaseName,
             source: question.source || (isAnswered ? "mentionedQuestion" : "noAnswer"),
-            isProcessed: question.status === "已处理",
+            isProcessed: status === "已处理",
           }),
         ),
       );
@@ -375,7 +375,7 @@ const QuestionRecord: React.FC<QuestionRecordProps> = ({ knowledgeBaseName }) =>
           <Button
             type="primary"
             onClick={() => {
-              handleProcess(selectedQuestions.map((q) => q));
+              handleProcess(selectedQuestions.map((q) => q), "已处理");
               handleRowSelect([], []);
             }}
           >
@@ -383,7 +383,7 @@ const QuestionRecord: React.FC<QuestionRecordProps> = ({ knowledgeBaseName }) =>
           </Button>
           <Button
             onClick={() => {
-              handleProcess(selectedQuestions.map((q) => q));
+              handleProcess(selectedQuestions.map((q) => q), "未处理");
               handleRowSelect([], []);
             }}
           >
@@ -430,7 +430,8 @@ const QuestionRecord: React.FC<QuestionRecordProps> = ({ knowledgeBaseName }) =>
       <EditAnswerModal
         visible={visible}
         onCancel={() => setVisible(false)}
-        onOk={submitAnswer}
+        onOk={() => setVisible(false)}
+        onSubmit={submitAnswer}
         currentQuestion={currentQuestion || undefined}
         answer={answer}
         setAnswer={setAnswer}
