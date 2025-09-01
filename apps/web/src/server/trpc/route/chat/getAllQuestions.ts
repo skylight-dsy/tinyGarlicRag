@@ -120,7 +120,7 @@ export const getAllQuestionsMerged = libraryAdminAuthProcedure
       question: row.question,
       answer: row.answer,
       expertAnswer: row.expertAnswer || "",
-      isAnswered: row.isAnswered ? "已回答" : "未回答",
+      isAnswered: row.isAnswered,
       userName: row.userName || "未知用户",
       identity: row.identity || "未知用户",
       createTime: row.createTime,

@@ -34,13 +34,20 @@ export interface QuestionTableItem {
   status: string;
   answer: string;
   expertAnswer: string;
-  isAnswered: string;
+  isAnswered: boolean | null;
   user: string;
   createTime: Date | undefined;
   questionId: number; // 对应数据库中的id
   source?: string; // 数据来源
 }
 
+export interface QuestionSearchParams {
+  searchQuery: string;
+  isAnswered: boolean | null;
+  isProcessed: boolean | null;
+  startDate?: string;
+  endDate?: string;
+}
 
 const QuestionRecord: React.FC<QuestionRecordProps> = ({ knowledgeBaseName }) => {
   // 统计信息
@@ -149,7 +156,7 @@ const QuestionRecord: React.FC<QuestionRecordProps> = ({ knowledgeBaseName }) =>
               ...item,
               key: item.key,
               expertAnswer: item.expertAnswer || "/",
-              isAnswered: "已回答",
+              isAnswered: true,
               user: `${item.userName}（${item.identity}）`,
               createTime: item.createTime,
               status: item.status,
@@ -188,7 +195,7 @@ const QuestionRecord: React.FC<QuestionRecordProps> = ({ knowledgeBaseName }) =>
               ...item,
               key: item.key,
               expertAnswer: "/",
-              isAnswered: "未回答",
+              isAnswered: false,
               user: `${item.userName}（${item.identity}）`,
               createTime: item.createTime,
               status: item.isProcessed ? "已处理" : "未处理",
@@ -365,8 +372,8 @@ const QuestionRecord: React.FC<QuestionRecordProps> = ({ knowledgeBaseName }) =>
           allQuestionsMergedQuery.refetch();
         }}
         loading={loading}
-        data={data} // <--- 类型安全传递
         knowledgeBaseName={knowledgeBaseName}
+        params={{ searchQuery, isAnswered, isProcessed, startDate, endDate }} // <--- 传递搜索参数
       />
 
       {/* 批量操作 */}

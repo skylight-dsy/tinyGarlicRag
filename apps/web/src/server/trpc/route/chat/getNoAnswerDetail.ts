@@ -82,6 +82,8 @@ export const getUnansweredQuestions = libraryAdminAuthProcedure
       createTime: question.createdAt,
       userName: question.user?.name || "Unknown User", // 返回 user.name
       identity: question.user?.identity || "Unknown User", // 返回 user.name
+      status: question.isProcessed ? "已处理" : "未处理",
+      expertAnswer: question.expertAnswer,
     }));
 
     return {

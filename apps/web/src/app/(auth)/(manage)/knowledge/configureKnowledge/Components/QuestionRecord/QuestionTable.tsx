@@ -134,7 +134,7 @@ export default function QuestionTable({
       dataIndex: "isAnswered",
       align: "center",
       render: (v) =>
-        v === "已回答" ? (
+        v ? (
           <StyledBlueText>已回答</StyledBlueText>
         ) : (
           <StyledGrayText>未回答</StyledGrayText>

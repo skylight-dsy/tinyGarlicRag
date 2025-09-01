@@ -5,7 +5,7 @@ import React, { useState } from "react";
 import { trpc } from "src/server/trpc/api";
 import styled from "styled-components";
 
-import { QuestionTableItem } from "../QuestionRecord";
+import { QuestionSearchParams, QuestionTableItem } from "../QuestionRecord";
 import ExportConfirmModal from "./ExportModal";
 import ImportExpertModal from "./ImportExpertModal";
 
@@ -47,8 +47,8 @@ interface ExportBarProps {
   onImport?: () => void;
   onRefresh?: () => void;
   loading?: boolean;
-  data: QuestionTableItem[]; // <--- 类型安全接收
   knowledgeBaseName: string; // 当前知识库
+  params: QuestionSearchParams; // 搜索参数
 }
 
 const ExportBar: React.FC<ExportBarProps> = ({
@@ -56,8 +56,8 @@ const ExportBar: React.FC<ExportBarProps> = ({
   onImport,
   onRefresh,
   loading,
-  data,
   knowledgeBaseName,
+  params,
 }) => {
   const importExpertAnswersMutation = trpc.docs.importExpertAnswers.useMutation();
   const [exportModalOpen, setExportModalOpen] = useState(false);
@@ -88,6 +88,58 @@ const ExportBar: React.FC<ExportBarProps> = ({
         questionId: item.id,
       }))
       : [];
+  };
+  const fetchFilteredData = async () => {
+    if (params.isAnswered === true) {
+      const res = await utils.chat.getMentionedQuestionsStatistics.fetch({
+        knowledgeBaseName,
+        ...params,
+        page: 1,
+        pageSize: 99999,
+      });
+      // 转换为表格数据结构
+      return res
+        ? res.data.map((item, idx) => ({
+          key: item.key,
+          index: idx + 1,
+          question: item.question,
+          answer: item.answer,
+          expertAnswer: item.expertAnswer || "/",
+          isAnswered: params.isAnswered,
+          user: `${item.userName}（${item.identity}）`,
+          createTime: item.createTime,
+          status: item.status,
+          askCount: 1,
+          source: "mentionedQuestion",
+          questionId: item.key,
+        }))
+        : [];
+    } else {
+      const res = await utils.chat.getUnansweredQuestions.fetch({
+        knowledgeBase: knowledgeBaseName,
+        ...params,
+        page: 1,
+        pageSize: 99999,
+      });
+      // 转换为表格数据结构
+      return res
+        ? res.data.map((item, idx) => ({
+          key: item.key,
+          index: idx + 1,
+          question: item.question,
+          answer: "/",
+          expertAnswer: item.expertAnswer || "/",
+          isAnswered: params.isAnswered,
+          user: `${item.userName}（${item.identity}）`,
+          createTime: item.createTime,
+          status: item.status,
+          askCount: 1,
+          source: "mentionedQuestion",
+          questionId: item.id,
+        }))
+        : [];
+
+    }
   };
 
   function mapImportRow(row) {
@@ -148,10 +200,9 @@ const ExportBar: React.FC<ExportBarProps> = ({
       <ExportConfirmModal
         open={exportModalOpen}
         onCancel={() => setExportModalOpen(false)}
-        data={data}
         loading={exportLoading}
-        questionCount={data.length}
         fetchAllData={fetchAllData}
+        fetchFilteredData={fetchFilteredData}
       />
       {/* 导入弹窗 */}
       <ImportExpertModal

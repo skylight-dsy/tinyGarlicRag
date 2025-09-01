@@ -10,10 +10,9 @@ import { QuestionTableItem } from "../QuestionRecord";
 interface ExportConfirmModalProps {
   open: boolean;
   onCancel: () => void;
-  questionCount: number;
   loading: boolean;
-  data: QuestionTableItem[];
   fetchAllData?: () => Promise<QuestionTableItem[]>;
+  fetchFilteredData: () => Promise<QuestionTableItem[]>;
   kbName?: string;
 }
 
@@ -79,7 +78,7 @@ function generateExcelFile(data: QuestionTableItem[], fileName: string) {
     问题: item.question,
     系统答案: item.answer,
     专家回复: item.expertAnswer,
-    是否回答: item.isAnswered,
+    是否回答: item.isAnswered ? "已回答" : "未回答",
     用户: item.user,
     创建时间: typeof item.createTime === "string"
       ? item.createTime
@@ -98,10 +97,9 @@ const ExportConfirmModal: React.FC<ExportConfirmModalProps> = ({
   open,
   onCancel,
   loading,
-  questionCount,
-  data,
   fetchAllData,
   kbName = "智能体问题导出",
+  fetchFilteredData,
 }) => {
   const [range, setRange] = useState<"current" | "all">("current");
   const [onlyExpertEmpty, setOnlyExpertEmpty] = useState(false);
@@ -138,7 +136,7 @@ const ExportConfirmModal: React.FC<ExportConfirmModalProps> = ({
     setDone(false);
     setProgress(0);
 
-    let exportData = data;
+    let exportData;
     if (range === "all" && fetchAllData) {
       const interval = startFakeProgress();
       try {
@@ -158,6 +156,7 @@ const ExportConfirmModal: React.FC<ExportConfirmModalProps> = ({
         return;
       }
     } else {
+      exportData = await fetchFilteredData();
       if (onlyExpertEmpty) {
         exportData = exportData.filter(
           (item) => !item.expertAnswer || item.expertAnswer === "/",
