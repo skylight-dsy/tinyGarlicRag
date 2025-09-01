@@ -277,7 +277,6 @@ const TextAreaWithButton: React.FC<TextAreaWithButtonProps> = ({
           onChange(e);
         }}
         onFocus={(e) => {
-          console.log(showReport);
           if (showReport) {
             e.currentTarget.setSelectionRange(8, 8);
           }

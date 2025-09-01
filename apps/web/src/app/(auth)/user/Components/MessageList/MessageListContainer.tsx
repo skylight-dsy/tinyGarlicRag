@@ -407,7 +407,7 @@ const LeftPanel = styled.div`
 const MessageContainer = styled.div<{ fullReportVisible?: boolean, showReport?: boolean }>`
   position: relative;
   flex-grow: 1;
-  padding-bottom: ${({ fullReportVisible, showReport }) => fullReportVisible ? "0" : showReport ? "160px" : "20px"};
+  padding-bottom: ${({ fullReportVisible, showReport }) => fullReportVisible ? "0" : showReport ? "50px" : "20px"};
   width: 95%;
   max-width: 800px;
   margin: 0 auto;

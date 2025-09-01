@@ -117,7 +117,6 @@ const MainChatArea: React.FC<MainChatAreaProps> = ({
   username,
   knowledgeBases,
   updateMessages,
-  headerVisible,
 }) => {
   // 结构 props
   const {
@@ -320,11 +319,8 @@ const MainChatArea: React.FC<MainChatAreaProps> = ({
       )}
 
       <div style={{
-        marginTop: !headerVisible
-          ? "0px"
-          : (isConversationSidebarVisible ? "calc(11.14rem - 64px)" : "0px"),
         marginLeft: isConversationSidebarVisible ? "250px" : "0px",
-        height: !headerVisible ? "97%" : (isConversationSidebarVisible ? "66%" : fullReportVisible ? "100%" : "80%"),
+        height: fullReportVisible ? "97%" : "79%",
         overflow:  "auto",
       }}
       >

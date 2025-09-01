@@ -601,10 +601,8 @@ const KnowledgeBaseSidebar = forwardRef<KnowledgeBaseSidebarRef, KnowledgeBaseSi
       {isConversationSidebarVisible && selectedKnowledgeBaseData && headerVisible && (
         <KnowledgeBaseHeader
           knowledgeBaseName={selectedKnowledgeBaseData.name}
-          knowledgeBaseDescription={selectedKnowledgeBaseData.description || "暂无描述"}
           onViewDetails={() => handleViewDetails(selectedKnowledgeBaseData)}
           knowledgeBaseCover={selectedKnowledgeBaseData.coverImage || "/default_agent.jpg"}
-          isSidebarCollapsed={isSidebarCollapsed}
         />
       )}
       {/* 添加 AgentDetailModal */}

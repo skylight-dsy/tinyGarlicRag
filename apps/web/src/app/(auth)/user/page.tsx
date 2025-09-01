@@ -442,7 +442,6 @@ export default function UserPage() {
     chatState.setFullReportVisible(false);
   };
 
-
   return (
     <Layout style={{ marginLeft: chatState.isSidebarCollapsed ? "80px" : "250px",height:"calc(100vh - 64px)" }}>
       <GlobalStyle />
