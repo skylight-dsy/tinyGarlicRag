@@ -34,6 +34,7 @@ export const GenerateChapterContentSchema = z.object({
       }),
     ),
   }),
+  existingReportContent:z.string(),
   knowledgeBaseIdList: z.array(z.string().min(1, "知识库ID不能为空")),
 });
 
@@ -96,6 +97,7 @@ export const generateChapterContent = authProcedure
         })),
       },
       knowledge_base_id_list: knowledgeBaseIdList,
+      existing_report_content: input.existingReportContent,
       word_count: 300,
     };
 

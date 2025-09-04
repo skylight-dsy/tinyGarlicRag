@@ -48,6 +48,7 @@ export async function handleGenerateFullReport({
       sections: { title: string; content: string }[];
     };
     knowledgeBaseIdList: string[];
+    existingReportContent: string;
   }) => Promise<{ title: string; content: string }[] | null>;
   setFullReportContent?: (content: string) => void;
   onAppend?: (content: string) => void;
@@ -62,11 +63,15 @@ export async function handleGenerateFullReport({
   }
 
   const allChapterContents: string[] = [];
+  let lastChapterContent = ""; // 记录上一章内容，第一章为空
+
   try {
     // 跳过 outline[0]（标题），从 1 开始
     for (let chapterIdx = 1; chapterIdx < report.outline.length; chapterIdx++) {
       const chapter = report.outline[chapterIdx];
       const knowledgeBaseIdList = knowledgeBaseIdMap?.[chapterIdx] || [];
+
+      // 传递 existingReportContent
       const res = await handleGenerateChapterContent({
         parentDialogId,
         promptContent: {
@@ -78,11 +83,16 @@ export async function handleGenerateFullReport({
           })),
         },
         knowledgeBaseIdList,
+        existingReportContent: lastChapterContent,
       });
       if (Array.isArray(res)) {
         // 拼接本章内容（带编号）
         const chapterContent = buildNumberedChapterContent(res, chapter.title, chapterIdx);
         allChapterContents.push(chapterContent);
+
+        // 更新 lastChapterContent 为本章（用于下次传递）
+        lastChapterContent = chapterContent;
+
         // 每生成一个章节内容就拼接并展示
         const partialText = allChapterContents.join("\n");
         setFullReportContent?.(partialText);

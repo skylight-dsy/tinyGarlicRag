@@ -3,13 +3,10 @@ import {
   CopyOutlined,
   DownloadOutlined,
 } from "@ant-design/icons";
-import { Button, Dropdown, MenuProps, message, Modal, Skeleton, Space, Tooltip } from "antd";
-import { Document, HeadingLevel,Packer, Paragraph, TextRun } from "docx";
+import { Button, Dropdown, MenuProps, message, Skeleton, Space } from "antd";
+import { Document, HeadingLevel, Packer, Paragraph, TextRun } from "docx";
 import { saveAs } from "file-saver";
-import { QRCodeCanvas } from "qrcode.react";
-import React, { useState } from "react";
-// 用 react-icons 替代本地 SVG
-import { SiTiktok,SiWechat, SiX } from "react-icons/si";
+import React, { useEffect, useRef, useState } from "react";
 import Markdown from "react-markdown";
 import rehypeKatex from "rehype-katex";
 import remarkGfm from "remark-gfm";
@@ -17,13 +14,14 @@ import remarkMath from "remark-math";
 import { DEFAULT_PRIMARY_COLOR } from "src/app/clientLayout";
 import styled from "styled-components";
 
-
 interface ReportContentPanelProps {
   reportTitle: string;
   fullReportContent?: string;
   onCloseReportContent?: () => void;
-  fullReportLoading: boolean; // 是否加载全量报告
+  fullReportLoading: boolean;
 }
+
+const STREAM_INTERVAL = 15; // ms
 
 const ReportContentPanel: React.FC<ReportContentPanelProps> = ({
   reportTitle,
@@ -31,8 +29,61 @@ const ReportContentPanel: React.FC<ReportContentPanelProps> = ({
   onCloseReportContent,
   fullReportLoading,
 }) => {
-  const [showQr, setShowQr] = useState(false);
+  // 新增：静态内容和流式内容
+  const [staticContent, setStaticContent] = useState<string>(""); // 已经完整输出的内容
+  const [displayedContent, setDisplayedContent] = useState<string>(""); // 实际显示内容
+  const [isStreaming, setIsStreaming] = useState(false);
+  const timerRef = useRef<NodeJS.Timeout | null>(null);
 
+  useEffect(() => {
+    if (!fullReportContent) {
+      setStaticContent("");
+      setDisplayedContent("");
+      setIsStreaming(false);
+      return;
+    }
+    // 如果内容没变且不是加载中，不做动画
+    if (fullReportContent === displayedContent && !fullReportLoading) return;
+
+    // 找到 staticContent 和 fullReportContent 的公共前缀
+    let prefixLen = 0;
+    while (
+      prefixLen < staticContent.length &&
+      prefixLen < fullReportContent.length &&
+      staticContent[prefixLen] === fullReportContent[prefixLen]
+    ) {
+      prefixLen++;
+    }
+    const prefix = fullReportContent.slice(0, prefixLen);
+    const newPart = fullReportContent.slice(prefixLen);
+
+    if (!newPart) {
+      setDisplayedContent(fullReportContent);
+      setStaticContent(fullReportContent);
+      setIsStreaming(false);
+      return;
+    }
+
+    setIsStreaming(true);
+    let i = 0;
+    function stream() {
+      setDisplayedContent(prefix + newPart.slice(0, i));
+      i++;
+      if (i <= newPart.length) {
+        timerRef.current = setTimeout(stream, STREAM_INTERVAL);
+      } else {
+        setIsStreaming(false);
+        setStaticContent(fullReportContent ?? "");
+      }
+    }
+    stream();
+
+    return () => {
+      if (timerRef.current) clearTimeout(timerRef.current);
+    };
+  }, [fullReportContent]);
+
+  // 其它函数不变
   const handleCopy = async () => {
     if (fullReportContent) {
       try {
@@ -58,18 +109,6 @@ const ReportContentPanel: React.FC<ReportContentPanelProps> = ({
       message.success("Markdown 文件下载成功");
     }
   };
-
-  // const handleDownload = () => {
-  //   if (fullReportContent) {
-  //     const blob = new Blob([fullReportContent], { type: "text/markdown" });
-  //     const url = URL.createObjectURL(blob);
-  //     const a = document.createElement("a");
-  //     a.href = url;
-  //     a.download = "报告.md";
-  //     a.click();
-  //     URL.revokeObjectURL(url);
-  //   }
-  // };
 
   const handleDownload = (format: "markdown" | "pdf" | "docx") => {
     switch (format) {
@@ -97,92 +136,71 @@ const ReportContentPanel: React.FC<ReportContentPanelProps> = ({
     },
   ];
 
-  // 解析 Markdown 到 DOCX 段落
   const parseMarkdownToDocx = (markdown: string): Paragraph[] => {
     const lines = markdown.split("\n");
     const paragraphs: Paragraph[] = [];
 
     for (const line of lines) {
       if (line.trim() === "") {
-        // 空行
         paragraphs.push(new Paragraph({ children: [new TextRun("")]}));
       } else if (line.startsWith("# ")) {
-        // 一级标题
         paragraphs.push(new Paragraph({
           heading: HeadingLevel.HEADING_1,
           children: [new TextRun({ text: line.substring(2), bold: true, size: 32 })],
         }));
       } else if (line.startsWith("## ")) {
-        // 二级标题
         paragraphs.push(new Paragraph({
           heading: HeadingLevel.HEADING_2,
           children: [new TextRun({ text: line.substring(3), bold: true, size: 28 })],
         }));
       } else if (line.startsWith("### ")) {
-        // 三级标题
         paragraphs.push(new Paragraph({
           heading: HeadingLevel.HEADING_3,
           children: [new TextRun({ text: line.substring(4), bold: true, size: 24 })],
         }));
       } else {
-        // 普通段落
         const textRuns: TextRun[] = [];
         const parts = line.split(/(\*\*.*?\*\*|\*.*?\*)/);
 
         for (const part of parts) {
           if (part.startsWith("**") && part.endsWith("**")) {
-            // 粗体
             textRuns.push(new TextRun({
               text: part.substring(2, part.length - 2),
               bold: true,
             }));
           } else if (part.startsWith("*") && part.endsWith("*")) {
-            // 斜体
             textRuns.push(new TextRun({
               text: part.substring(1, part.length - 1),
               italics: true,
             }));
           } else if (part.trim()) {
-            // 普通文本
             textRuns.push(new TextRun({ text: part }));
           }
         }
-
         if (textRuns.length > 0) {
           paragraphs.push(new Paragraph({ children: textRuns }));
         }
       }
     }
-
     return paragraphs;
   };
 
-
   const downloadDOCX = async () => {
     if (!fullReportContent) return;
-
     try {
       message.loading("正在生成 DOCX 文件...", 0);
-
-      // 解析 Markdown 内容
       const paragraphs = parseMarkdownToDocx(fullReportContent);
-
-      // 创建文档
       const doc = new Document({
         sections: [{
           properties: {},
           children: paragraphs,
         }],
       });
-
-      // 生成并下载
       const buffer = await Packer.toBuffer(doc);
-      const blob = new Blob([buffer], {
+      const blob = new Blob([buffer as unknown as ArrayBuffer], {
         type: "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
       });
-
       saveAs(blob, `${reportTitle}.docx`);
-
       message.destroy();
       message.success("DOCX 文件下载成功");
     } catch (error) {
@@ -190,23 +208,6 @@ const ReportContentPanel: React.FC<ReportContentPanelProps> = ({
       message.error("DOCX 生成失败，请稍后重试");
       console.error("DOCX generation error:", error);
     }
-  };
-
-  const handleShareX = () => {
-    const url = `https://twitter.com/intent/tweet?text=${encodeURIComponent(
-      (fullReportContent || "").slice(0, 200) +
-        (fullReportContent && fullReportContent.length > 200 ? "..." : ""),
-    )}`;
-    window.open(url, "_blank");
-  };
-
-  const handleShareTikTok = () => {
-    window.open("https://www.tiktok.com/", "_blank");
-    message.info("请在 TikTok 内手动发布内容");
-  };
-
-  const handleShareWechat = () => {
-    setShowQr(true);
   };
 
   return (
@@ -221,51 +222,17 @@ const ReportContentPanel: React.FC<ReportContentPanelProps> = ({
               下载
             </Button>
           </Dropdown>
-          {/* <Tooltip title="微信扫码分享">
-            <Button
-              type="text"
-              icon={<SiWechat style={{ fontSize: 20, color: "#09bb07" }} />}
-              onClick={handleShareWechat}
-            />
-          </Tooltip>
-          <Tooltip title="分享到 X">
-            <Button
-              type="text"
-              icon={<SiX style={{ fontSize: 20, color: "#222" }} />}
-              onClick={handleShareX}
-            />
-          </Tooltip>
-          <Tooltip title="分享到 TikTok">
-            <Button
-              type="text"
-              icon={<SiTiktok style={{ fontSize: 20, color: "#000" }} />}
-              onClick={handleShareTikTok}
-            />
-          </Tooltip> */}
           <Button className="close-btn" icon={<CloseOutlined />} onClick={onCloseReportContent} />
         </ButtonGroup>
-        {/* <Modal
-          open={showQr}
-          onCancel={() => setShowQr(false)}
-          footer={null}
-          title="微信扫码分享页面"
-        >
-          <div style={{ textAlign: "center", padding: 16 }}>
-            <QRCodeCanvas value={window.location.href} size={200} />
-            <div style={{ marginTop: 16, color: "#888" }}>
-              用微信或其他扫码工具扫描上方二维码分享本页面链接。
-            </div>
-          </div>
-        </Modal> */}
       </ReportContentHeader>
       <ReportContentArea>
         <Markdown
           remarkPlugins={[remarkGfm, remarkMath]}
           rehypePlugins={[rehypeKatex]}
         >
-          {fullReportContent || ""}
+          {displayedContent}
         </Markdown>
-        {fullReportLoading && (
+        {(fullReportLoading || isStreaming) && (
           <div style={{ marginTop: 24 }}>
             <Skeleton active paragraph={{ rows: 8, width: "100%" }} title={false} />
           </div>
@@ -278,7 +245,6 @@ const ReportContentPanel: React.FC<ReportContentPanelProps> = ({
 export default ReportContentPanel;
 
 // 样式同前
-
 const RightPanel = styled.div`
   flex: 1 1 0;
   min-width: 0;

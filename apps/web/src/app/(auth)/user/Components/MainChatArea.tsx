@@ -73,6 +73,7 @@ export interface Callbacks {
         wordCount?: string;
       }[];
     };
+    existingReportContent: string;
     knowledgeBaseIdList: string[];
   }) => Promise<{ title: string; content: string }[] | null>;
   togglePanel: (key: string) => void;

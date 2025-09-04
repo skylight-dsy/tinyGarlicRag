@@ -46,7 +46,7 @@ export const handleSend = async (
       fileInfoStr += `文件${i + 1}的内容是：${uploadResult[i] || ""}\n\n`;
     }
   }
-  
+
   let prompt = uploadedFiles.length > 0
     ? `你是一个问答助手，要根据用户的问题，与文件中的内容进行对话,用户的问题是：${text}
 现在用户上传了${fileNames.length}个文件。
@@ -63,7 +63,7 @@ ${text}`
       const mid = Math.floor((left + right) / 2);
       const tryStr = prompt.slice(0, mid);
       if (getPromptBytes(tryStr) <= MAX_PROMPT_SIZE) {
-        left = mid + 1;
+        left = mid + 1; 
         truncated = tryStr;
       } else {
         right = mid;

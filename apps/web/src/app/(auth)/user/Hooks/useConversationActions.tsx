@@ -503,6 +503,7 @@ export const useConversationActions = ({
     parentDialogId,
     promptContent,
     knowledgeBaseIdList,
+    existingReportContent,
   }: {
     parentDialogId: string;
     promptContent: {
@@ -514,6 +515,7 @@ export const useConversationActions = ({
         wordCount?: string;
       }[];
     };
+    existingReportContent: string;
     knowledgeBaseIdList: string[];
   }) => {
     try {
@@ -521,6 +523,7 @@ export const useConversationActions = ({
         parentDialogId,
         promptContent,
         knowledgeBaseIdList,
+        existingReportContent,
       });
       return res;
     } catch (error: any) {
