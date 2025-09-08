@@ -72,12 +72,14 @@ export const getUserSatisfactionFeedback = authProcedure
       const [satisfiedResults, satisfiedTotal] = await em.findAndCount(SatisfactoryQuestion, filters, {
         offset,
         limit: input.pageSize,
+        orderBy: { feedbackTime: "DESC" },
         populate: ["user"],
       });
 
       const [unsatisfiedResults, unsatisfiedTotal] = await em.findAndCount(UnsatisfactoryAnswer, filters, {
         offset: Math.max(0, offset - satisfiedTotal),
         limit: Math.max(0, input.pageSize - satisfiedResults.length),
+        orderBy: { feedbackTime: "DESC" },
         populate: ["user"],
       });
 
@@ -90,6 +92,7 @@ export const getUserSatisfactionFeedback = authProcedure
       const [entityResults, entityTotal] = await em.findAndCount(entity, filters, {
         offset,
         limit: input.pageSize,
+        orderBy: { feedbackTime: "DESC" },
         populate: ["user"],
       });
 
