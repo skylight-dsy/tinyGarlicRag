@@ -15,7 +15,7 @@ const steps = [
   { title: "基础信息配置" },
   { title: "数据集" },
   { title: "权限管理" },
-  { title: "发布" },
+  { title: "创建" },
 ];
 
 // 假设全局Header高度为64px
@@ -158,7 +158,7 @@ export default function NewKnowledgeStepsPage() {
 
   const handlePublish = async (force?: boolean) => {
     // 暂无别的发布逻辑
-    message.success("发布成功！");
+    message.success("创建成功！");
     router.push("/knowledge");
   };
 

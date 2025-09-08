@@ -71,10 +71,10 @@ export default function Step4Publish({ stepStatus, onPrev, onPublish }: Step4Pub
   return (
     <SectionWrapper>
       <Title>
-        发布智能体
+        创建智能体
       </Title>
       <Desc>
-        请确认所有步骤均已正确配置后发布智能体。发布后，智能体将正式可用。
+        请确认所有步骤均已正确配置后创建智能体。创建后，智能体将正式可用。
       </Desc>
 
       <StatusList
@@ -116,14 +116,14 @@ export default function Step4Publish({ stepStatus, onPrev, onPublish }: Step4Pub
         <ErrorTip>
           <ExclamationCircleOutlined style={{ fontSize: 20 }} />
           <div>
-            <div>以下步骤存在问题，请解决后再发布：</div>
+            <div>以下步骤存在问题，请解决后再创建：</div>
             <ul style={{ margin: "8px 0 0 16px", color: "#faad14" }}>
               {errors.map((err, idx) => (
                 <li key={idx}>{err?.name}：{err?.status === "error" ? "有错误" : "未完成"}</li>
               ))}
             </ul>
             <div style={{ marginTop: 8 }}>
-              您可以解决以上问题后发布，如果您希望不解决这些问题直接创建智能体，请点击下方的“直接发布”。
+              您可以解决以上问题后创建，如果您希望不解决这些问题直接创建智能体，请点击下方的“直接创建”。
             </div>
           </div>
         </ErrorTip>
@@ -136,7 +136,7 @@ export default function Step4Publish({ stepStatus, onPrev, onPublish }: Step4Pub
           onClick={() => onPublish(!canPublish)}
           danger={!canPublish}
         >
-          {canPublish ? "发布" : "直接发布"}
+          {canPublish ? "创建" : "直接创建"}
         </Button>
       </BtnRow>
     </SectionWrapper>
