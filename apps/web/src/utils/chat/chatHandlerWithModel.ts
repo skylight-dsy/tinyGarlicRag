@@ -70,6 +70,7 @@ export const handleSendWithModel = async (
     { sender: "loading", text: "...", isEnd: false },
   ]);
   setUploadedFiles([]);
+  scrollToBottom();
 
   isPausedRef.current = false;
   setIsLoading(true);

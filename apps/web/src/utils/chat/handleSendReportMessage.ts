@@ -55,6 +55,7 @@ export async function handleSendReportMessage({
   setIsProcessing(true);
   setInputValue("");
   setIsFaqVisible(false);
+  scrollToBottom();
 
   // 2. 请求后端
   let reportRes: any = null;
@@ -133,5 +134,4 @@ export async function handleSendReportMessage({
   setIsLoading(false);
   setIsProcessing(false);
   setIsPaused(false);
-  scrollToBottom();
 }

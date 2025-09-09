@@ -153,6 +153,8 @@ export interface HandleSendMessageDeps {
 
   handleCreateReport: (params: { query: string; domain?: string;
     llmId?: string; conversationId: string }) => Promise<any>;
+
+  scrollToBottom: () => void;
 }
 
 
@@ -177,6 +179,7 @@ export async function handleMessage(
     putQuestion,
     putSpeed,
     putNoAnswer,
+    scrollToBottom,
   } = deps;
 
   if (chatState.uploadedFiles.some((f: any) => f.status !== "done")) {
@@ -297,14 +300,7 @@ export async function handleMessage(
     currentMessages,
     setIsFaqVisible: chatState.setIsFaqVisible,
     abortControllerRef,
-    scrollToBottom: () => {
-      requestAnimationFrame(() => {
-        window.scrollTo({
-          top: document.body.scrollHeight,
-          behavior: "smooth",
-        });
-      });
-    },
+    scrollToBottom,
     setIsPaused: chatState.setIsPaused,
     knowledgeBases: chatState.knowledgeBases,
     selectedKnowledgeBase: chatState.selectedKnowledgeBase,

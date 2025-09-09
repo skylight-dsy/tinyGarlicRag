@@ -133,17 +133,11 @@ export default function UserPage() {
   // 滚动到最底部
   const scrollToBottom = () => {
     requestAnimationFrame(() => {
-      window.scrollTo({
-        top: document.body.scrollHeight,
+      messagesEndRef.current?.scrollIntoView({
         behavior: "smooth",
       });
     });
   };
-
-  // 在每次消息列表更新时滚动到底部
-  useEffect(() => {
-    scrollToBottom();
-  }, [chatState.messages]);
 
   // 当有推荐的智能体时且未选中任何对话时
   useEffect(() => {
@@ -205,6 +199,7 @@ export default function UserPage() {
       isPausedRef,
       envVariables,
       handleCreateReport,
+      scrollToBottom,
     });
 
   const handlePauseResume = () => {

@@ -85,7 +85,7 @@ ${text}`
     { sender: "loading", text: "...", isEnd: false },
   ]);
   setUploadedFiles([]);
-  // scrollToBottom();
+  scrollToBottom();
 
   isPausedRef.current = false;
   setIsLoading(true);
@@ -199,7 +199,6 @@ ${text}`
                 },
               ];
             });
-            // scrollToBottom();
           } catch (error: any) {
             console.log("JSON解析错误" + error?.message);
           }
