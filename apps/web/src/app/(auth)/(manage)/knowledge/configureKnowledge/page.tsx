@@ -361,12 +361,11 @@ const KnowledgeBaseEditPage = () => {
       if (!response.ok) throw new Error(`无法下载文件: ${await response.text()}`);
 
       const blob = await response.blob();
-      const contentDisposition = response.headers.get("Content-Disposition") || `${docId}.txt`;
 
       const downloadUrl = URL.createObjectURL(blob);
       const a = document.createElement("a");
       a.href = downloadUrl;
-      a.download = contentDisposition.replace("attachment; filename=", "").replace(/"/g, "");
+      a.download = docName;
       document.body.appendChild(a);
       a.click();
       URL.revokeObjectURL(downloadUrl);
