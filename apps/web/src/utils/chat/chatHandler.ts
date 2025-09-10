@@ -2,6 +2,8 @@ import { DocItem, Message } from "src/models/message";
 import { KnowledgeBase } from "src/types/knowledgeBase";
 import { formatToValidJSON,isValidJSON } from "src/utils/jsonUtils";
 
+import { SSEParser,StreamProcessor } from "./streamUtils";
+
 interface History {
   role: string;
   content: string;
@@ -134,76 +136,79 @@ ${text}`
     const reader = response.body.getReader();
     const decoder = new TextDecoder("utf-8");
     let allAnswer = "";
-    let buffer = "";
 
     setIsLoading(false);
 
-    while (true) {
-      const { done, value } = await reader.read();
-      if (done) break;
+    // 创建流式处理器
+    const streamProcessor = new StreamProcessor((char: string) => {
+      allAnswer += char;
 
-      const chunk = decoder.decode(value, { stream: true });
-      buffer += chunk;
+      const thinkTime = thinkStartTime && thinkEndTime
+        ? Number(((thinkEndTime - thinkStartTime) / 1000).toFixed(2))
+        : undefined;
 
-      const lines = buffer.split("\n");
-      buffer = lines.pop() || "";
+      // 更新UI显示
+      updateMessagesCallback((prevMessages) => {
+        return [
+          ...prevMessages,
+          { sender: "user", text, isEnd: true, fileNames },
+          {
+            sender: "assistant",
+            text: isThinkCompleted || !thinkContent ? allAnswer.replace(/<think>.*?<\/think>/s, "") : "",
+            docs: undefined,
+            think: thinkContent,
+            thinkTime,
+            isEnd: false,
+          },
+        ];
+      });
+      scrollToBottom();
+    }, 30); // 每30ms显示一个字符
 
-      for (const line of lines) {
-        if (line.startsWith("data:")) {
-          const jsonDataString = line.slice(5).trim();
-          const validJsonString = isValidJSON(jsonDataString)
-            ? jsonDataString
-            : formatToValidJSON(jsonDataString);
+    // 创建SSE解析器
+    const sseParser = new SSEParser((jsonData) => {
+      if (!jsonData.data?.answer) return;
 
-          try {
-            const jsonData = JSON.parse(validJsonString);
+      const currentAnswer = jsonData.data?.answer || "";
 
-            if (!jsonData.data?.answer) break;
-
-            const currentAnswer = jsonData.data?.answer || "";
-            allAnswer = currentAnswer;
-
-            // 如果当前内容是think标签开始
-            if (line.includes("<think>")) {
-              thinkContent = ""; // 清空think内容，以便重新接收
-            }
-
-            // 拼接think标签中的内容
-            if (jsonData.data?.answer.includes("<think>") || thinkContent) {
-              // 记录think开始时间
-              if (!thinkStartTime) {
-                thinkStartTime = performance.now();
-              }
-              const thinkContentMatch = /<think>(.*?)<\/think>/s.exec(jsonData.data?.answer);
-              if (thinkContentMatch) {
-                thinkContent += thinkContentMatch[1];
-                isThinkCompleted = true; // 标记think结束
-              } else {
-                thinkContent += jsonData.data?.answer.replace(/<\/?think>/g, ""); // 如果是think中的一部分内容，拼接
-                thinkEndTime = performance.now();
-              }
-            }
-
-            // 计算思考时间
-            const thinkTime = thinkStartTime && thinkEndTime
-              ? Number(((thinkEndTime - thinkStartTime) / 1000).toFixed(2))
-              : undefined;
-            // 只有当think内容完成时才更新
-            updateMessagesCallback((prevMessages) => {
-              return [
-                ...prevMessages,
-                { sender: "user", text, isEnd: true,fileNames:fileNames },
-                { sender: "assistant", text: isThinkCompleted || !thinkContent ?
-                  allAnswer.replace(/<think>.*?<\/think>/s, "") : "",
-                docs: undefined, think: thinkContent, thinkTime:thinkTime,isEnd: false,
-                },
-              ];
-            });
-          } catch (error: any) {
-            console.log("JSON解析错误" + error?.message);
-          }
+      // 处理think内容
+      if (currentAnswer.includes("<think>") || thinkContent) {
+        if (!thinkStartTime) {
+          thinkStartTime = performance.now();
+        }
+        const thinkContentMatch = /<think>(.*?)<\/think>/s.exec(currentAnswer);
+        if (thinkContentMatch) {
+          thinkContent += thinkContentMatch[1];
+          isThinkCompleted = true;
+        } else {
+          thinkContent += currentAnswer.replace(/<\/?think>/g, "");
+          thinkEndTime = performance.now();
         }
       }
+
+      // 计算新增的内容
+      const newContent = currentAnswer.slice(allAnswer.length);
+      if (newContent) {
+        // 将新内容添加到流式处理器
+        streamProcessor.addContent(newContent);
+      }
+    });
+
+    try {
+      while (true) {
+        const { done, value } = await reader.read();
+        if (done) break;
+
+        const chunk = decoder.decode(value, { stream: true });
+
+        // 使用SSE解析器处理数据块
+        sseParser.processChunk(chunk);
+      }
+
+      // 等待流式处理完成
+      await new Promise((resolve) => setTimeout(resolve, 200));
+    } catch (error: any) {
+      console.log("流处理错误：" + error?.message);
     }
 
 

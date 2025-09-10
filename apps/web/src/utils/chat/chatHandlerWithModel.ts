@@ -2,6 +2,8 @@ import { Message } from "src/models/message";
 import { Conversation } from "src/types/knowledgeBase";
 import { formatToValidJSON, isValidJSON } from "src/utils/jsonUtils";
 
+import { SSEParser,StreamProcessor } from "./streamUtils";
+
 const MAX_TOKEN_LENGTH = Number(process.env.NEXT_PUBLIC_MAX_TOKEN_LENGTH) || 53000;
 
 interface History {
@@ -203,108 +205,72 @@ export const handleSendWithModel = async (
 
     const reader = response.body.getReader();
     const decoder = new TextDecoder("utf-8");
-    let buffer = "";
 
     setIsLoading(false);
 
-    while (true) {
-      const { done, value } = await reader.read();
-      if (done) break;
+    // 创建流式处理器
+    const streamProcessor = new StreamProcessor((char: string) => {
+      finalAnswer += char;
 
-      const chunk = decoder.decode(value, { stream: true });
-      buffer += chunk;
+      const thinkTime = thinkStartTime && thinkEndTime
+        ? ((thinkEndTime - thinkStartTime) / 1000).toFixed(2)
+        : null;
 
-      const lines = buffer.split("\n");
-      buffer = lines.pop() || "";
+      // 更新UI显示
+      updateMessagesCallback((prevMessages) => {
+        return [
+          ...prevMessages,
+          { sender: "user", text, isEnd: true, fileNames },
+          {
+            sender: "assistant",
+            text: finalAnswer,
+            docs: undefined,
+            think: thinkContent,
+            thinkTime: thinkTime ? Number(thinkTime) : undefined,
+            isEnd: false,
+          },
+        ];
+      });
+    }, 50); // 每50ms显示一个字符
 
-      for (const line of lines) {
-        if (line.startsWith("data:")) {
-          const jsonDataString = line.slice(5).trim();
-          const validJsonString = isValidJSON(jsonDataString)
-            ? jsonDataString
-            : formatToValidJSON(jsonDataString);
+    // 创建SSE解析器
+    const sseParser = new SSEParser((jsonData) => {
+      const delta = jsonData?.choices?.[0]?.delta || {};
+      const reasoningContent = delta.reasoning_content || "";
+      const content = delta.content || "";
 
-          try {
-            const jsonData = JSON.parse(validJsonString);
-            const delta = jsonData?.choices?.[0]?.delta || {};
-            const reasoningContent = delta.reasoning_content || "";
-            const content = delta.content || "";
-
-            if (reasoningContent) {
-              if (!thinkStartTime) {
-                thinkStartTime = performance.now();
-              }
-              thinkContent += reasoningContent;
-              if (isThinking) thinkEndTime = performance.now();
-            }
-
-            const thinkTime = thinkStartTime && thinkEndTime
-              ? ((thinkEndTime - thinkStartTime) / 1000).toFixed(2)
-              : null;
-
-            if (content) {
-              isThinking = false;
-
-              // Handle content chunking while preserving newlines
-              const chunks: string[] = [];
-              let chunk = "";
-              let tempContent = content;
-
-              while (tempContent.length > 0) {
-                if (tempContent.startsWith("\n")) {
-                  // If we encounter a newline, add it as a separate chunk
-                  chunks.push("\n");
-                  tempContent = tempContent.slice(1); // Remove the newline
-                } else {
-                  // Else, grab chunks of up to 3 characters
-                  chunk = tempContent.slice(0, 3);
-                  chunks.push(chunk);
-                  tempContent = tempContent.slice(3); // Remove the chunk we just added
-                }
-              }
-
-              // Now send each chunk progressively
-              for (const chunk of chunks) {
-                finalAnswer += chunk;
-                updateMessagesCallback((prevMessages) => {
-                  return [
-                    ...prevMessages,
-                    { sender: "user", text, isEnd: true, fileNames },
-                    {
-                      sender: "assistant",
-                      text: finalAnswer,
-                      docs: undefined,
-                      think: thinkContent,
-                      thinkTime: thinkTime ? Number(thinkTime) : undefined,
-                      isEnd: false,
-                    },
-                  ];
-                });
-              }
-            }
-
-            // For short content, show it directly
-            updateMessagesCallback((prevMessages) => {
-              return [
-                ...prevMessages,
-                { sender: "user", text, isEnd: true, fileNames },
-                {
-                  sender: "assistant",
-                  text: isThinking ? "" : finalAnswer, // 只在正式回答时更新 `text`
-                  docs: undefined,
-                  think: thinkContent,
-                  thinkTime: thinkTime ? Number(thinkTime) : undefined,
-                  isEnd: false,
-                  fileNames,
-                },
-              ];
-            });
-
-          } catch (error: any) {
-            console.log("JSON解析错误：" + error?.message);
-          }
+      // 处理思考内容
+      if (reasoningContent) {
+        if (!thinkStartTime) {
+          thinkStartTime = performance.now();
         }
+        thinkContent += reasoningContent;
+        if (isThinking) thinkEndTime = performance.now();
       }
+
+      // 处理回答内容
+      if (content) {
+        isThinking = false;
+        // 将内容添加到流式处理器
+        streamProcessor.addContent(content);
+      }
+    });
+
+    try {
+      while (true) {
+        const { done, value } = await reader.read();
+        if (done) break;
+
+        const chunk = decoder.decode(value, { stream: true });
+
+        // 使用SSE解析器处理数据块
+        sseParser.processChunk(chunk);
+      }
+
+      // 等待流式处理完成
+      await new Promise((resolve) => setTimeout(resolve, 200));
+    } catch (error: any) {
+      console.log("流处理错误：" + error?.message);
     }
 
     const finalThinkTime = thinkStartTime && thinkEndTime
