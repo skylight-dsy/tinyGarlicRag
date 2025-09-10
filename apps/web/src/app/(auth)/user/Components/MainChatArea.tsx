@@ -279,14 +279,6 @@ const MainChatArea: React.FC<MainChatAreaProps> = ({
     }
   }, [fullReportVisible]);
 
-  useEffect(() => {
-    if (showReport) {
-      setInputValue("帮我写一篇关于[]的研究报告");
-    }
-  }, [showReport]);
-
-  const currentMessages = getMessages(selectedConversationId, messages);
-
   const updateMessagesCallback = (cb: (prev: Message[]) => Message[]) => {
     setMessages((prevMap) => {
       const oldList = prevMap.get(selectedConversationId || "") || [];
@@ -452,7 +444,7 @@ const MainChatArea: React.FC<MainChatAreaProps> = ({
             isKnowledgeSearch={isKnowledgeSearch}
             setIsKnowledgeSearch={setIsKnowledgeSearch}
             value={inputValue}
-            onChange={(e) => setInputValue(e.target.value)}
+            onChange={(value) => setInputValue(value)}
             onPressEnter={() => handleSendMessage(inputValue, 0, selectedConversationId)}
             onButtonClick={() => handleSendMessage(inputValue, 0, selectedConversationId)}
             onPause={handlePauseResume}

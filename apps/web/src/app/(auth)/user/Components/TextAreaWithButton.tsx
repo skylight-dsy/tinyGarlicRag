@@ -7,6 +7,8 @@ import { useUserStore } from "src/store/userStore";
 import { Conversation, KnowledgeBase } from "src/types/knowledgeBase";
 import styled from "styled-components";
 
+import { RichEditableInput } from "./RichEditableInput";
+
 interface OptionType {
   value: string;
   label: React.ReactNode;
@@ -16,7 +18,7 @@ const { TextArea } = Input;
 
 interface TextAreaWithButtonProps {
   value: string;
-  onChange: (e: React.ChangeEvent<HTMLTextAreaElement>) => void;
+  onChange: (e: string) => void;
   onPressEnter: () => void;
   onButtonClick: () => void;
   onPause: () => void;
@@ -80,7 +82,7 @@ const TextAreaWithButton: React.FC<TextAreaWithButtonProps> = ({
   const [internalValue, setInternalValue] = useState(value);
   const textAreaRef = useRef<HTMLTextAreaElement>(null);
   const { envVariables } = useUserStore();
-
+  const [richValue, setRichValue] = useState(""); // 富文本内容
   // direct model options
   const baseDirectOptions: OptionType[] = [
     envVariables.MODEL_R1 && { value: envVariables.MODEL_R1, label: envVariables.MODEL_R1 },
@@ -170,8 +172,13 @@ const TextAreaWithButton: React.FC<TextAreaWithButtonProps> = ({
   }, [selectedKnowledgeBase, currentConversation, unselectedModelValue, selectOptions]);
 
   useEffect(() => {
-    setInternalValue(value);
-  }, [value]);
+    if (showReport && !selectedConversationId) {
+      onChange(richValue);
+      setInternalValue(richValue);
+    } else {
+      setInternalValue(value);
+    }
+  }, [value,richValue]);
 
   const isComposingRef = useRef(false);
   const handleKeyDown = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
@@ -266,24 +273,31 @@ const TextAreaWithButton: React.FC<TextAreaWithButtonProps> = ({
         </FileListContainer>
       )}
 
-      <StyledTextArea
-        autoSize={{ minRows: 3, maxRows: 10 }}
-        ref={textAreaRef}
-        value={internalValue}
-        placeholder={showReport ? "" : "开始问小蒜问题吧"}
-        isDarkMode={false}
-        onChange={(e) => {
-          setInternalValue(e.target.value);
-          onChange(e);
-        }}
-        onFocus={(e) => {
-          if (showReport) {
-            e.currentTarget.setSelectionRange(8, 8);
-          }
-        }}
-        onKeyDown={handleKeyDown}
-        disabled={isLoadingRecommend}
-      />
+      {(showReport && !selectedConversationId) ? (
+        <RichEditableInput
+          setValue={setRichValue}
+          placeholder="请输入内容"
+        />
+      ) : (
+        <StyledTextArea
+          autoSize={{ minRows: 3, maxRows: 10 }}
+          ref={textAreaRef}
+          value={internalValue}
+          placeholder={showReport ? "" : "开始问小蒜问题吧"}
+          isDarkMode={false}
+          onChange={(e) => {
+            setInternalValue(e.target.value);
+            onChange(e.target.value);
+          }}
+          onFocus={(e) => {
+            if (showReport) {
+              e.currentTarget.setSelectionRange(8, 8);
+            }
+          }}
+          onKeyDown={handleKeyDown}
+          disabled={isLoadingRecommend}
+        />
+      )}
       <ButtonContainer>
         <ConfigProvider
           theme={{
