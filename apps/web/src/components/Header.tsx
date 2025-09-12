@@ -1,5 +1,6 @@
 import { LogoutOutlined, MenuOutlined, SettingOutlined } from "@ant-design/icons";
 import { Avatar, Button, Dropdown, Form, Input, Layout, Menu, message, Modal, Typography } from "antd";
+import CryptoJS from "crypto-js";
 import { usePathname, useRouter } from "next/navigation";
 import { parseCookies } from "nookies";
 import React, { useEffect,useState } from "react";
@@ -12,11 +13,11 @@ import TinyGarlicIcon, {
   UserManagementIcon,
 } from "src/icons/tinyGarlicIcon";
 import { trpc } from "src/server/trpc/api";
-import { updateUserPassword } from "src/server/trpc/route/user/updateUserPassword";
 import { useUserStore } from "src/store/userStore";
 
 const { Title } = Typography;
 const { Header: AntdHeader } = Layout;
+const ENCRYPT_KEY = "xiaosuan";
 
 const AppHeader: React.FC = () => {
   const router = useRouter();
@@ -180,9 +181,10 @@ const AppHeader: React.FC = () => {
           layout="vertical"
           onFinish={async (values) => {
             try {
+              const encryptedPassword = CryptoJS.AES.encrypt(values.newPassword, ENCRYPT_KEY).toString();
               // 假设后端只需要 newPassword
               await changePasswordMutation.mutateAsync({
-                newPassword: values.newPassword,
+                newPassword: encryptedPassword,
               });
               message.success("密码修改成功！");
               setIsChangePwdModalVisible(false);

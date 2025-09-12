@@ -1,14 +1,18 @@
 import { EntityManager } from "@mikro-orm/core";
 import { TRPCError } from "@trpc/server";
 import bcrypt from "bcryptjs";
+import CryptoJS from "crypto-js";
 import { User } from "src/server/db/entities/user";
 import { adminAuthProcedure } from "src/server/trpc/procedure/base";
 import { forkEntityManager } from "src/utils/getOrm";
 import { z } from "zod";
 
-// 输入模型：接收 userId 和新密码
+// AES密钥，需与前端一致
+const ENCRYPT_KEY = "xiaosuan";
+
+// 输入模型：接收新密码
 export const UpdateUserPasswordInput = z.object({
-  newPassword: z.string().min(6, "密码至少6位"), // 新密码
+  newPassword: z.string().min(6, "密码至少6位"), // 新密码（前端加密的密文）
 });
 
 // 输出模型：返回成功与否的信息
@@ -38,19 +42,27 @@ export const updateUserPassword = adminAuthProcedure
       throw new TRPCError({ code: "NOT_FOUND", message: "用户未找到" });
     }
 
-    // 校验新密码
-    if (!input.newPassword || input.newPassword.trim().length < 6) {
-      throw new TRPCError({ code: "BAD_REQUEST", message: "新密码不能为空且至少6位" });
+    // 1. 先AES解密前端加密的新密码
+    let decryptedPassword: string;
+    try {
+      decryptedPassword = CryptoJS.AES.decrypt(input.newPassword, ENCRYPT_KEY).toString(CryptoJS.enc.Utf8);
+      console.log("Decrypted password invalid:", input.newPassword, decryptedPassword);
+      if (!decryptedPassword || decryptedPassword.length < 6) {
+        console.log("Decrypted password invalid:", decryptedPassword);
+        throw new Error("密码解密失败或长度不足");
+      }
+    } catch (e: any) {
+      throw new TRPCError({ code: "BAD_REQUEST", message: "新密码解密失败" + e.message });
     }
 
     // 判断新密码是否和原密码一致
-    const isSame = await bcrypt.compare(input.newPassword.trim(), userToUpdate.password);
+    const isSame = await bcrypt.compare(decryptedPassword, userToUpdate.password);
     if (isSame) {
       throw new TRPCError({ code: "BAD_REQUEST", message: "新密码不能和原密码相同" });
     }
 
     // 加密新密码
-    const hashedPassword = await bcrypt.hash(input.newPassword.trim(), 10);
+    const hashedPassword = await bcrypt.hash(decryptedPassword, 10);
     userToUpdate.password = hashedPassword;
     userToUpdate.updateTime = new Date();
 

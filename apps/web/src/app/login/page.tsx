@@ -1,6 +1,7 @@
 "use client";
 
 import { Button, Checkbox, Form, Input, message, Modal } from "antd";
+import CryptoJS from "crypto-js";
 import { useRouter } from "next/navigation";
 import { setCookie } from "nookies";
 import { parseCookies } from "nookies";
@@ -9,6 +10,8 @@ import GarlicLogo from "src/icons/tinyGarlicIcon";
 import { trpc } from "src/server/trpc/api";
 import { useUserStore } from "src/store/userStore"; // 导入 zustand store
 import styled from "styled-components";
+
+const ENCRYPT_KEY = "xiaosuan";
 
 const LoginContainer = styled.div`
   display: flex;
@@ -160,10 +163,12 @@ export default function LoginPage() {
 
 
   const onFinish = async (values: any) => {
+    const encrypted = CryptoJS.AES.encrypt(values.password, ENCRYPT_KEY).toString();
+
     try {
       const response = await loginMutation.mutateAsync({
         identity: values.username,
-        password: values.password,
+        password: encrypted,
       });
 
       if (response.token) {
@@ -174,7 +179,6 @@ export default function LoginPage() {
         } else {
           localStorage.removeItem("rememberedUsername");
         }
-
 
         // 设置 cookie
         setCookie(null, "token", response.token, {

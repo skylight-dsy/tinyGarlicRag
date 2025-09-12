@@ -1,10 +1,13 @@
 import { EntityManager } from "@mikro-orm/core";
 import { TRPCError } from "@trpc/server";
 import bcrypt from "bcryptjs";
+import CryptoJS from "crypto-js";
 import { User } from "src/server/db/entities/user";
 import { adminAuthProcedure } from "src/server/trpc/procedure/base";
 import { forkEntityManager } from "src/utils/getOrm";
 import { z } from "zod";
+
+const ENCRYPT_KEY = "xiaosuan";
 
 // 定义修改密码的输入模式
 export const UpdateUserPasswordInput = z.object({
@@ -60,8 +63,20 @@ export const updateUserPasswordRouter = adminAuthProcedure
         });
       }
 
+      // 1. 先AES解密前端加密的新密码
+      let decryptedPassword: string;
+      try {
+        decryptedPassword = CryptoJS.AES.decrypt(newPassword, ENCRYPT_KEY).toString(CryptoJS.enc.Utf8);
+        if (!decryptedPassword) throw new Error("密码解密失败");
+      } catch (e) {
+        throw new TRPCError({
+          code: "BAD_REQUEST",
+          message: "新密码解密失败",
+        });
+      }
+
       // 加密新密码
-      const hashedPassword = await bcrypt.hash(newPassword, 10);
+      const hashedPassword = await bcrypt.hash(decryptedPassword, 10);
 
       // 更新目标用户的密码
       targetUser.password = hashedPassword;

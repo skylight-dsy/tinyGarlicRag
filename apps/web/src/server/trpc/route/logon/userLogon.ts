@@ -1,6 +1,7 @@
 import { EntityManager } from "@mikro-orm/core";
 import { TRPCError } from "@trpc/server";
 import bcrypt from "bcryptjs";
+import CryptoJS from "crypto-js";
 import { KnowledgeBase } from "src/server/db/entities/knowledgeBase";
 import { KnowledgeBaseUserRelation } from "src/server/db/entities/knowledgeBaseUserRelation";
 import { OperationLog } from "src/server/db/entities/operationLog"; // 引入操作日志相关的实体
@@ -8,6 +9,8 @@ import { Role, User } from "src/server/db/entities/user";
 import { baseProcedure } from "src/server/trpc/procedure/base";
 import { forkEntityManager } from "src/utils/getOrm";
 import { z } from "zod";
+
+const ENCRYPT_KEY = "xiaosuan";
 
 // 定义注册输入模式
 export const RegisterInput = z.object({
@@ -58,8 +61,16 @@ export const register = baseProcedure
     }
 
     const ip = ctx.req.headers["x-forwarded-for"] || ctx.req.connection.remoteAddress;
+    let decryptedPassword: string;
+    try {
+      decryptedPassword = CryptoJS.AES.decrypt(password, ENCRYPT_KEY).toString(CryptoJS.enc.Utf8);
+      if (!decryptedPassword) throw new Error("密码解密失败");
+    } catch (e) {
+      throw new TRPCError({ code: "BAD_REQUEST", message: "密码解密失败" });
+    }
 
-    const id = await registerUser(em, identity, name, password, email, phone, role, department, ip);
+
+    const id = await registerUser(em, identity, name, decryptedPassword, email, phone, role, department, ip);
 
     return { status: "success", message: "用户注册成功", id };
   });

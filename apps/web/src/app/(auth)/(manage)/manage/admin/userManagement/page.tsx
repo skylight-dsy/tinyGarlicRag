@@ -1,15 +1,12 @@
 "use client";
 
 import {
-  DeleteOutlined,
-  KeyOutlined,
   PlusOutlined,
-  SearchOutlined,
-  UserSwitchOutlined,
 } from "@ant-design/icons";
-import { Button, Form, Input, message, Modal, Pagination, Select, Space, Table } from "antd";
+import { Button, Form, Input, message, Modal, Select, Space, Table } from "antd";
+import CryptoJS from "crypto-js";
 import { useRouter } from "next/navigation";
-import React, { useEffect, useState } from "react";
+import React, { useState } from "react";
 import useResponsiveTable from "src/hooks/useResponsiveTable";
 import { trpc } from "src/server/trpc/api";
 import { formatDateWithSeconds } from "src/utils/dayjs";
@@ -19,6 +16,8 @@ import InputWithPrefix from "../Components/InputWithPrefix";
 import PageWrapper from "../Components/PageWrapper";
 
 const { Option } = Select;
+
+const ENCRYPT_KEY = "xiaosuan";
 
 interface User {
   id: number;
@@ -143,20 +142,22 @@ const UserManagement: React.FC = () => {
           return;
         }
         try {
+          const encryptedPassword = CryptoJS.AES.encrypt(values.password, ENCRYPT_KEY).toString();
           await updatePasswordMutation.mutateAsync({
             userId: currentUser.id,
-            newPassword: values.password,
+            newPassword: encryptedPassword,
           });
           message.success("密码已修改");
         } catch (error: any) {
           message.error("修改密码失败，请重试:" + error.message);
         }
       } else if (modalType === "addUser") {
+        const encryptedPassword = CryptoJS.AES.encrypt(values.password, ENCRYPT_KEY).toString();
         try {
           const response = await logon.mutateAsync({
             name: values.name,
             identity: values.identity,
-            password: values.password,
+            password: encryptedPassword,
             email: values.email,
             role: values.role == "普通用户" ? "USER" : values.role,
             phone: values.phone,

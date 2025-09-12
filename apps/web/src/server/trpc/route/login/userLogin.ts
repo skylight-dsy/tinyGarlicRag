@@ -1,6 +1,7 @@
 import { EntityManager } from "@mikro-orm/core";
 import { TRPCError } from "@trpc/server";
 import bcrypt from "bcryptjs";
+import CryptoJS from "crypto-js";
 import { sign } from "jsonwebtoken";
 import { OperationLog } from "src/server/db/entities/operationLog";
 import { User } from "src/server/db/entities/user";
@@ -26,6 +27,9 @@ export const LoginResponseSchema = z.object({
 
 const MAX_FAIL = 5;
 const LOCK_TIME_SECONDS = 2 * 60 * 60; // 2小时
+
+// AES密钥，需与前端一致！
+const ENCRYPT_KEY = "xiaosuan";
 
 export const authRouter = router({
   login: procedure
@@ -111,19 +115,39 @@ export const authRouter = router({
           throw new TRPCError({ code: "FORBIDDEN", message: "该用户已被删除，请咨询系统管理员" });
         }
 
-        // 验证密码
-        const isPasswordValid = await bcrypt.compare(input.password, user.password);
+        let decryptedPassword: string;
+        try {
+          decryptedPassword = CryptoJS.AES.decrypt(input.password, ENCRYPT_KEY).toString(CryptoJS.enc.Utf8);
+          if (!decryptedPassword) throw new Error("密码解密失败");
+        } catch (e) {
+          const durationMs = Date.now() - start;
+          const operationLog = new OperationLog({
+            path: "用户登录",
+            type: "mutation",
+            input: `尝试登录用户ID: ${input.identity}`,
+            output: "密码解密失败",
+            durationMs,
+            status: "NOT-OK",
+            ip: ip ? ip.toString() : "unknown",
+            operator: user,
+            timestamp: new Date(),
+          });
+          await em.persistAndFlush(operationLog);
+
+          throw new TRPCError({ code: "UNAUTHORIZED", message: "密码解密失败" });
+        }
+
+        // ===== 用bcrypt校验数据库密码 =====
+        const isPasswordValid = await bcrypt.compare(decryptedPassword, user.password);
         if (!isPasswordValid) {
           // 增加失败次数
           const failCount = await redis.incr(failKey);
           if (failCount === 1) {
-            // 第一次失败，设置24小时有效（防止永远累积）
             await redis.expire(failKey, 24 * 60 * 60);
           }
           if (failCount >= MAX_FAIL) {
-            // 达到最大失败次数，锁定2小时
             await redis.set(lockKey, "1", "EX", LOCK_TIME_SECONDS);
-            await redis.del(failKey); // 重置失败计数
+            await redis.del(failKey);
 
             const durationMs = Date.now() - start;
             const operationLog = new OperationLog({
