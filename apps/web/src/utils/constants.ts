@@ -46,8 +46,8 @@ export const DEFAULT_FORM_VALUES = {
     temperature: 0.1,
     max_tokens: 15000,
   },
-  embedModel: "BAAI/bge-large-zh-v1.5",
-  parserId: "book",
+  embedModel: "bge-large-zh",
+  parserId: "Book",
   useRaptor: true,
   prompt: `
 角色：你是小蒜，你是智能问答助手。你可以帮助用户解答关于相关知识。 用户向你提问时，

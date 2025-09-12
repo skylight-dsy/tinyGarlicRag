@@ -3,7 +3,7 @@ import { useEffect, useState } from "react";
 
 const { Option } = Select;
 
-export type ParserIdType = "naive" | "one" | "book" | "laws" | "paper" | "qa" | "resume" | "presentation" | "manual";
+export type ParserIdType = "naive" | "flow_chart" | "book";
 
 interface ParserConfigModalProps {
   visible: boolean;
@@ -21,17 +21,44 @@ export interface ParserConfig {
 }
 
 const parserOptions = [
-  { label: "Naive", value: "naive" },
-  { label: "One", value: "one" },
-  { label: "Book", value: "book" },
-  { label: "Laws", value: "laws" },
-  { label: "Paper", value: "paper" },
-  { label: "QA", value: "qa" },
-  { label: "Resume", value: "resume" },
-  { label: "Presentation", value: "presentation" },
-  { label: "Manual", value: "manual" },
-  { label: "Flow_Chart", value: "Flow_Chart" },
+  {
+    value: "naive",
+    label: (
+      <div>
+        <div style={{ fontWeight: 500 }}>Naive</div>
+        <div style={{ color: "#888", fontSize: 12 }}>
+          通用解析方法，能够解析大部分文件，需要设置合适的Chunk中的Token数量，建议使用512。
+        </div>
+      </div>
+    ),
+    shortLabel: "Naive",
+  },
+  {
+    value: "flow_chart",
+    label: (
+      <div>
+        <div style={{ fontWeight: 500 }}>Flow_Chart</div>
+        <div style={{ color: "#888", fontSize: 12 }}>
+          专用解析方法，专门用于解析流程图文件。
+        </div>
+      </div>
+    ),
+    shortLabel: "Flow_Chart",
+  },
+  {
+    value: "book",
+    label: (
+      <div>
+        <div style={{ fontWeight: 500 }}>Book</div>
+        <div style={{ color: "#888", fontSize: 12 }}>
+          PDF专用解析方法，对于具备明显层次标题结构的文档解析质量较高，但速度较慢，且并不适配所有PDF，可以尝试。
+        </div>
+      </div>
+    ),
+    shortLabel: "Book",
+  },
 ];
+
 
 const ParserConfigModal: React.FC<ParserConfigModalProps> = ({
   visible, onCancel, onSubmit, parserConfig: initialConfig,
@@ -82,7 +109,7 @@ const ParserConfigModal: React.FC<ParserConfigModalProps> = ({
     >
       <Form layout="vertical" form={form}>
         <Form.Item label="解析方法" name="parserId">
-          <Select getPopupContainer={(triggerNode) => triggerNode.parentElement}>
+          <Select getPopupContainer={(triggerNode) => triggerNode.parentElement} optionLabelProp="label">
             {parserOptions.map((option) => (
               <Option key={option.value} value={option.value}>
                 {option.label}

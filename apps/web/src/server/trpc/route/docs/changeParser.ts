@@ -4,8 +4,7 @@ import { libraryAdminAuthProcedure } from "src/server/trpc/procedure/base";
 import { z } from "zod";
 
 // 定义可用的解析器 ID 值
-const validParserIds = ["naive", "one", "book", "laws", "paper", "qa",
-  "resume", "presentation", "manual","Flow_Chart"] as const;
+const validParserIds = ["naive" ,"flow_chart" ,"book"] as const;
 
 // 定义输入模式，包括文档 ID、解析器 ID 和可选配置
 export const ChangeParserSchema = z.object({

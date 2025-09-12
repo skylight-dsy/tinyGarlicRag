@@ -10,16 +10,7 @@ import { z } from "zod";
 const API_URL = process.env.REMOTE_URL + "/v1/document/list";
 const API_KEY = "ragflow-NlYWJiYzk2YzY4NDExZWY4NjNhMDA1MD";
 
-type ParserIdType =
-  | "naive"
-  | "one"
-  | "book"
-  | "laws"
-  | "paper"
-  | "qa"
-  | "resume"
-  | "presentation"
-  | "manual";
+type ParserIdType = "naive" | "flow_chart" | "book";
 
 interface Document {
   chunk_num: number;

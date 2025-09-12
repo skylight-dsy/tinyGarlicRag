@@ -424,61 +424,62 @@ const Step1BasicInfo = forwardRef<unknown, Step1BasicInfoProps>(
                     rules={[{ required: true, message: "请选择嵌入模型" }]}
                     tooltip="用于语义检索信息的模型，不同的模型捕捉信息的角度不同。"
                   >
-                    <Select style={{ width: "100%" }}>
-                      {/* FastEmbed 组 */}
-                      <Select.OptGroup label="FastEmbed">
-                        <Option value="BAAI/bge-base-en-v1.5">BAAI/bge-base-en-v1.5</Option>
-                        <Option value="BAAI/bge-large-en-v1.5">BAAI/bge-large-en-v1.5</Option>
-                        <Option value="BAAI/bge-small-en-v1.5">BAAI/bge-small-en-v1.5</Option>
-                        <Option value="BAAI/bge-small-zh-v1.5">BAAI/bge-small-zh-v1.5</Option>
-                        <Option value="BAAI/bge-large-zh-v1.5">BAAI/bge-large-zh-v1.5</Option>
-                        <Option value="jinaai/jina-embeddings-v2-base-en">jinaai/jina-embeddings-v2-base-en</Option>
-                        <Option value="jinaai/jina-embeddings-v2-small-en">jinaai/jina-embeddings-v2-small-en</Option>
-                        <Option value="nomic-ai/nomic-embed-text-v1.5">nomic-ai/nomic-embed-text-v1.5</Option>
-                        <Option value="sentence-transformers/all-MiniLM-L6-v2">
-                          sentence-transformers/all-MiniLM-L6-v2
-                        </Option>
-                      </Select.OptGroup>
-                      <Select.OptGroup label="PKU">
-                        <Option value="bge-m3">bge-m3</Option>
-                      </Select.OptGroup>
-
-                      {/* OpenAI 组 */}
-                      <Select.OptGroup label="OpenAI">
-                        <Option value="text-embedding-3-large">text-embedding-3-large</Option>
-                        <Option value="text-embedding-3-small">text-embedding-3-small</Option>
-                        <Option value="text-embedding-ada-002">text-embedding-ada-002</Option>
-                      </Select.OptGroup>
-
-                      {/* Tongyi-Qianwen 组 */}
-                      <Select.OptGroup label="Tongyi-Qianwen">
-                        <Option value="text-embedding-v2">text-embedding-v2</Option>
-                        <Option value="text-embedding-v3">text-embedding-v3</Option>
-                      </Select.OptGroup>
-
-                      {/* Youdao 组 */}
-                      <Select.OptGroup label="Youdao">
-                        <Option value="maidalu1020/bce-embedding-base_v1">maidalu1020/bce-embedding-base_v1</Option>
-                      </Select.OptGroup>
-
-                      {/* 其他模型 */}
-                      <Select.OptGroup label="Flow_Chart">
-                        <Option value="Flow_Chart">Flow_Chart</Option>
-                      </Select.OptGroup>
+                    <Select
+                      style={{ width: "100%" }}
+                      optionLabelProp="label"
+                      placeholder="请选择嵌入模型"
+                    >
+                      <Option value="bge-m3" label="bge-m3">
+                        <div>
+                          <div style={{ fontWeight: 500 }}>bge-m3</div>
+                          <div style={{ color: "#888", fontSize: 12 }}>
+                            最先进的中文嵌入模型，能够有效捕捉文档的内生语义并用于语义检索
+                          </div>
+                        </div>
+                      </Option>
+                      <Option value="bge-large-zh" label="bge-large-zh">
+                        <div>
+                          <div style={{ fontWeight: 500 }}>bge-large-zh</div>
+                          <div style={{ color: "#888", fontSize: 12 }}>
+                            最先进的中文嵌入模型，能够有效捕捉文档的内生语义并用于语义检索
+                          </div>
+                        </div>
+                      </Option>
                     </Select>
                   </Form.Item>
+
 
                   <Form.Item
                     label="解析方法"
                     name="parserId"
                     rules={[{ required: true, message: "请选择解析方法" }]}
-                    tooltip="选择解析文本的方式。"
+                    tooltip="请选择适合您的文档的解析方法。"
                   >
-                    <Select style={{ width: "100%" }}>
-                      <Option value="naive">Naive</Option>
-                      <Option value="qa">QA</Option>
-                      <Option value="resume">Resume</Option>
-                      <Option value="book">Book</Option>
+                    <Select style={{ width: "100%" }} optionLabelProp="label">
+                      <Select.Option value="naive">
+                        <div>
+                          <div style={{ fontWeight: 500 }}>Naive</div>
+                          <div style={{ color: "#888", fontSize: 12 }}>
+                            通用解析方法，能够解析大部分文件，需要设置合适的Chunk中的Token数量，建议使用512。
+                          </div>
+                        </div>
+                      </Select.Option>
+                      <Select.Option value="flow_chart">
+                        <div>
+                          <div style={{ fontWeight: 500 }}>Flow_Chart</div>
+                          <div style={{ color: "#888", fontSize: 12 }}>
+                            专用解析方法，专门用于解析流程图文件。
+                          </div>
+                        </div>
+                      </Select.Option>
+                      <Select.Option value="book">
+                        <div>
+                          <div style={{ fontWeight: 500 }}>Book</div>
+                          <div style={{ color: "#888", fontSize: 12 }}>
+                            PDF专用解析方法，对于具备明显层次标题结构的文档解析质量较高，但速度较慢，且并不适配所有PDF，可以尝试。
+                          </div>
+                        </div>
+                      </Select.Option>
                     </Select>
                   </Form.Item>
                 </Panel>
