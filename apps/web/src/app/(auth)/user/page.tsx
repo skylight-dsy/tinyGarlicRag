@@ -219,7 +219,7 @@ export default function UserPage() {
   };
 
   // 加载智能体和对话
-  const { data: knowledgeBaseData, status: knowledgeBaseStatus }
+  const { data: knowledgeBaseData, status: knowledgeBaseStatus,error: knowledgeBaseError }
    = trpc.chat.getUserAccessibleKnowledgeBases.useQuery(
      undefined, // 无需传递参数
      {

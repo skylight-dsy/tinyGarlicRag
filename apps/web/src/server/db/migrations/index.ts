@@ -14,6 +14,9 @@ import { Migration20250624084015 } from "./Migration20250624084015";
 import { Migration20250630063712 } from "./Migration20250630063712";
 import { Migration20250801042335 } from "./Migration20250801042335";
 import { Migration20250825024340 } from "./Migration20250825024340";
+import { Migration20250901072735 } from "./Migration20250901072735";
+import { Migration20250904091317 } from "./Migration20250904091317";
+import { Migration20250910070941 } from "./Migration20250910070941";
 
 
 export const migrations =
@@ -33,5 +36,8 @@ export const migrations =
     Migration20250630063712,
     Migration20250801042335,
     Migration20250825024340,
+    Migration20250901072735,
+    Migration20250904091317,
+    Migration20250910070941,
   ].map((x) => ({ name: x.name, class: x }));
 

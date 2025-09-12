@@ -30,6 +30,7 @@ const parserOptions = [
   { label: "Resume", value: "resume" },
   { label: "Presentation", value: "presentation" },
   { label: "Manual", value: "manual" },
+  { label: "Flow_Chart", value: "Flow_Chart" },
 ];
 
 const ParserConfigModal: React.FC<ParserConfigModalProps> = ({

@@ -1,20 +1,22 @@
 import { EntityManager } from "@mikro-orm/core";
 import { TRPCError } from "@trpc/server";
+import { Department } from "src/server/db/entities/department";
 import { User } from "src/server/db/entities/user";
 import { libraryAdminAuthProcedure } from "src/server/trpc/procedure/base";
 import { forkEntityManager } from "src/utils/getOrm";
 import { z } from "zod";
 
-// 定义用户分页查询的输入模式
+// 输入模式
 export const QueryUsersInput = z.object({
-  page: z.number().min(1).default(1), // 页码，最小值为1，默认值为1
-  pageSize: z.number().min(1).max(100).default(10), // 每页条数，最小值为1，最大值为100，默认值为10
-  identity: z.string().optional(), // 可选筛选项，精确匹配用户ID
-  name: z.string().optional(), // 可选筛选项，精确匹配用户名
-  role: z.string().optional(), // 可选筛选项，匹配角色
+  page: z.number().min(1).optional(),
+  pageSize: z.number().min(1).max(100).optional(),
+  identity: z.string().optional(),
+  name: z.string().optional(),
+  role: z.string().optional(),
+  department: z.number().optional(),
 });
 
-// 定义用户分页查询的输出模式
+// 输出模式
 export const QueryUsersResponseSchema = z.object({
   data: z.array(
     z.object({
@@ -27,18 +29,50 @@ export const QueryUsersResponseSchema = z.object({
       email: z.optional(z.string()),
       phone: z.optional(z.string()),
       department: z.optional(z.string()),
+      title: z.optional(z.string()),
     }),
   ),
-  total: z.number(), // 总用户数
-  page: z.number(), // 当前页码
-  pageSize: z.number(), // 每页条数
-  totalPages: z.number(), // 总页数
+  total: z.number(),
+  page: z.number().optional(),
+  pageSize: z.number().optional(),
+  totalPages: z.number().optional(),
 });
 
 export type QueryUsersResponse = z.infer<typeof QueryUsersResponseSchema>;
-export type QueryUser = QueryUsersResponse["data"][number]; ;
+export type QueryUser = QueryUsersResponse["data"][number];
 
-// 创建用户分页查询的路由器
+// 自动递归获取部门路径
+function getDepartmentPath(department?: { name: string; parent?: any }): string | undefined {
+  if (!department) return undefined;
+  const names: string[] = [];
+  let current = department;
+  while (current) {
+    names.unshift(current.name);
+    current = current.parent;
+  }
+  return names.join("/");
+}
+
+// 递归获取所有子部门id（包含自身），类型安全
+async function getAllSubDeptIds(em: EntityManager, departmentId: number): Promise<number[]> {
+  const depts = await em.find(Department, {}, { populate: ["parent"]});
+  const map = new Map<number, Department[]>();
+  depts.forEach((dep) => {
+    const pid = dep.parent?.id;
+    if (pid !== undefined && pid !== null) {
+      if (!map.has(pid)) map.set(pid, []);
+      map.get(pid)!.push(dep);
+    }
+  });
+  const result: number[] = [];
+  function dfs(id: number) {
+    result.push(id);
+    (map.get(id) || []).forEach((child) => dfs(child.id));
+  }
+  dfs(departmentId);
+  return result;
+}
+
 export const userRouter = libraryAdminAuthProcedure
   .meta({
     openapi: {
@@ -50,48 +84,48 @@ export const userRouter = libraryAdminAuthProcedure
   })
   .input(QueryUsersInput)
   .output(QueryUsersResponseSchema)
-  .query(async ({ input, ctx: { user } }) => {
+  .query(async ({ input }) => {
     const em: EntityManager = await forkEntityManager();
 
-    const { page, pageSize, identity, name, role } = input;
+    const { page, pageSize, identity, name, role, department } = input;
 
     try {
-      // 创建查询条件
-      const whereClause: Record<string, any> = { delete: false }; // 确保只查询未被标记为删除的用户
+      const whereClause: Record<string, any> = { delete: false };
 
-      // 精确匹配 identity 字段
-      if (identity) {
-        whereClause.identity = identity;
+      // 只要 name 或 identity 有值，都用 name 做模糊查 name 和 identity 字段
+      const keyword = name || identity;
+      if (keyword) {
+        whereClause.$or = [
+          { name: { $like: `%${keyword}%` } },
+          { identity: { $like: `%${keyword}%` } },
+        ];
       }
 
-      // 精确匹配 name 字段
-      if (name) {
-        whereClause.name = name;
+      if (role) whereClause.role = role;
+
+      // 递归查所有子部门
+      if (typeof department === "number") {
+        const deptIds = await getAllSubDeptIds(em, department);
+        whereClause.department = { $in: deptIds };
       }
 
-      // 精确匹配 role 字段
-      if (role) {
-        whereClause.role = role;
-      }
-
-      // 计算符合条件的总用户数
+      // 总数
       const total = await em.count(User, whereClause);
 
-      // 查询用户信息，进行分页
-      const users = await em.find(
-        User,
-        whereClause,
-        {
-          limit: pageSize,
-          offset: (page - 1) * pageSize,
-          orderBy: { createTime: "DESC" }, // 根据创建时间降序排列
-        },
-      );
+      // 查询参数：如果没分页参数，则查全部
+      const findOptions: any = {
+        orderBy: { createTime: "DESC" },
+        populate: ["department"],
+      };
+      if (page && pageSize) {
+        findOptions.limit = pageSize;
+        findOptions.offset = (page - 1) * pageSize;
+      }
 
-      // 计算总页数
-      const totalPages = Math.ceil(total / pageSize);
+      const users = await em.find(User, whereClause, findOptions);
 
-      // 返回分页数据
+      const totalPages = pageSize ? Math.ceil(total / pageSize) : undefined;
+
       return {
         data: users.map((user) => ({
           id: user.id,
@@ -102,17 +136,18 @@ export const userRouter = libraryAdminAuthProcedure
           updateTime: user.updateTime,
           email: user.email,
           phone: user.phone,
-          department: user.department,
+          department: getDepartmentPath(user.department),
+          title: user.title,
         })),
         total,
-        page,
-        pageSize,
-        totalPages,
+        ...(page && { page }),
+        ...(pageSize && { pageSize }),
+        ...(totalPages && { totalPages }),
       };
     } catch (error) {
       throw new TRPCError({
         code: "INTERNAL_SERVER_ERROR",
-        message: "An error occurred while querying users",
+        message: "An error occurred while querying users" + (error instanceof Error ? `: ${error.message}` : ""),
       });
     }
   });

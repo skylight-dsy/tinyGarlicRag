@@ -42,10 +42,20 @@ function KnowledgeBasePage() {
   // 首屏加载基础信息
   useEffect(() => {
     if (data) {
-      setKnowledgeBases(data.data);
-      // 批量请求所有图片
+    // 修正 creator.department 类型
+      const processed = data.data.map((kb) => ({
+        ...kb,
+        creator: {
+          ...kb.creator,
+          department: typeof kb.creator.department === "string"
+            ? kb.creator.department
+            : (kb.creator.department?.name || "未知"),
+        },
+      }));
+      setKnowledgeBases(processed);
+      // ...图片逻辑不变
       Promise.all(
-        data.data.map(async (kb) => {
+        processed.map(async (kb) => {
           try {
             const res = await utils.knowledge.getKnowledgeBaseCoverImage.fetch({ id: kb.id });
             return { id: kb.id, coverImage: res?.coverImage || "" };

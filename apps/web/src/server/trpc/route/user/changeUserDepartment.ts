@@ -1,5 +1,6 @@
 import { EntityManager } from "@mikro-orm/core";
 import { TRPCError } from "@trpc/server";
+import { Department } from "src/server/db/entities/department";
 import { User } from "src/server/db/entities/user";
 import { adminAuthProcedure } from "src/server/trpc/procedure/base";
 import { forkEntityManager } from "src/utils/getOrm";
@@ -45,9 +46,14 @@ export const updateUserDepartment = adminAuthProcedure
       if (input.department.trim() === "") {
         throw new TRPCError({ code: "BAD_REQUEST", message: "部门名称不能是空字符或仅包含空格" });
       }
-      // 更新部门信息
-      userToUpdate.department = input.department.trim(); // 去除前后空格
+      // 查找部门对象
+      const departmentObj = await em.findOne(Department, { name: input.department.trim() });
+      if (!departmentObj) {
+        throw new TRPCError({ code: "NOT_FOUND", message: "部门不存在" });
+      }
+      userToUpdate.department = departmentObj;
     }
+
 
     userToUpdate.updateTime = new Date(); // 更新更新时间
 

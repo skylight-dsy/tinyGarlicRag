@@ -15,6 +15,8 @@ export const withLoggerContext = middleware(async (opts) => {
   // 获取操作者信息，假设 ctx 中包含 user 对象
   const operatorId = opts.ctx.user?.id;
 
+  console.log("Logger Middleware: Operator ID:", operatorId);
+
   if (!operatorId) {
     console.error("User is not authenticated");
     return result;

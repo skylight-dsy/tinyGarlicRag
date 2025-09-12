@@ -131,14 +131,17 @@ export const getUserAccessibleKnowledgeBases = authProcedure
         knowledgeBaseId: kb.knowledgeBaseId ?? undefined,
         creator: {
           name: creator?.name ?? "",
-          department: creator?.department ?? "",
+          department: creator?.department
+            ? (typeof creator.department === "string"
+              ? creator.department
+              : (creator.department.name ?? ""))
+            : "",
         },
         isFavorite: favoriteKbIds.has(kb.id),
         conversationCount: kbIdToConversationCount.get(kb.id) || 0,
         llmId: llm?.llmId || process.env.NEXT_PUBLIC_LLM_V3,
       } as KnowledgeBaseData;
     });
-
     return {
       status: "success",
       data,

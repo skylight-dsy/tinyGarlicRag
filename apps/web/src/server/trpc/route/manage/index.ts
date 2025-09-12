@@ -1,7 +1,11 @@
 import { router } from "../../def";
 import { addUserToKnowledgeBase } from "./addUserToKnowledge";
+import { adjustUserDepartment } from "./adjustUserDepartment";
+import { adjustUserRole } from "./adjustUserRole";
 import { updateUserPasswordRouter } from "./changeUserPassWord";
 import { updateUserRoleRouter } from "./changeUserRole";
+import { createDepartment } from "./createDepartment";
+import { departmentTreeRouter } from "./departmentTreeRouter";
 import { userRouter } from "./getAllusers";
 import { getKnowledgeBaseMembers } from "./getAllusersByKnowledge";
 import { getOperationLogs } from "./getOperationLogs";
@@ -19,4 +23,8 @@ export const manage = router({
   addUserToKnowledgeBase,
   removeUserFromKnowledgeBase,
   updateKnowledgeBasePermission,
+  departmentTreeRouter,
+  adjustUserDepartment,
+  adjustUserRole,
+  createDepartment,
 });

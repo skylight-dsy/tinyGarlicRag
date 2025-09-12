@@ -616,7 +616,9 @@ const KnowledgeBaseSidebar = forwardRef<KnowledgeBaseSidebarRef, KnowledgeBaseSi
           createTime: knowledgeBaseDetail.data[0].createTime ?? new Date(),
           creator: {
             name: knowledgeBaseDetail.data[0].creator.name,
-            department: knowledgeBaseDetail.data[0].creator.department,
+            department: typeof knowledgeBaseDetail.data[0].creator.department === "string"
+              ? knowledgeBaseDetail.data[0].creator.department
+              : (knowledgeBaseDetail.data[0].creator.department?.name || "未知"),
           },
           isPublished: knowledgeBaseDetail.data[0].isPublished,
           llmId: knowledgeBaseDetail.data[0].llmId,

@@ -1,6 +1,8 @@
 import { EntitySchema } from "@mikro-orm/core";
 import { CURRENT_TIMESTAMP, DATETIME_TYPE } from "src/utils/orm";
 
+import { Department } from "./department";
+
 export enum Role {
   USER = "USER",
   LIBRARY_ADMIN = "LIBRARY_ADMIN",
@@ -14,11 +16,12 @@ export class User {
   role: Role;
   phone?: string;
   email?: string;
-  password!: string; // 添加密码字段
+  password!: string;
   delete: boolean;
   createTime?: Date;
   updateTime?: Date;
-  department?: string;
+  department?: Department;
+  title?: string; // 新增
 
   constructor(init: {
     name: string;
@@ -26,25 +29,26 @@ export class User {
     role: Role;
     phone?: string;
     email?: string;
-    password: string; // 在构造函数中添加密码字段
+    password: string;
     delete?: boolean;
     createTime?: Date;
     updateTime?: Date;
-    department?: string;
+    department?: Department;
+    title?: string; // 新增
   }) {
     this.name = init.name;
     this.identity = init.identity;
     this.role = init.role;
     this.phone = init.phone;
     this.email = init.email;
-    this.password = init.password; // 初始化密码
+    this.password = init.password;
     this.delete = init.delete || false;
     this.department = init.department;
+    this.title = init.title; // 新增
 
     if (init.createTime) {
       this.createTime = init.createTime;
     }
-
     if (init.updateTime) {
       this.updateTime = init.updateTime;
     }
@@ -53,19 +57,21 @@ export class User {
 
 export const roleEntitySchema = new EntitySchema({
   class: User,
-  tableName:"user",
-  name:"user",
+  tableName: "user",
+  name: "user",
 });
 
 roleEntitySchema.addPrimaryKey("id", Number);
 roleEntitySchema.addProperty("name", String);
 roleEntitySchema.addProperty("identity", String);
 roleEntitySchema.addEnum("role", String, { items: () => Role });
-roleEntitySchema.addProperty("phone", String);
-roleEntitySchema.addProperty("email", String);
-roleEntitySchema.addProperty("password", String); // 添加密码字段到 schema 中
+roleEntitySchema.addProperty("phone", String, { nullable: true });
+roleEntitySchema.addProperty("email", String, { nullable: true });
+roleEntitySchema.addProperty("password", String);
 roleEntitySchema.addProperty("delete", Boolean, { default: false });
+roleEntitySchema.addProperty("title", String, { nullable: true }); // 新增职位字段
 roleEntitySchema.addProperty("createTime", Date, { columnType: DATETIME_TYPE, defaultRaw: CURRENT_TIMESTAMP });
 roleEntitySchema.addProperty("updateTime", Date, {
-  columnType: DATETIME_TYPE, defaultRaw: CURRENT_TIMESTAMP, onUpdate: () => new Date() });
-roleEntitySchema.addProperty("department", String, { nullable: true }); // 设置 department 为可选字段
+  columnType: DATETIME_TYPE, defaultRaw: CURRENT_TIMESTAMP, onUpdate: () => new Date(),
+});
+roleEntitySchema.addManyToOne("department", "Department", { nullable: true });

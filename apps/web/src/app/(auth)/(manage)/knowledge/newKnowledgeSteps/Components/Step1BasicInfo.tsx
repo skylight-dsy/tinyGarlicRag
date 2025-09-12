@@ -460,6 +460,11 @@ const Step1BasicInfo = forwardRef<unknown, Step1BasicInfoProps>(
                       <Select.OptGroup label="Youdao">
                         <Option value="maidalu1020/bce-embedding-base_v1">maidalu1020/bce-embedding-base_v1</Option>
                       </Select.OptGroup>
+
+                      {/* 其他模型 */}
+                      <Select.OptGroup label="Flow_Chart">
+                        <Option value="Flow_Chart">Flow_Chart</Option>
+                      </Select.OptGroup>
                     </Select>
                   </Form.Item>
 
