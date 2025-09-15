@@ -114,7 +114,7 @@ const ExportBar: React.FC<ExportBarProps> = ({
           questionId: item.key,
         }))
         : [];
-    } else {
+    } else if (params.isAnswered === false) {
       const res = await utils.chat.getUnansweredQuestions.fetch({
         knowledgeBase: knowledgeBaseName,
         ...params,
@@ -138,7 +138,30 @@ const ExportBar: React.FC<ExportBarProps> = ({
           questionId: item.id,
         }))
         : [];
-
+    } else {
+      const res = await utils.chat.getAllQuestionsMerged.fetch({
+        knowledgeBaseName, // 当前知识库
+        ...params,
+        page: 1,
+        pageSize: 99999,
+      });
+      // 转换为表格数据结构
+      return res.data
+        ? res.data.map((item, idx) => ({
+          key: item.key,
+          index: idx + 1,
+          question: item.question,
+          answer: item.answer,
+          expertAnswer: item.expertAnswer || "/",
+          isAnswered: item.isAnswered,
+          user: `${item.userName}（${item.identity}）`,
+          createTime: item.createTime,
+          status: item.status,
+          askCount: item.askCount ?? 1,
+          source: item.source,
+          questionId: item.id,
+        }))
+        : [];
     }
   };
 

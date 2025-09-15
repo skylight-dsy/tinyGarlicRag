@@ -19,7 +19,7 @@ export const getUnansweredQuestions = libraryAdminAuthProcedure
     z.object({
       knowledgeBase: z.string(), // 智能体名称
       page: z.number().min(1).default(1), // 页码，默认为1
-      pageSize: z.number().min(1).max(100).default(10), // 每页数量，默认为10
+      pageSize: z.number().min(1).default(10), // 每页数量，默认为10
       question: z.string().optional(), // 可选的查询问题内容
       startDate: z.string().optional(), // 可选的开始日期
       endDate: z.string().optional(), // 可选的结束日期
