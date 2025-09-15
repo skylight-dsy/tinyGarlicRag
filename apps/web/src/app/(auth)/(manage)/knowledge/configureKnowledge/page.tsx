@@ -634,9 +634,18 @@ const KnowledgeBaseEditPage = () => {
           <Button type="link" size="small" onClick={() => handleRenameClick(record)}>
             重命名
           </Button>
-          <Button type="link" size="small" onClick={() => handleDelete(record.id)}>
-            删除
-          </Button>
+          <Popconfirm
+            title="确认删除?"
+            onConfirm={(e) => {
+              e?.stopPropagation();
+              handleDelete(record.id);
+            }}
+            onCancel={(e) => e?.stopPropagation()}
+          >
+            <Button type="link" size="small" onClick={(e) => e.stopPropagation()}>
+              删除
+            </Button>
+          </Popconfirm>
           <Button type="link" size="small" onClick={() => handleSelectParser(record)}>
             配置
           </Button>
