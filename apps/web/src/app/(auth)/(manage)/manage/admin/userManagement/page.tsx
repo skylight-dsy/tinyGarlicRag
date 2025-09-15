@@ -417,20 +417,19 @@ const UserGrid = styled.div`
 
 const UserCardStyled = styled.div<{ $checked: boolean }>`
   border-radius: 14px;
-  border: ${({ $checked }) => ($checked ? "2px solid #1890ff" : "1px solid #f0f0f0")};
+  border: 2px solid ${({ $checked }) => ($checked ? "#1890ff" : "#f0f0f0")};
   background: ${({ $checked }) => ($checked ? "#f6fbff" : "#fff")};
   box-shadow: none;
-  transition: border 0.2s, background 0.2s;
+  transition: border-color 0.2s, background 0.2s;
   min-height: 86px;
   cursor: pointer;
   padding: 16px 18px 14px 18px;
   margin-bottom: 2px;
   &:hover {
-    border: 2px solid #1890ff;
+    border-color: #1890ff;
     background: #f6fbff;
   }
 `;
-
 const CheckCircle = styled.span<{ $checked: boolean }>`
   display: inline-block;
   width: 18px;
