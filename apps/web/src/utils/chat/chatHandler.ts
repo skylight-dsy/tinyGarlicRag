@@ -2,8 +2,6 @@ import { DocItem, Message } from "src/models/message";
 import { KnowledgeBase } from "src/types/knowledgeBase";
 import { formatToValidJSON,isValidJSON } from "src/utils/jsonUtils";
 
-import { SSEParser,StreamProcessor } from "./streamUtils";
-
 interface History {
   role: string;
   content: string;
@@ -87,7 +85,7 @@ ${text}`
     { sender: "loading", text: "...", isEnd: false },
   ]);
   setUploadedFiles([]);
-  scrollToBottom();
+  // scrollToBottom();
 
   isPausedRef.current = false;
   setIsLoading(true);
@@ -105,6 +103,8 @@ ${text}`
   let isThinkCompleted = false;
   let thinkStartTime: number | null = null;
   let thinkEndTime: number | null = null;
+  let finalStreamedText = ""; // 全局变量，记录已流式输出的正文内容
+
 
   try {
     const response = await fetch(url, {
@@ -136,79 +136,135 @@ ${text}`
     const reader = response.body.getReader();
     const decoder = new TextDecoder("utf-8");
     let allAnswer = "";
+    let buffer = "";
 
     setIsLoading(false);
 
-    // 创建流式处理器
-    const streamProcessor = new StreamProcessor((char: string) => {
-      allAnswer += char;
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
 
-      const thinkTime = thinkStartTime && thinkEndTime
-        ? Number(((thinkEndTime - thinkStartTime) / 1000).toFixed(2))
-        : undefined;
+      const chunk = decoder.decode(value, { stream: true });
+      buffer += chunk;
 
-      // 更新UI显示
-      updateMessagesCallback((prevMessages) => {
-        return [
-          ...prevMessages,
-          { sender: "user", text, isEnd: true, fileNames },
-          {
-            sender: "assistant",
-            text: isThinkCompleted || !thinkContent ? allAnswer.replace(/<think>.*?<\/think>/s, "") : "",
-            docs: undefined,
-            think: thinkContent,
-            thinkTime,
-            isEnd: false,
-          },
-        ];
-      });
-      scrollToBottom();
-    }, 30); // 每30ms显示一个字符
+      const lines = buffer.split("\n");
+      buffer = lines.pop() || "";
 
-    // 创建SSE解析器
-    const sseParser = new SSEParser((jsonData) => {
-      if (!jsonData.data?.answer) return;
+      for (const line of lines) {
+        if (line.startsWith("data:")) {
+          const jsonDataString = line.slice(5).trim();
+          const validJsonString = isValidJSON(jsonDataString)
+            ? jsonDataString
+            : formatToValidJSON(jsonDataString);
 
-      const currentAnswer = jsonData.data?.answer || "";
+          try {
+            const jsonData = JSON.parse(validJsonString);
 
-      // 处理think内容
-      if (currentAnswer.includes("<think>") || thinkContent) {
-        if (!thinkStartTime) {
-          thinkStartTime = performance.now();
+            if (!jsonData.data?.answer) break;
+
+            const currentAnswer = jsonData.data?.answer || "";
+            allAnswer = currentAnswer;
+
+            // 判断是否在思考阶段
+            const thinkStart = currentAnswer.indexOf("<think>");
+            const thinkEnd = currentAnswer.indexOf("</think>");
+            const isThinking = false;
+
+            // 1. 思考阶段流式输出
+            if (thinkStart !== -1 && thinkEnd === -1) {
+              // 进入思考阶段，流式输出think内容
+              if (!thinkStartTime) thinkStartTime = performance.now();
+              const newThink = currentAnswer.slice(thinkStart + 7);
+              // 只追加新内容
+              let streamed = thinkContent;
+              for (let i = streamed.length; i < newThink.length; i += 2) {
+                streamed = newThink.slice(0, i + 2);
+                thinkContent = streamed;
+                updateMessagesCallback((prevMessages) => [
+                  ...prevMessages,
+                  { sender: "user", text, isEnd: true, fileNames },
+                  {
+                    sender: "assistant",
+                    text: "",
+                    docs: undefined,
+                    think: thinkContent,
+                    thinkTime: undefined,
+                    isEnd: false,
+                  },
+                ]);
+                await new Promise((resolve) => setTimeout(resolve, 50));
+              }
+              continue; // 只输出思考内容
+            }
+
+            // 2. 思考闭合时，流式输出剩余think内容
+            if (thinkStart !== -1 && thinkEnd !== -1 && !isThinkCompleted) {
+              if (!thinkStartTime) thinkStartTime = performance.now();
+              if (!thinkEndTime) thinkEndTime = performance.now();
+              const newThink = currentAnswer.slice(thinkStart + 7, thinkEnd);
+              let streamed = thinkContent;
+              for (let i = streamed.length; i < newThink.length; i += 2) {
+                streamed = newThink.slice(0, i + 2);
+                thinkContent = streamed;
+                updateMessagesCallback((prevMessages) => [
+                  ...prevMessages,
+                  { sender: "user", text, isEnd: true, fileNames },
+                  {
+                    sender: "assistant",
+                    text: "",
+                    docs: undefined,
+                    think: thinkContent,
+                    thinkTime: undefined,
+                    isEnd: false,
+                  },
+                ]);
+                await new Promise((resolve) => setTimeout(resolve, 50));
+              }
+              isThinkCompleted = true;
+              thinkEndTime = performance.now();
+            }
+
+            // 3. 正文阶段流式输出
+            // 3. 正文阶段流式输出
+            if (isThinkCompleted) {
+              const thinkTime = thinkStartTime && thinkEndTime
+                ? Number(((thinkEndTime - thinkStartTime) / 1000).toFixed(2))
+                : undefined;
+
+              const streamText = currentAnswer.replace(/<think>.*?<\/think>/s, "");
+
+              // 只追加新内容
+              if (streamText.length > finalStreamedText.length) {
+                const newChunk = streamText.slice(finalStreamedText.length);
+                finalStreamedText += newChunk;
+
+                // 你可以按步长分割流式显示
+                for (let i = 0; i < newChunk.length; i += 3) {
+                  const chunk = newChunk.slice(i, i + 3);
+                  updateMessagesCallback((prevMessages) => [
+                    ...prevMessages,
+                    { sender: "user", text, isEnd: true, fileNames },
+                    {
+                      sender: "assistant",
+                      text: finalStreamedText.slice(0, finalStreamedText.length - newChunk.length + i + 3),
+                      docs: undefined,
+                      think: thinkContent,
+                      thinkTime: thinkTime,
+                      isEnd: false,
+                    },
+                  ]);
+                  await new Promise((resolve) => setTimeout(resolve, 50));
+                }
+              }
+            }
+
+
+          } catch (error: any) {
+            console.log("JSON解析错误" + error?.message);
+          }
         }
-        const thinkContentMatch = /<think>(.*?)<\/think>/s.exec(currentAnswer);
-        if (thinkContentMatch) {
-          thinkContent += thinkContentMatch[1];
-          isThinkCompleted = true;
-        } else {
-          thinkContent += currentAnswer.replace(/<\/?think>/g, "");
-          thinkEndTime = performance.now();
-        }
       }
 
-      // 计算新增的内容
-      const newContent = currentAnswer.slice(allAnswer.length);
-      if (newContent) {
-        // 将新内容添加到流式处理器
-        streamProcessor.addContent(newContent);
-      }
-    });
-
-    try {
-      while (true) {
-        const { done, value } = await reader.read();
-        if (done) break;
-
-        const chunk = decoder.decode(value, { stream: true });
-
-        // 使用SSE解析器处理数据块
-        sseParser.processChunk(chunk);
-      }
-
-      // 等待流式处理完成
-      await new Promise((resolve) => setTimeout(resolve, 200));
-    } catch (error: any) {
-      console.log("流处理错误：" + error?.message);
     }
 
 

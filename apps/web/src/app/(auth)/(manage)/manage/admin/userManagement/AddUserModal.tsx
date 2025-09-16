@@ -98,7 +98,7 @@ const AddUserModal: React.FC<AddUserModalProps> = ({
       const payload = {
         identity: values.identity,
         name: values.name,
-        password: values.password ,
+        password: encryptedPassword,
         departmentId: Number(values.team), // 只传团队id
         phone: values.phone,
         email: values.email,

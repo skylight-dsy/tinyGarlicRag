@@ -63,7 +63,7 @@ ${text}`
       const mid = Math.floor((left + right) / 2);
       const tryStr = prompt.slice(0, mid);
       if (getPromptBytes(tryStr) <= MAX_PROMPT_SIZE) {
-        left = mid + 1; 
+        left = mid + 1;
         truncated = tryStr;
       } else {
         right = mid;

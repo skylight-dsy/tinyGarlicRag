@@ -234,6 +234,7 @@ export const handleSendWithModel = async (
                     },
                   ];
                 });
+                await new Promise((resolve) => setTimeout(resolve, 50));
               }
             }
 

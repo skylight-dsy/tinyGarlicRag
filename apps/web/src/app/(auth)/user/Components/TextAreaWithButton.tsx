@@ -87,6 +87,7 @@ const TextAreaWithButton: React.FC<TextAreaWithButtonProps> = ({
   const baseDirectOptions: OptionType[] = [
     envVariables.MODEL_R1 && { value: envVariables.MODEL_R1, label: envVariables.MODEL_R1 },
     envVariables.MODEL_V3 && { value: envVariables.MODEL_V3, label: envVariables.MODEL_V3 },
+    envVariables.LLM_R1 && { value: envVariables.LLM_R1, label: envVariables.LLM_R1 },
   ].filter(Boolean) as OptionType[];
 
   const dynamicModelOptions: OptionType[] = [];
