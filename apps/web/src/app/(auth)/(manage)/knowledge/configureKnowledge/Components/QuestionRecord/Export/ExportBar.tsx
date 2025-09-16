@@ -173,6 +173,7 @@ const ExportBar: React.FC<ExportBarProps> = ({
       userName: row["用户"] || "",
       answer: row["系统答案"] || "",
       status: row["状态"] || "",
+      questionId: row["问题ID"] || "",
     };
   }
 

@@ -21,6 +21,7 @@ export const ImportExpertAnswerSchema = z.object({
     isAnswered: z.string(), // "已回答" 或 "未回答"
     userName: z.string().optional(),
     answer: z.string().optional(),
+    questionId: z.number(),
   })),
 });
 
@@ -86,10 +87,11 @@ export const importExpertAnswers = libraryAdminAuthProcedure
       const expertAnswer = row.expertAnswer ?? "";
       const isAnswered = row.isAnswered === "已回答";
       const answer = row.answer ?? "";
+      const id = row.questionId;
 
       // 校验
-      if (!question) {
-        failedRows.push({ question, rowIndex: i + 2, reason: "问题内容为空" });
+      if (!id) {
+        failedRows.push({ question, rowIndex: i + 2, reason: "问题id为空" });
         continue;
       }
       if (!expertAnswer) {
@@ -97,56 +99,57 @@ export const importExpertAnswers = libraryAdminAuthProcedure
         continue;
       }
 
-      // 查找所有同问题的记录（已回答和未回答）
-      const ucList = await em.find(UserConversations, { question, knowledgeBase });
-      const uqList = await em.find(UnansweredQuestion, { question, knowledgeBase });
+      // 查找对应问题ID的记录（已回答和未回答）
+      const uc = await em.findOne(UserConversations, { id, knowledgeBase });
+      const uq = await em.findOne(UnansweredQuestion, { id, knowledgeBase });
 
       let updated = false;
 
-      // 已回答表：专家回复为空则更新
-      for (const uc of ucList) {
-        if (!uc.expertAnswer) {
-          uc.expertAnswer = expertAnswer;
-          updated = true;
-        }
+      // 已回答表
+      if (uc && uc.expertAnswer !== expertAnswer) {
+        uc.expertAnswer = expertAnswer;
+        uc.createTime = new Date();
+        em.persist(uc);
+        updated = true;
       }
-      // 未回答表：专家回复为空则更新
-      for (const uq of uqList) {
-        if (!uq.expertAnswer) {
-          uq.expertAnswer = expertAnswer;
-          updated = true;
-        }
+      // 未回答表
+      if (uq && uq.expertAnswer !== expertAnswer) {
+        uq.expertAnswer = expertAnswer;
+        uq.createdAt = new Date();
+        em.persist(uq);
+        updated = true;
       }
 
       if (updated) {
-        await em.persistAndFlush([...ucList, ...uqList]);
         successQA.push({ question, expertAnswer });
         continue;
       }
 
-      // 没有同问题记录则新建
-      if (isAnswered) {
-        const uc = new UserConversations({
-          user: findUser,
-          knowledgeBase,
-          question,
-          answer,
-          expertAnswer,
-          conversationId: `import_${Date.now()}_${i}`,
-          isProcessed: true,
-        });
-        em.persist(uc);
-        successQA.push({ question, expertAnswer });
-      } else {
-        const uq = new UnansweredQuestion({
-          user:findUser,
-          question,
-          knowledgeBase,
-          expertAnswer,
-          isProcessed: true,
-        });
-        em.persist(uq);
-        successQA.push({ question, expertAnswer });
+      // 没有找到问题记录则新建
+      if (!uc && !uq) {
+        if (isAnswered) {
+          const uc = new UserConversations({
+            user: findUser,
+            knowledgeBase,
+            question,
+            answer,
+            expertAnswer,
+            conversationId: `import_${Date.now()}_${i}`,
+            isProcessed: true,
+          });
+          em.persist(uc);
+          successQA.push({ question, expertAnswer });
+        } else {
+          const uq = new UnansweredQuestion({
+            user: findUser,
+            question,
+            knowledgeBase,
+            expertAnswer,
+            isProcessed: true,
+          });
+          em.persist(uq);
+          successQA.push({ question, expertAnswer });
+        }
       }
     }
 

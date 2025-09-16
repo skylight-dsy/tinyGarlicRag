@@ -1,9 +1,9 @@
 "use client";
 import { Button, Checkbox, Modal, Progress, Radio } from "antd";
+import ExcelJS from "exceljs";
 import { saveAs } from "file-saver";
 import React, { useState } from "react";
 import styled from "styled-components";
-import * as XLSX from "xlsx";
 
 import { QuestionTableItem } from "../QuestionRecord";
 
@@ -16,7 +16,7 @@ interface ExportConfirmModalProps {
   kbName?: string;
 }
 
-const PRIMARY_COLOR = "#2597fe";
+const EXCEL_PASSWORD = "admin123";
 
 const StyledModal = styled(Modal)`
   .ant-modal-content {
@@ -72,7 +72,7 @@ function getExportFileName(kbName = "智能体问题导出") {
 }
 
 // 生成excel并返回Blob及size
-function generateExcelFile(data: QuestionTableItem[], fileName: string) {
+async function generateExcelFile(data: QuestionTableItem[], fileName: string) {
   const exportData = data.map((item) => ({
     序号: item.index,
     问题: item.question,
@@ -84,12 +84,28 @@ function generateExcelFile(data: QuestionTableItem[], fileName: string) {
       ? item.createTime
       : item.createTime?.toLocaleString(),
     状态: item.status,
+    问题ID: item.questionId,
   }));
-  const worksheet = XLSX.utils.json_to_sheet(exportData);
-  const workbook = XLSX.utils.book_new();
-  XLSX.utils.book_append_sheet(workbook, worksheet, "问题导出");
-  const wbout = XLSX.write(workbook, { bookType: "xlsx", type: "array" });
-  const blob = new Blob([wbout], { type: "application/octet-stream" });
+  const workbook = new ExcelJS.Workbook();
+  const sheet = workbook.addWorksheet("Users");
+  const keys = Object.keys(exportData[0]);
+  // 隐藏ID列
+  sheet.columns = keys.map((key) => ({
+    header: key,
+    key: key,
+    ...(key === "问题ID" ? { hidden: true } : {}),
+  }));
+  sheet.addRows(exportData);
+  // 只锁定ID列
+  for (let i = 1; i <= keys.length; i++) {
+    sheet.getColumn(i).eachCell((cell) => {
+      cell.protection = { locked: false };
+    });
+  }
+  // 保护工作表
+  await sheet.protect(EXCEL_PASSWORD, { selectLockedCells: true, selectUnlockedCells: true });
+  const buffer = await workbook.xlsx.writeBuffer();
+  const blob = new Blob([buffer], { type: "application/octet-stream" });
   return { blob, size: blob.size };
 }
 
@@ -167,7 +183,7 @@ const ExportConfirmModal: React.FC<ExportConfirmModalProps> = ({
 
     // 生成excel文件
     const fname = getExportFileName(kbName);
-    const { blob, size } = generateExcelFile(exportData, fname);
+    const { blob, size } = await generateExcelFile(exportData, fname);
     setSuccessCount(exportData.length);
     setFileName(fname);
     setFileSize(size > 1024 * 1024

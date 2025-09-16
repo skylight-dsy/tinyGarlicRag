@@ -177,12 +177,14 @@ const ImportExpertModal: React.FC<ImportExpertModalProps> = ({
   const renderPreviewTable = () => {
     if (!previewData.length) return null;
     const columns = Object.keys(previewData[0]);
+    // 预览不展示问题ID列
+    const filteredColumns = columns.filter((col) => col !== "问题ID");
     return (
       <PreviewTableWrapper>
         <table style={{ width: "100%", fontSize: 13, borderCollapse: "collapse" }}>
           <thead>
             <tr>
-              {columns.map((col) => (
+              {filteredColumns.map((col) => (
                 <th key={col} style={{ background: "#e3e7ed", padding: "4px 8px", fontWeight: 500 }}>{col}</th>
               ))}
             </tr>
@@ -190,7 +192,7 @@ const ImportExpertModal: React.FC<ImportExpertModalProps> = ({
           <tbody>
             {previewData.slice(0, 6).map((row, idx) => (
               <tr key={idx}>
-                {columns.map((col) => (
+                {filteredColumns.map((col) => (
                   <td key={col} style={{ padding: "4px 8px", borderBottom: "1px solid #f0f0f0" }}>{row[col]}</td>
                 ))}
               </tr>
