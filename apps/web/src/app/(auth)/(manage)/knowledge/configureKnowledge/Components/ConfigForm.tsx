@@ -446,6 +446,10 @@ const ConfigForm: React.FC<ConfigFormProps> = ({
                 <Select placeholder="请选择 LLM 名称">
                   <Option value={envVariables.LLM_R1 }>{envVariables.LLM_R1 }</Option>
                   <Option value={envVariables.LLM_V3 }>{envVariables.LLM_V3 }</Option>
+                  {envVariables.LLM_MODEL3 ? (
+                    <Option value={envVariables.LLM_MODEL3 }>
+                      {envVariables.LLM_MODEL3 }</Option>
+                  ) : (<></>)}
                 </Select>
               </Form.Item>
 

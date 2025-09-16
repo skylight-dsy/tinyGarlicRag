@@ -9,6 +9,7 @@ export const EnvVariablesResponseSchema = z.object({
   MODEL_V3: z.string(),
   MODEL3:z.string().optional(), // 可选的模型变量
   MODEL4:z.string().optional(), // 可选的模型变量
+  LLM_MODEL3: z.string().optional(), // 可选的模型变量
 });
 
 export const envRouter = router({
@@ -31,6 +32,7 @@ export const envRouter = router({
         MODEL_V3: process.env.NEXT_PUBLIC_DEEPSEEKV3 || "deepseek-v3",
         MODEL3: process.env.NEXT_PUBLIC_MODEL3, // 可选的模型变量
         MODEL4: process.env.NEXT_PUBLIC_MODEL4, // 可选的模型变量
+        LLM_MODEL3: process.env.NEXT_PUBLIC_LLM_MODEL3, // 可选的模型变量
       };
 
       return envVariables;
