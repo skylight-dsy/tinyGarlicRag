@@ -366,6 +366,7 @@ export default function UserPage() {
     chatState.setSelectedConversationId(id);
     chatState.setRecommendedKnowledgeBases(null);
     chatState.setFullReportVisible(false);
+    chatState.setCanGenerateReport(true);
   };
 
   const handleKnowledgeBaseChange = (id: number | null) => {
