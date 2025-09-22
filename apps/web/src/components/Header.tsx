@@ -132,8 +132,17 @@ const AppHeader: React.FC = () => {
       }}
     >
       <div style={{ display: "flex", alignItems: "center", flex: "0 0 auto" }}>
-        <Avatar icon={<TinyGarlicIcon />} style={{ background: "transparent", flex: "0 0 auto", width: "30px" }} />
-        <Title level={4} style={{ margin: "0 30px 0 5px", flex: "1 0 auto" }}>小蒜</Title>
+        <div
+          style={{ cursor: "pointer", display: "flex", alignItems: "center" }}
+          onClick={() => router.push("/user")}
+          title="进入问答界面"
+        >
+          <Avatar
+            icon={<TinyGarlicIcon />}
+            style={{ background: "transparent", width: "30px", height: "30px" }}
+          />
+          <Title level={4} style={{ margin: "0 30px 0 5px", flex: "1 0 auto" }}>小蒜</Title>
+        </div>
         {!isCollapsed ? (
           <Menu
             mode="horizontal"

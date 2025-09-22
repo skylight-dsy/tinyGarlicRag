@@ -42,6 +42,8 @@ export const CONVERSATION_SET = {
 };
 
 export const DEFAULT_FORM_VALUES = {
+  name: "",
+  llmId: "bge-large-zh",
   llmSetting: {
     temperature: 0.1,
     max_tokens: 15000,

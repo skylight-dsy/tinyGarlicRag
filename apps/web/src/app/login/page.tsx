@@ -172,7 +172,6 @@ export default function LoginPage() {
       });
 
       if (response.token) {
-        message.success("登录成功！");
         // 记住我逻辑
         if (values.remember) {
           localStorage.setItem("rememberedUsername", values.username);

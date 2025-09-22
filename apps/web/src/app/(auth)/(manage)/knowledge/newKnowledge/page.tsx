@@ -660,11 +660,9 @@ const KnowledgeBaseEditPage = () => {
             </>
           ) : activeTab === "config" ? (
             <ConfigForm
-              isNew={isNew}
               handleTabChange={handleTabChange}
               onStepChange={setCurrentStep}
               handleIdChange={hanleIdChange}
-              handleIsNewChange={handleIsNewChange}
               handleNameChange={handleNameChange}
               updateStepStatus={updateStepStatus}
               id={id}

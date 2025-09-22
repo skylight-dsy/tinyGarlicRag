@@ -1033,7 +1033,7 @@ const KnowledgeBaseEditPage = () => {
               </Modal>
             </>
           ) : activeTab === "config" ? (
-            <ConfigForm isNew={false} id={id} name={name} />
+            <ConfigForm id={id} name={name} />
           ) : activeTab === "searchTest" ? (
             <SearchTestForm />
           ) : activeTab === "permission" ? (

@@ -18,80 +18,68 @@ import { useUserStore } from "src/store/userStore";
 import { DEFAULT_FORM_VALUES } from "src/utils/constants";
 const { Panel } = Collapse;
 const { Option } = Select;
+
 interface ConfigFormProps {
-  isNew: boolean;
-  handleTabChange?: (tabKey: string) => void; // 可选
-  onStepChange?: (step: number) => void; // 可选
-  handleNameChange?: (name: string) => void
-  handleIdChange?: (id: string) => void
-  handleIsNewChange?: (isNew: boolean) => void
-  updateStepStatus?: (stepIndex: number, status: "wait" | "process" | "finish" | "error") => void
-  id: string
-  name: string
-  setRemoteId?: (remoteId: string) => void
+  handleTabChange?: (tabKey: string) => void;
+  onStepChange?: (step: number) => void;
+  handleNameChange?: (name: string) => void;
+  handleIdChange?: (id: string) => void;
+  updateStepStatus?: (stepIndex: number, status: "wait" | "process" | "finish" | "error") => void;
+  id: string;
+  name: string;
+  setRemoteId?: (remoteId: string) => void;
 }
 
 const ConfigForm: React.FC<ConfigFormProps> = ({
-  isNew, handleTabChange,
+  handleTabChange,
   onStepChange,
-  handleNameChange,handleIdChange,handleIsNewChange,updateStepStatus,id,name,setRemoteId,
+  handleNameChange,
+  handleIdChange,
+  updateStepStatus,
+  id,
+  name,
 }) => {
   const searchParams = useSearchParams();
   const knowledgeBaseName = searchParams?.get("name") || name;
-  let knowledgeBaseId = searchParams?.get("id") ?? id;
+  const knowledgeBaseId = searchParams?.get("id") ?? id;
   const [randomSeed, setRandomSeed] = useState(0);
-  const [fileList, setFileList] = useState<UploadFile[]>([]); // 控制上传的文件列表
-  const [previewVisible, setPreviewVisible] = useState(false); // 控制预览窗口
-  const [previewImage, setPreviewImage] = useState(""); //
-
+  const [fileList, setFileList] = useState<UploadFile[]>([]);
+  const [previewVisible, setPreviewVisible] = useState(false);
+  const [previewImage, setPreviewImage] = useState("");
   const [useRaptor, setUseRaptor] = useState(true);
-  const [isLoading, setIsLoading] = useState(false);
+  const [isLoading, setIsLoading] = useState(true);
 
   // 图片裁剪相关的state
   const [cropModalVisible, setCropModalVisible] = useState(false);
   const [cropImage, setCropImage] = useState<string | null>(null);
 
   const router = useRouter();
-
   const [form] = Form.useForm();
+
+  const [formInitialValues, setFormInitialValues] = useState(DEFAULT_FORM_VALUES);
+
   const handleValuesChange = (changedValues: any) => {
     if ("useRaptor" in changedValues) {
-      setUseRaptor(changedValues.useRaptor); // 当 useRaptor 变化时，更新本地状态
+      setUseRaptor(changedValues.useRaptor);
     }
   };
+
   const { envVariables } = useUserStore();
 
   const updateKnowledgeBase = trpc.knowledge.updateKnowledgeBase.useMutation();
   const createOrUpdateLLM = trpc.knowledge.createOrUpdateLLM.useMutation();
-  const createKnowledgeBase = trpc.knowledge.createKnowledgeBase.useMutation();
 
-  const [isInitialLoad, setIsInitialLoad] = useState(true);
-
-  useEffect(() => {
-    if (isNew) {
-      // 如果是新建，直接跳过查询
-      setIsLoading(false);
-      form.setFieldsValue({ ...DEFAULT_FORM_VALUES,llmId: envVariables.LLM_V3 });
-    } else {
-      getLLMSettingsRefetch();
-    }
-  }, [isNew]);
-
-  const { refetch:getLLMSettingsRefetch } = trpc.knowledge.getLLMSettings.useQuery(
+  const { refetch: getLLMSettingsRefetch } = trpc.knowledge.getLLMSettings.useQuery(
     { knowledgeBaseId: Number(knowledgeBaseId) },
     {
-      enabled: !isNew,
+      enabled: true,
       onSuccess: (data) => {
-        if (isInitialLoad) {
-          form.setFieldsValue({ ...data,name:knowledgeBaseName });
-          setIsInitialLoad(false);
-          setIsLoading(false);
-        }
+        setFormInitialValues({ ...data });
+        form.setFieldsValue({ ...data });
+        setIsLoading(false);
       },
       onError: () => {
-        // 如果没有返回值，则使用本地默认值
-        form.setFieldsValue({ ...DEFAULT_FORM_VALUES,name:knowledgeBaseName,llmId:envVariables.LLM_V3 });
-        setIsInitialLoad(false);
+        setFormInitialValues({ ...DEFAULT_FORM_VALUES, name: knowledgeBaseName, llmId: envVariables.LLM_V3 });
         setIsLoading(false);
       },
     },
@@ -99,30 +87,29 @@ const ConfigForm: React.FC<ConfigFormProps> = ({
 
   const handleUpdateKnowledgeBase = async () => {
     try {
-      // 获取表单的字段值
       const values = await form.validateFields();
 
       const kbId = isNaN(Number(knowledgeBaseId)) ? 0 : Number(knowledgeBaseId);
       const name = values.name || "默认智能体名称";
       const description = values.description || "";
-      const avatar = fileList[0]?.thumbUrl || ""; // 默认值为空字符串
-      const language = values.language || "Chinese"; // 默认语言为中文
-      const permission = values.permission || "me"; // 默认权限为团队
-      const embedModel = values.embedModel || "BAAI/bge-large-zh-v1.5"; // 默认嵌入模型
-      const parserId = values.parserId || "book"; // 默认解析方法
-      const chunkTokenNum = values.chunk_token_num || 512; // 默认块token数
-      const delimiter = values.delimiter || "\n"; // 默认分隔符
-      const layoutRecognize = values.layout_recognize || false; // 默认不开启布隆过滤器
+      const avatar = fileList[0]?.thumbUrl || "";
+      const language = values.language || "Chinese";
+      const permission = values.permission || "me";
+      const embedModel = values.embedModel || "BAAI/bge-large-zh-v1.5";
+      const parserId = values.parserId || "book";
+      const chunkTokenNum = values.chunk_token_num || 512;
+      const delimiter = values.delimiter || "\n";
+      const layoutRecognize = values.layout_recognize || false;
 
-      const quote = values.quote ?? true; // 是否返回引用
-      const selfRag = values.selfRag ?? false; // 是否使用 Self-RAG
-      const systemPrompt = values.systemPrompt || ""; // 系统提示
-      const prologue = values.prologue || ""; // 对话开始提示
-      const emptyResponse = values.emptyResponse || ""; // 空响应内容
-      const topN = values.topN ?? 15; // top_n 设置
-      const topK = values.topK ?? 2048; // top_k 设置
-      const similarityThreshold = values.similarityThreshold ?? 0.1; // 相似度阈值
-      const vectorSimilarityWeight = values.vectorSimilarityWeight ?? 0.3; // 矢量相似性权重
+      const quote = values.quote ?? true;
+      const selfRag = values.selfRag ?? false;
+      const systemPrompt = values.systemPrompt || "";
+      const prologue = values.prologue || "";
+      const emptyResponse = values.emptyResponse || "";
+      const topN = values.topN ?? 15;
+      const topK = values.topK ?? 2048;
+      const similarityThreshold = values.similarityThreshold ?? 0.1;
+      const vectorSimilarityWeight = values.vectorSimilarityWeight ?? 0.3;
 
       const parserConfig = {
         chunk_token_num: chunkTokenNum,
@@ -132,104 +119,54 @@ const ConfigForm: React.FC<ConfigFormProps> = ({
           ? {
             use_raptor: true,
             prompt: values.prompt,
-            max_token: values.maxToken || 1024, // 默认最大token数
-            threshold: values.threshold || 0.1, // 默认阈值
-            max_cluster: values.maxCluster || 64, // 默认最大聚类数
-            random_seed: randomSeed || 0, // 默认随机种子
+            max_token: values.maxToken || 1024,
+            threshold: values.threshold || 0.1,
+            max_cluster: values.maxCluster || 64,
+            random_seed: randomSeed || 0,
           }
           : undefined,
       };
 
-      if (isNew) {
-        const createResponse = await createKnowledgeBase.mutateAsync({
-          name,
-          description,
-        });
+      // 更新智能体
+      await updateKnowledgeBase.mutateAsync({
+        kb_id: kbId,
+        name: name,
+        description: description,
+        avatar: avatar,
+        language: language,
+        permission: permission,
+        embedModel: embedModel,
+        parser_id: parserId,
+        parser_config: parserConfig,
+      });
 
-        knowledgeBaseId = `${createResponse.knowledgeBaseId}`;
-        if (setRemoteId) {
-          setRemoteId(createResponse.remoteId);
-        };
-        // 调用 TRPC 更新智能体
-        await updateKnowledgeBase.mutateAsync({
-          kb_id:createResponse.knowledgeBaseId,
-          name: name,
-          description: description,
-          avatar: avatar,
-          language: language,
-          permission: permission,
-          embedModel: embedModel,
-          parser_id: parserId,
-          parser_config: parserConfig,
-        });
-        await createOrUpdateLLM.mutateAsync({
-          knowledgeBaseId: createResponse.knowledgeBaseId,
-          llmId: values.llmId ?? envVariables.LLM_V3,
-          llmSetting: {
-            temperature: values.llmSetting?.temperature ?? 0.1,
-            top_p: 0.3,
-            presence_penalty:0.4,
-            frequency_penalty: 0.7,
-            max_tokens: values.llmId == envVariables.LLM_R1
-              ? Math.min((values.llmSetting?.max_tokens ?? 8100),8100)
-              : values.llmSetting?.max_tokens ?? 15000,
-          }, // 获取 LLM 设置
-          quote,
-          selfRag,
-          systemPrompt,
-          prologue,
-          emptyResponse,
-          topN,
-          topK,
-          similarityThreshold,
-          vectorSimilarityWeight,
-        });
-      } else {
-        // 调用 TRPC 更新智能体
-        await updateKnowledgeBase.mutateAsync({
-          kb_id: kbId,
-          name: name,
-          description: description,
-          avatar: avatar,
-          language: language,
-          permission: permission,
-          embedModel: embedModel,
-          parser_id: parserId,
-          parser_config: parserConfig,
-        });
-        // 如果更新智能体错了，则不能更新LLM配置，否则有bug，更新 LLM 配置
-        await createOrUpdateLLM.mutateAsync({
-          knowledgeBaseId: kbId,
-          llmId: values.llmId ?? envVariables.LLM_V3,
-          llmSetting: {
-            temperature: values.llmSetting?.temperature ?? 0.1,
-            top_p: 0.3,
-            presence_penalty:0.4,
-            frequency_penalty: 0.7,
-            max_tokens: values.llmId == envVariables.LLM_R1
-              ? Math.min((values.llmSetting?.max_tokens ?? 8100),8100)
-              : values.llmSetting?.max_tokens ?? 15000,
-          }, // 获取 LLM 设置
-          quote,
-          selfRag,
-          systemPrompt,
-          prologue,
-          emptyResponse,
-          topN,
-          topK,
-          similarityThreshold,
-          vectorSimilarityWeight,
-        });
-      }
+      // 更新 LLM 配置
+      await createOrUpdateLLM.mutateAsync({
+        knowledgeBaseId: kbId,
+        llmId: values.llmId ?? envVariables.LLM_V3,
+        llmSetting: {
+          temperature: values.llmSetting?.temperature ?? 0.1,
+          top_p: 0.3,
+          presence_penalty: 0.4,
+          frequency_penalty: 0.7,
+          max_tokens: values.llmSetting?.max_tokens,
+        },
+        quote,
+        selfRag,
+        systemPrompt,
+        prologue,
+        emptyResponse,
+        topN,
+        topK,
+        similarityThreshold,
+        vectorSimilarityWeight,
+      });
+
       handleIdChange?.(knowledgeBaseId);
       handleNameChange?.(name);
       handleTabChange?.("upload");
-      if (handleIsNewChange) {
-        router.push(`/knowledge/newKnowledge?id=${knowledgeBaseId}&name=${name}`);
-      }
-      handleIsNewChange?.(false);
       onStepChange?.(1);
-      updateStepStatus?.(0,"finish");
+      updateStepStatus?.(0, "finish");
       if (searchParams && knowledgeBaseName !== name) {
         const params = new URLSearchParams(searchParams.toString());
         params.set("name", name);
@@ -239,9 +176,6 @@ const ConfigForm: React.FC<ConfigFormProps> = ({
     } catch (error: any) {
       if (error.message) {
         message.error("智能体更新失败: " + (error.message));
-      }
-      if (isNew) {
-        updateStepStatus?.(0,"error");
       }
     }
   };
@@ -257,7 +191,7 @@ const ConfigForm: React.FC<ConfigFormProps> = ({
             {
               thumbUrl: data.data[0].coverImage,
               status: "done",
-              uid: `${Date.now()}`, // 使用时间戳生成唯一 uid
+              uid: `${Date.now()}`,
               name: "智能体图片",
             },
           ]);
@@ -277,14 +211,13 @@ const ConfigForm: React.FC<ConfigFormProps> = ({
       message.info("已取消发布，正在跳转至主界面");
     } else {
       message.info("正在跳转至主界面");
-      // await cancelPublish.mutateAsync({ knowledgeBaseId: Number(id) });
     }
     router.push("/knowledge");
   };
 
   // 仅在组件挂载时触发一次
   useEffect(() => {
-    if (knowledgeBaseId && !isNew) {
+    if (knowledgeBaseId) {
       refetch();
     }
   }, [knowledgeBaseId]);
@@ -294,17 +227,12 @@ const ConfigForm: React.FC<ConfigFormProps> = ({
       setFileList([]);
       return;
     }
-
-    // 如果文件列表为空，说明用户删除了图片
     if (info.fileList.length === 0) {
-      setFileList([]); // 清空文件列表
+      setFileList([]);
       form.setFieldsValue({ avatar: "" });
       return;
     }
-
-    // 限制只保留一个文件
     setFileList(info.fileList.slice(-1));
-
     const file = info.file.originFileObj;
     if (file) {
       convertFileToBase64(file).then((base64) => {
@@ -313,7 +241,7 @@ const ConfigForm: React.FC<ConfigFormProps> = ({
       });
     }
   };
-  // 裁剪弹框确认
+
   const handleCropOk = (croppedUrl: string) => {
     setFileList([
       {
@@ -323,20 +251,18 @@ const ConfigForm: React.FC<ConfigFormProps> = ({
         thumbUrl: croppedUrl,
       },
     ]);
-    form.setFieldsValue({ avatar: croppedUrl }); // 新增：同步到表单
+    form.setFieldsValue({ avatar: croppedUrl });
     setCropModalVisible(false);
     setCropImage(null);
     message.success("图片裁剪并上传成功");
   };
 
-  // 裁剪弹框取消
   const handleCropCancel = () => {
     setCropModalVisible(false);
     setCropImage(null);
   };
 
   const handlePreview = async (file: UploadFile) => {
-    console.log("preview called!");
     if (!file.url && !file.thumbUrl) {
       file.thumbUrl = await convertFileToBase64(file.originFileObj as Blob);
     }
@@ -344,7 +270,6 @@ const ConfigForm: React.FC<ConfigFormProps> = ({
     setPreviewVisible(true);
   };
 
-  // 将文件转换为 Base64
   const convertFileToBase64 = (file: Blob) => {
     return new Promise<string>((resolve) => {
       const reader = new FileReader();
@@ -361,9 +286,9 @@ const ConfigForm: React.FC<ConfigFormProps> = ({
         <Form
           layout="vertical"
           form={form}
+          initialValues={formInitialValues} // 👈 关键
           onValuesChange={handleValuesChange}
         >
-
           <Form.Item
             label="智能体名称"
             name="name"
@@ -404,12 +329,11 @@ const ConfigForm: React.FC<ConfigFormProps> = ({
                   message.error("仅支持 JPG/PNG 格式的图片!");
                   return Upload.LIST_IGNORE;
                 }
-                // 这里直接处理，不让Upload接管
                 convertFileToBase64(file).then((base64) => {
                   setCropImage(base64);
                   setCropModalVisible(true);
                 });
-                return Upload.LIST_IGNORE; // 阻止Upload自动处理
+                return Upload.LIST_IGNORE;
               }}
             >
               {fileList.length < 1 && (
@@ -434,8 +358,7 @@ const ConfigForm: React.FC<ConfigFormProps> = ({
             />
           )}
 
-          <Collapse style={{ backgroundColor: "#FFFFFF" }}>
-            {/* 折叠的面板 */}
+          <Collapse destroyInactivePanel={false} style={{ backgroundColor: "#FFFFFF" }}>
             <Panel header="模型设置" key="1">
               <Form.Item
                 label="LLM 名称"
@@ -509,7 +432,6 @@ const ConfigForm: React.FC<ConfigFormProps> = ({
                     </div>
                   </Select.Option>
                 </Select>
-
               </Form.Item>
               <Tooltip title="选择解析文本的方式。">
                 <Form.Item
@@ -545,13 +467,11 @@ const ConfigForm: React.FC<ConfigFormProps> = ({
                     </Select.Option>
                   </Select>
                 </Form.Item>
-
               </Tooltip>
             </Panel>
 
             {/* 高级配置折叠面板 */}
             <Panel header="高级配置" key="2">
-
               <Form.Item
                 label="RAPTOR"
                 name="useRaptor"
@@ -561,7 +481,6 @@ const ConfigForm: React.FC<ConfigFormProps> = ({
               >
                 <Switch />
               </Form.Item>
-
               <Form.Item
                 style={{ marginBottom:"0px" }}
                 shouldUpdate={(prevValues, currentValues) => prevValues.useRaptor !== currentValues.useRaptor}
@@ -588,7 +507,6 @@ const ConfigForm: React.FC<ConfigFormProps> = ({
               </Form.Item>
             </Panel>
 
-
             {/* 提示设置 */}
             <Panel header="提示设置" key="4">
               <Form.Item
@@ -599,29 +517,18 @@ const ConfigForm: React.FC<ConfigFormProps> = ({
               >
                 <Switch />
               </Form.Item>
-
-              {/* <Form.Item
-                name="selfRag"
-                label="是否使用 Self-RAG"
-                valuePropName="checked"
-              >
-                <Switch />
-              </Form.Item> */}
-
               <Form.Item
                 name="systemPrompt"
                 label="系统提示"
               >
                 <Input.TextArea rows={4} />
               </Form.Item>
-
               <Form.Item
                 name="prologue"
                 label="对话开始提示"
               >
                 <Input />
               </Form.Item>
-
               <Form.Item
                 name="emptyResponse"
                 label="空响应内容"
@@ -630,17 +537,11 @@ const ConfigForm: React.FC<ConfigFormProps> = ({
                 <Input.TextArea rows={4} placeholder="设置智能体未找到相关内容时的回复" />
               </Form.Item>
             </Panel>
-
           </Collapse>
-
-          {/* 保存按钮 */}
           <Form.Item>
             <div style={{ display: "flex", justifyContent: "space-between", marginTop: "16px" }}>
-              <Button type="default" onClick={handleCanclePublish}>{(isNew || onStepChange) ? "取消发布" : "取消" }</Button>
-              <Button type="primary" onClick={handleUpdateKnowledgeBase}>
-                {(isNew || onStepChange)
-                  ? "下一步" : "保存"}
-              </Button>
+              <Button type="default" onClick={handleCanclePublish}>取消</Button>
+              <Button type="primary" onClick={handleUpdateKnowledgeBase}>保存</Button>
             </div>
           </Form.Item>
         </Form>

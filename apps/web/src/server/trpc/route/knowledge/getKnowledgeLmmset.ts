@@ -1,5 +1,6 @@
 import { EntityManager } from "@mikro-orm/core";
 import { TRPCError } from "@trpc/server";
+import { KnowledgeBase } from "src/server/db/entities/knowledgeBase";
 import { KnowledgeBaseLLM } from "src/server/db/entities/knowledgeBaseLLM";
 import { libraryAdminAuthProcedure } from "src/server/trpc/procedure/base";
 import { forkEntityManager } from "src/utils/getOrm";
@@ -12,6 +13,7 @@ export const GetLLMSettingsSchema = z.object({
 
 // 定义 LLM 设置的输出模式
 export const LLMSettingsSchema = z.object({
+  name: z.string(),
   id: z.number(),
   llmId: z.string(),
   llmSetting: z.object({
@@ -21,33 +23,33 @@ export const LLMSettingsSchema = z.object({
     frequency_penalty: z.number(),
     max_tokens: z.number(),
   }),
-  quote: z.boolean().optional(),
-  selfRag: z.boolean().optional(),
-  systemPrompt: z.string().optional(),
-  prologue: z.string().optional(),
-  emptyResponse: z.string().optional(),
+  quote: z.boolean(),
+  selfRag: z.boolean(),
+  systemPrompt: z.string(),
+  prologue: z.string(),
+  emptyResponse: z.string(),
   parameters: z.array(
     z.object({
       key: z.string(),
       optional: z.boolean(),
     }),
-  ).optional(),
-  topN: z.number().optional(),
-  topK: z.number().optional(),
-  similarityThreshold: z.number().optional(),
-  vectorSimilarityWeight: z.number().optional(),
+  ),
+  topN: z.number(),
+  topK: z.number(),
+  similarityThreshold: z.number(),
+  vectorSimilarityWeight: z.number(),
   knowledgeBaseId: z.number(),
   createTime: z.date(),
   updateTime: z.date(),
-  useRaptor: z.boolean().optional(),
-  prompt: z.string().optional(),
-  maxToken: z.number().optional(),
-  threshold: z.number().optional(),
-  maxCluster: z.number().optional(),
-  randomSeed: z.number().optional(),
-  embedModel: z.string().optional(),
-  parserId: z.string().optional(),
-  permission:z.string().optional(),
+  useRaptor: z.boolean(),
+  prompt: z.string(),
+  maxToken: z.number(),
+  threshold: z.number(),
+  maxCluster: z.number(),
+  randomSeed: z.number(),
+  embedModel: z.string(),
+  parserId: z.string(),
+  permission: z.string(),
 });
 
 // 定义 TRPC 端点
@@ -74,6 +76,15 @@ export const getLLMSettings = libraryAdminAuthProcedure
       });
     }
 
+    // 在KnowledgeBase实习中查找对应的知识库
+    const knowledgeBase = await em.findOne(KnowledgeBase, { id: input.knowledgeBaseId });
+    if (!knowledgeBase) {
+      throw new TRPCError({
+        code: "NOT_FOUND",
+        message: "未找到指定的知识库。",
+      });
+    }
+
     // 确保 `createTime` 和 `updateTime` 存在，如果不存在则抛出错误或初始化为当前时间
     if (!llmSettings.createTime || !llmSettings.updateTime) {
       throw new TRPCError({
@@ -82,31 +93,40 @@ export const getLLMSettings = libraryAdminAuthProcedure
       });
     }
 
+    // 保证所有字段都有默认值
     return {
+      name: knowledgeBase.name,
       id: llmSettings.id,
-      llmId: llmSettings.llmId,
-      llmSetting: llmSettings.llmSetting,
-      quote: llmSettings.quote,
-      selfRag: llmSettings.selfRag,
-      systemPrompt: llmSettings.systemPrompt,
-      prologue: llmSettings.prologue,
-      emptyResponse: llmSettings.emptyResponse,
-      parameters: llmSettings.parameters,
-      topN: llmSettings.topN,
-      topK: llmSettings.topK,
-      similarityThreshold: llmSettings.similarityThreshold,
-      vectorSimilarityWeight: llmSettings.vectorSimilarityWeight,
+      llmId: llmSettings.llmId ?? "",
+      llmSetting: {
+        temperature: llmSettings.llmSetting?.temperature ?? 0,
+        top_p: llmSettings.llmSetting?.top_p ?? 0,
+        presence_penalty: llmSettings.llmSetting?.presence_penalty ?? 0,
+        frequency_penalty: llmSettings.llmSetting?.frequency_penalty ?? 0,
+        max_tokens: llmSettings.llmSetting?.max_tokens ?? 0,
+      },
+
+      quote: llmSettings.quote ?? false,
+      selfRag: llmSettings.selfRag ?? false,
+      systemPrompt: llmSettings.systemPrompt ?? "",
+      prologue: llmSettings.prologue ?? "",
+      emptyResponse: llmSettings.emptyResponse ?? "",
+      parameters: llmSettings.parameters ?? [],
+      topN: llmSettings.topN ?? 0,
+      topK: llmSettings.topK ?? 0,
+      similarityThreshold: llmSettings.similarityThreshold ?? 0,
+      vectorSimilarityWeight: llmSettings.vectorSimilarityWeight ?? 0,
       knowledgeBaseId: input.knowledgeBaseId,
-      createTime: llmSettings.createTime, // 保证是 `Date` 类型
-      updateTime: llmSettings.updateTime, // 保证是 `Date` 类型
-      useRaptor: llmSettings.useRaptor,
-      prompt: llmSettings.prompt,
-      maxToken: llmSettings.maxToken,
-      threshold: llmSettings.threshold,
-      maxCluster: llmSettings.maxCluster,
-      randomSeed: llmSettings.randomSeed,
-      embedModel: llmSettings.embedModel,
-      parserId: llmSettings.parserId,
-      permission: llmSettings.permission,
+      createTime: llmSettings.createTime,
+      updateTime: llmSettings.updateTime,
+      useRaptor: llmSettings.useRaptor ?? false,
+      prompt: llmSettings.prompt ?? "",
+      maxToken: llmSettings.maxToken ?? 0,
+      threshold: llmSettings.threshold ?? 0,
+      maxCluster: llmSettings.maxCluster ?? 0,
+      randomSeed: llmSettings.randomSeed ?? 0,
+      embedModel: llmSettings.embedModel ?? "",
+      parserId: llmSettings.parserId ?? "",
+      permission: llmSettings.permission ?? "",
     };
   });

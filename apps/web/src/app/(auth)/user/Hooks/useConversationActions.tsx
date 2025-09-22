@@ -70,8 +70,6 @@ export const useConversationActions = ({
       });
 
       if (response.status === "success") {
-        antMessage.success("已自动创建新会话");
-
         // 更新直接与大模型对话的会话列表
         setDirectModelConversations((prev) => [
           {
