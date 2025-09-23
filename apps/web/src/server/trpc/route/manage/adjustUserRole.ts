@@ -11,6 +11,13 @@ export const AdjustUserRoleInput = z.object({
   role: z.enum(["USER", "ADMIN", "LIBRARY_ADMIN"]), // 新角色
 });
 
+const RoleMap: Record<Role, string> = {
+  USER: "用户",
+  ADMIN: "管理员",
+  LIBRARY_ADMIN: "智能体管理员",
+};
+
+
 // 输出模式
 export const AdjustUserRoleResponse = z.object({
   success: z.boolean(),
@@ -57,7 +64,7 @@ export const adjustUserRole = libraryAdminAuthProcedure
     return {
       success: true,
       updated: users.length,
-      message: `成功调整${users.length}个用户角色为${role}`,
+      message: `成功调整${users.length}个用户角色为${RoleMap[role as Role] || role}`,
     };
   });
 

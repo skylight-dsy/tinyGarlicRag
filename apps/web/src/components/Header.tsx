@@ -3,7 +3,7 @@ import { Avatar, Button, Dropdown, Form, Input, Layout, Menu, message, Modal, Ty
 import CryptoJS from "crypto-js";
 import { usePathname, useRouter } from "next/navigation";
 import { parseCookies } from "nookies";
-import React, { useEffect,useState } from "react";
+import React, { useEffect, useState } from "react";
 import TinyGarlicIcon, {
   AdminIcon,
   DashboardIcon,
@@ -19,6 +19,27 @@ const { Title } = Typography;
 const { Header: AntdHeader } = Layout;
 const ENCRYPT_KEY = "xiaosuan";
 
+// 密码复杂度校验
+function validatePasswordComplexity(_: any, value: string) {
+  if (!value) return Promise.reject(new Error("请输入新密码"));
+  if (value.length < 8 || value.length > 20) {
+    return Promise.reject(new Error("密码长度需8-20位"));
+  }
+  if (!/[A-Z]/.test(value)) {
+    return Promise.reject(new Error("密码需包含大写字母"));
+  }
+  if (!/[a-z]/.test(value)) {
+    return Promise.reject(new Error("密码需包含小写字母"));
+  }
+  if (!/[0-9]/.test(value)) {
+    return Promise.reject(new Error("密码需包含数字"));
+  }
+  if (/(.)\1\1/.test(value)) {
+    return Promise.reject(new Error("密码不能有超过3个连续重复字符"));
+  }
+  return Promise.resolve();
+}
+
 const AppHeader: React.FC = () => {
   const router = useRouter();
   const pathname = usePathname();
@@ -30,16 +51,14 @@ const AppHeader: React.FC = () => {
 
   useEffect(() => {
     const handleResize = () => {
-      setIsCollapsed(window.innerWidth < 840); // 小于768px时折叠菜单
+      setIsCollapsed(window.innerWidth < 840);
     };
-
     window.addEventListener("resize", handleResize);
     handleResize();
     return () => window.removeEventListener("resize", handleResize);
   }, []);
 
   useEffect(() => {
-  // 处理路径结尾
     const last = pathname?.split("/").pop() || "";
     let key = "";
     if (last === "knowledge") {
@@ -57,9 +76,7 @@ const AppHeader: React.FC = () => {
     setSelectedKey(key);
   }, [pathname]);
 
-
   const logoutMutation = trpc.user.logoutRouter.logout.useMutation();
-
   const changePasswordMutation = trpc.user.updateUserPassword.useMutation();
 
   const handleUserMenuClick = async ({ key }) => {
@@ -79,7 +96,6 @@ const AppHeader: React.FC = () => {
     } else if (key == "changepassword") {
       setIsChangePwdModalVisible(true);
     }
-
   };
 
   const handleTogglePage = () => {
@@ -191,7 +207,6 @@ const AppHeader: React.FC = () => {
           onFinish={async (values) => {
             try {
               const encryptedPassword = CryptoJS.AES.encrypt(values.newPassword, ENCRYPT_KEY).toString();
-              // 假设后端只需要 newPassword
               await changePasswordMutation.mutateAsync({
                 newPassword: encryptedPassword,
               });
@@ -207,7 +222,7 @@ const AppHeader: React.FC = () => {
             name="newPassword"
             rules={[
               { required: true, message: "请输入新密码" },
-              { min: 6, message: "密码至少6位" },
+              { validator: validatePasswordComplexity },
             ]}
           >
             <Input.Password placeholder="请输入新密码" />
@@ -243,7 +258,6 @@ const AppHeader: React.FC = () => {
         </Form>
       </Modal>
     </AntdHeader>
-
   );
 };
 

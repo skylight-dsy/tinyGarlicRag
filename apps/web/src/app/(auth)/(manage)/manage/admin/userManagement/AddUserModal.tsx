@@ -146,10 +146,14 @@ const AddUserModal: React.FC<AddUserModalProps> = ({
             <Form.Item
               label="用户ID"
               name="identity"
-              rules={[{ required: true, message: "请输入用户ID" }]}
+              rules={[
+                { required: true, message: "请输入用户ID" },
+                { min: 3, message: "用户ID最少3位" },
+              ]}
             >
               <Input placeholder="请输入用户ID" autoComplete="off" />
             </Form.Item>
+
           </Col>
         </Row>
         <Form.Item
