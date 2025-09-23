@@ -1,6 +1,6 @@
 import { DocItem, Message } from "src/models/message";
 import { KnowledgeBase } from "src/types/knowledgeBase";
-import { formatToValidJSON,isValidJSON } from "src/utils/jsonUtils";
+import { formatToValidJSON, isValidJSON } from "src/utils/jsonUtils";
 
 interface History {
   role: string;
@@ -81,7 +81,7 @@ ${text}`
 
   updateMessagesCallback((prevMessages) => [
     ...prevMessages,
-    { sender: "user", text:text, isEnd: true,fileNames: fileNames },
+    { sender: "user", text: text, isEnd: true, fileNames: fileNames },
     { sender: "loading", text: "...", isEnd: false },
   ]);
   setUploadedFiles([]);
@@ -126,9 +126,11 @@ ${text}`
     if (response.body === null) {
       updateMessagesCallback((prevMessages) => [
         ...prevMessages,
-        { sender: "user", text, isEnd: true,fileNames:fileNames },
-        { sender: "loading",
-          text: "似乎是您的参数设置或是智能体文档尚未解析成功，请检查智能体是否有解析成功的文档或者重新设置对话参数！" ,isEnd: true },
+        { sender: "user", text, isEnd: true, fileNames: fileNames },
+        {
+          sender: "loading",
+          text: "似乎是您的参数设置或是智能体文档尚未解析成功，请检查智能体是否有解析成功的文档或者重新设置对话参数！", isEnd: true
+        },
       ]);
       return;
     }
@@ -149,6 +151,9 @@ ${text}`
 
       const lines = buffer.split("\n");
       buffer = lines.pop() || "";
+
+      // Last active time used for pseudo streaming output
+      let last_time = Date.now();
 
       for (const line of lines) {
         if (line.startsWith("data:")) {
@@ -192,7 +197,13 @@ ${text}`
                     isEnd: false,
                   },
                 ]);
-                await new Promise((resolve) => setTimeout(resolve, 50));
+
+                if (Date.now() - last_time < 100) {
+                  last_time = Date.now();
+                  await new Promise((resolve) => setTimeout(resolve, 50));
+                } else {
+                  last_time += 50;
+                }
               }
               continue; // 只输出思考内容
             }
@@ -275,7 +286,7 @@ ${text}`
           headers: {
             "Content-Type": "application/json",
           },
-          body: JSON.stringify({ question:text, conversation: allAnswer }),
+          body: JSON.stringify({ question: text, conversation: allAnswer }),
         });
 
         const data = await titleResponse.json();
@@ -343,7 +354,7 @@ ${text}`
     });
     let sanitizedDocs;
     if (docsData) {
-    // 处理引用数据
+      // 处理引用数据
       sanitizedDocs = docsData.map((doc: any) => ({
         ...doc,
         image_base64: "", // 清空 Base64 数据
@@ -360,17 +371,18 @@ ${text}`
         think: thinkContent,
         docs: sanitizedDocs, // 确保 image_base64 已清空
         thinkTime: finalThinkTime,
-        fileNames:fileNames,
+        fileNames: fileNames,
       });
       updateMessagesCallback((prevMessages) => {
         return [
           ...prevMessages,
-          { sender: "user", text, isEnd: true,fileNames:fileNames },
+          { sender: "user", text, isEnd: true, fileNames: fileNames },
           {
             id: putRes.id,
             sender: "assistant",
             text: allAnswer.replace(/<think>.*?<\/think>/s, ""),
-            docs: docsData, think: thinkContent, thinkTime: finalThinkTime,isEnd: true },
+            docs: docsData, think: thinkContent, thinkTime: finalThinkTime, isEnd: true
+          },
         ];
       });
 

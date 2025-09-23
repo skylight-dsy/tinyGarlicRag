@@ -216,6 +216,9 @@ export const handleSendWithModel = async (
       const lines = buffer.split("\n");
       buffer = lines.pop() || "";
 
+      // Last active time used for pseudo streaming output
+      let last_time = Date.now();
+
       for (const line of lines) {
         if (line.startsWith("data:")) {
           const jsonDataString = line.slice(5).trim();
@@ -279,7 +282,13 @@ export const handleSendWithModel = async (
                     },
                   ];
                 });
-                await new Promise((resolve) => setTimeout(resolve, 50));
+
+                if (Date.now() - last_time < 100) {
+                  last_time = Date.now();
+                  await new Promise((resolve) => setTimeout(resolve, 50));
+                } else {
+                  last_time += 50;
+                }
               }
             }
 
