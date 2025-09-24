@@ -62,6 +62,22 @@ const ConfigForm: React.FC<ConfigFormProps> = ({
     if ("useRaptor" in changedValues) {
       setUseRaptor(changedValues.useRaptor);
     }
+    // avatar 字段变化时，同步 fileList
+    if ("avatar" in changedValues) {
+      const avatar = changedValues.avatar;
+      if (avatar) {
+        setFileList([
+          {
+            thumbUrl: avatar,
+            status: "done",
+            uid: `${Date.now()}`,
+            name: "智能体图片",
+          },
+        ]);
+      } else {
+        setFileList([]);
+      }
+    }
   };
 
   const { envVariables } = useUserStore();
@@ -69,7 +85,23 @@ const ConfigForm: React.FC<ConfigFormProps> = ({
   const updateKnowledgeBase = trpc.knowledge.updateKnowledgeBase.useMutation();
   const createOrUpdateLLM = trpc.knowledge.createOrUpdateLLM.useMutation();
 
-  const { refetch: getLLMSettingsRefetch } = trpc.knowledge.getLLMSettings.useQuery(
+  // 初始化表单和 fileList
+  useEffect(() => {
+    if (formInitialValues.avatar) {
+      setFileList([
+        {
+          thumbUrl: formInitialValues.avatar,
+          status: "done",
+          uid: `${Date.now()}`,
+          name: "智能体图片",
+        },
+      ]);
+    } else {
+      setFileList([]);
+    }
+  }, [formInitialValues.avatar]);
+
+  trpc.knowledge.getLLMSettings.useQuery(
     { knowledgeBaseId: Number(knowledgeBaseId) },
     {
       enabled: true,
@@ -87,34 +119,15 @@ const ConfigForm: React.FC<ConfigFormProps> = ({
 
   const handleUpdateKnowledgeBase = async () => {
     try {
-      const values = await form.validateFields();
+      await form.validateFields();
+      const values = form.getFieldsValue(true);
 
-      const kbId = isNaN(Number(knowledgeBaseId)) ? 0 : Number(knowledgeBaseId);
-      const name = values.name || "默认智能体名称";
-      const description = values.description || "";
-      const avatar = fileList[0]?.thumbUrl || "";
-      const language = values.language || "Chinese";
-      const permission = values.permission || "me";
-      const embedModel = values.embedModel || "BAAI/bge-large-zh-v1.5";
-      const parserId = values.parserId || "book";
-      const chunkTokenNum = values.chunk_token_num || 512;
-      const delimiter = values.delimiter || "\n";
-      const layoutRecognize = values.layout_recognize || false;
-
-      const quote = values.quote ?? true;
-      const selfRag = values.selfRag ?? false;
-      const systemPrompt = values.systemPrompt || "";
-      const prologue = values.prologue || "";
-      const emptyResponse = values.emptyResponse || "";
-      const topN = values.topN ?? 15;
-      const topK = values.topK ?? 2048;
-      const similarityThreshold = values.similarityThreshold ?? 0.1;
-      const vectorSimilarityWeight = values.vectorSimilarityWeight ?? 0.3;
-
+      // 直接用 values 里的所有字段，不需要再一堆 const xxx = ...
+      // 你只需要特殊处理 parserConfig 这种复杂结构
       const parserConfig = {
-        chunk_token_num: chunkTokenNum,
-        delimiter: delimiter,
-        layout_recognize: layoutRecognize,
+        chunk_token_num: values.chunk_token_num || 512,
+        delimiter: values.delimiter || "\n",
+        layout_recognize: values.layout_recognize || false,
         raptor: values.useRaptor
           ? {
             use_raptor: true,
@@ -127,49 +140,47 @@ const ConfigForm: React.FC<ConfigFormProps> = ({
           : undefined,
       };
 
-      // 更新智能体
       await updateKnowledgeBase.mutateAsync({
-        kb_id: kbId,
-        name: name,
-        description: description,
-        avatar: avatar,
-        language: language,
-        permission: permission,
-        embedModel: embedModel,
-        parser_id: parserId,
+        kb_id: isNaN(Number(knowledgeBaseId)) ? 0 : Number(knowledgeBaseId),
+        name: values.name || "默认智能体名称",
+        description: values.description || "",
+        avatar: values.avatar || "",
+        language: values.language || "Chinese",
+        permission: values.permission || "me",
+        embedModel: values.embedModel || "BAAI/bge-large-zh-v1.5",
+        parser_id: values.parserId || "book",
         parser_config: parserConfig,
       });
 
-      // 更新 LLM 配置
       await createOrUpdateLLM.mutateAsync({
-        knowledgeBaseId: kbId,
+        knowledgeBaseId: isNaN(Number(knowledgeBaseId)) ? 0 : Number(knowledgeBaseId),
         llmId: values.llmId ?? envVariables.LLM_V3,
         llmSetting: {
           temperature: values.llmSetting?.temperature ?? 0.1,
-          top_p: 0.3,
-          presence_penalty: 0.4,
-          frequency_penalty: 0.7,
-          max_tokens: values.llmSetting?.max_tokens,
+          top_p: values.llmSetting?.top_p ?? 0.3,
+          presence_penalty: values.llmSetting?.presence_penalty ?? 0.4,
+          frequency_penalty: values.llmSetting?.frequency_penalty ?? 0.7,
+          max_tokens: values.llmSetting?.max_tokens ?? 8000,
         },
-        quote,
-        selfRag,
-        systemPrompt,
-        prologue,
-        emptyResponse,
-        topN,
-        topK,
-        similarityThreshold,
-        vectorSimilarityWeight,
+        quote: values.quote ?? true,
+        selfRag: values.selfRag ?? false,
+        systemPrompt: values.systemPrompt || "",
+        prologue: values.prologue || "",
+        emptyResponse: values.emptyResponse || "",
+        topN: values.topN ?? 15,
+        topK: values.topK ?? 2048,
+        similarityThreshold: values.similarityThreshold ?? 0.1,
+        vectorSimilarityWeight: values.vectorSimilarityWeight ?? 0.3,
       });
 
       handleIdChange?.(knowledgeBaseId);
-      handleNameChange?.(name);
+      handleNameChange?.(values.name);
       handleTabChange?.("upload");
       onStepChange?.(1);
       updateStepStatus?.(0, "finish");
-      if (searchParams && knowledgeBaseName !== name) {
+      if (searchParams && knowledgeBaseName !== values.name) {
         const params = new URLSearchParams(searchParams.toString());
-        params.set("name", name);
+        params.set("name", values.name);
         router.replace(`?${params.toString()}`);
       }
       message.success("智能体更新成功");
@@ -215,16 +226,11 @@ const ConfigForm: React.FC<ConfigFormProps> = ({
     router.push("/knowledge");
   };
 
-  // 仅在组件挂载时触发一次
-  useEffect(() => {
-    if (knowledgeBaseId) {
-      refetch();
-    }
-  }, [knowledgeBaseId]);
-
+  // 上传图片
   const handleCoverUpload = (info: any) => {
     if (info.file.status === "removed") {
       setFileList([]);
+      form.setFieldsValue({ avatar: "" });
       return;
     }
     if (info.fileList.length === 0) {
@@ -242,6 +248,7 @@ const ConfigForm: React.FC<ConfigFormProps> = ({
     }
   };
 
+  // 裁剪弹框确认
   const handleCropOk = (croppedUrl: string) => {
     setFileList([
       {
@@ -257,6 +264,7 @@ const ConfigForm: React.FC<ConfigFormProps> = ({
     message.success("图片裁剪并上传成功");
   };
 
+  // 裁剪弹框取消
   const handleCropCancel = () => {
     setCropModalVisible(false);
     setCropImage(null);
@@ -286,7 +294,7 @@ const ConfigForm: React.FC<ConfigFormProps> = ({
         <Form
           layout="vertical"
           form={form}
-          initialValues={formInitialValues} // 👈 关键
+          initialValues={formInitialValues}
           onValuesChange={handleValuesChange}
         >
           <Form.Item

@@ -78,7 +78,6 @@ const Step1BasicInfo = forwardRef<unknown, Step1BasicInfoProps>(
     const createOrUpdateLLM = trpc.knowledge.createOrUpdateLLM.useMutation();
     const createKnowledgeBase = trpc.knowledge.createKnowledgeBase.useMutation();
 
-    const [isInitialLoad, setIsInitialLoad] = useState(true);
 
     useEffect(() => {
       if (isNew) {

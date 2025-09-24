@@ -13,7 +13,9 @@ export const GetLLMSettingsSchema = z.object({
 
 // 定义 LLM 设置的输出模式
 export const LLMSettingsSchema = z.object({
+  avatar: z.string(),
   name: z.string(),
+  description: z.string(),
   id: z.number(),
   llmId: z.string(),
   llmSetting: z.object({
@@ -95,7 +97,9 @@ export const getLLMSettings = libraryAdminAuthProcedure
 
     // 保证所有字段都有默认值
     return {
+      avatar: knowledgeBase.coverImage ?? "",
       name: knowledgeBase.name,
+      description: knowledgeBase.description ?? "",
       id: llmSettings.id,
       llmId: llmSettings.llmId ?? "",
       llmSetting: {

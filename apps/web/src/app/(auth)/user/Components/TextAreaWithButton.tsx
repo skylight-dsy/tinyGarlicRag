@@ -101,28 +101,29 @@ const TextAreaWithButton: React.FC<TextAreaWithButtonProps> = ({
     }
   }
 
-  // 选项生成（label用formatModelLabel处理）
-  const selectOptions: { value: string; label: React.ReactNode }[] = selectedKnowledgeBase
-    ? [
-      envVariables.LLM_R1 && {
-        value: envVariables.LLM_R1,
-        label: <Tooltip title={envVariables.LLM_R1}>{formatModelLabel(envVariables.LLM_R1)}</Tooltip>,
-      },
-      envVariables.LLM_V3 && {
-        value: envVariables.LLM_V3,
-        label: <Tooltip title={envVariables.LLM_V3}>{formatModelLabel(envVariables.LLM_V3)}</Tooltip>,
-      },
-    ].filter(Boolean) as OptionType[]
+  // 智能体模式下的所有 LLM_ 开头模型选项
+  const llmOptions: OptionType[] = Object.entries(envVariables)
+    .filter(([key, value]) => key.startsWith("LLM_") && value)
+    .map(([key, value]) => ({
+      value: value,
+      label: <Tooltip title={value}>{formatModelLabel(value)}</Tooltip>,
+    }));
+
+  // selectOptions
+  const selectOptions: OptionType[] = selectedKnowledgeBase
+    ? llmOptions
     : [
-      ...baseDirectOptions.map((opt) => ({
-        value: opt.value,
-        label: <Tooltip title={opt.value}>{formatModelLabel(opt.value)}</Tooltip>,
-      })),
-      ...dynamicModelOptions.map((opt) => ({
-        value: opt.value,
-        label: <Tooltip title={opt.value}>{formatModelLabel(opt.value)}</Tooltip>,
-      })),
+      ...[...baseDirectOptions, ...dynamicModelOptions]
+        .reduce<OptionType[]>((acc, cur) => {
+          if (!acc.some((item) => item.value === cur.value)) acc.push(cur);
+          return acc;
+        }, [])
+        .map((opt) => ({
+          value: opt.value,
+          label: <Tooltip title={opt.value}>{formatModelLabel(opt.value)}</Tooltip>,
+        })),
     ];
+
 
   // 当前会话
   const currentConversation = React.useMemo(() => {

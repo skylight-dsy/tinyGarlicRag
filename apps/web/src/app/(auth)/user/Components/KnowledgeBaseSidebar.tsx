@@ -157,16 +157,6 @@ const KnowledgeBaseSidebar = forwardRef<KnowledgeBaseSidebarRef, KnowledgeBaseSi
     setConversationLimit((prevLimit) => prevLimit + 5);
   };
 
-  // 显示的智能体列表
-  const displayKnowledgeBaseList = [...knowledgeBases]
-    .filter((kb) => kb.conversations && kb.conversations.length > 0) // 先过滤掉没有对话的知识库
-    .sort((a, b) => {
-      const aLatest = Math.max(...a.conversations.map((c) => new Date(c.updateTime).getTime()));
-      const bLatest = Math.max(...b.conversations.map((c) => new Date(c.updateTime).getTime()));
-      return bLatest - aLatest;
-    })
-    .slice(0, knowledgeBaseLimit);
-
   // 处理搜索框输入变化
   const handleSearchChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     setSearchValue(e.target.value);
@@ -241,6 +231,16 @@ const KnowledgeBaseSidebar = forwardRef<KnowledgeBaseSidebarRef, KnowledgeBaseSi
     setFullReportVisible(false);
     onCollapse(true);
   };
+
+  const allDisplayKnowledgeBases = [...knowledgeBases]
+    .filter((kb) => kb.conversations && kb.conversations.length > 0)
+    .sort((a, b) => {
+      const aLatest = Math.max(...a.conversations.map((c) => new Date(c.updateTime).getTime()));
+      const bLatest = Math.max(...b.conversations.map((c) => new Date(c.updateTime).getTime()));
+      return bLatest - aLatest;
+    });
+
+  const displayKnowledgeBaseList = allDisplayKnowledgeBases.slice(0, knowledgeBaseLimit);
 
   return (
     <>
@@ -545,8 +545,8 @@ const KnowledgeBaseSidebar = forwardRef<KnowledgeBaseSidebarRef, KnowledgeBaseSi
 
                 {/* 最近使用 */}
                 <Section>
-                  <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between"
-                    ,marginBottom: "10px",marginTop:"28px" }}
+                  <div style={{ display: "flex", alignItems: "center",
+                    justifyContent: "space-between", marginBottom: "10px", marginTop:"28px" }}
                   >
                     <SectionTitle>智能体对话历史</SectionTitle>
                     {knowledgeBases.some((kb) => kb.conversations.length > 0) && (
@@ -588,10 +588,11 @@ const KnowledgeBaseSidebar = forwardRef<KnowledgeBaseSidebarRef, KnowledgeBaseSi
                       </StyledListItem>
                     )}
                   />
-                  {knowledgeBaseLimit < displayKnowledgeBaseList.length && ( // 如果还有更多智能体未显示，显示“更多智能体”链接
-                    <MoreLink onClick={handleLoadMoreKnowledgeBases}>更多智能体</MoreLink>
+                  {knowledgeBaseLimit < allDisplayKnowledgeBases.length && (
+                    <MoreLink onClick={handleLoadMoreKnowledgeBases}>更多智能体对话</MoreLink>
                   )}
                 </Section>
+
               </>
             )}
           </>

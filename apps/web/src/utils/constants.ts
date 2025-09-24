@@ -42,14 +42,16 @@ export const CONVERSATION_SET = {
 };
 
 export const DEFAULT_FORM_VALUES = {
+  avatar: "",
   name: "",
+  description: "",
   llmId: "bge-large-zh",
   llmSetting: {
     temperature: 0.1,
     max_tokens: 15000,
   },
   embedModel: "bge-large-zh",
-  parserId: "Book",
+  parserId: "book",
   useRaptor: true,
   prompt: `
 角色：你是小蒜，你是智能问答助手。你可以帮助用户解答关于相关知识。 用户向你提问时，
