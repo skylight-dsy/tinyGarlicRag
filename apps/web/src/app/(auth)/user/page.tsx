@@ -394,11 +394,13 @@ export default function UserPage() {
       return;
     }
     // 2. 选中它
-    chatState.setSelectedKnowledgeBase(reportKb.id);
+    handleKnowledgeBaseChange(reportKb.id);
+    chatState.setIsConversationSidebarVisible(true);
+    chatState.setShowChatWithAgent(false);
+    chatState.setIsSidebarCollapsed(true);
+    setHeaderVisible(true);
     // 3. 打开报告模式
     chatState.setShowReport(true);
-    // 取消对话侧边栏
-    chatState.setIsConversationSidebarVisible(false);
     // 把对话选择置为空
     handleConversationChange(null);
     chatState.setShowChatWithAgent(false);

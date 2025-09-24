@@ -19,6 +19,7 @@ interface ReportContentPanelProps {
   fullReportContent?: string;
   onCloseReportContent?: () => void;
   fullReportLoading: boolean;
+  isStatic?: boolean;
 }
 
 const STREAM_INTERVAL = 15; // ms
@@ -28,60 +29,76 @@ const ReportContentPanel: React.FC<ReportContentPanelProps> = ({
   fullReportContent,
   onCloseReportContent,
   fullReportLoading,
+  isStatic,
 }) => {
-  // 新增：静态内容和流式内容
-  const [staticContent, setStaticContent] = useState<string>(""); // 已经完整输出的内容
-  const [displayedContent, setDisplayedContent] = useState<string>(""); // 实际显示内容
+  const [displayedContent, setDisplayedContent] = useState<string>("");
   const [isStreaming, setIsStreaming] = useState(false);
   const timerRef = useRef<NodeJS.Timeout | null>(null);
 
+  // 用 ref 记录目标内容和当前动画下标
+  const targetContentRef = useRef<string>("");
+  const streamIndexRef = useRef<number>(0);
+
+  // 断点续播流式动画
   useEffect(() => {
     if (!fullReportContent) {
-      setStaticContent("");
       setDisplayedContent("");
+      targetContentRef.current = "";
+      streamIndexRef.current = 0;
       setIsStreaming(false);
       return;
     }
-    // 如果内容没变且不是加载中，不做动画
-    if (fullReportContent === displayedContent && !fullReportLoading) return;
-
-    // 找到 staticContent 和 fullReportContent 的公共前缀
-    let prefixLen = 0;
-    while (
-      prefixLen < staticContent.length &&
-      prefixLen < fullReportContent.length &&
-      staticContent[prefixLen] === fullReportContent[prefixLen]
-    ) {
-      prefixLen++;
-    }
-    const prefix = fullReportContent.slice(0, prefixLen);
-    const newPart = fullReportContent.slice(prefixLen);
-
-    if (!newPart) {
+    if (isStatic) {
       setDisplayedContent(fullReportContent);
-      setStaticContent(fullReportContent);
+      targetContentRef.current = fullReportContent;
+      streamIndexRef.current = fullReportContent.length;
       setIsStreaming(false);
       return;
     }
 
-    setIsStreaming(true);
-    let i = 0;
-    function stream() {
-      setDisplayedContent(prefix + newPart.slice(0, i));
-      i++;
-      if (i <= newPart.length) {
-        timerRef.current = setTimeout(stream, STREAM_INTERVAL);
-      } else {
-        setIsStreaming(false);
-        setStaticContent(fullReportContent ?? "");
-      }
+    // 内容变短（重置），直接覆盖
+    if (fullReportContent.length < displayedContent.length) {
+      setDisplayedContent(fullReportContent);
+      targetContentRef.current = fullReportContent;
+      streamIndexRef.current = fullReportContent.length;
+      setIsStreaming(false);
+      return;
     }
-    stream();
 
+    // 如果不是动画中，且内容变长，启动动画
+    if (!isStreaming && fullReportContent.length > displayedContent.length) {
+      targetContentRef.current = fullReportContent;
+      streamIndexRef.current = displayedContent.length;
+      setIsStreaming(true);
+
+      const stream = () => {
+        // 动画进行中，如果目标内容变长，自动续播
+        const target = targetContentRef.current;
+        const i = streamIndexRef.current;
+        if (i < target.length) {
+          setDisplayedContent(target.slice(0, i + 1));
+          streamIndexRef.current = i + 1;
+          timerRef.current = setTimeout(stream, STREAM_INTERVAL);
+        } else {
+          setIsStreaming(false);
+        }
+      };
+      stream();
+    }
+
+    // 动画进行中，如果目标内容变长，只需更新目标内容，不重启动画
+    if (isStreaming && fullReportContent.length > targetContentRef.current.length) {
+      targetContentRef.current = fullReportContent;
+    }
+
+
+  }, [fullReportContent, isStatic]);
+
+  useEffect(() => {
     return () => {
       if (timerRef.current) clearTimeout(timerRef.current);
     };
-  }, [fullReportContent]);
+  }, []);
 
   // 其它函数不变
   const handleCopy = async () => {
@@ -104,8 +121,9 @@ const ReportContentPanel: React.FC<ReportContentPanelProps> = ({
 
   const downloadMarkdown = () => {
     if (fullReportContent) {
+      const filename = sanitizeFilename(reportTitle || "报告");
       const blob = new Blob([fullReportContent], { type: "text/markdown;charset=utf-8" });
-      saveAs(blob, `${reportTitle}.md`);
+      saveAs(blob, `${filename}.md`);
       message.success("Markdown 文件下载成功");
     }
   };
@@ -185,6 +203,10 @@ const ReportContentPanel: React.FC<ReportContentPanelProps> = ({
     return paragraphs;
   };
 
+  function sanitizeFilename(filename: string) {
+    return filename.replace(/[\\/:*?"<>|]/g, "_");
+  }
+
   const downloadDOCX = async () => {
     if (!fullReportContent) return;
     try {
@@ -200,7 +222,8 @@ const ReportContentPanel: React.FC<ReportContentPanelProps> = ({
       const blob = new Blob([buffer as unknown as ArrayBuffer], {
         type: "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
       });
-      saveAs(blob, `${reportTitle}.docx`);
+      const filename = sanitizeFilename(reportTitle || "报告");
+      saveAs(blob, `${filename}.docx`);
       message.destroy();
       message.success("DOCX 文件下载成功");
     } catch (error) {

@@ -289,6 +289,7 @@ const MessageListContainer: React.FC<MessageListContainerProps> = ({
           fullReportContent={fullReportContent}
           onCloseReportContent={onCloseReportContent}
           fullReportLoading={fullReportLoading} // 是否加载全量报告
+          isStatic={!!reportMessageId}
         />
       </SplitLayout>
     );

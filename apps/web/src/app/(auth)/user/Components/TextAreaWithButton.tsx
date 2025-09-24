@@ -363,7 +363,7 @@ const TextAreaWithButton: React.FC<TextAreaWithButtonProps> = ({
                 ? "该模型不支持上传文件"
                 : isKnowledgeSearch
                   ? "推荐智能体激活时不可上传文件"
-                  : "上传文件45666"
+                  : "上传文件"
             }
             >
               <span>
