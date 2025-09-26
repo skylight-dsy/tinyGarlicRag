@@ -129,7 +129,8 @@ ${text}`
         { sender: "user", text, isEnd: true, fileNames: fileNames },
         {
           sender: "loading",
-          text: "似乎是您的参数设置或是智能体文档尚未解析成功，请检查智能体是否有解析成功的文档或者重新设置对话参数！", isEnd: true,
+          text: "似乎是您的参数设置或是智能体文档尚未解析成功，请检查智能体是否有解析成功的文档或者重新设置对话参数！",
+          isEnd: true,
         },
       ]);
       return;
@@ -381,7 +382,10 @@ ${text}`
             id: putRes.id,
             sender: "assistant",
             text: allAnswer.replace(/<think>.*?<\/think>/s, ""),
-            docs: docsData, think: thinkContent, thinkTime: finalThinkTime, isEnd: true,
+            docs: docsData,
+            think: thinkContent,
+            thinkTime: finalThinkTime,
+            isEnd: true,
           },
         ];
       });

@@ -230,21 +230,38 @@ const UserManagement: React.FC = () => {
                   parent = findNodeById(deptTreeData as DepartmentTreeNode[], node.parentId);
                   isSecondLevel = parent?.parentId === null;
                 }
-                // 是否展开
-                const isExpanded = expandedKeys.includes(String(node.key));
+                // 三级节点
+                const isThirdLevel = !isFirstLevel && !isSecondLevel;
                 // 是否选中
                 const isSelected = String(node.key) === selectedDeptKey;
+                // 是否选中子节点
+                let selectedNode: DepartmentTreeNode | undefined = undefined;
+                let isChildSelected = false;
+                parent = undefined;
+                if (selectedDeptKey) {
+                  selectedNode = findNodeById(deptTreeData as DepartmentTreeNode[], Number(selectedDeptKey));
+                }
+                if (selectedNode?.parentId) {
+                  parent = findNodeById(deptTreeData as DepartmentTreeNode[], selectedNode.parentId);
+                }
+                isChildSelected = selectedNode?.parentId === node.id || parent?.parentId === node.id;
+                const isHighlighted = isSelected || isChildSelected;
 
                 let color = "#5E5E5E";
                 let background = "none";
 
-                // 二级节点展开时变色
-                if (isSecondLevel && isExpanded) {
+                // 一级节点变色
+                if (isFirstLevel && isHighlighted) {
+                  color = "#4A82EA";
+                }
+
+                // 二级节点变色
+                if (isSecondLevel && isHighlighted) {
                   color = "#4A82EA";
                   background = "#E3EFFF";
                 }
-                // 三级节点选中时变色
-                if (!isFirstLevel && !isSecondLevel && isSelected) {
+                // 三级节点变色
+                if (isThirdLevel && isHighlighted) {
                   color = "#4A82EA";
                   background = "#E3EFFF";
                 }
@@ -257,10 +274,8 @@ const UserManagement: React.FC = () => {
                       fontSize: 15,
                       color,
                       background,
-                      borderRadius: (isSecondLevel && isExpanded)
-        || (!isFirstLevel && !isSecondLevel && isSelected) ? 8 : 0,
-                      padding: (isSecondLevel && isExpanded) ||
-        (!isFirstLevel && !isSecondLevel && isSelected) ? "2px 10px" : undefined,
+                      borderRadius: 8,
+                      padding: "2px 5px",
                       display: "inline-block",
                     }}
                   >
@@ -392,6 +407,9 @@ const Sidebar = styled.div`
   padding: 24px 16px 16px 24px;
   min-width: 220px;
   background: #fff;
+  &&&& .ant-tree-node-content-wrapper {
+    background-color: transparent;
+  }
 `;
 
 const SidebarHeader = styled.div`
