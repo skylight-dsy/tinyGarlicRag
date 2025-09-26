@@ -1,7 +1,7 @@
 "use client";
 
 import {
-  DeleteOutlined, DownloadOutlined, EditOutlined, PlusOutlined,
+  DeleteOutlined, DownloadOutlined, EditOutlined,
   ReloadOutlined, SearchOutlined, SmileOutlined, ToolOutlined, UploadOutlined,
 } from "@ant-design/icons";
 import {
@@ -28,10 +28,9 @@ import FileUpload
   from "src/app/(auth)/(manage)/knowledge/newKnowledge/Components/knowledge/FileManagement/FileManagement";
 import HeaderSection
   from "src/app/(auth)/(manage)/knowledge/newKnowledge/Components/knowledge/HeaderSection/HeaderSection";
-import SectionWrapper
-  from "src/app/(auth)/(manage)/knowledge/newKnowledge/Components/knowledge/HeaderSection/SectionWrapper";
 import { trpc } from "src/server/trpc/api";
 import { BOOK_PLACEHOLDER_BASE64 } from "src/utils/imgs";
+import openPdfInNewTab from "src/utils/openPdfInNewTab";
 import styled from "styled-components";
 
 import PublishKnowledge from "./Components/PublishKnowledge";
@@ -234,13 +233,18 @@ const KnowledgeBaseEditPage = () => {
         if (!response.ok) throw new Error("文件获取失败");
         const blob = await response.blob();
         const pdfUrl = URL.createObjectURL(blob);
-        window.open(pdfUrl, "_blank");
-        // 可选：稍后释放 URL
+
+        // 构造预览页的完整路径（注意路径和参数）
+        const previewUrl = `/pdfView?url=${encodeURIComponent(pdfUrl)}&title=${encodeURIComponent(name)}`;
+        window.open(previewUrl, "_blank");
+
+        // 释放 Blob URL
         setTimeout(() => URL.revokeObjectURL(pdfUrl), 60 * 1000);
       } catch (e) {
         message.error("PDF 预览失败");
       }
-    } else if (/\.docx?$/i.test(name)) {
+    }
+    else if (/\.docx?$/i.test(name)) {
       // doc/docx 还是下载
       const a = document.createElement("a");
       a.href = `/api/downloadFile?doc_id=${id}&doc_name=${encodeURIComponent(name)}`;
@@ -785,7 +789,11 @@ const KnowledgeBaseEditPage = () => {
         if (!response.ok) throw new Error("文件获取失败");
         const blob = await response.blob();
         const pdfUrl = URL.createObjectURL(blob);
-        window.open(pdfUrl, "_blank");
+
+        // 构造预览页 URL，和 handlePreview 一样
+        const previewUrl = `/pdfView?url=${encodeURIComponent(pdfUrl)}&title=${encodeURIComponent(file.name)}`;
+        window.open(previewUrl, "_blank");
+
         setTimeout(() => URL.revokeObjectURL(pdfUrl), 60 * 1000);
       } catch (e) {
         message.error(`${file.name} 预览失败`);

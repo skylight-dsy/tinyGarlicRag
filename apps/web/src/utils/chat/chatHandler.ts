@@ -174,7 +174,6 @@ ${text}`
             // 判断是否在思考阶段
             const thinkStart = currentAnswer.indexOf("<think>");
             const thinkEnd = currentAnswer.indexOf("</think>");
-            const isThinking = false;
 
             // 1. 思考阶段流式输出
             if (thinkStart !== -1 && thinkEnd === -1) {

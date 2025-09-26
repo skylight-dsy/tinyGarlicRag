@@ -229,7 +229,6 @@ const KnowledgeBaseSidebar = forwardRef<KnowledgeBaseSidebarRef, KnowledgeBaseSi
     setCanGenerateReport(true); // 重置报告生成状态
     setShowReport(false);
     setFullReportVisible(false);
-    onCollapse(true);
   };
 
   const allDisplayKnowledgeBases = [...knowledgeBases]
