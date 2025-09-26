@@ -288,16 +288,6 @@ const KnowledgeBaseEditPage = () => {
     setSearchTerm(e.target.value);
   };
 
-  // 计算当前页的数据（先搜索，再分页）
-  const filteredList = fileList.filter((file) =>
-    file.name.toLowerCase().includes(searchTerm.toLowerCase()), // ✅ 确保大小写无关
-  );
-
-  const totalRecords = filteredList.length; // ✅ 计算搜索后总数据量
-  const startIndex = (currentPage - 1) * pageSize;
-  const endIndex = startIndex + pageSize;
-  const paginatedList = filteredList.slice(startIndex, endIndex); // ✅ 先搜索，再分页
-
   const handleTabChange = (tab) => setActiveTab(tab);
 
   const handleRowClick = (record: FileData) => {
@@ -426,6 +416,11 @@ const KnowledgeBaseEditPage = () => {
       },
     };
   });
+
+  // 计算当前页的数据（先搜索，再分页）
+  const filteredTableData = tableData.filter((file) =>
+    file.name.toLowerCase().includes(searchTerm.toLowerCase()),
+  );
 
   const columns = [
     {
@@ -1163,7 +1158,7 @@ const KnowledgeBaseEditPage = () => {
                     </TableHeaderRow>
                   )}
                   <Table
-                    dataSource={tableData}
+                    dataSource={filteredTableData}
                     columns={fileColumns}
                     pagination={{ pageSize: 5, showSizeChanger: false }}
                     rowKey="key"
