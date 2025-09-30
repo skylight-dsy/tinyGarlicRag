@@ -85,7 +85,7 @@ ${text}`
     { sender: "loading", text: "...", isEnd: false },
   ]);
   setUploadedFiles([]);
-  // scrollToBottom();
+  scrollToBottom();
 
   isPausedRef.current = false;
   setIsLoading(true);
