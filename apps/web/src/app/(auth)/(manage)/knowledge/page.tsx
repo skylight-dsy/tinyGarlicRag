@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { trpc } from "src/server/trpc/api";
 import { formatDate } from "src/utils/dayjs";
+import { default_agent_jpg } from "src/utils/fetchUrls";
 import styled from "styled-components";
 
 import EllipsisText from "./configureKnowledge/Components/EllipsisText";
@@ -286,11 +287,11 @@ function KnowledgeBasePage() {
                           <TopSection>
                             <ImageWrapper>
                               <CardImage
-                                src={imageMap[kb.id] || "/default_agent.jpg"}
+                                src={imageMap[kb.id] || default_agent_jpg}
                                 alt={kb.name}
                                 onError={(e) => {
                                   const img = e.target as HTMLImageElement;
-                                  img.src = "/default_agent.jpg";
+                                  img.src = default_agent_jpg;
                                 }}
                               />
                             </ImageWrapper>

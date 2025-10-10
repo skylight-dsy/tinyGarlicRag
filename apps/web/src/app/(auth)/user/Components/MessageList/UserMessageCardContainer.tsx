@@ -2,6 +2,7 @@ import { Button,Card, Image,Input,Tooltip } from "antd";
 import React from "react";
 import { DEFAULT_BACKGROUND_COLOR } from "src/app/clientLayout";
 import { Message } from "src/models/message";
+import { downloadUrl } from "src/utils/fetchUrls";
 import styled from "styled-components";
 
 import { CopyIcon, EditIcon } from "../Icons";
@@ -99,7 +100,7 @@ const UserMessageCardContainer: React.FC<UserMessageCardContainerProps> = ({
                   <FileIcon />
                   <FileInfo>
                     <a
-                      href={`/api/download?file=${encodeURIComponent(file.fileName)}`}
+                      href={`${downloadUrl}?file=${encodeURIComponent(file.fileName)}`}
                       target="_blank"
                       rel="noopener noreferrer"
                       title={file.fileName}

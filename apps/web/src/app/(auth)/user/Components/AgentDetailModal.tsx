@@ -1,9 +1,8 @@
 import { Modal } from "antd";
 import { KnowledgeBaseData } from "src/server/trpc/route/chat/getAvailableKnowLedge";
 import { formatDate } from "src/utils/dayjs";
+import { default_agent_jpg } from "src/utils/fetchUrls";
 import styled from "styled-components";
-
-const DEFAULT_AGENT_IMAGE = "/default_agent.jpg";
 
 interface AgentDetailModal {
   visible: boolean;
@@ -41,11 +40,11 @@ const AgentDetailModal: React.FC<AgentDetailModal> = ({
         <DetailContainer>
           <ImageSection>
             <DetailImage
-              src={agent.coverImage || DEFAULT_AGENT_IMAGE}
+              src={agent.coverImage || default_agent_jpg}
               alt={agent.name}
               onError={(e) => {
                 const img = e.target as HTMLImageElement;
-                img.src = DEFAULT_AGENT_IMAGE;
+                img.src = default_agent_jpg;
               }}
             />
           </ImageSection>

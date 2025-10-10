@@ -14,9 +14,7 @@ interface AgentCardProps extends React.HTMLAttributes<HTMLDivElement> {
   onFavorite: (id: number) => Promise<void>;
   onUnfavorite: (id: number) => Promise<void>;
 }
-
-
-const DEFAULT_AGENT_IMAGE = "/default_agent.jpg"; // 添加默认图片路径
+import { default_agent_jpg } from "src/utils/fetchUrls";
 
 // 计算火把数的辅助函数
 function getAgentFireCount(agent: KnowledgeBaseData, sortedAgents: KnowledgeBaseData[]) {
@@ -47,11 +45,11 @@ const AgentCard: React.FC<AgentCardProps> = ({
         {/* 左上：图片 */}
         <ImageArea>
           <CardImage
-            src={agent.coverImage || DEFAULT_AGENT_IMAGE}
+            src={agent.coverImage || default_agent_jpg}
             alt={agent.name}
             onError={(e) => {
               const img = e.target as HTMLImageElement;
-              img.src = DEFAULT_AGENT_IMAGE;
+              img.src = default_agent_jpg;
             }}
           />
         </ImageArea>

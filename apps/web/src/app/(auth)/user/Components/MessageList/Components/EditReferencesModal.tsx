@@ -2,6 +2,7 @@ import { UploadOutlined } from "@ant-design/icons";
 import { Button, Checkbox, Input, List, message, Modal, Spin, Upload } from "antd";
 import React, { useEffect } from "react";
 import { KnowledgeBaseData } from "src/server/trpc/route/chat/getAvailableKnowLedge";
+import { uploadFileToReportUrl } from "src/utils/fetchUrls";
 
 export interface Reference {
   title: string;
@@ -95,7 +96,7 @@ const EditReferencesModal: React.FC<EditReferencesModalProps> = ({
     const formData = new FormData();
     formData.append("file", file);
     try {
-      const res = await fetch("/api/uploadFileToReport", {
+      const res = await fetch(uploadFileToReportUrl, {
         method: "POST",
         body: formData,
       });

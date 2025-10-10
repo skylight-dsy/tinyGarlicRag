@@ -41,6 +41,8 @@ WORKDIR /app
 
 # 从第一个阶段复制构建的文件
 COPY --from=builder /app/apps/web/.next ./.next
+COPY --from=builder /app/apps/web/next.config.mjs ./next.config.mjs
+COPY --from=builder /app/apps/web/start.mjs ./start.mjs
 COPY --from=builder /app/apps/web/public ./public
 COPY --from=builder /app/apps/web/package.json ./package.json
 COPY --from=builder /app/pnpm-lock.yaml ./pnpm-lock.yaml

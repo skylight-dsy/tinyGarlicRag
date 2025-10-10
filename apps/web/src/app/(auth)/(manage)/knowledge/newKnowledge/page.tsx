@@ -23,6 +23,7 @@ import StepsNavigation from
 import PublishPage from "src/app/(auth)/(manage)/knowledge/newKnowledge/Components/knowledge/Publish/KnowledgePublish";
 import { trpc } from "src/server/trpc/api";
 import { useUserStore } from "src/store/userStore";
+import { downloadFileUrl, uploadUrl } from "src/utils/fetchUrls";
 import { BOOK_PLACEHOLDER_BASE64 } from "src/utils/imgs";
 
 interface FileData {
@@ -286,7 +287,7 @@ const KnowledgeBaseEditPage = () => {
 
   const handleDownload = async (docId: string, docName: string) => {
     try {
-      const response = await fetch(`/api/downloadFile?doc_id=${docId}&doc_name=${docName}`);
+      const response = await fetch(`${downloadFileUrl}?doc_id=${docId}&doc_name=${docName}`);
       if (!response.ok) throw new Error(`无法下载文件: ${await response.text()}`);
 
       const blob = await response.blob();
@@ -486,7 +487,7 @@ const KnowledgeBaseEditPage = () => {
         formData.append("run", "1");
         formData.append("parser_id", "book");
 
-        const response = await fetch("/api/upload", {
+        const response = await fetch(uploadUrl, {
           method: "POST",
           body: formData,
         });

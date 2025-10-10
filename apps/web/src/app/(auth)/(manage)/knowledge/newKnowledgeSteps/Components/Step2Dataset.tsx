@@ -9,6 +9,7 @@ import SectionWrapper
   from "src/app/(auth)/(manage)/knowledge/newKnowledge/Components/knowledge/HeaderSection/SectionWrapper";
 import { trpc } from "src/server/trpc/api";
 import { debounce } from "src/utils/debounce";
+import { downloadFileUrl, uploadUrl } from "src/utils/fetchUrls";
 import styled from "styled-components";
 
 const MainContent = styled.div`
@@ -220,7 +221,7 @@ export default function Step2Dataset(
         formData.append("run", "1");
         formData.append("parser_id", parserId);
         formData.append("kb_id", String(remoteId));
-        const response = await fetch("/api/upload", {
+        const response = await fetch(uploadUrl, {
           method: "POST",
           body: formData,
         });
@@ -252,7 +253,7 @@ export default function Step2Dataset(
   // 下载
   const handleDownload = async (docId: string, docName: string) => {
     try {
-      const response = await fetch(`/api/downloadFile?doc_id=${docId}&doc_name=${docName}`);
+      const response = await fetch(`${downloadFileUrl}?doc_id=${docId}&doc_name=${docName}`);
       if (!response.ok) throw new Error(`无法下载文件: ${await response.text()}`);
       const blob = await response.blob();
       const contentDisposition = response.headers.get("Content-Disposition") || `${docId}.txt`;
@@ -361,7 +362,7 @@ export default function Step2Dataset(
     const { id, name } = record;
     if (/\.pdf$/i.test(name)) {
       try {
-        const response = await fetch(`/api/downloadFile?doc_id=${id}&doc_name=${encodeURIComponent(name)}`);
+        const response = await fetch(`${downloadFileUrl}?doc_id=${id}&doc_name=${encodeURIComponent(name)}`);
         if (!response.ok) throw new Error("文件获取失败");
         const blob = await response.blob();
         const pdfUrl = URL.createObjectURL(blob);
@@ -374,7 +375,7 @@ export default function Step2Dataset(
     } else if (/\.docx?$/i.test(name)) {
       // doc/docx 还是下载
       const a = document.createElement("a");
-      a.href = `/api/downloadFile?doc_id=${id}&doc_name=${encodeURIComponent(name)}`;
+      a.href = `${downloadFileUrl}?doc_id=${id}&doc_name=${encodeURIComponent(name)}`;
       a.download = name;
       document.body.appendChild(a);
       a.click();
@@ -401,7 +402,7 @@ export default function Step2Dataset(
     // 依次新开标签页预览 PDF
     for (const file of pdfFiles) {
       try {
-        const response = await fetch(`/api/downloadFile?doc_id=${file.id}&doc_name=${encodeURIComponent(file.name)}`);
+        const response = await fetch(`${downloadFileUrl}?doc_id=${file.id}&doc_name=${encodeURIComponent(file.name)}`);
         if (!response.ok) throw new Error("文件获取失败");
         const blob = await response.blob();
         const pdfUrl = URL.createObjectURL(blob);
@@ -512,7 +513,7 @@ export default function Step2Dataset(
     const selectedFiles = tableData.filter((item) => selectedRowKeys.includes(item.key));
     for (const file of selectedFiles) {
       const a = document.createElement("a");
-      a.href = `/api/downloadFile?doc_id=${file.id}&doc_name=${encodeURIComponent(file.name)}`;
+      a.href = `${downloadFileUrl}?doc_id=${file.id}&doc_name=${encodeURIComponent(file.name)}`;
       a.download = file.name;
       document.body.appendChild(a);
       a.click();

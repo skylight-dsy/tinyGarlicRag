@@ -1,6 +1,8 @@
 import { httpBatchLink } from "@trpc/client";
 import { createTRPCReact } from "@trpc/react-query";
 import { useRouter } from "next/navigation";
+import { join } from "path";
+import { BASE_PATH } from "src/utils/processEnv";
 import SuperJSON from "superjson";
 
 import { AppRouter } from "./router";
@@ -14,7 +16,7 @@ export function createTrpcClient() {
     links: [
       // 使用httpBatchLink来合并请求
       httpBatchLink ({
-        url: "/api/trpc",
+        url:  join(BASE_PATH, "/api/trpc"),
         async fetch(url, options) {
           const response = await fetch(url, options);
 

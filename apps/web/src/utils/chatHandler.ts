@@ -2,6 +2,8 @@ import { DocItem, Message } from "src/models/message";
 import { KnowledgeBase } from "src/types/knowledgeBase";
 import { formatToValidJSON,isValidJSON } from "src/utils/jsonUtils";
 
+import { getConversationSummaryUrl, sendQueryUrl } from "./fetchUrls";
+
 interface History {
   role: string;
   content: string;
@@ -86,7 +88,6 @@ ${text}`
   setInputValue("");
   setIsFaqVisible(false);
 
-  const url = "/api/sendQuery";
   abortControllerRef.current = new AbortController();
   const startTime = performance.now();
   let tokenCount: number;
@@ -98,7 +99,7 @@ ${text}`
   let thinkEndTime: number | null = null;
 
   try {
-    const response = await fetch(url, {
+    const response = await fetch(sendQueryUrl, {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
@@ -203,7 +204,7 @@ ${text}`
 
     if (messages.length == 0) {
       try {
-        const titleResponse = await fetch("/api/getConversationSummary", {
+        const titleResponse = await fetch(getConversationSummaryUrl, {
           method: "POST",
           headers: {
             "Content-Type": "application/json",

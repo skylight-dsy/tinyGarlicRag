@@ -1,6 +1,10 @@
+import { join } from "path";
 import { Message } from "src/models/message";
 import { Conversation } from "src/types/knowledgeBase";
 import { formatToValidJSON, isValidJSON } from "src/utils/jsonUtils";
+
+import { getConversationSummaryUrl } from "../fetchUrls";
+import { BASE_PATH } from "../processEnv";
 
 const MAX_TOKEN_LENGTH = Number(process.env.NEXT_PUBLIC_MAX_TOKEN_LENGTH) || 53000;
 
@@ -78,7 +82,7 @@ export const handleSendWithModel = async (
   setInputValue("");
   setIsFaqVisible(false);
 
-  const url = "/api/sendQueryToModel";
+  const url = join(BASE_PATH, "/api/sendQueryToModel");
   abortControllerRef.current = new AbortController();
   let thinkContent = "";
   let finalAnswer = "";
@@ -348,7 +352,7 @@ export const handleSendWithModel = async (
 
     if (messages.length == 0) {
       try {
-        const titleResponse = await fetch("/api/getConversationSummary", {
+        const titleResponse = await fetch(getConversationSummaryUrl, {
           method: "POST",
           headers: {
             "Content-Type": "application/json",

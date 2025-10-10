@@ -5,9 +5,10 @@
   "scripts": {
     "dev": "cross-env NEXT_PUBLIC_USE_MOCK=1 next dev",
     "dev:server": "cross-env NEXT_PUBLIC_USE_MOCK=0 next dev",
-    "start": "next start",
+    "start": "node start.mjs",
+    "serve:next": "next start",
     "build": "npm run build:next",
-    "build:next": "cross-env BUILDING=1 next build",
+    "build:next": "rimraf .next.backup && cross-env BUILDING=1 NEXT_PUBLIC_BASE_PATH=/@BASE_PATH@ next build --no-mangling",
     "test": "jest --passWithNoTests",
     "orm": "dotenv -e .env.development -- npx mikro-orm",
     "ormCreate": "dotenv -e .env.development -- npx mikro-orm migration:create",
@@ -89,7 +90,8 @@
     "trpc-openapi": "1.2.0",
     "xlsx": "^0.18.5",
     "zod": "3.23.6",
-    "zustand": "4.5.5"
+    "zustand": "4.5.5",
+    "replace-in-file": "8.3.0"
   },
   "devDependencies": {
     "@mikro-orm/cli": "6.1.12",
@@ -111,7 +113,8 @@
     "rimraf": "5.0.5",
     "ts-log": "2.2.5",
     "ts-node": "10.4.0",
-    "typescript": "5.5.2"
+    "typescript": "5.5.2",
+    "terser-webpack-plugin": "5.3.10"
   },
   "mikro-orm": {
     "useTsNode": true,

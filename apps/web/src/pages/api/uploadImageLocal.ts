@@ -7,6 +7,7 @@ import path from "path";
 import { OperationLog } from "src/server/db/entities/operationLog";
 import { User } from "src/server/db/entities/user";
 import { EXPIRE_TIME } from "src/server/trpc/middleware/verifyToken";
+import { downloadUrl } from "src/utils/fetchUrls";
 import { forkEntityManager } from "src/utils/getOrm";
 import redis from "src/utils/redis/redis";
 
@@ -91,7 +92,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
         console.log(`[${key}]${typeof idx === "number" ? `[${idx}]` : ""} 已拷贝到: ${targetPath}`);
         result.push({
           fileName: safeFileName,
-          url: `/api/download?file=${encodeURIComponent(safeFileName)}`,
+          url: `${downloadUrl}?file=${encodeURIComponent(safeFileName)}`,
         });
       } catch (err) {
         console.error(`[${key}]${typeof idx === "number" ? `[${idx}]` : ""} 文件处理失败: ${filepath}`, err);

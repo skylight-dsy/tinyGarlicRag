@@ -5,6 +5,7 @@ import { ICON_COLOR, ICON_COLOR_HOVER } from "src/app/clientLayout";
 import { AdminIcon, SendIcon, UploadIcon } from "src/icons/tinyGarlicIcon";
 import { useUserStore } from "src/store/userStore";
 import { Conversation, KnowledgeBase } from "src/types/knowledgeBase";
+import { uploadAndParseGetContentUrl,uploadImageLocalUrl } from "src/utils/fetchUrls";
 import styled from "styled-components";
 
 import { RichEditableInput } from "./RichEditableInput";
@@ -221,7 +222,7 @@ const TextAreaWithButton: React.FC<TextAreaWithButtonProps> = ({
   async function uploadImageToBackend(file: File) {
     const formData = new FormData();
     formData.append("file", file);
-    const res = await fetch("/api/uploadImageLocal", {
+    const res = await fetch(uploadImageLocalUrl, {
       method: "POST",
       body: formData,
       credentials: "include", // 保证 cookie 带上
@@ -370,7 +371,7 @@ const TextAreaWithButton: React.FC<TextAreaWithButtonProps> = ({
                 <Upload
                   fileList={uploadedFiles}
                   disabled={isUploadDisabled}
-                  action="/api/uploadAndParseGetContent"
+                  action={uploadAndParseGetContentUrl}
                   multiple
                   maxCount={3}
                   showUploadList={false}

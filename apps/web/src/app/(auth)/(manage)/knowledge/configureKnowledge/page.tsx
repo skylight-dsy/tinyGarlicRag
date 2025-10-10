@@ -29,8 +29,8 @@ import FileUpload
 import HeaderSection
   from "src/app/(auth)/(manage)/knowledge/newKnowledge/Components/knowledge/HeaderSection/HeaderSection";
 import { trpc } from "src/server/trpc/api";
+import { downloadFileUrl, uploadUrl } from "src/utils/fetchUrls";
 import { BOOK_PLACEHOLDER_BASE64 } from "src/utils/imgs";
-import openPdfInNewTab from "src/utils/openPdfInNewTab";
 import styled from "styled-components";
 
 import PublishKnowledge from "./Components/PublishKnowledge";
@@ -229,7 +229,7 @@ const KnowledgeBaseEditPage = () => {
     const { id, name } = record;
     if (/\.pdf$/i.test(name)) {
       try {
-        const response = await fetch(`/api/downloadFile?doc_id=${id}&doc_name=${encodeURIComponent(name)}`);
+        const response = await fetch(`${downloadFileUrl}?doc_id=${id}&doc_name=${encodeURIComponent(name)}`);
         if (!response.ok) throw new Error("文件获取失败");
         const blob = await response.blob();
         const pdfUrl = URL.createObjectURL(blob);
@@ -247,7 +247,7 @@ const KnowledgeBaseEditPage = () => {
     else if (/\.docx?$/i.test(name)) {
       // doc/docx 还是下载
       const a = document.createElement("a");
-      a.href = `/api/downloadFile?doc_id=${id}&doc_name=${encodeURIComponent(name)}`;
+      a.href = `${downloadFileUrl}?doc_id=${id}&doc_name=${encodeURIComponent(name)}`;
       a.download = name;
       document.body.appendChild(a);
       a.click();
@@ -351,7 +351,7 @@ const KnowledgeBaseEditPage = () => {
 
   const handleDownload = async (docId: string, docName: string) => {
     try {
-      const response = await fetch(`/api/downloadFile?doc_id=${docId}&doc_name=${docName}`);
+      const response = await fetch(`${downloadFileUrl}?doc_id=${docId}&doc_name=${docName}`);
       if (!response.ok) throw new Error(`无法下载文件: ${await response.text()}`);
 
       const blob = await response.blob();
@@ -701,7 +701,7 @@ const KnowledgeBaseEditPage = () => {
         formData.append("kb_id", remoteId);
         formData.append("run", "1");
         formData.append("parser_id", "book");
-        const response = await fetch("/api/upload", {
+        const response = await fetch(uploadUrl, {
           method: "POST",
           body: formData,
         });
@@ -752,7 +752,7 @@ const KnowledgeBaseEditPage = () => {
         formData.append("run", "1");
         formData.append("parser_id", parserId);
         formData.append("kb_id", String(remoteId));
-        const response = await fetch("/api/upload", {
+        const response = await fetch(uploadUrl, {
           method: "POST",
           body: formData,
         });
@@ -785,7 +785,8 @@ const KnowledgeBaseEditPage = () => {
     // 依次新开标签页预览 PDF
     for (const file of pdfFiles) {
       try {
-        const response = await fetch(`/api/downloadFile?doc_id=${file.id}&doc_name=${encodeURIComponent(file.name)}`);
+        const url = `${downloadFileUrl}?doc_id=${file.id}&doc_name=${encodeURIComponent(file.name)}`;
+        const response = await fetch(url);
         if (!response.ok) throw new Error("文件获取失败");
         const blob = await response.blob();
         const pdfUrl = URL.createObjectURL(blob);
@@ -900,7 +901,7 @@ const KnowledgeBaseEditPage = () => {
     const selectedFiles = tableData.filter((item) => selectedRowKeys.includes(item.key));
     for (const file of selectedFiles) {
       const a = document.createElement("a");
-      a.href = `/api/downloadFile?doc_id=${file.id}&doc_name=${encodeURIComponent(file.name)}`;
+      a.href = `${downloadFileUrl}?doc_id=${file.id}&doc_name=${encodeURIComponent(file.name)}`;
       a.download = file.name;
       document.body.appendChild(a);
       a.click();

@@ -12,6 +12,7 @@ import {
 } from "src/icons/tinyGarlicIcon";
 import { trpc } from "src/server/trpc/api";
 import { Conversation,KnowledgeBase } from "src/types/knowledgeBase";
+import { default_agent_jpg } from "src/utils/fetchUrls";
 import styled from "styled-components";
 
 import AgentDetailModal from "./AgentDetailModal";
@@ -602,7 +603,7 @@ const KnowledgeBaseSidebar = forwardRef<KnowledgeBaseSidebarRef, KnowledgeBaseSi
         <KnowledgeBaseHeader
           knowledgeBaseName={selectedKnowledgeBaseData.name}
           onViewDetails={() => handleViewDetails(selectedKnowledgeBaseData)}
-          knowledgeBaseCover={selectedKnowledgeBaseData.coverImage || "/default_agent.jpg"}
+          knowledgeBaseCover={selectedKnowledgeBaseData.coverImage || default_agent_jpg}
         />
       )}
       {/* 添加 AgentDetailModal */}

@@ -1,3 +1,5 @@
+import { getReportConversationSummaryUrl } from "src/utils/fetchUrls";
+
 /**
  * 智慧报告对话生成标题并自动重命名
  * @param conversationId 会话ID
@@ -15,7 +17,7 @@ export const handleAutoRenameReportConversation = async (
 ) => {
   try {
     // 1. 调用后端接口生成标题
-    const titleResponse = await fetch("/api/getReportConversationSummary", {
+    const titleResponse = await fetch(getReportConversationSummaryUrl, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ question, conversation: conversationId }),
