@@ -43,14 +43,11 @@ function KnowledgeBasePage() {
   // 首屏加载基础信息
   useEffect(() => {
     if (data) {
-    // 修正 creator.department 类型
       const processed = data.data.map((kb) => ({
         ...kb,
         creator: {
           ...kb.creator,
-          department: typeof kb.creator.department === "string"
-            ? kb.creator.department
-            : (kb.creator.department?.name || "未知"),
+          department: kb.creator?.department || "未知",
         },
       }));
       setKnowledgeBases(processed);
@@ -73,6 +70,7 @@ function KnowledgeBasePage() {
       });
     }
   }, [data]);
+
 
   const handleCreateKnowledgeBase = () => {
     sessionStorage.removeItem("step");

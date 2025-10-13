@@ -380,10 +380,10 @@ const PermissionManagementPage: React.FC<PermissionManagementPageProps> = ({
       ...selectedUsers,
       [name]: allSelectedUsers,
     });
-    console.log(allSelectedKeys, allSelectedUsers);
   };
 
   const addUserToKnowledgeBase = trpc.manage.addUserToKnowledgeBase.useMutation();
+  const findUserByIdentityAndName = trpc.user.findUserByIdentityAndName.useMutation();
 
   // 添加用户到智能体
   const addUsersToKnowledgeBase = () => {
@@ -709,30 +709,48 @@ const PermissionManagementPage: React.FC<PermissionManagementPageProps> = ({
             form={form}
             style={{ marginBottom: "20px" }}
             layout="inline"
-            onFinish={(value) => {
-              setModalSearchQuery(value);
+            onFinish={async (value) => {
+              try {
+                const res = await findUserByIdentityAndName.mutateAsync({
+                  identity: value.identity,
+                  userName: value.name,
+                });
+                if (res.code === "SUCCESS" && res.user) {
+                  setModalTableData([res.user]);
+                  setSelectedRowKeys((prev) => ({ ...prev, modal: []}));
+                  setSelectedUsers((prev) => ({ ...prev, modal: []}));
+                } else {
+                  setModalTableData([]);
+                  message.warning("未找到匹配的用户！");
+                }
+              } catch (error) {
+                setModalTableData([]);
+                message.error("查询用户失败，请重试！");
+              }
             }}
           >
             <Form.Item
               label="用户ID"
               name="identity"
-              rules={[
-                { required: true, message: "请填写用户ID" },
-              ]}
+              rules={[{ required: true, message: "请填写用户ID" }]}
             >
-              <Input></Input>
+              <Input />
             </Form.Item>
             <Form.Item
               label="姓名"
               name="name"
-              rules={[
-                { required: true, message: "请填写姓名" },
-              ]}
+              rules={[{ required: true, message: "请填写姓名" }]}
             >
-              <Input></Input>
+              <Input />
             </Form.Item>
             <Form.Item>
-              <Button htmlType="submit">搜索</Button>
+              <Button
+                htmlType="submit"
+                loading={findUserByIdentityAndName.isLoading}
+                style={{ maxWidth: 65 }}
+              >
+                搜索
+              </Button>
             </Form.Item>
           </Form>
           <Table

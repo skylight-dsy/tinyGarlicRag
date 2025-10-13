@@ -732,14 +732,6 @@ const KnowledgeBaseEditPage = () => {
     }
     setIsUploading(true);
     try {
-      // 这里优先用缓存的 parserData.parserId，没有就 refetch 一下
-      // let parserId = parserData?.parserId;
-      // if (!parserId) {
-      //   // refetch 返回 { data: { parserId } }
-      //   const refetchResult = await refetchParserId();
-      //   parserId = refetchResult.data?.parserId;
-      // }
-      // if (!parserId )
       const parserId = "book"; // 兜底
 
       for (const file of pendingFiles) {

@@ -1,11 +1,25 @@
 import { EntityManager } from "@mikro-orm/core";
+import { Department } from "src/server/db/entities/department";
 import { KnowledgeBase } from "src/server/db/entities/knowledgeBase";
 import { KnowledgeBaseUserRelation } from "src/server/db/entities/knowledgeBaseUserRelation";
 import { Role, User } from "src/server/db/entities/user";
-import { UserFavoriteKnowledgeBase } from "src/server/db/entities/userFavoriteKnowledgeBase"; // 假设用于存储用户收藏的知识库
+import { UserFavoriteKnowledgeBase } from "src/server/db/entities/userFavoriteKnowledgeBase";
 import { libraryAdminAuthProcedure } from "src/server/trpc/procedure/base";
 import { forkEntityManager } from "src/utils/getOrm";
-import { z } from "zod"; // 确保从 zod 库中导入 z
+import { z } from "zod";
+
+// 递归获取部门全路径字符串
+function getDepartmentFullName(dept?: Department): string {
+  if (!dept) return "";
+  const names: string[] = [];
+  let current: Department | undefined = dept;
+  // 递归到最顶级
+  while (current) {
+    names.unshift(current.name);
+    current = current.parent;
+  }
+  return names.join("/");
+}
 
 export const getManageableKnowledgeBases = libraryAdminAuthProcedure
   .meta({
@@ -28,7 +42,8 @@ export const getManageableKnowledgeBases = libraryAdminAuthProcedure
 
     // 定义返回结果格式化函数
     const formatKnowledgeBase = async (kb: KnowledgeBase) => {
-      const creator = await em.findOne(User, { id: kb.userId });
+      // 递归 populate parent，确保 parent 不为 undefined
+      const creator = await em.findOne(User, { id: kb.userId }, { populate: ["department.parent.parent.parent"]});
       return {
         id: kb.id,
         name: kb.name,
@@ -37,10 +52,10 @@ export const getManageableKnowledgeBases = libraryAdminAuthProcedure
         createTime: kb.createTime,
         coverImage: null,
         knowledgeBaseId: kb.knowledgeBaseId,
-        isFavorite: favoriteKnowledgeBaseIds.has(kb.id), // 判断是否被用户收藏
+        isFavorite: favoriteKnowledgeBaseIds.has(kb.id),
         creator: {
           name: creator?.name || "未知",
-          department: creator?.department || "未知",
+          department: getDepartmentFullName(creator?.department) || "未知",
         },
         permission: kb.permission,
       };
