@@ -174,7 +174,7 @@ const KnowledgeBaseSidebar = forwardRef<KnowledgeBaseSidebarRef, KnowledgeBaseSi
     handleKnowledgeBaseClick,
   }));
 
-  console.log(isConversationSidebarVisible, selectedKnowledgeBaseData, headerVisible);
+
   // 搜索智能体对话和直接与大模型的对话
   const filteredConversations = [
     ...directModelConversations.map((conv) => ({
@@ -413,7 +413,7 @@ const KnowledgeBaseSidebar = forwardRef<KnowledgeBaseSidebarRef, KnowledgeBaseSi
             </Button>
             {/* 搜索框 */}
             <Input
-              placeholder="搜索历史对话/智能体"
+              placeholder="搜索历史对话/智能体对话"
               prefix={<SearchOutlined />}
               value={searchValue}
               onChange={handleSearchChange}

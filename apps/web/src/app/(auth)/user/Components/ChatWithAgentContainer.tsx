@@ -185,7 +185,7 @@ const ChatWithAgentContainer: React.FC<ChatWithAgentContainerProps> = ({
   // 更新对话数量
   useEffect(() => {
     if (conversationsData?.data) {
-      setConversationCount(conversationsData.data.length);
+      setConversationCount(conversationsData.data[0].data.length);
     }
   }, [conversationsData]);
 

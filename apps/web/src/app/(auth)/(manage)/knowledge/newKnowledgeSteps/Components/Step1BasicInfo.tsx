@@ -343,7 +343,6 @@ const Step1BasicInfo = forwardRef<unknown, Step1BasicInfoProps>(
               <Form.Item
                 label="智能体封面"
                 name="avatar"
-                rules={[{ required: true, message: "请上传智能体封面" }]}
               >
                 <Upload
                   listType="picture-card"

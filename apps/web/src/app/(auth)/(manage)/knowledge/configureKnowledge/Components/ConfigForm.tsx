@@ -322,9 +322,6 @@ const ConfigForm: React.FC<ConfigFormProps> = ({
           <Form.Item
             label="智能体封面："
             name="avatar"
-            rules={[
-              { required: true, message: "请上传智能体封面" },
-            ]}
           >
             <Upload
               listType="picture-card"

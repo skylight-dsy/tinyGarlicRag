@@ -1,4 +1,4 @@
-import { Form, Input, message,Modal, Select,Slider, Switch } from "antd";
+import { Form, Input, message, Modal, Select, Slider, Switch, Tooltip } from "antd";
 import { useEffect, useState } from "react";
 
 const { Option } = Select;
@@ -26,9 +26,20 @@ const parserOptions = [
     label: (
       <div>
         <div style={{ fontWeight: 500 }}>Naive</div>
-        <div style={{ color: "#888", fontSize: 12 }}>
-          通用解析方法，能够解析大部分文件，需要设置合适的Chunk中的Token数量，建议使用512。
-        </div>
+        <Tooltip
+          placement="right"
+          title="通用解析方法，能够解析大部分文件，需要设置合适的Chunk中的Token数量，建议使用512。"
+        >
+          <div
+            style={{
+              color: "#888",
+              fontSize: 12,
+              cursor: "pointer",
+            }}
+          >
+            通用解析方法，能够解析大部分文件，需要设置合适的Chunk中的Token数量，建议使用512。
+          </div>
+        </Tooltip>
       </div>
     ),
     shortLabel: "Naive",
@@ -38,9 +49,20 @@ const parserOptions = [
     label: (
       <div>
         <div style={{ fontWeight: 500 }}>Flow_Chart</div>
-        <div style={{ color: "#888", fontSize: 12 }}>
-          专用解析方法，专门用于解析流程图文件。
-        </div>
+        <Tooltip
+          placement="right"
+          title="专用解析方法，专门用于解析流程图文件。"
+        >
+          <div
+            style={{
+              color: "#888",
+              fontSize: 12,
+              cursor: "pointer",
+            }}
+          >
+            专用解析方法，专门用于解析流程图文件。
+          </div>
+        </Tooltip>
       </div>
     ),
     shortLabel: "Flow_Chart",
@@ -50,26 +72,35 @@ const parserOptions = [
     label: (
       <div>
         <div style={{ fontWeight: 500 }}>Book</div>
-        <div style={{ color: "#888", fontSize: 12 }}>
-          PDF专用解析方法，对于具备明显层次标题结构的文档解析质量较高，但速度较慢，且并不适配所有PDF，可以尝试。
-        </div>
+        <Tooltip
+          placement="right"
+          title="PDF专用解析方法，对于具备明显层次标题结构的文档解析质量较高，但速度较慢，且并不适配所有PDF，可以尝试。"
+        >
+          <div
+            style={{
+              color: "#888",
+              fontSize: 12,
+              cursor: "pointer",
+            }}
+          >
+            PDF专用解析方法，对于具备明显层次标题结构的文档解析质量较高，但速度较慢，且并不适配所有PDF，可以尝试。
+          </div>
+        </Tooltip>
       </div>
     ),
     shortLabel: "Book",
   },
 ];
 
-
 const ParserConfigModal: React.FC<ParserConfigModalProps> = ({
   visible, onCancel, onSubmit, parserConfig: initialConfig,
 }) => {
   const [form] = Form.useForm();
-  const [loading, setLoading] = useState(false); // 新增
+  const [loading, setLoading] = useState(false);
 
   useEffect(() => {
     if (visible) {
       document.body.style.overflow = "hidden";
-      // 初始化表单值
       form.setFieldsValue({
         ...initialConfig,
       });
@@ -84,7 +115,7 @@ const ParserConfigModal: React.FC<ParserConfigModalProps> = ({
   const handleConfigSubmit = async () => {
     try {
       const values = await form.validateFields();
-      setLoading(true); // 进入loading
+      setLoading(true);
       await onSubmit(values);
       message.success("文档解析方式更改成功");
       setLoading(false);
@@ -103,7 +134,7 @@ const ParserConfigModal: React.FC<ParserConfigModalProps> = ({
       onCancel={onCancel}
       okText="确认"
       cancelText="取消"
-      okButtonProps={{ loading }} // 关键：按钮loading
+      okButtonProps={{ loading }}
       maskClosable={false}
       destroyOnClose
     >
