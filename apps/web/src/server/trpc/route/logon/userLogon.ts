@@ -22,7 +22,8 @@ export const RegisterInput = z.object({
   departmentId: z.number({ required_error: "请选择部门/团队" }),
   phone: z.string().optional(),
   email: z.string().optional(),
-  title: z.string().optional(), // 新增职位
+  title: z.string().optional(),
+  remark: z.string().optional(), // 新增备注
   role: z.enum(["USER", "ADMIN", "LIBRARY_ADMIN"]).optional(),
 });
 
@@ -69,7 +70,7 @@ export const register = baseProcedure
       });
     }
 
-    const { identity, name, password, departmentId, phone, email, title, role } = input;
+    const { identity, name, password, departmentId, phone, email, title, remark, role } = input;
     const em: EntityManager = await forkEntityManager();
 
     // 检查 identity 是否唯一
@@ -103,7 +104,8 @@ export const register = baseProcedure
       email,
       password: hashedPassword,
       department,
-      title, // 新增职位
+      title,
+      remark, // 新增备注
       delete: false,
       createTime: new Date(),
       updateTime: new Date(),

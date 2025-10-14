@@ -1,5 +1,5 @@
-import { Button, Radio, Select,Tag } from "antd";
-import React from "react";
+import { Button, Divider, Form, Input, Modal, Radio, Select,Tag } from "antd";
+import React, { useEffect, useState } from "react";
 import type { QueryUser } from "src/server/trpc/route/manage/getAllusers";
 import styled from "styled-components";
 
@@ -9,6 +9,10 @@ interface OrgOption {
 }
 
 interface UserRightPanelProps {
+  // 右侧面板tab
+  rightTab: "permission" | "org" | "user";
+  setRightTab: (tab: "permission" | "org" | "user") => void;
+
   // 权限设置
   selectedRole: "USER" | "ADMIN" | "LIBRARY_ADMIN";
   setSelectedRole: (role: "USER" | "ADMIN" | "LIBRARY_ADMIN") => void;
@@ -27,9 +31,16 @@ interface UserRightPanelProps {
   setSelectedDeptId: (id: string | number) => void;
   setSelectedTeamId: (id: string | number) => void;
   handleAdjustOrg: () => void;
+  handleAddOrg: () => void;
+
+  // 用户信息修改
+  onFinish: (values: any) => void;
 }
 
 const UserRightPanel: React.FC<UserRightPanelProps> = ({
+  // 右侧面板tab
+  rightTab,
+  setRightTab,
   // 权限
   selectedRole,
   setSelectedRole,
@@ -47,8 +58,22 @@ const UserRightPanel: React.FC<UserRightPanelProps> = ({
   setSelectedDeptId,
   setSelectedTeamId,
   handleAdjustOrg,
+  handleAddOrg,
+  // 用户信息修改
+  onFinish,
 }) => {
-  const [rightTab, setRightTab] = React.useState<"permission" | "org">("permission");
+  const [form] = Form.useForm();
+
+  const [modalVisible, setModalVisible] = useState(false);
+
+  useEffect(() => {
+    const selectedData = userData.find((u) => u.id === selectedUserIds[0]);
+    if (selectedData) {
+      form.setFieldsValue(selectedData);
+    } else {
+      form.resetFields();
+    }
+  }, [selectedUserIds]);
 
   // 预览路径
   const previewPath =
@@ -69,6 +94,10 @@ const UserRightPanel: React.FC<UserRightPanelProps> = ({
           $active={rightTab === "org"}
           onClick={() => setRightTab("org")}
         >组织调整</RightPanelTab>
+        <RightPanelTab
+          $active={rightTab === "user"}
+          onClick={() => setRightTab("user")}
+        >用户信息</RightPanelTab>
       </RightPanelTabs>
       {rightTab === "permission" ? (
         <RightPanelContent>
@@ -113,7 +142,7 @@ const UserRightPanel: React.FC<UserRightPanelProps> = ({
             确认配置
           </Button>
         </RightPanelContent>
-      ) : (
+      ) : rightTab === "org" ? (
         <RightPanelContent>
           <div className="section-title">调整目标组织</div>
           <div style={{ marginBottom: 18 }}>
@@ -179,12 +208,134 @@ const UserRightPanel: React.FC<UserRightPanelProps> = ({
             size="large"
             disabled={selectedUserIds.length === 0 || !selectedCompanyId || !selectedDeptId || !selectedTeamId}
             style={{ marginTop: 24, borderRadius: 8, background: "#4A82EA", border: "none", color: "#fff" }}
-            onClick={handleAdjustOrg}
+            onClick={() => setModalVisible(true)}
           >
             确认调整
           </Button>
         </RightPanelContent>
+      ) : (
+        <RightPanelContent>
+          <Form
+            form={form}
+            onFinish={onFinish}
+            labelAlign="left"
+            labelCol={{ span: 5 }}
+            colon={false}
+            requiredMark={false}
+          >
+            <Form.Item
+              label="ID"
+              name="identity"
+              rules={[
+                { required: true, message: "请输入用户ID" },
+                { min: 3, message: "用户ID最少3位" },
+              ]}
+            >
+              <Input placeholder="请输入用户ID" autoComplete="off" />
+            </Form.Item>
+            <Form.Item
+              label="姓名"
+              name="name"
+              rules={[{ required: true, message: "请输入姓名" }]}
+            >
+              <Input placeholder="请输入姓名" />
+            </Form.Item>
+            <Form.Item label="手机号" name="phone">
+              <Input placeholder="请输入手机号" />
+            </Form.Item>
+            <Form.Item label="邮箱" name="email">
+              <Input placeholder="请输入邮箱" />
+            </Form.Item>
+            <Form.Item label="职位" name="title">
+              <Input placeholder="选填，如：前端开发工程师" />
+            </Form.Item>
+            <Form.Item label="备注" name="remark">
+              <Input.TextArea placeholder="选填，用于记录特殊说明" />
+            </Form.Item>
+            <Divider />
+            <VerticalItems>
+              <Form.Item label="组织" name="department" layout="vertical">
+                <Tag
+                  color="#e3efff"
+                  style={{
+                    marginBottom: 8,
+                    width: "100%",
+                    textAlign: "left",
+                    fontSize: 15,
+                    padding: "8px 12px",
+                    borderRadius: 8,
+                    color: "#222",
+                  }}
+                >
+                  {userData.find((u) => u.id === selectedUserIds[0])?.department || "未设置组织"}
+                </Tag>
+              </Form.Item>
+              <Form.Item label="权限" name="permission" layout="vertical">
+                <Tag
+                  color="#e3efff"
+                  style={{
+                    marginBottom: 8,
+                    width: "100%",
+                    textAlign: "left",
+                    fontSize: 15,
+                    padding: "8px 12px",
+                    borderRadius: 8,
+                    color: "#222",
+                  }}
+                >
+                  权限
+                </Tag>
+              </Form.Item>
+            </VerticalItems>
+            <FormButtons>
+              <Button
+                type="primary"
+                ghost
+                size="large"
+                onClick={() => form.setFieldsValue(userData.find((u) => u.id === selectedUserIds[0]))}
+              >
+                重置
+              </Button>
+              <Button
+                type="primary"
+                size="large"
+                htmlType="submit"
+                style={{ borderRadius: 8, background: "#4A82EA", border: "none", color: "#fff" }}
+              >
+                保存
+              </Button>
+            </FormButtons>
+          </Form>
+        </RightPanelContent>
       )}
+      <Modal
+        title="组织调整"
+        open={modalVisible}
+        onCancel={() => setModalVisible(false)}
+        footer={[
+          <Button onClick={() => setModalVisible(false)}>
+            取消
+          </Button>,
+          <Button onClick={() => {
+            handleAddOrg();
+            setModalVisible(false);
+          }}
+          >
+            保留
+          </Button>,
+          <Button
+            type="primary"
+            onClick={() => {
+              handleAdjustOrg();
+              setModalVisible(false);
+            }}
+          >
+            不保留
+          </Button>,
+        ]}
+      >
+        <span>调整新的组织是否保留原组织？</span>
+      </Modal>
     </RightPanel>
   );
 };
@@ -223,6 +374,15 @@ const RightPanelContent = styled.div`
   flex: 1;
   display: flex;
   flex-direction: column;
+  &&& .ant-form-item-label > label {
+    color: #8C8C8C;
+  }
+  .ant-form-item-vertical {
+    margin-bottom: 0px;
+    .ant-form-item-label {
+      text-align: start;
+    }
+  }
 `;
 
 const VerticalRadioGroup = styled(Radio.Group)`
@@ -250,6 +410,12 @@ const VerticalRadioGroup = styled(Radio.Group)`
       font-weight: 600;
     }
   }
+  && .ant-radio-button-wrapper:not(:first-child) {
+    border-left-width: 1px;
+    &::before {
+      content: none;
+    }
+  }
 `;
 
 const SelectedUserList = styled.div`
@@ -266,4 +432,16 @@ const MultiLineTag = styled(Tag)`
   word-break: break-all;
   overflow-wrap: break-word;
   display: block;
+`;
+
+const VerticalItems = styled.div`
+  && .ant-form-item-control {
+    flex: unset;
+  }
+  margin-bottom: 24px;
+`;
+
+const FormButtons = styled.div`
+  display: flex;
+  justify-content: space-evenly;
 `;

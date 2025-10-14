@@ -104,6 +104,7 @@ const AddUserModal: React.FC<AddUserModalProps> = ({
         email: values.email,
         title: values.title,
         role: values.role,
+        remark: values.remark,
       };
       await registerMutation.mutateAsync(payload);
       message.success("用户注册成功！");

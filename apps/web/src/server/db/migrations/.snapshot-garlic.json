@@ -765,6 +765,15 @@
           "nullable": true,
           "mappedType": "string"
         },
+        "remark": {
+          "name": "remark",
+          "type": "varchar(255)",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": true,
+          "mappedType": "string"
+        },
         "create_time": {
           "name": "create_time",
           "type": "DATETIME(6)",
@@ -1509,6 +1518,109 @@
             "user_id"
           ],
           "localTableName": "knowledge_base_user_relation",
+          "referencedColumnNames": [
+            "id"
+          ],
+          "referencedTableName": "user",
+          "updateRule": "cascade"
+        }
+      },
+      "nativeEnums": {}
+    },
+    {
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "int",
+          "unsigned": true,
+          "autoincrement": true,
+          "primary": true,
+          "nullable": false,
+          "mappedType": "integer"
+        },
+        "department_id": {
+          "name": "department_id",
+          "type": "int",
+          "unsigned": true,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": false,
+          "mappedType": "integer"
+        },
+        "user_id": {
+          "name": "user_id",
+          "type": "int",
+          "unsigned": true,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": false,
+          "mappedType": "integer"
+        },
+        "create_time": {
+          "name": "create_time",
+          "type": "DATETIME(6)",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": false,
+          "length": 6,
+          "default": "current_timestamp(6)",
+          "mappedType": "datetime"
+        }
+      },
+      "name": "department_user_relation",
+      "indexes": [
+        {
+          "columnNames": [
+            "department_id"
+          ],
+          "composite": false,
+          "keyName": "department_user_relation_department_id_index",
+          "constraint": false,
+          "primary": false,
+          "unique": false
+        },
+        {
+          "columnNames": [
+            "user_id"
+          ],
+          "composite": false,
+          "keyName": "department_user_relation_user_id_index",
+          "constraint": false,
+          "primary": false,
+          "unique": false
+        },
+        {
+          "keyName": "PRIMARY",
+          "columnNames": [
+            "id"
+          ],
+          "composite": false,
+          "constraint": true,
+          "primary": true,
+          "unique": true
+        }
+      ],
+      "checks": [],
+      "foreignKeys": {
+        "department_user_relation_department_id_foreign": {
+          "constraintName": "department_user_relation_department_id_foreign",
+          "columnNames": [
+            "department_id"
+          ],
+          "localTableName": "department_user_relation",
+          "referencedColumnNames": [
+            "id"
+          ],
+          "referencedTableName": "department",
+          "updateRule": "cascade"
+        },
+        "department_user_relation_user_id_foreign": {
+          "constraintName": "department_user_relation_user_id_foreign",
+          "columnNames": [
+            "user_id"
+          ],
+          "localTableName": "department_user_relation",
           "referencedColumnNames": [
             "id"
           ],

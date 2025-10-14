@@ -1,6 +1,7 @@
 import { EntityManager } from "@mikro-orm/core";
 import { TRPCError } from "@trpc/server";
 import { Department } from "src/server/db/entities/department";
+import { DepartmentUserRelation } from "src/server/db/entities/departmentUserRelation";
 import { User } from "src/server/db/entities/user";
 import { libraryAdminAuthProcedure } from "src/server/trpc/procedure/base";
 import { forkEntityManager } from "src/utils/getOrm";
@@ -107,11 +108,17 @@ export const departmentTreeRouter = libraryAdminAuthProcedure
       // 查所有用户，只查id和department
       const allUsers = await em.find(User, { delete: false }, { fields: ["id", "department"]});
 
+      // 查所有用户-部门映射关系
+      const allRelations = await em.find(
+        DepartmentUserRelation,
+        {},
+        { populate: ["user", "department"]},
+      );
+
       // 统计每个部门下直属用户数
       const userCountMap = new Map<number, number>();
-      for (const user of allUsers) {
-        const deptId = user.department?.id;
-        if (!deptId) continue;
+      for (const rel of allRelations) {
+        const deptId = rel.department.id;
         userCountMap.set(deptId, (userCountMap.get(deptId) || 0) + 1);
       }
 

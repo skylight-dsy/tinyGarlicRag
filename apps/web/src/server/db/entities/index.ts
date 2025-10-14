@@ -4,6 +4,7 @@ import { roleEntitySchema } from "src/server/db/entities//user";
 import { conversationEntitySchema } from "src/server/db/entities//userConversations";
 import { conversationListEntitySchema } from "src/server/db/entities/conversationList";
 import { departmentEntitySchema } from "src/server/db/entities/department";
+import { departmentUserRelationEntitySchema } from "src/server/db/entities/departmentUserRelation";
 import { unsatisfactoryAnswerEntitySchema } from "src/server/db/entities/dislikeQuestion";
 import { knowledgeBaseLLMEntitySchema } from "src/server/db/entities/knowledgeBaseLLM";
 import { knowledgeBaseUserRelationEntitySchema } from "src/server/db/entities/knowledgeBaseUserRelation";
@@ -32,6 +33,7 @@ export const entities = [
   userFavoriteKnowledgeBaseEntitySchema,
   userConversationEssayEntitySchema,
   departmentEntitySchema,
+  departmentUserRelationEntitySchema,
 ];
 
 

@@ -1,6 +1,7 @@
 import { EntityManager } from "@mikro-orm/core";
 import { TRPCError } from "@trpc/server";
 import { Department } from "src/server/db/entities/department";
+import { DepartmentUserRelation } from "src/server/db/entities/departmentUserRelation";
 import { User } from "src/server/db/entities/user";
 import { libraryAdminAuthProcedure } from "src/server/trpc/procedure/base";
 import { forkEntityManager } from "src/utils/getOrm";
@@ -55,6 +56,31 @@ export const adjustUserDepartment = libraryAdminAuthProcedure
       user.updateTime = new Date();
     });
     await em.persistAndFlush(users);
+
+    // 5. 删除每个用户除 departmentId 外的所有部门映射
+    const relations = await em.find(DepartmentUserRelation,
+      { user: { $in: userIds } },
+      { populate: ["user", "department"]});
+
+    for (const r of relations) {
+      if (r.department.id !== departmentId) {
+        em.remove(r);
+      }
+    }
+    em.flush();
+
+    // 6 在 DepartmentUserRelation 表增加映射（如不存在）
+    const relationsAfterDelete = await em.find(DepartmentUserRelation,
+      { user: { $in: userIds } },
+      { populate: ["user", "department"]});
+    for (const user of users) {
+      if (relationsAfterDelete.find((r) => r.user.id === user.id)) {
+        continue;
+      }
+      const rel = em.create(DepartmentUserRelation, { user, department });
+      em.persist(rel);
+    }
+    await em.flush();
 
     return {
       success: true,

@@ -2,14 +2,19 @@ import { router } from "../../def";
 import { addUserToKnowledgeBase } from "./addUserToKnowledge";
 import { adjustUserDepartment } from "./adjustUserDepartment";
 import { adjustUserRole } from "./adjustUserRole";
+import { appendUserDepartment } from "./appendUserDepartment";
+import { changeDepartment } from "./changeDepartment";
+import { changeUserInfo } from "./changeUserInfo";
 import { updateUserPasswordRouter } from "./changeUserPassWord";
 import { updateUserRoleRouter } from "./changeUserRole";
 import { createDepartment } from "./createDepartment";
 import { departmentTreeRouter } from "./departmentTreeRouter";
 import { userRouter } from "./getAllusers";
 import { getKnowledgeBaseMembers } from "./getAllusersByKnowledge";
+import { getAllUsersInDepartment } from "./getAllUsersInDepartment";
 import { getOperationLogs } from "./getOperationLogs";
 import { userRouter as getTotalUsersSum } from "./getTotalUsersSum";
+import { getUserDepartment } from "./getUserDepartment";
 import { removeUserFromKnowledgeBase } from "./removeUserFromKnowledge";
 import { updateKnowledgeBasePermission } from "./updateKnowledgeBasePermission";
 
@@ -27,4 +32,9 @@ export const manage = router({
   adjustUserDepartment,
   adjustUserRole,
   createDepartment,
+  changeDepartment,
+  changeUserInfo,
+  appendUserDepartment,
+  getUserDepartment,
+  getAllUsersInDepartment,
 });

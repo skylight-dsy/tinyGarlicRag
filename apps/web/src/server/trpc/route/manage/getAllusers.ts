@@ -30,6 +30,7 @@ export const QueryUsersResponseSchema = z.object({
       phone: z.optional(z.string()),
       department: z.optional(z.string()),
       title: z.optional(z.string()),
+      remark: z.optional(z.string()),
     }),
   ),
   total: z.number(),
@@ -42,7 +43,7 @@ export type QueryUsersResponse = z.infer<typeof QueryUsersResponseSchema>;
 export type QueryUser = QueryUsersResponse["data"][number];
 
 // 自动递归获取部门路径
-function getDepartmentPath(department?: { name: string; parent?: any }): string | undefined {
+export function getDepartmentPath(department?: { name: string; parent?: any }): string | undefined {
   if (!department) return undefined;
   const names: string[] = [];
   let current = department;
@@ -54,7 +55,7 @@ function getDepartmentPath(department?: { name: string; parent?: any }): string 
 }
 
 // 递归获取所有子部门id（包含自身），类型安全
-async function getAllSubDeptIds(em: EntityManager, departmentId: number): Promise<number[]> {
+export async function getAllSubDeptIds(em: EntityManager, departmentId: number): Promise<number[]> {
   const depts = await em.find(Department, {}, { populate: ["parent"]});
   const map = new Map<number, Department[]>();
   depts.forEach((dep) => {
@@ -138,6 +139,7 @@ export const userRouter = libraryAdminAuthProcedure
           phone: user.phone,
           department: getDepartmentPath(user.department),
           title: user.title,
+          remark: user.remark,
         })),
         total,
         ...(page && { page }),

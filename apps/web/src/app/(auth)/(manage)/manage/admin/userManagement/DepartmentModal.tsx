@@ -12,30 +12,37 @@ interface DepartmentTreeNode {
   children?: DepartmentTreeNode[];
 }
 
-interface AddDepartmentModalProps {
+interface DepartmentModalProps {
+  action: string;
+  deptName: string | null;
+  id: number | null;
+  parentId: number | null; // 默认上级组织
   open: boolean;
   onCancel: () => void;
   onSuccess?: () => void;
   deptTreeData?: DepartmentTreeNode[];
-  parentId?: number | null; // 默认上级组织
 }
 
-const AddDepartmentModal: React.FC<AddDepartmentModalProps> = ({
+const DepartmentModal: React.FC<DepartmentModalProps> = ({
+  action,
+  deptName,
+  id,
+  parentId,
   open,
   onCancel,
   onSuccess,
   deptTreeData = [],
-  parentId = null,
 }) => {
   const [form] = Form.useForm();
 
   // 提交接口
   const createDepartment = trpc.manage.createDepartment.useMutation();
+  const changeDepartment = trpc.manage.changeDepartment.useMutation();
 
   useEffect(() => {
     if (open) {
       form.resetFields();
-      form.setFieldsValue({ parentId });
+      form.setFieldsValue({ name: deptName, parentId });
     }
   }, [open, parentId, form]);
 
@@ -51,24 +58,35 @@ const AddDepartmentModal: React.FC<AddDepartmentModalProps> = ({
   const handleOk = async () => {
     try {
       const values = await form.validateFields();
-      await createDepartment.mutateAsync({
-        name: values.name,
-        parentId: values.parentId === undefined ? null : Number(values.parentId),
-      });
-      message.success("新增组织成功！");
+      if (action === "create") {
+        await createDepartment.mutateAsync({
+          name: values.name,
+          parentId: values.parentId === undefined ? null : Number(values.parentId),
+        });
+      }
+      else if (action === "change") {
+        await changeDepartment.mutateAsync({
+          id: id!,
+          name: values.name,
+          parentId: values.parentId === undefined ? null : Number(values.parentId),
+        });
+      }
+      else {
+        throw new Error("未知操作");
+      }
+      message.success(action === "create" ? "新增" : "修改" + "组织成功！");
       onCancel();
       if (onSuccess) onSuccess();
     } catch (err: any) {
       if (err?.errorFields) return; // 校验错误
-      message.error(err?.message || "新增组织失败");
+      message.error(err?.message || (action === "create" ? "新增" : "修改" + "组织失败"));
     }
   };
-
 
   return (
     <Modal
       open={open}
-      title="新增组织"
+      title={action === "create" ? "新增组织" : "修改组织"}
       onCancel={onCancel}
       onOk={handleOk}
       // confirmLoading={createDepartment.isLoading}
@@ -100,4 +118,4 @@ const AddDepartmentModal: React.FC<AddDepartmentModalProps> = ({
   );
 };
 
-export default AddDepartmentModal;
+export default DepartmentModal;

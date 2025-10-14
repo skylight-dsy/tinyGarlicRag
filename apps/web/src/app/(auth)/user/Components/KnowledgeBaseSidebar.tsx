@@ -174,7 +174,6 @@ const KnowledgeBaseSidebar = forwardRef<KnowledgeBaseSidebarRef, KnowledgeBaseSi
     handleKnowledgeBaseClick,
   }));
 
-
   // 搜索智能体对话和直接与大模型的对话
   const filteredConversations = [
     ...directModelConversations.map((conv) => ({
