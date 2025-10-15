@@ -27,13 +27,9 @@ export const createTokenSpeedEntry = authProcedure
     // 根据 knowledgeBaseName 查找对应的智能体
     const knowledgeBase = await em.findOne(KnowledgeBase, { name: input.knowledgeBaseName });
 
-    if (!knowledgeBase) {
-      throw new Error(`KnowledgeBase with name ${input.knowledgeBaseName} not found`);
-    }
-
     // 创建 TokenSpeed 实例并将数据存储到数据库
     const tokenSpeedEntry = new TokenSpeed({
-      knowledgeBaseId: knowledgeBase.id, // 使用查找到的 knowledgeBaseId
+      knowledgeBaseId: knowledgeBase?.id, // 使用查找到的 knowledgeBaseId
       conversationCreateTime: input.conversationCreateTime || new Date(),
       tokenGenerationSpeed: input.tokenGenerationSpeed,
     });

@@ -58,8 +58,6 @@ export const handleSendWithModel = async (
 ) => {
   if (!text.trim() || isProcessing) return;
 
-
-
   // 2. 构造 fileNames 数组（只存url用于历史和数据库）
   const fileNames = uploadedFiles.map((f) =>
     f.isImage
@@ -67,7 +65,6 @@ export const handleSendWithModel = async (
       : { fileName: f.name, url: f.url },
   );
 
-  // 3. updateMessagesCallback 只存url
   updateMessagesCallback((prevMessages) => [
     ...prevMessages,
     { sender: "user", text, isEnd: true, fileNames },
@@ -95,7 +92,7 @@ export const handleSendWithModel = async (
 
   let promptMessages: PromptMessage[] = [];
   if (hasImage) {
-    // 多模态格式，contentArr用原始base64
+    // 多模态格式
     const contentArr: PromptContent[] = [];
     if (text.trim()) {
       contentArr.push({ type: "text", text: text.trim() });
@@ -104,7 +101,7 @@ export const handleSendWithModel = async (
       if (f.isImage && f.url) {
         contentArr.push({
           type: "image_url",
-          image_url: { url: f.url }, // 这里用base64
+          image_url: { url: f.url },
         });
       }
     });
@@ -115,7 +112,6 @@ export const handleSendWithModel = async (
       },
     ];
   } else {
-    // 原有文本+文件内容拼接
     let fileInfoStr = "";
     if (fileNames.length > 0) {
       for (let i = 0; i < fileNames.length; i++) {
@@ -124,7 +120,7 @@ export const handleSendWithModel = async (
       }
     }
 
-    const MAX_PROMPT_SIZE = 50 * 1024; // 50KB
+    const MAX_PROMPT_SIZE = 50 * 1024;
 
     const promptObj = {
       "role": "system",
@@ -167,11 +163,8 @@ export const handleSendWithModel = async (
     // 计算历史消息的长度
     let totalLength = [promptObj, ...history, { role: "user", content: text }]
       .reduce((sum, message) => sum + message.content.length, 0);
-    // 如果总长度超过最大限制，则移除历史消息，直到总长度在限制范围内
     while (totalLength > MAX_TOKEN_LENGTH && history.length > 0) {
-      // 移除 history 的第一个元素
       const removedMessage = history.shift();
-      // 更新 totalLength，减少移除的历史项的 content 长度
       if (removedMessage) {
         totalLength -= removedMessage.content.length;
       }
@@ -179,6 +172,10 @@ export const handleSendWithModel = async (
   }
 
   try {
+    const startTime = performance.now();
+    let tokenCount = 0;
+    let usageFound = false;
+
     const response = await fetch(url, {
       method: "POST",
       headers: {
@@ -191,7 +188,7 @@ export const handleSendWithModel = async (
         messages: promptMessages,
         model,
         uploadResult,
-        uploadedFiles, // 这里可以把原始 uploadedFiles 传给后端，如有需要
+        uploadedFiles,
       }),
       signal: abortControllerRef.current.signal,
     });
@@ -237,6 +234,7 @@ export const handleSendWithModel = async (
             const reasoningContent = delta.reasoning_content || "";
             const content = delta.content || "";
 
+            // 1. 处理流式 reasoning_content
             if (reasoningContent) {
               if (!thinkStartTime) {
                 thinkStartTime = performance.now();
@@ -249,28 +247,25 @@ export const handleSendWithModel = async (
               ? ((thinkEndTime - thinkStartTime) / 1000).toFixed(2)
               : null;
 
+            // 2. 处理流式 content
             if (content) {
               isThinking = false;
 
-              // Handle content chunking while preserving newlines
+              // 按3字符切块流式显示
               const chunks: string[] = [];
               let chunk = "";
               let tempContent = content;
-
               while (tempContent.length > 0) {
                 if (tempContent.startsWith("\n")) {
-                  // If we encounter a newline, add it as a separate chunk
                   chunks.push("\n");
-                  tempContent = tempContent.slice(1); // Remove the newline
+                  tempContent = tempContent.slice(1);
                 } else {
-                  // Else, grab chunks of up to 3 characters
                   chunk = tempContent.slice(0, 3);
                   chunks.push(chunk);
-                  tempContent = tempContent.slice(3); // Remove the chunk we just added
+                  tempContent = tempContent.slice(3);
                 }
               }
 
-              // Now send each chunk progressively
               for (const chunk of chunks) {
                 finalAnswer += chunk;
                 updateMessagesCallback((prevMessages) => {
@@ -297,6 +292,22 @@ export const handleSendWithModel = async (
               }
             }
 
+            // 3. usage 包：token生成速度统计
+            if (jsonData.usage && !usageFound) {
+              usageFound = true;
+              tokenCount = jsonData.usage.completion_tokens ?? jsonData.usage.total_tokens ?? 0;
+              const endTime = performance.now();
+              const elapsedTime = (endTime - startTime) / 1000;
+              const tokenGenerationSpeed = tokenCount && elapsedTime > 0 ? tokenCount / elapsedTime : 0;
+
+              // 发送 token 生成速度
+              putSpeed.mutateAsync({
+                knowledgeBaseName,
+                conversationCreateTime: new Date(),
+                tokenGenerationSpeed,
+              });
+            }
+
             // For short content, show it directly
             updateMessagesCallback((prevMessages) => {
               return [
@@ -304,7 +315,7 @@ export const handleSendWithModel = async (
                 { sender: "user", text, isEnd: true, fileNames },
                 {
                   sender: "assistant",
-                  text: isThinking ? "" : finalAnswer, // 只在正式回答时更新 `text`
+                  text: isThinking ? "" : finalAnswer,
                   docs: undefined,
                   think: thinkContent,
                   thinkTime: thinkTime ? Number(thinkTime) : undefined,

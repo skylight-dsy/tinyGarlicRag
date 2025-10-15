@@ -28,6 +28,8 @@ const HighlightedInput = styled.div`
   .placeholder {
     color: #bbb;
     outline: none;
+    cursor: pointer;
+    user-select: text;
   }
 `;
 
@@ -77,6 +79,7 @@ export function RichEditableInput({
           span.className = "placeholder";
           span.contentEditable = "true";
           span.textContent = part.placeholder;
+          span.onclick = (e) => selectSpan(span); // 关键：点击选中整个“输入主题”
           editableRef.current!.appendChild(span);
         }
       });
