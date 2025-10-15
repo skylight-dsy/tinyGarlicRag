@@ -8,11 +8,6 @@ const roleLabelMap = {
   ADMIN: "管理员",
   LIBRARY_ADMIN: "智能体管理员",
 };
-const roleColorMap = {
-  USER: "blue",
-  ADMIN: "orange",
-  LIBRARY_ADMIN: "purple",
-};
 
 interface OrgOption {
   id: number | string;

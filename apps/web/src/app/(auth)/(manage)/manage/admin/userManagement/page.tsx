@@ -154,8 +154,10 @@ const UserManagement: React.FC = () => {
     isLoading: userIsLoading,
     refetch: refetchUserData,
   } = trpc.manage.getAllUsersInDepartment.useQuery({
-    department: selectedDeptKey ? Number(selectedDeptKey) : undefined,
+    department: selectedDeptKey.includes("-unassigned")
+      ? Number(selectedDeptKey.split("-")[0]) : Number(selectedDeptKey),
     name: searchKeyword || undefined,
+    onlyUnassigned: selectedDeptKey.includes("-unassigned") ? true : false,
   });
 
   const allUsers = userData?.data || [];
