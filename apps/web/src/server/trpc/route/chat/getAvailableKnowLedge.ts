@@ -9,6 +9,18 @@ import { authProcedure } from "src/server/trpc/procedure/base";
 import { forkEntityManager } from "src/utils/getOrm";
 import { z } from "zod";
 
+// 递归生成部门全路径
+function getDepartmentFullPath(dept?: any): string {
+  if (!dept) return "";
+  const names: string[] = [];
+  let current = dept;
+  while (current) {
+    names.unshift(current.name);
+    current = current.parent;
+  }
+  return names.join("/");
+}
+
 export const KnowledgeBaseDataSchema = z.object({
   id: z.number(),
   name: z.string(),
@@ -22,7 +34,7 @@ export const KnowledgeBaseDataSchema = z.object({
     department: z.string(),
   }),
   isFavorite: z.boolean().optional(),
-  conversationCount:z.number().optional(),
+  conversationCount: z.number().optional(),
   llmId: z.string(),
 });
 
@@ -42,7 +54,7 @@ export const getUserAccessibleKnowledgeBases = authProcedure
       summary: "获取用户可访问的智能体列表",
     },
   })
-// 没有输入参数，所以不用 .input()
+  // 没有输入参数，所以不用 .input()
   .output(GetUserAccessibleKnowledgeBasesResponseSchema)
   .query(async ({ ctx: { user } }) => {
     const em: EntityManager = await forkEntityManager();
@@ -79,8 +91,12 @@ export const getUserAccessibleKnowledgeBases = authProcedure
       .map((kb) => kb.userId)
       .filter(Boolean);
 
-    // 5. 批量查找 User 信息
-    const users = await em.find(User, { id: { $in: creatorUserIds } });
+    // 5. 批量查找 User 信息（递归 populate 部门父级）
+    const users = await em.find(
+      User,
+      { id: { $in: creatorUserIds } },
+      { populate: ["department.parent.parent.parent"]},
+    );
     const userMap = new Map<number, User>();
     users.forEach((u) => userMap.set(u.id, u));
 
@@ -104,7 +120,6 @@ export const getUserAccessibleKnowledgeBases = authProcedure
         );
       }
     });
-
 
     // 7.1 查找所有相关 KnowledgeBaseLLM
     const kbLLMs = await em.find(KnowledgeBaseLLM, {
@@ -132,9 +147,7 @@ export const getUserAccessibleKnowledgeBases = authProcedure
         creator: {
           name: creator?.name ?? "",
           department: creator?.department
-            ? (typeof creator.department === "string"
-              ? creator.department
-              : (creator.department.name ?? ""))
+            ? getDepartmentFullPath(creator.department)
             : "",
         },
         isFavorite: favoriteKbIds.has(kb.id),

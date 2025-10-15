@@ -3,6 +3,17 @@ import React, { useEffect, useState } from "react";
 import type { QueryUser } from "src/server/trpc/route/manage/getAllusers";
 import styled from "styled-components";
 
+const roleLabelMap = {
+  USER: "用户",
+  ADMIN: "管理员",
+  LIBRARY_ADMIN: "智能体管理员",
+};
+const roleColorMap = {
+  USER: "blue",
+  ADMIN: "orange",
+  LIBRARY_ADMIN: "purple",
+};
+
 interface OrgOption {
   id: number | string;
   name: string;
@@ -32,7 +43,7 @@ interface UserRightPanelProps {
   setSelectedTeamId: (id: string | number) => void;
   handleAdjustOrg: () => void;
   handleAddOrg: () => void;
-
+  selectedUserRole: string | undefined;
   // 用户信息修改
   onFinish: (values: any) => void;
 }
@@ -61,6 +72,7 @@ const UserRightPanel: React.FC<UserRightPanelProps> = ({
   handleAddOrg,
   // 用户信息修改
   onFinish,
+  selectedUserRole,
 }) => {
   const [form] = Form.useForm();
 
@@ -75,13 +87,6 @@ const UserRightPanel: React.FC<UserRightPanelProps> = ({
     }
   }, [selectedUserIds]);
 
-  // 预览路径
-  const previewPath =
-    companyOptions.find((c) => c.id === selectedCompanyId)?.name +
-    (departmentOptions.find((d) => d.id === selectedDeptId) ? " > "
-     + departmentOptions.find((d) => d.id === selectedDeptId)?.name : "") +
-    (teamOptions.find((t) => t.id === selectedTeamId) ? " > "
-     + teamOptions.find((t) => t.id === selectedTeamId)?.name : "");
 
   return (
     <RightPanel>
@@ -148,7 +153,7 @@ const UserRightPanel: React.FC<UserRightPanelProps> = ({
           <div style={{ marginBottom: 18 }}>
             <Select
               style={{ width: "100%", marginBottom: 12 }}
-              placeholder="公司"
+              placeholder="组织"
               value={selectedCompanyId}
               onChange={setSelectedCompanyId}
               options={companyOptions.map((c) => ({ value: c.id, label: c.name }))}
@@ -231,7 +236,7 @@ const UserRightPanel: React.FC<UserRightPanelProps> = ({
                 { min: 3, message: "用户ID最少3位" },
               ]}
             >
-              <Input placeholder="请输入用户ID" autoComplete="off" />
+              <Input placeholder="请输入用户ID" autoComplete="off" disabled />
             </Form.Item>
             <Form.Item
               label="姓名"
@@ -283,7 +288,7 @@ const UserRightPanel: React.FC<UserRightPanelProps> = ({
                     color: "#222",
                   }}
                 >
-                  权限
+                  {selectedUserRole ? roleLabelMap[selectedUserRole] : "/"}
                 </Tag>
               </Form.Item>
             </VerticalItems>

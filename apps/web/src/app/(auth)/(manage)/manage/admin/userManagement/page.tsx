@@ -3,17 +3,15 @@
 import {
   PlusOutlined,
 } from "@ant-design/icons";
-import { Button, Input, message,Spin,Tag,Tree } from "antd";
-import React, { useEffect, useMemo,useState } from "react";
+import { Button, Input, message, Tag } from "antd";
+import React, { useEffect, useMemo, useState } from "react";
 import { trpc } from "src/server/trpc/api";
 import styled from "styled-components";
 
-import AddUserModal from "./AddUserModal";
-import DepartmentModal from "./DepartmentModal";
-import UserRightPanel from "./UserRightPanel";
-
-const FONT_COLOR = "#4A82EA";
-const BACKGROUND_COLOR = "#E3EFFF";
+import AddUserModal from "./Components/AddUserModal";
+import DepartmentModal from "./Components/DepartmentModal";
+import Sidebar from "./Components/Sidebar"; // 新拆分的Sidebar组件
+import UserRightPanel from "./Components/UserRightPanel";
 
 
 function findNodeById(tree: DepartmentTreeNode[], id: string | number): DepartmentTreeNode | undefined {
@@ -47,14 +45,14 @@ interface DepartmentTreeNode {
   children?: DepartmentTreeNode[];
 }
 
-
 const UserManagement: React.FC = () => {
   const [selectedDeptKey, setSelectedDeptKey] = useState<string>("1");
   const [searchKeyword, setSearchKeyword] = useState("");
   const [selectedUserIds, setSelectedUserIds] = useState<number[]>([]);
   const [selectedRole, setSelectedRole] = useState<"USER" | "ADMIN" | "LIBRARY_ADMIN">("USER");
-  const [expandedKeys, setExpandedKeys] = useState<string[]>(["1"]); // 默认展开第一个
+  const [expandedKeys, setExpandedKeys] = useState<string[]>(["1"]);
   const [addUserOpen, setAddUserOpen] = useState(false);
+
   // 组织调整相关 state
   const [selectedCompanyId, setSelectedCompanyId] = useState<string | number>();
   const [selectedDeptId, setSelectedDeptId] = useState<string | number>();
@@ -68,8 +66,8 @@ const UserManagement: React.FC = () => {
 
   const [rightTab, setRightTab] = React.useState<"permission" | "org" | "user">("permission");
 
-  const { data: deptTreeData, isLoading: deptLoading,refetch: refetchDeptTree }
-  = trpc.manage.departmentTreeRouter.useQuery();
+  const { data: deptTreeData, isLoading: deptLoading, refetch: refetchDeptTree }
+    = trpc.manage.departmentTreeRouter.useQuery();
   const adjustUserDepartment = trpc.manage.adjustUserDepartment.useMutation();
   const adjustUserRole = trpc.manage.adjustUserRole.useMutation();
   const changeUserInfo = trpc.manage.changeUserInfo.useMutation();
@@ -126,7 +124,7 @@ const UserManagement: React.FC = () => {
   function handleAdjustOrg() {
     if (
       selectedUserIds.length === 0 ||
-    !selectedTeamId
+      !selectedTeamId
     ) {
       message.warning("请选择成员和目标组织");
       return;
@@ -134,7 +132,7 @@ const UserManagement: React.FC = () => {
     adjustUserDepartment.mutate(
       {
         userIds: selectedUserIds,
-        departmentId: Number(selectedTeamId), // 传团队id即可
+        departmentId: Number(selectedTeamId),
       },
       {
         onSuccess(res) {
@@ -152,8 +150,8 @@ const UserManagement: React.FC = () => {
 
   // 用户查询
   const {
-    data:userData,
-    isLoading:userIsLoading,
+    data: userData,
+    isLoading: userIsLoading,
     refetch: refetchUserData,
   } = trpc.manage.getAllUsersInDepartment.useQuery({
     department: selectedDeptKey ? Number(selectedDeptKey) : undefined,
@@ -172,14 +170,12 @@ const UserManagement: React.FC = () => {
     );
   }, [allUsers, searchKeyword]);
 
-
   function handleDeptSelect(selectedKeys: React.Key[], _info: any) {
     setSelectedDeptKey(String(selectedKeys[0]));
     setSelectedUserIds([]);
   }
   function handleUserCheck(userId: number) {
     if (rightTab === "user") {
-      // 仅允许单选
       setSelectedUserIds((prev) =>
         prev.includes(userId) ? [] : [userId],
       );
@@ -191,7 +187,6 @@ const UserManagement: React.FC = () => {
   }
 
   useEffect(() => {
-    // 切换到用户详情tab时，确保只选中一个用户
     if (rightTab === "user" && selectedUserIds.length > 1) {
       setSelectedUserIds((prev) => [prev[0]]);
     }
@@ -286,110 +281,19 @@ const UserManagement: React.FC = () => {
         </Button>
       </HeaderBar>
       <MainWrapper>
-
         {/* 左侧组织树 */}
-        <Sidebar>
-          <SidebarHeader>
-            <span style={{ color:FONT_COLOR }}>组织架构</span>
-            <Button
-              onClick={handleCreateDepartment}
-              type="primary"
-              shape="round"
-              size="small"
-              style={{ float: "right", background: BACKGROUND_COLOR,color:FONT_COLOR,border:"none" }}
-            >
-              新增组织
-            </Button>
-          </SidebarHeader>
-          {deptLoading ? (
-            <Spin style={{ width: "100%", marginTop: 32 }} />
-          ) : (
-            <Tree
-              treeData={deptTreeData as DepartmentTreeNode[] || []}
-              selectedKeys={[selectedDeptKey]}
-              expandedKeys={expandedKeys}
-              onExpand={(keys) => setExpandedKeys(keys.map(String))}
-              onSelect={handleDeptSelect}
-              defaultExpandAll={false}
-              showLine={false}
-              titleRender={(node: DepartmentTreeNode) => {
-                // 一级节点
-                const isFirstLevel = node.parentId === null;
-                // 二级节点
-                let isSecondLevel = false;
-                let parent: DepartmentTreeNode | undefined = undefined;
-                if (node.parentId && deptTreeData) {
-                  parent = findNodeById(deptTreeData as DepartmentTreeNode[], node.parentId);
-                  isSecondLevel = parent?.parentId === null;
-                }
-                // 三级节点
-                const isThirdLevel = !isFirstLevel && !isSecondLevel;
-                // 是否选中
-                const isSelected = String(node.key) === selectedDeptKey;
-                // 是否选中子节点
-                let selectedNode: DepartmentTreeNode | undefined = undefined;
-                let isChildSelected = false;
-                parent = undefined;
-                if (selectedDeptKey) {
-                  selectedNode = findNodeById(deptTreeData as DepartmentTreeNode[], Number(selectedDeptKey));
-                }
-                if (selectedNode?.parentId) {
-                  parent = findNodeById(deptTreeData as DepartmentTreeNode[], selectedNode.parentId);
-                }
-                isChildSelected = selectedNode?.parentId === node.id || parent?.parentId === node.id;
-                const isHighlighted = isSelected || isChildSelected;
-
-                let color = "#5E5E5E";
-                let background = "none";
-
-                // 一级节点变色
-                if (isFirstLevel && isHighlighted) {
-                  color = "#4A82EA";
-                }
-
-                // 二级节点变色
-                if (isSecondLevel && isHighlighted) {
-                  color = "#4A82EA";
-                  background = "#E3EFFF";
-                }
-                // 三级节点变色
-                if (isThirdLevel && isHighlighted) {
-                  color = "#4A82EA";
-                  background = "#E3EFFF";
-                }
-                // 显示人数
-                const userCount = typeof node.userCount === "number" ? node.userCount : undefined;
-
-                return (
-                  <TreeItem color={color} background={background}>
-                    <div>
-                      {node.name}
-                      {typeof userCount === "number" && (
-                        <span style={{ color: "#4A82EA", marginLeft: 2 }}>
-                          （{userCount}人）
-                        </span>
-                      )}
-                    </div>
-                    <HiddenButtonGroup>
-                      <Button
-                        type="text"
-                        size="small"
-                        onClick={() => handleChangeDepartment(node.name, node.id, node.parentId)}
-                      >
-                        编辑
-                      </Button>
-                      {(isFirstLevel || isSecondLevel) && (
-                        <Button type="text" size="small" onClick={() => handleAddDepartment(node.id)}>
-                          添加
-                        </Button>
-                      )}
-                    </HiddenButtonGroup>
-                  </TreeItem>
-                );
-              }}
-            />
-          )}
-        </Sidebar>
+        <Sidebar
+          deptTreeData={deptTreeData as DepartmentTreeNode[] || []}
+          deptLoading={deptLoading}
+          selectedDeptKey={selectedDeptKey}
+          expandedKeys={expandedKeys}
+          setExpandedKeys={setExpandedKeys}
+          handleDeptSelect={handleDeptSelect}
+          handleCreateDepartment={handleCreateDepartment}
+          handleChangeDepartment={handleChangeDepartment}
+          handleAddDepartment={handleAddDepartment}
+          findNodeById={findNodeById}
+        />
 
         {/* 中间内容区 */}
         <Content>
@@ -468,8 +372,9 @@ const UserManagement: React.FC = () => {
           handleAdjustOrg={handleAdjustOrg}
           handleAddOrg={handleAddOrg}
           onFinish={handleFinish}
+          selectedUserRole={selectedUserIds.length === 1 ?
+            (userData?.data || []).find((u) => u.id === selectedUserIds[0])?.role : undefined}
         />
-
       </MainWrapper>
       <AddUserModal
         open={addUserOpen}
@@ -483,7 +388,7 @@ const UserManagement: React.FC = () => {
         open={deptOpen}
         onCancel={() => setDeptOpen(false)}
         onSuccess={() => {
-          refetchDeptTree(); // 新增成功后刷新组织树
+          refetchDeptTree();
         }}
         deptTreeData={deptTreeData as DepartmentTreeNode[]}
       />
@@ -493,7 +398,7 @@ const UserManagement: React.FC = () => {
 
 export default UserManagement;
 
-
+// 样式同原来
 const MainWrapper = styled.div`
   display: flex;
   flex: 1;
@@ -506,32 +411,6 @@ const PageWrapper = styled.div`
   background: #fff;
   display: flex;
   flex-direction: column;
-`;
-
-const Sidebar = styled.div`
-  width: 320px;
-  border-right: 1px solid #f0f0f0;
-  padding: 24px 16px 16px 24px;
-  min-width: 220px;
-  background: #fff;
-  &&&& {
-    .ant-tree-list-holder-inner {
-      align-items: stretch;
-    }
-    .ant-tree-node-content-wrapper {
-      background-color: transparent;
-      flex: 1;
-    }
-  }
-`;
-
-const SidebarHeader = styled.div`
-  font-weight: 600;
-  font-size: 16px;
-  margin-bottom: 14px;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
 `;
 
 const Content = styled.div`
@@ -598,31 +477,4 @@ const HeaderTitle = styled.div`
   font-size: 20px;
   font-weight: 700;
   letter-spacing: 1px;
-`;
-
-const HiddenButtonGroup = styled.div`
-  display: none;
-  gap: 4px;
-  &&& .ant-btn {
-    font-size: 13px;
-    color: #8C8C8C;
-    background: #FFFFFF;
-  }
-`;
-
-const TreeItem = styled.span<{ color: string, background: string }>`
-  width: 100%;
-  font-size: 15px;
-  color: ${({ color }) => color};
-  background: ${({ background }) => background};
-  border-radius: 8px;
-  padding: 2px 5px;
-  display: flex;
-  justify-content: space-between;
-  &:hover {
-    background: #efefef;
-    ${HiddenButtonGroup} {
-      display: flex;
-    }
-  }
 `;
