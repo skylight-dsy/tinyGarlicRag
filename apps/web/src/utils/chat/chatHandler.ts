@@ -230,7 +230,12 @@ ${text}`
                     isEnd: false,
                   },
                 ]);
-                await new Promise((resolve) => setTimeout(resolve, 50));
+                if (Date.now() - last_time < 100) {
+                  last_time = Date.now();
+                  await new Promise((resolve) => setTimeout(resolve, 50));
+                } else {
+                  last_time += 50;
+                }
               }
               isThinkCompleted = true;
               thinkEndTime = performance.now();
@@ -252,7 +257,6 @@ ${text}`
 
                 // 你可以按步长分割流式显示
                 for (let i = 0; i < newChunk.length; i += 3) {
-                  const chunk = newChunk.slice(i, i + 3);
                   updateMessagesCallback((prevMessages) => [
                     ...prevMessages,
                     { sender: "user", text, isEnd: true, fileNames },
@@ -265,7 +269,12 @@ ${text}`
                       isEnd: false,
                     },
                   ]);
-                  await new Promise((resolve) => setTimeout(resolve, 50));
+                  if (Date.now() - last_time < 100) {
+                    last_time = Date.now();
+                    await new Promise((resolve) => setTimeout(resolve, 50));
+                  } else {
+                    last_time += 50;
+                  }
                 }
               }
             }

@@ -7,7 +7,7 @@ FROM ccimage.pku.edu.cn/mirror/library/node:22-alpine AS builder
 
 RUN sed -i 's/dl-cdn.alpinelinux.org/mirrors.ustc.edu.cn/g' /etc/apk/repositories
 
-RUN apk update && apk add git
+RUN apk update && apk add git tzdata
 
 # 设置工作目录
 WORKDIR /app
@@ -56,6 +56,7 @@ RUN npm config set registry ${NPM_REGISTRY} && \
 
 # 设置环境变量
 ENV NODE_ENV=production
+ENV TZ=Asia/Shanghai
 
 # 暴露端口
 EXPOSE 3000

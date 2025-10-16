@@ -22,8 +22,6 @@ interface ReportContentPanelProps {
   isStatic?: boolean;
 }
 
-const STREAM_INTERVAL = 15; // ms
-
 const ReportContentPanel: React.FC<ReportContentPanelProps> = ({
   reportTitle,
   fullReportContent,
@@ -33,14 +31,39 @@ const ReportContentPanel: React.FC<ReportContentPanelProps> = ({
 }) => {
   const [displayedContent, setDisplayedContent] = useState<string>("");
   const [isStreaming, setIsStreaming] = useState(false);
-  const timerRef = useRef<NodeJS.Timeout | null>(null);
 
   // 用 ref 记录目标内容和当前动画下标
   const targetContentRef = useRef<string>("");
   const streamIndexRef = useRef<number>(0);
+  const streamTaskRef = useRef<Promise<void> | null>(null);
+  const cancelRef = useRef(false);
+
+  // 基于流控的流式动画（async/await + setTimeout）
+  const streamContent = async () => {
+    setIsStreaming(true);
+    let lastTime = Date.now();
+    let i = streamIndexRef.current;
+    const target = targetContentRef.current;
+
+    cancelRef.current = false;
+    while (i < target.length && !cancelRef.current) {
+      setDisplayedContent(target.slice(0, i + 1));
+      i++;
+      streamIndexRef.current = i;
+
+      if (Date.now() - lastTime < 100) {
+        lastTime = Date.now();
+        await new Promise((resolve) => setTimeout(resolve, 50));
+      } else {
+        lastTime += 50;
+      }
+    }
+    setIsStreaming(false);
+  };
 
   // 断点续播流式动画
   useEffect(() => {
+    cancelRef.current = true; // 取消前一个流式任务
     if (!fullReportContent) {
       setDisplayedContent("");
       targetContentRef.current = "";
@@ -55,8 +78,6 @@ const ReportContentPanel: React.FC<ReportContentPanelProps> = ({
       setIsStreaming(false);
       return;
     }
-
-    // 内容变短（重置），直接覆盖
     if (fullReportContent.length < displayedContent.length) {
       setDisplayedContent(fullReportContent);
       targetContentRef.current = fullReportContent;
@@ -64,39 +85,21 @@ const ReportContentPanel: React.FC<ReportContentPanelProps> = ({
       setIsStreaming(false);
       return;
     }
-
-    // 如果不是动画中，且内容变长，启动动画
     if (!isStreaming && fullReportContent.length > displayedContent.length) {
       targetContentRef.current = fullReportContent;
       streamIndexRef.current = displayedContent.length;
-      setIsStreaming(true);
-
-      const stream = () => {
-        // 动画进行中，如果目标内容变长，自动续播
-        const target = targetContentRef.current;
-        const i = streamIndexRef.current;
-        if (i < target.length) {
-          setDisplayedContent(target.slice(0, i + 1));
-          streamIndexRef.current = i + 1;
-          timerRef.current = setTimeout(stream, STREAM_INTERVAL);
-        } else {
-          setIsStreaming(false);
-        }
-      };
-      stream();
+      // 启动新流式任务
+      streamTaskRef.current = streamContent();
     }
-
-    // 动画进行中，如果目标内容变长，只需更新目标内容，不重启动画
     if (isStreaming && fullReportContent.length > targetContentRef.current.length) {
       targetContentRef.current = fullReportContent;
     }
-
 
   }, [fullReportContent, isStatic]);
 
   useEffect(() => {
     return () => {
-      if (timerRef.current) clearTimeout(timerRef.current);
+      cancelRef.current = true;
     };
   }, []);
 
