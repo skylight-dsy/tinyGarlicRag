@@ -35,6 +35,7 @@ import styled from "styled-components";
 
 import PublishKnowledge from "./Components/PublishKnowledge";
 import QuestionRecord from "./Components/QuestionRecord/QuestionRecord";
+import RenameModal from "./Components/RenameModal";
 
 interface FileData {
   name: string;
@@ -304,22 +305,17 @@ const KnowledgeBaseEditPage = () => {
     setSelectedFile(null);
   };
 
-  const handleEnableChange = async (index) => {
-    const document = fileList[index];
-    const newStatus = !document.enabled ? "1" : "0";
-
+  const handleEnableChange = async (id: string, enabled: boolean) => {
+    const newStatus = enabled ? "0" : "1"; // enabled为true时点的是“关闭”，所以要变为0
     try {
-      await changeDocumentStatusMutation.mutateAsync({ doc_id: document.id, status: newStatus });
-      const updatedFileList = [...fileList];
-      updatedFileList[index].enabled = !document.enabled;
-      setFileList(updatedFileList);
+      await changeDocumentStatusMutation.mutateAsync({ doc_id: id, status: newStatus });
       message.success(`文档状态已更新为 ${newStatus === "1" ? "启用" : "不启用"}`);
+      handleRefresh(); // 直接刷新列表，保证和后端同步
     } catch (error) {
       const errorMessage = error instanceof Error ? error.message : "未知错误";
       message.error(`更新文档状态失败: ${errorMessage}`);
     }
   };
-
 
   const handleDelete = async (id: string) => {
     try {
@@ -462,10 +458,7 @@ const KnowledgeBaseEditPage = () => {
       render: (_, record) => (
         <Switch
           checked={record.enabled}
-          onChange={(_, e) => {
-            e.stopPropagation();
-            handleEnableChange(fileList.findIndex((i) => i.id === record.id));
-          }}
+          onChange={() => handleEnableChange(record.id, record.enabled)}
         />
       ),
     },
@@ -603,7 +596,7 @@ const KnowledgeBaseEditPage = () => {
       title: "是否启用",
       dataIndex: "enabled",
       render: (_: any, record: any) => (
-        <Switch checked={record.enabled} onChange={() => handleEnableChange(record)} />
+        <Switch checked={record.enabled} onChange={() => handleEnableChange(record.id, record.enabled)} />
       ),
       width: 100,
     },
@@ -901,11 +894,6 @@ const KnowledgeBaseEditPage = () => {
     }
   };
 
-  const handlePaginationChange = (page: number, pageSize: number) => {
-    setCurrentPage(page); // 更新当前页码
-    setPageSize(pageSize); // 更新每页记录数
-  };
-
   useEffect(() => {
     let timer: NodeJS.Timeout;
 
@@ -1013,20 +1001,14 @@ const KnowledgeBaseEditPage = () => {
                 isUploading={isUploading}
                 id={Number(id)}
               />
-              <Modal
-                title="重命名文件"
-                open={isRenameModalVisible}
+              <RenameModal
+                visible={isRenameModalVisible}
+                value={newFileName}
+                onChange={setNewFileName}
                 onOk={handleRename}
                 onCancel={() => setIsRenameModalVisible(false)}
-                okText="确认"
-                cancelText="取消"
-              >
-                <Input
-                  value={newFileName}
-                  onChange={(e) => setNewFileName(e.target.value)}
-                  placeholder="请输入新的文件名"
-                />
-              </Modal>
+              />
+
             </>
           ) : activeTab === "config" ? (
             <ConfigForm id={id} name={name} />
@@ -1131,20 +1113,14 @@ const KnowledgeBaseEditPage = () => {
                   </div>
                 </>
               )}
-              <Modal
-                title="重命名文件"
-                open={isRenameModalVisible}
+              <RenameModal
+                visible={isRenameModalVisible}
+                value={newFileName}
+                onChange={setNewFileName}
                 onOk={handleRename}
                 onCancel={() => setIsRenameModalVisible(false)}
-                okText="确认"
-                cancelText="取消"
-              >
-                <Input
-                  value={newFileName}
-                  onChange={(e) => setNewFileName(e.target.value)}
-                  placeholder="请输入新的文件名"
-                />
-              </Modal>
+              />
+
               {!isChunkViewVisible ? (
               // 文件列表表格视图
                 <div>
