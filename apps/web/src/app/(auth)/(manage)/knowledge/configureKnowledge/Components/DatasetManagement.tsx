@@ -1,0 +1,317 @@
+
+import { ReloadOutlined, SearchOutlined, SmileOutlined } from "@ant-design/icons";
+import { Button, Input, message, Switch } from "antd";
+import React, { useEffect, useState } from "react";
+import { trpc } from "src/server/trpc/api";
+import { downloadFileUrl } from "src/utils/fetchUrls";
+import { PDFViewerUrl } from "src/utils/fetchUrls";
+
+import { BatchOperations } from "./BatchOperations";
+import ChunkViewer from "./ChunkViewer";
+import { FileData,FileTable } from "./FileTable";
+import { FileUploadSection } from "./FileUploadSection";
+import ParserConfigModal from "./ParserConfigModal";
+import RenameModal from "./RenameModal";
+
+interface DatasetManagementProps {
+  id: string;
+  remoteId: string;
+  name?: string
+}
+
+export const DatasetManagement: React.FC<DatasetManagementProps> = ({ id, remoteId,name }) => {
+  const [searchTerm, setSearchTerm] = useState("");
+  const [selectedRowKeys, setSelectedRowKeys] = useState<React.Key[]>([]);
+  const [renameFile, setRenameFile] = useState<FileData | null>(null);
+  const [newFileName, setNewFileName] = useState("");
+  const [isRenameModalVisible, setIsRenameModalVisible] = useState(false);
+  const [selectedFile, setSelectedFile] = useState<FileData | null>(null);
+  const [isParserModalVisible, setIsParserModalVisible] = useState(false);
+  const [isChunkViewVisible, setIsChunkViewVisible] = useState(false);
+  const [autoRefreshEnabled, setAutoRefreshEnabled] = useState(true);
+
+  const deleteDocumentMutation = trpc.knowledge.deleteKnowledgeBaseDocument.useMutation();
+  const changeDocumentStatusMutation = trpc.knowledge.changeDocumentStatus.useMutation();
+  const parseDocumentMutation = trpc.knowledge.parseDocument.useMutation();
+  const renameDocumentMutation = trpc.docs.renameDocument.useMutation();
+  const changeParserMethodMutation = trpc.docs.changeParserMethod.useMutation();
+
+  console.log(PDFViewerUrl);
+
+  const { data, isLoading, refetch } = trpc.knowledge.getKnowledgeBaseDocuments.useQuery(
+    { kbId: Number(id) },
+    { enabled: !!id },
+  );
+
+  // 自动刷新逻辑
+  useEffect(() => {
+    let timer: NodeJS.Timeout;
+    if (autoRefreshEnabled) {
+      timer = setInterval(() => {
+        refetch();
+      }, 5000);
+    }
+    return () => {
+      if (timer) clearInterval(timer);
+    };
+  }, [autoRefreshEnabled, refetch]);
+
+  const handleRefresh = () => refetch();
+
+  const handleEnableChange = async (id: string, enabled: boolean) => {
+    const newStatus = enabled ? "0" : "1";
+    try {
+      await changeDocumentStatusMutation.mutateAsync({ doc_id: id, status: newStatus });
+      message.success(`文档状态已更新为 ${newStatus === "1" ? "启用" : "不启用"}`);
+      handleRefresh();
+    } catch (error) {
+      const errorMessage = error instanceof Error ? error.message : "未知错误";
+      message.error(`更新文档状态失败: ${errorMessage}`);
+    }
+  };
+
+  const handleDelete = async (id: string) => {
+    try {
+      await deleteDocumentMutation.mutateAsync({ doc_id: id });
+      handleRefresh();
+      message.success("文件已成功删除");
+    } catch (error) {
+      const errorMessage = error instanceof Error ? error.message : "未知错误";
+      message.error(`删除失败: ${errorMessage}`);
+    }
+  };
+
+  const handleReparse = async (docId: string) => {
+    try {
+      await parseDocumentMutation.mutateAsync({
+        doc_ids: [docId],
+        run: "1",
+      });
+      message.success("文档已成功重新解析");
+    } catch (error) {
+      const errorMessage = error instanceof Error ? error.message : "未知错误";
+      message.error(`重新解析失败: ${errorMessage}`);
+    }
+  };
+
+  const handleDownload = async (docId: string, docName: string) => {
+    try {
+      const response = await fetch(`${downloadFileUrl}?doc_id=${docId}&doc_name=${docName}`);
+      if (!response.ok) throw new Error(`无法下载文件: ${await response.text()}`);
+
+      const blob = await response.blob();
+      const downloadUrl = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = downloadUrl;
+      a.download = docName;
+      document.body.appendChild(a);
+      a.click();
+      URL.revokeObjectURL(downloadUrl);
+      document.body.removeChild(a);
+      message.success("文件下载成功");
+    } catch (error) {
+      const errorMessage = error instanceof Error ? error.message : "未知错误";
+      message.error(`下载失败: ${errorMessage}`);
+    }
+  };
+
+  const handlePreview = async (record: FileData) => {
+    const { id, name } = record;
+    if (/\.pdf$/i.test(name)) {
+      try {
+        const response = await fetch(`${downloadFileUrl}?doc_id=${id}&doc_name=${encodeURIComponent(name)}`);
+        if (!response.ok) throw new Error("文件获取失败");
+        const blob = await response.blob();
+        const pdfUrl = URL.createObjectURL(blob);
+        const previewUrl = `${PDFViewerUrl}?url=${encodeURIComponent(pdfUrl)}&title=${encodeURIComponent(name)}`;
+        window.open(previewUrl, "_blank");
+        setTimeout(() => URL.revokeObjectURL(pdfUrl), 60 * 1000);
+      } catch (e) {
+        message.error("PDF 预览失败");
+      }
+    } else if (/\.docx?$/i.test(name)) {
+      handleDownload(id, name);
+    } else {
+      message.info("暂不支持该文件类型的预览");
+    }
+  };
+
+  const handleRenameClick = (record: FileData) => {
+    setRenameFile(record);
+    setNewFileName(record.name);
+    setIsRenameModalVisible(true);
+  };
+
+  const handleRename = async () => {
+    if (!renameFile) return;
+
+    const originalExtension = renameFile.name.split(".").pop();
+    const enteredExtension = newFileName.split(".").pop();
+
+    if (originalExtension !== enteredExtension) {
+      message.error("文件后缀名不可修改");
+      return;
+    }
+
+    try {
+      await renameDocumentMutation.mutateAsync({
+        docId: renameFile.id,
+        newName: newFileName,
+      });
+      message.success("文件重命名成功");
+      setIsRenameModalVisible(false);
+      handleRefresh();
+    } catch (error: any) {
+      message.error("文件重命名失败:" + error);
+    }
+  };
+
+  const handleSelectParser = (record: FileData) => {
+    setSelectedFile(record);
+    setIsParserModalVisible(true);
+  };
+
+  const handleParserConfigSubmit = async (config: any) => {
+    if (!selectedFile) return;
+
+    await changeParserMethodMutation.mutateAsync({
+      docId: selectedFile.id,
+      parserId: config.parserId,
+      parserConfig: {
+        raptor: { use_raptor: config.useRaptor },
+        chunk_token_num: config.chunkTokenNum,
+        delimiter: config.delimiter,
+        layout_recognize: config.layoutRecognize,
+      },
+    });
+  };
+
+  const handleRowClick = (record: FileData) => {
+    setSelectedFile(record);
+    setIsChunkViewVisible(true);
+  };
+
+  const handleBackToTable = () => {
+    setIsChunkViewVisible(false);
+    setSelectedFile(null);
+  };
+
+  // 批量操作函数
+  const handleBatchPreview = async () => {
+    // 实现批量预览逻辑
+  };
+
+  const handleBatchEnable = async () => {
+    // 实现批量启用逻辑
+  };
+
+  const handleBatchDisable = async () => {
+    // 实现批量禁用逻辑
+  };
+
+  const handleBatchDelete = async () => {
+    // 实现批量删除逻辑
+  };
+
+  const handleBatchDownload = async () => {
+    // 实现批量下载逻辑
+  };
+
+  const handleBatchReparse = async () => {
+    // 实现批量重解析逻辑
+  };
+
+  const isInvalidId = !id || isNaN(Number(id));
+
+  if (isChunkViewVisible && selectedFile) {
+    return (
+      <div>
+        <div style={{ position: "sticky", top: "50px", zIndex: 10, padding: "8px 0" }}>
+          <Button onClick={handleBackToTable} style={{ marginBottom: "16px" }}>
+            返回文件列表
+          </Button>
+        </div>
+        <ChunkViewer fileId={selectedFile.id} fileName={selectedFile.name} />
+      </div>
+    );
+  }
+
+  return (
+    <div>
+      <h2>数据集</h2>
+
+      <div style={{ marginBottom: "16px", display: "flex", alignItems: "center" }}>
+        <div style={{ display: "flex", alignItems: "center", flexGrow: 1 }}>
+          <Input
+            placeholder="搜索文件"
+            prefix={<SearchOutlined />}
+            value={searchTerm}
+            onChange={(e) => setSearchTerm(e.target.value)}
+            style={{ width: "200px", marginRight: "8px" }}
+          />
+          <Button icon={<ReloadOutlined />} onClick={handleRefresh} style={{ marginRight: "8px" }}>
+            刷新
+          </Button>
+          <Switch
+            checked={autoRefreshEnabled}
+            onChange={() => setAutoRefreshEnabled(!autoRefreshEnabled)}
+            checkedChildren="开启自动刷新"
+            unCheckedChildren="关闭自动刷新"
+          />
+        </div>
+      </div>
+
+      <div style={{ marginBottom: "16px", display: "flex", alignItems: "center" }}>
+        <SmileOutlined style={{ fontSize: "20px", marginRight: "8px", color: "#faad14" }} />
+        <span>解析成功之后才能问答哦</span>
+      </div>
+
+      <FileUploadSection
+        remoteId={remoteId}
+        isInvalidId={isInvalidId}
+        onUploadSuccess={handleRefresh}
+      />
+
+      <BatchOperations
+        selectedRowKeys={selectedRowKeys}
+        tableData={data?.data || []}
+        onBatchPreview={handleBatchPreview}
+        onBatchEnable={handleBatchEnable}
+        onBatchDisable={handleBatchDisable}
+        onBatchDelete={handleBatchDelete}
+        onBatchDownload={handleBatchDownload}
+        onBatchReparse={handleBatchReparse}
+      />
+
+      <FileTable
+        data={data}
+        isLoading={isLoading}
+        selectedRowKeys={selectedRowKeys}
+        onSelectChange={setSelectedRowKeys}
+        onEnableChange={handleEnableChange}
+        onDelete={handleDelete}
+        onReparse={handleReparse}
+        onDownload={handleDownload}
+        onRename={handleRenameClick}
+        onSelectParser={handleSelectParser}
+        onPreview={handlePreview}
+        onRowClick={handleRowClick}
+      />
+
+      <RenameModal
+        visible={isRenameModalVisible}
+        value={newFileName}
+        onChange={setNewFileName}
+        onOk={handleRename}
+        onCancel={() => setIsRenameModalVisible(false)}
+      />
+
+      <ParserConfigModal
+        visible={isParserModalVisible}
+        onCancel={() => setIsParserModalVisible(false)}
+        onSubmit={handleParserConfigSubmit}
+        parserConfig={selectedFile?.parserConfig}
+      />
+    </div>
+  );
+};

@@ -1,0 +1,167 @@
+// Components/KnowledgeSidebar.tsx
+import { Layout, Menu } from "antd";
+import React, { useState } from "react";
+
+const { Sider } = Layout;
+const { SubMenu } = Menu;
+
+interface KnowledgeSidebarProps {
+  name: string;
+  activeTab: string;
+  onTabChange: (tab: string) => void;
+}
+
+export const KnowledgeSidebar: React.FC<KnowledgeSidebarProps> = ({
+  name,
+  activeTab,
+  onTabChange,
+}) => {
+  // 内部管理折叠状态
+  const [collapsed, setCollapsed] = useState(false);
+  // 管理展开的菜单项
+  const [openKeys, setOpenKeys] = useState<string[]>(["1", "2", "3"]);
+
+  // 菜单配置
+  const menuItems = [
+    {
+      key: "1",
+      title: "智能体配置",
+      children: [
+        { key: "dataset", label: "数据" },
+        { key: "config", label: "配置" },
+        { key: "permission", label: "权限" },
+      ],
+    },
+    {
+      key: "2",
+      title: "数据统计",
+      children: [
+        { key: "dashboard", label: "仪表盘" },
+        { key: "question", label: "问题记录" },
+        { key: "satisfaction", label: "用户反馈" },
+      ],
+    },
+    {
+      key: "3",
+      title: "发布与删除",
+      children: [
+        { key: "publish", label: "发布智能体" },
+        { key: "delete", label: "删除智能体" },
+      ],
+    },
+  ];
+
+  // 处理菜单展开/收起
+  const handleOpenChange = (keys: string[]) => {
+    // 只在非折叠状态下允许展开菜单
+    if (!collapsed) {
+      setOpenKeys(keys);
+    }
+  };
+
+  // 处理侧边栏折叠
+  const handleCollapse = (value: boolean) => {
+    setCollapsed(value);
+    // 折叠时关闭所有展开的菜单
+    if (value) {
+      setOpenKeys([]);
+    } else {
+      // 展开时恢复默认展开状态
+      setOpenKeys(["1", "2", "3"]);
+    }
+  };
+
+  return (
+    <>
+      <Sider
+        theme="light"
+        collapsible
+        collapsed={collapsed}
+        onCollapse={handleCollapse}
+        width={200}
+        collapsedWidth={80}
+        style={{
+          position: "fixed",
+          left: 0,
+          top: 0,
+          bottom: 0,
+          height: "100vh",
+          overflow: "auto",
+          zIndex: 100,
+          boxShadow: "2px 0 8px rgba(0,0,0,0.05)",
+          background: "#fff",
+        }}
+      >
+        {/* 标题区域 */}
+        <div
+          style={{
+            padding: collapsed ? "16px 8px" : "16px",
+            textAlign: "center",
+            borderBottom: "1px solid #f0f0f0",
+            background: "#fff",
+            position: "sticky",
+            top: 0,
+            zIndex: 1,
+          }}
+        >
+          <div
+            style={{
+              fontWeight: 600,
+              fontSize: collapsed ? "14px" : "16px",
+              whiteSpace: "nowrap",
+              overflow: "hidden",
+              textOverflow: "ellipsis",
+              color: "#333",
+            }}
+            title={name}
+          >
+            {collapsed ? name.slice(0, 2) : name}
+          </div>
+        </div>
+
+        {/* 菜单区域 */}
+        <Menu
+          theme="light"
+          selectedKeys={[activeTab]}
+          mode="inline"
+          openKeys={openKeys}
+          onOpenChange={handleOpenChange}
+          style={{
+            borderRight: 0,
+            marginTop: "8px",
+          }}
+        >
+          {menuItems.map((group) => (
+            <SubMenu
+              key={group.key}
+              title={group.title}
+              style={{ marginBottom: "4px" }}
+            >
+              {group.children.map((item) => (
+                <Menu.Item
+                  key={item.key}
+                  onClick={() => onTabChange(item.key)}
+                  style={{
+                    paddingLeft: collapsed ? "24px" : "48px",
+                    margin: "4px 0",
+                  }}
+                >
+                  {item.label}
+                </Menu.Item>
+              ))}
+            </SubMenu>
+          ))}
+        </Menu>
+      </Sider>
+
+      {/* 占位元素，防止内容被固定定位的侧边栏遮挡 */}
+      <div
+        style={{
+          width: collapsed ? 80 : 200,
+          flexShrink: 0,
+          transition: "width 0.2s",
+        }}
+      />
+    </>
+  );
+};

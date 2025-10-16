@@ -11,4 +11,8 @@ export const sendQueryToModelUrl = `${BASE_PATH}/api/sendQueryToModel`;
 export const getConversationSummaryUrl =
  BASE_PATH == "/" ? "/api/getConversationSummary" : `${BASE_PATH}/api/getConversationSummary`;
 export const getReportConversationSummaryUrl = `${BASE_PATH}/api/getReportConversationSummary`;
+
+
 export const default_agent_jpg = BASE_PATH == "/" ? "/default_agent.jpg" : `${BASE_PATH}/default_agent.jpg`;
+export const PDFViewerUrl = `${BASE_PATH}/pdfView`;
+
