@@ -14,9 +14,12 @@ export default () => {
     BASE_PATH,
   };
   /** @type {import('next').NextConfig} */
+
+  const normalizedBasePath = BASE_PATH === "/" ? "" : BASE_PATH;
   const nextConfig = {
-    basePath: BASE_PATH === "/" ? undefined : BASE_PATH,
-    assetPrefix: BASE_PATH === "/" ? undefined : BASE_PATH,
+    basePath: normalizedBasePath,
+    assetPrefix: normalizedBasePath,
+
     compiler: {
       styledComponents: true,
     },

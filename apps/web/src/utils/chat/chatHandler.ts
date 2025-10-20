@@ -2,7 +2,7 @@ import { DocItem, Message } from "src/models/message";
 import { KnowledgeBase } from "src/types/knowledgeBase";
 import { formatToValidJSON, isValidJSON } from "src/utils/jsonUtils";
 
-import { getConversationSummaryUrl, sendQueryUrl } from "../fetchUrls";
+import { getConversationSummaryUrl, getLastReferencesUrl,sendQueryUrl } from "../fetchUrls";
 
 interface History {
   role: string;
@@ -170,6 +170,7 @@ ${text}`
             if (!jsonData.data?.answer) break;
 
             const currentAnswer = jsonData.data?.answer || "";
+
             allAnswer = currentAnswer;
 
             // 判断是否在思考阶段
@@ -242,8 +243,7 @@ ${text}`
             }
 
             // 3. 正文阶段流式输出
-            // 3. 正文阶段流式输出
-            if (isThinkCompleted) {
+            if (isThinkCompleted || (thinkStart === -1 && thinkEnd === -1)) {
               const thinkTime = thinkStartTime && thinkEndTime
                 ? Number(((thinkEndTime - thinkStartTime) / 1000).toFixed(2))
                 : undefined;
@@ -279,10 +279,11 @@ ${text}`
               }
             }
 
-
           } catch (error: any) {
             console.log("JSON解析错误" + error?.message);
           }
+        } else {
+          console.log("不符合格式的行:", line);
         }
       }
 
@@ -324,7 +325,7 @@ ${text}`
     let docsData: DocItem[] | undefined = undefined;
 
     try {
-      const docsResponse = await fetch(`/api/getLastReference?conversationId=${conversationId}`, {
+      const docsResponse = await fetch(`${getLastReferencesUrl}?conversationId=${conversationId}`, {
         method: "GET",
       });
 

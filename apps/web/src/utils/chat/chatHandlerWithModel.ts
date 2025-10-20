@@ -1,10 +1,9 @@
-import { join } from "path";
 import { Message } from "src/models/message";
 import { Conversation } from "src/types/knowledgeBase";
 import { formatToValidJSON, isValidJSON } from "src/utils/jsonUtils";
 
 import { getConversationSummaryUrl } from "../fetchUrls";
-import { BASE_PATH } from "../processEnv";
+import { urlBuilder } from "../fetchUrls";
 
 const MAX_TOKEN_LENGTH = Number(process.env.NEXT_PUBLIC_MAX_TOKEN_LENGTH) || 53000;
 
@@ -79,7 +78,7 @@ export const handleSendWithModel = async (
   setInputValue("");
   setIsFaqVisible(false);
 
-  const url = join(BASE_PATH, "/api/sendQueryToModel");
+  const url = urlBuilder.build("/api/sendQueryToModel");
   abortControllerRef.current = new AbortController();
   let thinkContent = "";
   let finalAnswer = "";

@@ -29,8 +29,6 @@ if (existsSync(BACKUP_DIR)) {
 
 // If BASE_PATH == "/", change it to ""
 const basePath = BASE_PATH === "/" ? "" : BASE_PATH;
-
-// Replace @BASE_PATH@ in .next files
 const options = {
   files: ".next/**/*.*",
   from: /\/@BASE_PATH@/g,
