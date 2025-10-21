@@ -1,3 +1,4 @@
+import mermaid from "mermaid";
 import { Message } from "src/models/message";
 import { Conversation } from "src/types/knowledgeBase";
 import { formatToValidJSON, isValidJSON } from "src/utils/jsonUtils";
@@ -11,6 +12,46 @@ interface History {
   role: string;
   content: string;
 }
+
+// 验证 mermaid 语法
+const validateMermaidSyntax = async (text: string): Promise<boolean> => {
+  const mermaidStartMatch = /```mermaid\n([\s\S]*?)$/g.exec(text);
+  if (!mermaidStartMatch) {
+    console.log("Mermaid验证: 没有找到mermaid代码块，通过验证");
+    return true; // 没有 mermaid 代码块，直接通过
+  }
+
+  // 检查是否有完整的代码块（有结束标记）
+  const completeMatch = /```mermaid\n([\s\S]*?)\n```/g.exec(text);
+  let mermaidCode: string;
+
+  if (completeMatch) {
+    // 有完整的代码块，截取中间部分
+    mermaidCode = completeMatch[1];
+    console.log("Mermaid验证: 检查完整代码块:", mermaidCode);
+  } else {
+    // 没有结束标记，截取到结尾
+    mermaidCode = mermaidStartMatch[1];
+    console.log("Mermaid验证: 检查不完整代码块:", mermaidCode);
+  }
+
+  try {
+    const tempDiv = document.createElement("div");
+    tempDiv.style.visibility = "hidden";
+    tempDiv.style.position = "absolute";
+    tempDiv.style.top = "-9999px";
+    document.body.appendChild(tempDiv);
+
+    tempDiv.innerHTML = mermaidCode;
+    await mermaid.run({ nodes: [tempDiv], suppressErrors: false });
+    document.body.removeChild(tempDiv);
+    console.log("Mermaid验证: 语法正确，通过验证");
+    return true;
+  } catch (error) {
+    console.log("Mermaid验证: 语法错误，拒绝更新:", error, mermaidCode);
+    return false;
+  }
+};
 
 interface PromptContentText {
   type: "text";
@@ -267,20 +308,27 @@ export const handleSendWithModel = async (
 
               for (const chunk of chunks) {
                 finalAnswer += chunk;
-                updateMessagesCallback((prevMessages) => {
-                  return [
-                    ...prevMessages,
-                    { sender: "user", text, isEnd: true, fileNames },
-                    {
-                      sender: "assistant",
-                      text: finalAnswer,
-                      docs: undefined,
-                      think: thinkContent,
-                      thinkTime: thinkTime ? Number(thinkTime) : undefined,
-                      isEnd: false,
-                    },
-                  ];
-                });
+
+                // 验证 mermaid 语法后再更新
+                const isValid = await validateMermaidSyntax(finalAnswer);
+                if (isValid) {
+
+                  updateMessagesCallback((prevMessages) => {
+                    return [
+                      ...prevMessages,
+                      { sender: "user", text, isEnd: true, fileNames },
+                      {
+                        sender: "assistant",
+                        text: finalAnswer,
+                        docs: undefined,
+                        think: thinkContent,
+                        thinkTime: thinkTime ? Number(thinkTime) : undefined,
+                        isEnd: false,
+                        streaming: true,
+                      },
+                    ];
+                  });
+                }
 
                 if (Date.now() - last_time < 100) {
                   last_time = Date.now();
@@ -307,22 +355,26 @@ export const handleSendWithModel = async (
               });
             }
 
-            // For short content, show it directly
-            updateMessagesCallback((prevMessages) => {
-              return [
-                ...prevMessages,
-                { sender: "user", text, isEnd: true, fileNames },
-                {
-                  sender: "assistant",
-                  text: isThinking ? "" : finalAnswer,
-                  docs: undefined,
-                  think: thinkContent,
-                  thinkTime: thinkTime ? Number(thinkTime) : undefined,
-                  isEnd: false,
-                  fileNames,
-                },
-              ];
-            });
+            // // For short content, show it directly
+            // const isValid = await validateMermaidSyntax(isThinking ? "" : finalAnswer);
+            // if (isValid) {
+            //   updateMessagesCallback((prevMessages) => {
+            //     return [
+            //       ...prevMessages,
+            //       { sender: "user", text, isEnd: true, fileNames },
+            //       {
+            //         sender: "assistant",
+            //         text: isThinking ? "" : finalAnswer,
+            //         docs: undefined,
+            //         think: thinkContent,
+            //         thinkTime: thinkTime ? Number(thinkTime) : undefined,
+            //         isEnd: false,
+            //         streaming: true,
+            //         fileNames,
+            //       },
+            //     ];
+            //   });
+            // }
 
           } catch (error: any) {
             console.log("JSON解析错误：" + error?.message);
@@ -356,6 +408,7 @@ export const handleSendWithModel = async (
           think: thinkContent,
           thinkTime: finalThinkTime ? Number(finalThinkTime) : thinkContent.length * 0.16,
           isEnd: true,
+          streaming: false,
         },
       ];
     });

@@ -40,6 +40,7 @@ export interface Message {
   isEditing?: boolean;
   fileNames?: FileNameWithUrl[];
   report?: Report;
+  streaming?: boolean;
 }
 
 export interface DocItem {

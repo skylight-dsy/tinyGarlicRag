@@ -182,7 +182,7 @@ ${text}`
             const thinkTime = thinkStartTime && thinkEndTime
               ? Number(((thinkEndTime - thinkStartTime) / 1000).toFixed(2))
               : undefined;
-            // 只有当think内容完成时才更新
+
             updateMessagesCallback((prevMessages) => {
               return [
                 ...prevMessages,
@@ -190,6 +190,7 @@ ${text}`
                 { sender: "assistant", text: isThinkCompleted || !thinkContent ?
                   allAnswer.replace(/<think>.*?<\/think>/s, "") : "",
                 docs: undefined, think: thinkContent, thinkTime:thinkTime,isEnd: false,
+                streaming: true,
                 },
               ];
             });
@@ -266,7 +267,7 @@ ${text}`
         { sender: "user", text, isEnd: true,fileNames:fileNames },
         { sender: "assistant",
           text: allAnswer.replace(/<think>.*?<\/think>/s, ""),
-          docs: docsData, think: thinkContent, thinkTime: finalThinkTime,isEnd: true },
+          docs: docsData, think: thinkContent, thinkTime: finalThinkTime,isEnd: true, streaming: false },
       ];
     });
 

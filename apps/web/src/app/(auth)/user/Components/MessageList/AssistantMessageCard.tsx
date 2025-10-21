@@ -129,7 +129,11 @@ const AssistantMessageCard: React.FC<AssistantMessageCardProps> = ({
           </ThinkContainer>
         )}
 
-        <MarkdownFc content={message.text} fontSize={window.innerWidth > 1535 ? 16 : 14} />
+        <MarkdownFc 
+          content={message.text} 
+          fontSize={window.innerWidth > 1535 ? 16 : 14} 
+          streaming={message.streaming}
+        />
 
         {message.sender === "assistant" && !message.error && message.isEnd && (
           <ButtonGroup>
