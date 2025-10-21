@@ -150,7 +150,8 @@ export const createConversation = authProcedure
     const dialogId = dialogData.data?.id;
 
     if (!dialogId) {
-      throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "远程服务返回的 Dialog ID 异常" });
+      throw new TRPCError({ code: "INTERNAL_SERVER_ERROR",
+        message: "远程DialogID获取失败, data: " + JSON.stringify(dialogData.data) });
     }
 
 
