@@ -194,14 +194,14 @@ const QuestionRecord: React.FC<QuestionRecordProps> = ({ knowledgeBaseName }) =>
             data.data.map((item, index) => ({
               ...item,
               key: item.key,
-              expertAnswer: "/",
+              expertAnswer: item.expertAnswer ?? "/",
               isAnswered: false,
               user: `${item.userName}（${item.identity}）`,
               createTime: item.createTime,
               status: item.isProcessed ? "已处理" : "未处理",
               answer: "/未回答/",
               index: index + 1 + (currentPage - 1) * pageSize,
-              questionId: item.key, // 使用实际的数据库ID
+              questionId: item.id, // 使用实际的数据库ID
             })),
           );
           setTotalPagination(data.pagination.total);
@@ -250,6 +250,7 @@ const QuestionRecord: React.FC<QuestionRecordProps> = ({ knowledgeBaseName }) =>
     if (!currentQuestion) return;
     try {
       await submitAnswerMethod.mutateAsync({
+        questionId: currentQuestion.questionId,
         question: currentQuestion?.question ?? "",
         answer,
         kbName: knowledgeBaseName,

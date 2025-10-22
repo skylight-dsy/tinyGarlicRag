@@ -16,6 +16,7 @@ import { z } from "zod";
 
 // 输入/输出模式
 export const SubmitAnswerSchema = z.object({
+  questionId: z.number().optional(),
   question: z.string().min(1, "问题不能为空"),
   answer: z.string().min(1, "答案不能为空"),
   kbName: z.string().min(1, "智能体名称不能为空"),
@@ -101,10 +102,12 @@ export const submitAnswerMethod = libraryAdminAuthProcedure
 
     // 只更新 expertAnswer 字段（不再更新 answer 字段）
     if (
-      input.source === "noAnswer" ||
-      input.source === "mentionedQuestion" ||
-      input.source === "userSatisfaction" ||
-      input.source === "userDissatisfaction"
+      input.questionId && (
+        input.source === "noAnswer" ||
+        input.source === "mentionedQuestion" ||
+        input.source === "userSatisfaction" ||
+        input.source === "userDissatisfaction"
+      )
     ) {
       (async () => {
         try {
@@ -116,7 +119,7 @@ export const submitAnswerMethod = libraryAdminAuthProcedure
 
           if (input.source === "noAnswer") {
             const unansweredQuestion = await em.findOne(UnansweredQuestion, {
-              question: input.question,
+              id: input.questionId,
               knowledgeBase: knowledgeBase,
             });
 
@@ -132,7 +135,7 @@ export const submitAnswerMethod = libraryAdminAuthProcedure
 
           if (input.source === "mentionedQuestion") {
             const userConversation = await em.findOne(UserConversations, {
-              question: input.question,
+              id: input.questionId,
               knowledgeBase: knowledgeBase,
             });
 
@@ -149,7 +152,7 @@ export const submitAnswerMethod = libraryAdminAuthProcedure
 
           if (input.source === "userSatisfaction") {
             const satisfactoryQuestion = await em.findOne(SatisfactoryQuestion, {
-              question: input.question,
+              id: input.questionId,
               knowledgeBase: knowledgeBase,
             });
 
@@ -165,7 +168,7 @@ export const submitAnswerMethod = libraryAdminAuthProcedure
 
           if (input.source === "userDissatisfaction") {
             const unsatisfactoryAnswer = await em.findOne(UnsatisfactoryAnswer, {
-              question: input.question,
+              id: input.questionId,
               knowledgeBase: knowledgeBase,
             });
 
