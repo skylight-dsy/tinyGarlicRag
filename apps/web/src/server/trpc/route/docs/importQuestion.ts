@@ -88,6 +88,7 @@ export const importExpertAnswers = libraryAdminAuthProcedure
       const isAnswered = row.isAnswered === "已回答";
       const answer = row.answer ?? "";
       const id = row.questionId;
+      const isProcessed = expertAnswer === "" || expertAnswer === "/" ? false : true;
 
       // 校验
       if (!id) {
@@ -109,6 +110,7 @@ export const importExpertAnswers = libraryAdminAuthProcedure
       if (uc && uc.expertAnswer !== expertAnswer) {
         uc.expertAnswer = expertAnswer;
         uc.createTime = new Date();
+        uc.isProcessed = isProcessed;
         em.persist(uc);
         updated = true;
       }
@@ -116,6 +118,7 @@ export const importExpertAnswers = libraryAdminAuthProcedure
       if (uq && uq.expertAnswer !== expertAnswer) {
         uq.expertAnswer = expertAnswer;
         uq.createdAt = new Date();
+        uq.isProcessed = isProcessed;
         em.persist(uq);
         updated = true;
       }

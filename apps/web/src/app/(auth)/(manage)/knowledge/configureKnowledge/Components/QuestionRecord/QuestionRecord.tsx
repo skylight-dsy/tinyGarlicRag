@@ -42,7 +42,7 @@ export interface QuestionTableItem {
 }
 
 export interface QuestionSearchParams {
-  searchQuery: string;
+  question: string;
   isAnswered: boolean | null;
   isProcessed: boolean | null;
   startDate?: string;
@@ -374,7 +374,7 @@ const QuestionRecord: React.FC<QuestionRecordProps> = ({ knowledgeBaseName }) =>
         }}
         loading={loading}
         knowledgeBaseName={knowledgeBaseName}
-        params={{ searchQuery, isAnswered, isProcessed, startDate, endDate }} // <--- 传递搜索参数
+        params={{ question: searchQuery, isAnswered, isProcessed, startDate, endDate }} // <--- 传递搜索参数
       />
 
       {/* 批量操作 */}

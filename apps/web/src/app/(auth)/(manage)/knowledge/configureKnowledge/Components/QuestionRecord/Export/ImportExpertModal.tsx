@@ -263,7 +263,12 @@ const ImportExpertModal: React.FC<ImportExpertModalProps> = ({
             style={{ width: 120 }}
             loading={loading}
             disabled={!file || !!errorRows.length}
-            onClick={() => file && onOk(previewData)}
+            onClick={() => {
+              if (file) {
+                onOk(previewData);
+                handleRemove();
+              }
+            }}
           >
             确定
           </Button>
