@@ -14,7 +14,7 @@ export const UpdateKnowledgeBaseSchema = z.object({
   kb_id: z.number().min(1, "智能体 ID 不能为空"),
   name: z.string().min(1, "智能体名称不能为空").max(15, "智能体长度不能超过15个字符"),
   description: z.string().max(200, "智能体描述不能超过200个字符").optional(),
-  avatar: z.string().min(1, "需要上传智能体封面"),
+  avatar: z.string().optional(),
   language: z.string().optional(),
   permission: z.enum(["me", "team"]).optional(),
   embedModel: z.string().min(1, "embed_model 不能为空"),
