@@ -11,6 +11,7 @@ import { getAllSubDeptIds, getDepartmentPath } from "./getAllusers";
 export const GetDepartmentUsersInput = z.object({
   department: z.number().optional(),
   name: z.string().optional(),
+  role: z.string().optional(),
   onlyUnassigned: z.boolean().optional(), // 是否只查询未分配部门的用户
 });
 
@@ -48,7 +49,7 @@ export const getAllUsersInDepartment = libraryAdminAuthProcedure
   .output(QueryUsersResponseSchema)
   .query(async ({ input }) => {
     const em: EntityManager = await forkEntityManager();
-    const { name, department, onlyUnassigned } = input;
+    const { name, department, role, onlyUnassigned } = input;
 
     const whereClause: any = {};
 
@@ -57,6 +58,10 @@ export const getAllUsersInDepartment = libraryAdminAuthProcedure
         { name: { $like: `%${name}%` } },
         { identity: { $like: `%${name}%` } },
       ];
+    }
+
+    if (role) {
+      whereClause.role = role;
     }
 
     let users: any[] = [];

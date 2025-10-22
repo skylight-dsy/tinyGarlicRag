@@ -3,7 +3,7 @@
 import {
   PlusOutlined,
 } from "@ant-design/icons";
-import { Button, Input, message, Tag } from "antd";
+import { Button, Input, message,Radio, Tag } from "antd";
 import React, { useEffect, useMemo, useState } from "react";
 import { trpc } from "src/server/trpc/api";
 import styled from "styled-components";
@@ -12,6 +12,8 @@ import AddUserModal from "./Components/AddUserModal";
 import DepartmentModal from "./Components/DepartmentModal";
 import Sidebar from "./Components/Sidebar"; // 新拆分的Sidebar组件
 import UserRightPanel from "./Components/UserRightPanel";
+
+const PRIMARY_COLOR = "#2597fe";
 
 
 function findNodeById(tree: DepartmentTreeNode[], id: string | number): DepartmentTreeNode | undefined {
@@ -48,6 +50,7 @@ interface DepartmentTreeNode {
 const UserManagement: React.FC = () => {
   const [selectedDeptKey, setSelectedDeptKey] = useState<string>("1");
   const [searchKeyword, setSearchKeyword] = useState("");
+  const [searchRole, setSearchRole] = useState<"USER" | "ADMIN" | "LIBRARY_ADMIN" | null>(null);
   const [selectedUserIds, setSelectedUserIds] = useState<number[]>([]);
   const [selectedRole, setSelectedRole] = useState<"USER" | "ADMIN" | "LIBRARY_ADMIN">("USER");
   const [expandedKeys, setExpandedKeys] = useState<string[]>(["1"]);
@@ -157,6 +160,7 @@ const UserManagement: React.FC = () => {
     department: selectedDeptKey.includes("-unassigned")
       ? Number(selectedDeptKey.split("-")[0]) : Number(selectedDeptKey),
     name: searchKeyword || undefined,
+    role: searchRole || undefined,
     onlyUnassigned: selectedDeptKey.includes("-unassigned") ? true : false,
   });
 
@@ -300,7 +304,7 @@ const UserManagement: React.FC = () => {
         {/* 中间内容区 */}
         <Content>
           {/* 搜索 + 已选 */}
-          <div style={{ display: "flex", alignItems: "center", marginBottom: 18 }}>
+          <div style={{ display: "flex", alignItems: "center", marginBottom: 15 }}>
             <Input.Search
               placeholder="搜索成员姓名、邮箱、部门职位"
               allowClear
@@ -325,6 +329,15 @@ const UserManagement: React.FC = () => {
               </span>
             </div>
           </div>
+          {/* 筛选 */}
+          <FilterRadioGroup>
+            <Radio.Group value={searchRole} onChange={(e) => setSearchRole(e.target.value)}>
+              <StyledRadioButton value={null}>全部</StyledRadioButton>
+              <StyledRadioButton value={"ADMIN"}>管理员</StyledRadioButton>
+              <StyledRadioButton value={"LIBRARY_ADMIN"}>智能体管理员</StyledRadioButton>
+              <StyledRadioButton value={"USER"}>普通用户</StyledRadioButton>
+            </Radio.Group>
+          </FilterRadioGroup>
           {/* 用户卡片 */}
           <UserGrid>
             {userIsLoading && <div style={{ color: "#bbb", textAlign: "center", width: "100%" }}>加载中...</div>}
@@ -479,4 +492,49 @@ const HeaderTitle = styled.div`
   font-size: 20px;
   font-weight: 700;
   letter-spacing: 1px;
+`;
+
+const FilterRadioGroup = styled.div`
+  display: flex;
+  align-items: center;
+  margin-bottom: 20px;
+  && .ant-radio-group {
+    display: flex;
+    gap: 5px;
+    .ant-radio-button-wrapper::before {
+      content: none;
+    }
+  }
+`;
+
+const StyledRadioButton = styled(Radio.Button)`
+  && {
+    height: 32px;
+    padding: 0px;
+    border-radius: 8px !important;
+    border: 1px solid #e3e7ed !important;
+    background: #fff !important;
+    color: #595959 !important;
+    font-size: 14px;
+    font-weight: 400;
+    margin-right: 8px;
+    transition: all 0.2s;
+    // 文字居中
+    text-align: center;
+
+    &.ant-radio-button-wrapper-checked {
+      background: ${PRIMARY_COLOR} !important;
+      color: #fff !important;
+      border-color: ${PRIMARY_COLOR} !important;
+      z-index: 1;
+    }
+    &:not(.ant-radio-button-wrapper-checked):hover {
+      color: ${PRIMARY_COLOR} !important;
+      border-color: ${PRIMARY_COLOR} !important;
+      background: #fff !important;
+    }
+    &:last-child {
+      margin-right: 0;
+    }
+  }
 `;
