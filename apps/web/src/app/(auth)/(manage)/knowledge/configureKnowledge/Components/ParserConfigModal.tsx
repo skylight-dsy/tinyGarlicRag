@@ -1,10 +1,8 @@
 import { Form, Input, message, Modal, Select, Slider, Switch, Tooltip } from "antd";
 import { useEffect, useState } from "react";
+import { ParserIdType } from "src/types/Files";
 
 const { Option } = Select;
-
-export type ParserIdType = "naive" | "flow_chart" | "book";
-
 interface ParserConfigModalProps {
   visible: boolean;
   onCancel: () => void;

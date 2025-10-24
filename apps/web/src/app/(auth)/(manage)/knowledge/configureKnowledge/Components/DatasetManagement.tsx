@@ -1,14 +1,14 @@
-
 import { ReloadOutlined, SearchOutlined, SmileOutlined } from "@ant-design/icons";
-import { Button, Input, message, Switch } from "antd";
-import React, { useEffect, useState } from "react";
+import { Button, Input, message, Modal,Switch } from "antd";
+import React, { useEffect, useMemo, useState } from "react";
 import { trpc } from "src/server/trpc/api";
+import { FileData } from "src/types/Files";
 import { downloadFileUrl } from "src/utils/fetchUrls";
 import { PDFViewerUrl } from "src/utils/fetchUrls";
 
 import { BatchOperations } from "./BatchOperations";
 import ChunkViewer from "./ChunkViewer";
-import { FileData,FileTable } from "./FileTable";
+import { FileTable } from "./FileTable";
 import { FileUploadSection } from "./FileUploadSection";
 import ParserConfigModal from "./ParserConfigModal";
 import RenameModal from "./RenameModal";
@@ -19,7 +19,7 @@ interface DatasetManagementProps {
   name?: string
 }
 
-export const DatasetManagement: React.FC<DatasetManagementProps> = ({ id, remoteId,name }) => {
+export const DatasetManagement: React.FC<DatasetManagementProps> = ({ id, remoteId, name }) => {
   const [searchTerm, setSearchTerm] = useState("");
   const [selectedRowKeys, setSelectedRowKeys] = useState<React.Key[]>([]);
   const [renameFile, setRenameFile] = useState<FileData | null>(null);
@@ -36,12 +36,29 @@ export const DatasetManagement: React.FC<DatasetManagementProps> = ({ id, remote
   const renameDocumentMutation = trpc.docs.renameDocument.useMutation();
   const changeParserMethodMutation = trpc.docs.changeParserMethod.useMutation();
 
-  console.log(PDFViewerUrl);
-
   const { data, isLoading, refetch } = trpc.knowledge.getKnowledgeBaseDocuments.useQuery(
     { kbId: Number(id) },
     { enabled: !!id },
   );
+
+  // 使用 useMemo 过滤数据
+  const filteredData = useMemo(() => {
+    if (!data?.data) return null;
+
+    if (!searchTerm) {
+      return data;
+    }
+
+    // 使用正确的类型
+    const filtered = data.data.filter((file) =>
+      file.name.toLowerCase().includes(searchTerm.toLowerCase()),
+    );
+
+    return {
+      ...data,
+      data: filtered,
+    };
+  }, [data, searchTerm]);
 
   // 自动刷新逻辑
   useEffect(() => {
@@ -197,29 +214,214 @@ export const DatasetManagement: React.FC<DatasetManagementProps> = ({ id, remote
   };
 
   // 批量操作函数
+  // 批量操作函数
   const handleBatchPreview = async () => {
-    // 实现批量预览逻辑
+    if (selectedRowKeys.length === 0) {
+      message.warning("请先选择要预览的文件");
+      return;
+    }
+
+    if (selectedRowKeys.length > 5) {
+      message.warning("批量预览最多支持5个文件");
+      return;
+    }
+
+    const selectedFiles = filteredData?.data.filter((file) =>
+      selectedRowKeys.includes(file.id),
+    ) || [];
+
+    // 逐个打开预览窗口，添加延迟避免浏览器拦截
+    for (let i = 0; i < selectedFiles.length; i++) {
+      const file = selectedFiles[i];
+      // 将文档数据转换为 FileData 格式
+      const fileData: FileData = {
+        id: file.id,
+        key: file.id,
+        name: file.name,
+        enabled: file.status === "1",
+        status: file.status,
+        progress: file.progress,
+        thumbnail: file.thumbnail || "",
+        run: file.run || "",
+        processBeginAt: file.process_begin_at,
+        processDuration: file.process_duation,
+        progressMsg: file.progress_msg,
+        chunkNum: file.chunk_num || 0,
+        parserConfig: file.parser_config || {},
+      };
+
+      setTimeout(() => {
+        handlePreview(fileData);
+      }, i * 500); // 每个文件延迟500ms打开
+    }
   };
 
   const handleBatchEnable = async () => {
-    // 实现批量启用逻辑
+    if (selectedRowKeys.length === 0) {
+      message.warning("请先选择要启用的文件");
+      return;
+    }
+
+    try {
+      const promises = selectedRowKeys.map((key) =>
+        changeDocumentStatusMutation.mutateAsync({
+          doc_id: String(key),
+          status: "1",
+        }),
+      );
+
+      await Promise.all(promises);
+      message.success(`成功启用 ${selectedRowKeys.length} 个文件`);
+      setSelectedRowKeys([]); // 清空选择
+      handleRefresh();
+    } catch (error) {
+      const errorMessage = error instanceof Error ? error.message : "未知错误";
+      message.error(`批量启用失败: ${errorMessage}`);
+    }
   };
 
   const handleBatchDisable = async () => {
-    // 实现批量禁用逻辑
+    if (selectedRowKeys.length === 0) {
+      message.warning("请先选择要禁用的文件");
+      return;
+    }
+
+    try {
+      const promises = selectedRowKeys.map((key) =>
+        changeDocumentStatusMutation.mutateAsync({
+          doc_id: String(key),
+          status: "0",
+        }),
+      );
+
+      await Promise.all(promises);
+      message.success(`成功禁用 ${selectedRowKeys.length} 个文件`);
+      setSelectedRowKeys([]); // 清空选择
+      handleRefresh();
+    } catch (error) {
+      const errorMessage = error instanceof Error ? error.message : "未知错误";
+      message.error(`批量禁用失败: ${errorMessage}`);
+    }
   };
 
   const handleBatchDelete = async () => {
-    // 实现批量删除逻辑
+    if (selectedRowKeys.length === 0) {
+      message.warning("请先选择要删除的文件");
+      return;
+    }
+
+    Modal.confirm({
+      title: "确认删除",
+      content: `确定要删除选中的 ${selectedRowKeys.length} 个文件吗？此操作不可恢复。`,
+      okText: "确认删除",
+      cancelText: "取消",
+      okType: "danger",
+      onOk: async () => {
+        try {
+          const promises = selectedRowKeys.map((key) =>
+            deleteDocumentMutation.mutateAsync({ doc_id: String(key) }),
+          );
+
+          await Promise.all(promises);
+          message.success(`成功删除 ${selectedRowKeys.length} 个文件`);
+          setSelectedRowKeys([]); // 清空选择
+          handleRefresh();
+        } catch (error) {
+          const errorMessage = error instanceof Error ? error.message : "未知错误";
+          message.error(`批量删除失败: ${errorMessage}`);
+        }
+      },
+    });
   };
 
   const handleBatchDownload = async () => {
-    // 实现批量下载逻辑
+    if (selectedRowKeys.length === 0) {
+      message.warning("请先选择要下载的文件");
+      return;
+    }
+
+    if (selectedRowKeys.length > 10) {
+      message.warning("批量下载最多支持10个文件");
+      return;
+    }
+
+    const selectedFiles = filteredData?.data.filter((file) =>
+      selectedRowKeys.includes(file.id),
+    ) || [];
+
+    let successCount = 0;
+    let failCount = 0;
+
+    // 显示下载进度
+    const hide = message.loading(`正在下载 0/${selectedFiles.length} 个文件...`, 0);
+
+    for (let i = 0; i < selectedFiles.length; i++) {
+      const file = selectedFiles[i];
+
+      try {
+      // 更新进度提示
+        hide();
+        message.loading(`正在下载 ${i + 1}/${selectedFiles.length} 个文件...`, 0);
+
+        await handleDownload(file.id, file.name);
+        successCount++;
+
+        // 添加延迟，避免同时下载太多文件
+        await new Promise((resolve) => setTimeout(resolve, 500));
+      } catch (error) {
+        failCount++;
+        console.error(`下载文件 ${file.name} 失败:`, error);
+      }
+    }
+
+    hide(); // 关闭加载提示
+
+    if (failCount > 0) {
+      message.warning(`下载完成：成功 ${successCount} 个，失败 ${failCount} 个`);
+    } else {
+      message.success(`成功下载 ${successCount} 个文件`);
+    }
   };
 
   const handleBatchReparse = async () => {
-    // 实现批量重解析逻辑
+    if (selectedRowKeys.length === 0) {
+      message.warning("请先选择要重新解析的文件");
+      return;
+    }
+
+    try {
+      const docIds = selectedRowKeys.map((key) => String(key));
+
+      // 确保至少有一个元素
+      if (docIds.length === 0) {
+        return;
+      }
+
+      // 构造符合类型要求的非空数组
+      const nonEmptyDocIds: [string, ...string[]] = [docIds[0], ...docIds.slice(1)];
+
+      await parseDocumentMutation.mutateAsync({
+        doc_ids: nonEmptyDocIds,
+        run: "1",
+      });
+
+      message.success(`已提交 ${selectedRowKeys.length} 个文件的重新解析任务`);
+      setSelectedRowKeys([]); // 清空选择
+
+      // 开启自动刷新以查看解析进度
+      if (!autoRefreshEnabled) {
+        setAutoRefreshEnabled(true);
+        message.info("已自动开启自动刷新，以便查看解析进度");
+      }
+
+      handleRefresh();
+    } catch (error) {
+      const errorMessage = error instanceof Error ? error.message : "未知错误";
+      message.error(`批量重新解析失败: ${errorMessage}`);
+    }
   };
+
+
 
   const isInvalidId = !id || isNaN(Number(id));
 
@@ -274,7 +476,7 @@ export const DatasetManagement: React.FC<DatasetManagementProps> = ({ id, remote
 
       <BatchOperations
         selectedRowKeys={selectedRowKeys}
-        tableData={data?.data || []}
+        tableData={filteredData?.data || []}
         onBatchPreview={handleBatchPreview}
         onBatchEnable={handleBatchEnable}
         onBatchDisable={handleBatchDisable}
@@ -284,7 +486,7 @@ export const DatasetManagement: React.FC<DatasetManagementProps> = ({ id, remote
       />
 
       <FileTable
-        data={data}
+        data={filteredData as any}
         isLoading={isLoading}
         selectedRowKeys={selectedRowKeys}
         onSelectChange={setSelectedRowKeys}
@@ -310,7 +512,13 @@ export const DatasetManagement: React.FC<DatasetManagementProps> = ({ id, remote
         visible={isParserModalVisible}
         onCancel={() => setIsParserModalVisible(false)}
         onSubmit={handleParserConfigSubmit}
-        parserConfig={selectedFile?.parserConfig}
+        parserConfig={selectedFile?.parserConfig ? {
+          delimiter: selectedFile.parserConfig.delimiter ?? "",
+          layoutRecognize: selectedFile.parserConfig.layoutRecognize ?? false,
+          useRaptor: selectedFile.parserConfig.useRaptor ?? false,
+          chunkTokenNum: selectedFile.parserConfig.chunkTokenNum ?? 0,
+          parserId: selectedFile.parserConfig.parserId || "naive", // 提供默认值
+        } : undefined}
       />
     </div>
   );

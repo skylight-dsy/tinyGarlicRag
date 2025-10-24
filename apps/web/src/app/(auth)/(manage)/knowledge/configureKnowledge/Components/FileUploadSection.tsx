@@ -106,7 +106,7 @@ export const FileUploadSection: React.FC<FileUploadSectionProps> = ({
   };
 
   const handleFileUploadClick = async () => {
-    if (!remoteId || isNaN(Number(remoteId))) {
+    if (!remoteId) {
       message.warning("请先完成智能体基础信息配置");
       return;
     }

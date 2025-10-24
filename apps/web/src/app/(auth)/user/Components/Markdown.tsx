@@ -38,105 +38,40 @@ if (typeof window !== "undefined") {
   });
 }
 
-// 全局注入 CSS 来隐藏 Mermaid 错误图标（修改版：不隐藏所有 foreignObject）
+// 全局注入 CSS 来隐藏 Mermaid 错误图标
 if (typeof window !== "undefined" && !document.getElementById("mermaid-error-hide-global")) {
   const style = document.createElement("style");
   style.id = "mermaid-error-hide-global";
   style.innerHTML = `
-    /* 只隐藏错误相关的元素，不影响正常内容 */
-
-    /* 隐藏错误图标和文本 */
-    .mermaid .error-icon {
-      display: none !important;
-    }
-
-    .mermaid-container .error-icon {
-      display: none !important;
-    }
-
-    .mermaid .error-text {
-      display: none !important;
-    }
-
-    .mermaid-container .error-text {
-      display: none !important;
-    }
-
-    /* 隐藏错误容器 */
-    .mermaid .error {
-      display: none !important;
-    }
-
-    .mermaid-container .error {
-      display: none !important;
-    }
-
-    /* 隐藏错误组 */
-    .mermaid g.error {
-      display: none !important;
-    }
-
-    .mermaid-container g.error {
-      display: none !important;
-    }
-
-    /* 隐藏带有错误类的元素 */
+    /* 隐藏错误相关的元素 */
+    .mermaid .error-icon,
+    .mermaid-container .error-icon,
+    .mermaid .error-text,
+    .mermaid-container .error-text,
+    .mermaid .error,
+    .mermaid-container .error,
+    .mermaid g.error,
+    .mermaid-container g.error,
     .mermaid rect.error,
     .mermaid text.error,
     .mermaid path.error,
     .mermaid-container rect.error,
     .mermaid-container text.error,
-    .mermaid-container path.error {
-      display: none !important;
-    }
-
-    /* 隐藏特定 ID 模式的错误元素 */
+    .mermaid-container path.error,
     [id^="mermaid"] .error,
     [id^="mermaid"] .error-icon,
     [id^="mermaid"] .error-text,
-    [id^="mermaid"] g.error {
-      display: none !important;
-    }
-
-    /* 只隐藏包含错误内容的 foreignObject */
-    .mermaid foreignObject:has(div:contains("💥")),
-    .mermaid foreignObject:has(div:contains("Syntax error")),
-    .mermaid foreignObject:has(div:contains("Parse error")),
-    .mermaid-container foreignObject:has(div:contains("💥")),
-    .mermaid-container foreignObject:has(div:contains("Syntax error")),
-    .mermaid-container foreignObject:has(div:contains("Parse error")) {
-      display: none !important;
-    }
-
-    /* 使用属性选择器隐藏错误相关元素 */
+    [id^="mermaid"] g.error,
     .mermaid [class*="error"],
     .mermaid-container [class*="error"] {
       display: none !important;
-    }
-
-    /* 保留正常的 foreignObject（用于显示节点文字） */
-    .mermaid foreignObject:not(:has(
-      div:contains("💥")
-    )):not(:has(
-      div:contains("Syntax error")
-    )):not(:has(
-      div:contains("Parse error")
-    )),
-    .mermaid-container foreignObject:not(:has(
-      div:contains("💥")
-    )):not(:has(
-      div:contains("Syntax error")
-    )):not(:has(
-      div:contains("Parse error")
-    )) {
-      display: block !important;
     }
   `;
   document.head.appendChild(style);
 }
 
 /**
- * 简化的 Mermaid 完整性检查 - 只检查流程图
+ * 简化的 Mermaid 完整性检查
  */
 function isMermaidFlowchartComplete(code: string): boolean {
   if (!code || code.trim().length === 0) return false;
@@ -191,34 +126,52 @@ function isMermaidFlowchartComplete(code: string): boolean {
   return true;
 }
 
-// Mermaid 组件
+// 自定义 Mermaid 组件 - 结合两个版本的功能
+// 自定义 Mermaid 组件 - 修复版本
 const Mermaid = memo(({
   code,
-  isStreaming = false,
+  streaming = false,
+  isProcessing = false,
 }: {
   code: string;
-  isStreaming?: boolean;
+  streaming?: boolean;
+  isProcessing?: boolean;
 }) => {
+  const ref = useRef<HTMLDivElement>(null);
   const containerRef = useRef<HTMLDivElement>(null);
+  const [hasError, setHasError] = useState(false);
+  const [viewMode, setViewMode] = useState<"diagram" | "code">("code"); // 默认显示代码
+  const [scale, setScale] = useState(1);
+  const [isDragging, setIsDragging] = useState(false);
+  const [dragStart, setDragStart] = useState({ x: 0, y: 0 });
+  const [position, setPosition] = useState({ x: 0, y: 0 });
   const [renderState, setRenderState] = useState<"pending" | "rendering" | "success" | "error">("pending");
   const [renderedSvg, setRenderedSvg] = useState<string>("");
   const lastRenderedCode = useRef<string>("");
   const renderingRef = useRef<boolean>(false);
-  const mermaidIdRef = useRef<string>(`mermaid-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`);
 
   // 检查是否应该渲染
   const shouldRender = useMemo(() => {
-    if (!isStreaming) return true;
+    // 如果正在处理中，不渲染
+    if (isProcessing) return false;
+    // 如果不是流式输出，直接渲染
+    if (!streaming) return true;
+    // 流式输出时检查完整性
     return isMermaidFlowchartComplete(code);
-  }, [code, isStreaming]);
+  }, [code, streaming, isProcessing]);
 
+  // 渲染 Mermaid 图表
   useEffect(() => {
     if (!shouldRender || !code) {
       return;
     }
 
-    // 如果代码没有变化，不重新渲染
+    // 如果代码没有变化且已经成功渲染，不重新渲染
     if (lastRenderedCode.current === code && renderState === "success") {
+      // 流式结束后自动切换到图表视图
+      if (!streaming && !isProcessing && viewMode === "code") {
+        setViewMode("diagram");
+      }
       return;
     }
 
@@ -232,13 +185,10 @@ const Mermaid = memo(({
 
       try {
         setRenderState("rendering");
-
-        // 使用唯一ID
-        const uniqueId = `mermaid-temp-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`;
+        setHasError(false);
 
         // 创建临时容器
         const tempDiv = document.createElement("div");
-        tempDiv.id = uniqueId;
         tempDiv.style.position = "absolute";
         tempDiv.style.left = "-9999px";
         tempDiv.style.top = "-9999px";
@@ -257,7 +207,7 @@ const Mermaid = memo(({
           // 获取生成的 SVG
           const svg = tempDiv.querySelector("svg");
           if (svg) {
-            // 清理错误相关的 foreignObject（通过内容判断）
+            // 清理错误相关的元素
             const foreignObjects = svg.querySelectorAll("foreignObject");
             foreignObjects.forEach((fo) => {
               const textContent = fo.textContent || "";
@@ -268,178 +218,297 @@ const Mermaid = memo(({
               }
             });
 
-            // 清理带有 error 类的元素
             const errorElements = svg.querySelectorAll("[class*=\"error\"], .error, g.error");
             errorElements.forEach((el) => el.remove());
 
             setRenderedSvg(svg.outerHTML);
             lastRenderedCode.current = code;
             setRenderState("success");
+
+            // 渲染成功后，如果不是流式模式，自动切换到图表视图
+            if (!streaming && !isProcessing) {
+              setViewMode("diagram");
+            }
           } else {
             throw new Error("No SVG generated");
           }
         } finally {
-          // 确保清理临时元素
           if (document.body.contains(tempDiv)) {
             document.body.removeChild(tempDiv);
           }
         }
       } catch (e) {
         console.error("[Mermaid Error]", e);
+        setHasError(true);
         setRenderState("error");
+        // 渲染失败时保持代码视图
+        setViewMode("code");
       } finally {
         renderingRef.current = false;
       }
     };
 
     renderMermaid();
-  }, [code, shouldRender, renderState]);
+  }, [code, shouldRender, streaming, isProcessing]);
 
-  // 如果不应该渲染，显示代码
-  if (!shouldRender) {
-    return (
-      <div style={{
-        position: "relative",
-        marginBottom: "16px",
-      }}
-      >
-        <div style={{
-          position: "absolute",
-          top: 10,
-          right: 10,
-          background: "linear-gradient(135deg, #667eea 0%, #764ba2 100%)",
-          color: "white",
-          padding: "4px 10px",
-          borderRadius: "4px",
-          fontSize: "12px",
-          fontWeight: "500",
-          zIndex: 10,
-        }}
-        >
-          Mermaid 流程图 (接收中...)
-        </div>
-        <SyntaxHighlighter
-          style={dracula}
-          language="mermaid"
-          PreTag="div"
-          customStyle={{
-            borderRadius: "6px",
-            fontSize: "14px",
-            lineHeight: "1.5",
-            margin: 0,
-          }}
-        >
-          {code}
-        </SyntaxHighlighter>
-      </div>
-    );
-  }
-
-  // 渲染错误时显示代码
-  if (renderState === "error") {
-    return (
-      <div style={{
-        position: "relative",
-        marginBottom: "16px",
-      }}
-      >
-        <div style={{
-          position: "absolute",
-          top: 10,
-          right: 10,
-          background: "#ff4757",
-          color: "white",
-          padding: "4px 10px",
-          borderRadius: "4px",
-          fontSize: "12px",
-          fontWeight: "500",
-          zIndex: 10,
-        }}
-        >
-          渲染失败
-        </div>
-        <SyntaxHighlighter
-          style={dracula}
-          language="mermaid"
-          PreTag="div"
-          customStyle={{
-            borderRadius: "6px",
-            fontSize: "14px",
-            lineHeight: "1.5",
-            margin: 0,
-          }}
-        >
-          {code}
-        </SyntaxHighlighter>
-      </div>
-    );
-  }
-
-  const handleClick = () => {
-    if (!renderedSvg) return;
-    const blob = new Blob([renderedSvg], { type: "image/svg+xml" });
-    const url = URL.createObjectURL(blob);
-    window.open(url, "_blank");
+  // 拖动事件处理
+  const handleMouseDown = (e: React.MouseEvent) => {
+    if (viewMode !== "diagram") return;
+    setIsDragging(true);
+    setDragStart({ x: e.clientX - position.x, y: e.clientY - position.y });
   };
 
-  return (
-    <div ref={containerRef} style={{ position: "relative", marginBottom: "16px" }}>
-      {renderState === "success" && (
-        <div
-          style={{
-            position: "absolute",
-            top: 10,
-            right: 10,
-            background: "rgba(0, 0, 0, 0.5)",
+  const handleMouseMove = (e: React.MouseEvent) => {
+    if (!isDragging) return;
+    setPosition({
+      x: e.clientX - dragStart.x,
+      y: e.clientY - dragStart.y,
+    });
+  };
+
+  const handleMouseUp = () => {
+    setIsDragging(false);
+  };
+
+  const handleZoomIn = () => setScale((prev) => Math.min(prev + 0.2, 3));
+  const handleZoomOut = () => setScale((prev) => Math.max(prev - 0.2, 0.5));
+
+  // 如果不应该渲染（正在处理或流式输出中），显示代码
+  if (!shouldRender) {
+    const statusText = isProcessing ? "处理中..." : "接收中...";
+
+    return (
+      <div style={{
+        backgroundColor: "#f5f5f5",
+        borderRadius: "12px",
+        padding: "16px",
+        border: "1px solid #e0e0e0",
+        marginBottom: "16px",
+      }}
+      >
+        <div style={{
+          display: "flex",
+          justifyContent: "space-between",
+          alignItems: "center",
+          marginBottom: "12px",
+          paddingBottom: "8px",
+          borderBottom: "1px solid #e0e0e0",
+        }}
+        >
+          <span style={{
+            fontSize: "14px",
+            fontWeight: "500",
+            color: "#333",
+          }}
+          >
+            Mermaid 流程图
+          </span>
+          <div style={{
+            background: isProcessing
+              ? "linear-gradient(135deg, #ff9800 0%, #f57c00 100%)"
+              : "linear-gradient(135deg, #667eea 0%, #764ba2 100%)",
             color: "white",
             padding: "4px 10px",
             borderRadius: "4px",
             fontSize: "12px",
-            cursor: "pointer",
-            zIndex: 10,
+            fontWeight: "500",
           }}
-          onClick={handleClick}
-        >
-          点击查看大图
+          >
+            {statusText}
+          </div>
         </div>
-      )}
-      <div
-        className="mermaid-container"
-        id={mermaidIdRef.current}
-        style={{
-          cursor: renderState === "success" ? "pointer" : "default",
-          overflow: "auto",
-          background: "#fff",
-          borderRadius: "8px",
-          padding: "16px",
-          boxShadow: "0 1px 3px rgba(0, 0, 0, 0.1)",
-          minHeight: renderState === "rendering" ? "200px" : "auto",
-          display: renderState === "rendering" ? "flex" : "block",
-          alignItems: renderState === "rendering" ? "center" : "normal",
-          justifyContent: renderState === "rendering" ? "center" : "normal",
-        }}
-        onClick={renderState === "success" ? handleClick : undefined}
+        <SyntaxHighlighter
+          style={dracula}
+          language="mermaid"
+          PreTag="div"
+          customStyle={{
+            borderRadius: "6px",
+            fontSize: "14px",
+            lineHeight: "1.5",
+            margin: 0,
+          }}
+        >
+          {code}
+        </SyntaxHighlighter>
+      </div>
+    );
+  }
+
+  // 正常渲染UI（包含图表/代码切换）
+  return (
+    <div style={{
+      backgroundColor: "#f5f5f5",
+      borderRadius: "12px",
+      padding: "16px",
+      maxHeight: "500px",
+      border: "1px solid #e0e0e0",
+      marginBottom: "16px",
+    }}
+    >
+      {/* 控制栏 */}
+      <div style={{
+        display: "flex",
+        justifyContent: "space-between",
+        alignItems: "center",
+        marginBottom: "12px",
+        paddingBottom: "8px",
+        borderBottom: "1px solid #e0e0e0",
+      }}
       >
-        {renderState === "rendering" && (
-          <div style={{ textAlign: "center", color: "#666" }}>
-            <div style={{
-              width: "40px",
-              height: "40px",
-              border: "3px solid #f3f3f3",
-              borderTop: "3px solid #3498db",
-              borderRadius: "50%",
-              animation: "spin 1s linear infinite",
-              margin: "0 auto 12px",
+        <div style={{ display: "flex", gap: "8px" }}>
+          <button
+            onClick={() => setViewMode("diagram")}
+            disabled={renderState !== "success"}
+            style={{
+              padding: "4px 12px",
+              border: "none",
+              borderRadius: "6px",
+              backgroundColor: viewMode === "diagram" ? "#1890ff" : "#fff",
+              color: viewMode === "diagram" ? "#fff" : "#666",
+              cursor: renderState === "success" ? "pointer" : "not-allowed",
+              fontSize: "12px",
+              opacity: renderState === "success" ? 1 : 0.5,
             }}
-            />
-            <div>正在渲染 Mermaid 图表...</div>
+          >
+            图表
+          </button>
+          <button
+            onClick={() => setViewMode("code")}
+            style={{
+              padding: "4px 12px",
+              border: "none",
+              borderRadius: "6px",
+              backgroundColor: viewMode === "code" ? "#1890ff" : "#fff",
+              color: viewMode === "code" ? "#fff" : "#666",
+              cursor: "pointer",
+              fontSize: "12px",
+            }}
+          >
+            代码
+          </button>
+        </div>
+        {viewMode === "diagram" && renderState === "success" && (
+          <div style={{ display: "flex", gap: "4px", alignItems: "center" }}>
+            <button
+              onClick={handleZoomOut}
+              style={{
+                width: "24px",
+                height: "24px",
+                border: "none",
+                borderRadius: "4px",
+                backgroundColor: "#fff",
+                cursor: "pointer",
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "center",
+              }}
+            >
+              -
+            </button>
+            <span style={{ fontSize: "12px", color: "#666", minWidth: "40px", textAlign: "center" }}>
+              {Math.round(scale * 100)}%
+            </span>
+            <button
+              onClick={handleZoomIn}
+              style={{
+                width: "24px",
+                height: "24px",
+                border: "none",
+                borderRadius: "4px",
+                backgroundColor: "#fff",
+                cursor: "pointer",
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "center",
+              }}
+            >
+              +
+            </button>
           </div>
         )}
-        {renderState === "success" && renderedSvg && (
+        {renderState === "error" && (
+          <div style={{
+            background: "#ff4757",
+            color: "white",
+            padding: "4px 10px",
+            borderRadius: "4px",
+            fontSize: "12px",
+            fontWeight: "500",
+          }}
+          >
+            渲染失败
+          </div>
+        )}
+      </div>
+
+      <div
+        ref={containerRef}
+        style={{
+          height: "420px",
+          overflow: "hidden",
+          backgroundColor: "#fff",
+          borderRadius: "8px",
+          padding: viewMode === "code" ? "12px" : "0",
+          position: "relative",
+        }}
+        onMouseDown={handleMouseDown}
+        onMouseMove={handleMouseMove}
+        onMouseUp={handleMouseUp}
+        onMouseLeave={handleMouseUp}
+      >
+        {viewMode === "diagram" && renderState === "success" ? (
           <div
+            style={{
+              transform: `scale(${scale}) translate(${position.x / scale}px, ${position.y / scale}px)`,
+              transformOrigin: "0 0",
+              cursor: isDragging ? "grabbing" : "grab",
+              userSelect: "none",
+              width: "100%",
+              height: "100%",
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "center",
+            }}
             dangerouslySetInnerHTML={{ __html: renderedSvg }}
-            style={{ width: "100%" }}
           />
+        ) : viewMode === "diagram" && renderState === "rendering" ? (
+          <div style={{
+            height: "100%",
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "center",
+            textAlign: "center",
+            color: "#666",
+          }}
+          >
+            <div>
+              <div style={{
+                width: "40px",
+                height: "40px",
+                border: "3px solid #f3f3f3",
+                borderTop: "3px solid #3498db",
+                borderRadius: "50%",
+                animation: "spin 1s linear infinite",
+                margin: "0 auto 12px",
+              }}
+              />
+              <div>正在渲染 Mermaid 图表...</div>
+            </div>
+          </div>
+        ) : (
+          <pre style={{
+            margin: 0,
+            fontSize: "12px",
+            lineHeight: "1.4",
+            color: "#333",
+            whiteSpace: "pre-wrap",
+            wordBreak: "break-word",
+            height: "100%",
+            overflow: "auto",
+          }}
+          >
+            {code}
+          </pre>
         )}
       </div>
       <style jsx>{`
@@ -451,9 +520,11 @@ const Mermaid = memo(({
     </div>
   );
 }, (prevProps, nextProps) => {
-  // 自定义比较函数：如果代码相同且流式状态相同，则不重新渲染
-  return prevProps.code === nextProps.code && prevProps.isStreaming === nextProps.isStreaming;
+  return prevProps.code === nextProps.code &&
+         prevProps.streaming === nextProps.streaming &&
+         prevProps.isProcessing === nextProps.isProcessing;
 });
+
 
 Mermaid.displayName = "Mermaid";
 
@@ -463,11 +534,13 @@ Mermaid.displayName = "Mermaid";
 const CodeRenderer = memo(({
   className,
   children,
-  isStreaming = false,
+  streaming = false,
+  isProcessing = false,
 }: {
   className?: string;
   children?: React.ReactNode;
-  isStreaming?: boolean;
+  streaming?: boolean;
+  isProcessing?: boolean;
 }) => {
   const codeText = String(children).replace(/\n$/, "");
   const match = /language-(\w+)/.exec(className || "") || [];
@@ -494,11 +567,9 @@ const CodeRenderer = memo(({
     );
   }
 
-  // 如果是 mermaid，使用稳定的 key
+  // 如果是 mermaid
   if (lang === "mermaid") {
-    // 使用代码的前50个字符作为稳定的key
-    const stableKey = `mermaid-${codeText.slice(0, 50).replace(/\s/g, "-")}`;
-    return <Mermaid key={stableKey} code={codeText} isStreaming={isStreaming} />;
+    return <Mermaid code={codeText} streaming={streaming} isProcessing={isProcessing} />;
   }
 
   // 复制功能
@@ -631,10 +702,12 @@ function tryWrapHtmlCode(text: string) {
 // 核心 markdown 渲染组件
 const _MarkDownContent = memo(({
   content,
-  isStreaming = false,
+  streaming = false,
+  isProcessing = false,
 }: {
   content: string;
-  isStreaming?: boolean;
+  streaming?: boolean;
+  isProcessing?: boolean;
 }) => {
   const finalContent = useMemo(() => {
     return tryWrapHtmlCode(escapeBrackets(content));
@@ -645,7 +718,7 @@ const _MarkDownContent = memo(({
       remarkPlugins={[remarkMath, remarkGfm, remarkBreaks]}
       rehypePlugins={[rehypeKatex]}
       components={{
-        code: (props) => <CodeRenderer {...props} isStreaming={isStreaming} />,
+        code: (props) => <CodeRenderer {...props} streaming={streaming} isProcessing={isProcessing} />,
         p: (pProps) => <p {...pProps} dir="auto" />,
         a: (props) => (
           <a
@@ -684,7 +757,8 @@ export const MarkDownContent = _MarkDownContent;
 interface MarkdownProps {
   content: string;
   loading?: boolean;
-  isStreaming?: boolean;
+  streaming?: boolean;
+  isProcessing?: boolean;
   fontSize?: number;
   fontFamily?: string;
   style?: CSSProperties;
@@ -693,7 +767,8 @@ interface MarkdownProps {
 export function MarkdownFc({
   content,
   loading = false,
-  isStreaming = false,
+  streaming = false,
+  isProcessing = false,
   fontSize = 16,
   fontFamily = "inherit",
   style = { color: "#141414", lineHeight: 1.8 },
@@ -717,7 +792,7 @@ export function MarkdownFc({
           Loading...
         </div>
       ) : (
-        <MarkDownContent content={content} isStreaming={isStreaming} />
+        <MarkDownContent content={content} streaming={streaming} isProcessing={isProcessing} />
       )}
     </div>
   );

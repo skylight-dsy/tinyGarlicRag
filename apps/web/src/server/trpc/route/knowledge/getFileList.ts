@@ -4,13 +4,12 @@ import fetch from "node-fetch";
 import { KnowledgeBase } from "src/server/db/entities/knowledgeBase";
 import { User } from "src/server/db/entities/user";
 import { libraryAdminAuthProcedure } from "src/server/trpc/procedure/base";
+import { ParserIdType } from "src/types/Files";
 import { forkEntityManager } from "src/utils/getOrm";
 import { z } from "zod";
 
 const API_URL = process.env.REMOTE_URL + "/v1/document/list";
 const API_KEY = "ragflow-NlYWJiYzk2YzY4NDExZWY4NjNhMDA1MD";
-
-type ParserIdType = "naive" | "flow_chart" | "book";
 
 interface Document {
   chunk_num: number;

@@ -5,26 +5,12 @@ import {
   Button, Checkbox, Image, Popconfirm,
   Progress, Switch, Table, Tooltip,
 } from "antd";
-import React from "react";
+import React, { useState } from "react";
+import { FileData, GetKnowledgeBaseDocumentsResponse } from "src/types/Files";
 import { BOOK_PLACEHOLDER_BASE64 } from "src/utils/imgs";
 
-export interface FileData {
-  name: string;
-  id: string;
-  enabled: boolean;
-  status: string;
-  progress: number;
-  thumbnail: string;
-  run: string;
-  processBeginAt: string;
-  processDuration: number;
-  progressMsg: string;
-  chunkNum: number;
-  parserConfig: any;
-}
-
 interface FileTableProps {
-  data: any;
+  data: GetKnowledgeBaseDocumentsResponse | null | undefined;
   isLoading: boolean;
   selectedRowKeys: React.Key[];
   onSelectChange: (keys: React.Key[]) => void;
@@ -52,6 +38,10 @@ export const FileTable: React.FC<FileTableProps> = ({
   onPreview,
   onRowClick,
 }) => {
+  // 添加分页状态
+  const [pageSize, setPageSize] = useState(10);
+  const [currentPage, setCurrentPage] = useState(1);
+
   const tableData = (data?.data || []).map((doc: any) => {
     const progress = Math.round(Number(doc.progress.toFixed(2)) * 100);
     let status: "normal" | "active" | "exception" | "success" = "normal";
@@ -227,7 +217,22 @@ export const FileTable: React.FC<FileTableProps> = ({
     <Table
       dataSource={tableData}
       columns={columns}
-      pagination={{ pageSize: 5, showSizeChanger: false }}
+      pagination={{
+        current: currentPage,
+        pageSize: pageSize,
+        total: tableData.length,
+        showSizeChanger: true, // 显示页码选择器
+        pageSizeOptions: ["5", "10", "20", "50", "100"], // 可选的每页显示数
+        showTotal: (total, range) => `第 ${range[0]}-${range[1]} 条，共 ${total} 条`, // 显示总数
+        onChange: (page, pageSize) => {
+          setCurrentPage(page);
+          setPageSize(pageSize || 10);
+        },
+        onShowSizeChange: (current, size) => {
+          setCurrentPage(1); // 切换每页显示数时，回到第一页
+          setPageSize(size);
+        },
+      }}
       rowKey="key"
       bordered={false}
       loading={isLoading}

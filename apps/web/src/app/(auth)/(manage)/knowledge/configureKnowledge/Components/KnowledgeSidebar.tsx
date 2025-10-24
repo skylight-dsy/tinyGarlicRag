@@ -37,7 +37,7 @@ export const KnowledgeSidebar: React.FC<KnowledgeSidebarProps> = ({
       title: "数据统计",
       children: [
         { key: "dashboard", label: "仪表盘" },
-        { key: "question", label: "问题记录" },
+        { key: "question", label: "问答记录" },
         { key: "satisfaction", label: "用户反馈" },
       ],
     },
