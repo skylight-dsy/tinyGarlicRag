@@ -119,7 +119,7 @@ export default function UserPage() {
         chatState.setIsKnowledgeSearch(false);
       }
       chatState.setModelName(chatState.knowledgeBases.find((kb) => kb.id ===
-                   chatState.selectedKnowledgeBase)?.llmId ?? envVariables.LLM_V3);
+                   chatState.selectedKnowledgeBase)?.llmId ?? envVariables.LLM_V3 ?? "");
       if (chatState.selectedConversationId) {
         chatState.setIsFaqVisible(false);
       } else { chatState.setIsFaqVisible(true); }
@@ -371,14 +371,14 @@ export default function UserPage() {
 
   const handleKnowledgeBaseChange = (id: number | null) => {
     if (id !== null) {
-      chatState.setModelName(chatState.knowledgeBases.find((kb) => kb.id === id)?.llmId ?? envVariables.LLM_V3);
+      chatState.setModelName(chatState.knowledgeBases.find((kb) => kb.id === id)?.llmId ?? envVariables.LLM_V3 ?? "");
       if (chatState.knowledgeBases.find((kb) => kb.id === id)?.name === "智慧报告") {
         chatState.setShowReport(true);
       } else {
         chatState.setShowReport(false);
       }
     } else {
-      chatState.setModelName(envVariables.MODEL_V3);
+      chatState.setModelName(envVariables.MODEL_V3 ?? "");
     }
     chatState.setSelectedKnowledgeBase(id);
   };
@@ -462,9 +462,9 @@ export default function UserPage() {
               chatState.setFullReportVisible(false);
               if (chatState.selectedKnowledgeBase !== null) {
                 chatState.setModelName(chatState.knowledgeBases.find((kb) => kb.id ===
-                   chatState.selectedKnowledgeBase)?.llmId ?? envVariables.LLM_V3);
+                   chatState.selectedKnowledgeBase)?.llmId ?? envVariables.LLM_V3 ?? "");
               } else {
-                chatState.setModelName(envVariables.MODEL_V3);
+                chatState.setModelName(envVariables.MODEL_V3 ?? "");
               }
             }}
             onDeleteConversation={handleDeleteConversation}

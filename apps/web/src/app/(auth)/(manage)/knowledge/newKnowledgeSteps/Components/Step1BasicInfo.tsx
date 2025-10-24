@@ -2,8 +2,8 @@
 "use client";
 
 import { PlusOutlined, UploadOutlined } from "@ant-design/icons";
-import { Button, Collapse, Form, Input, message, Modal, Select, Slider, Spin,Switch, Tooltip, Upload } from "antd";
-import { forwardRef, useEffect, useImperativeHandle, useState } from "react";
+import { Button, Collapse, Form, Input, message, Modal, Select, Slider, Spin, Switch, Tooltip, Upload } from "antd";
+import { forwardRef, useEffect, useImperativeHandle, useMemo, useState } from "react";
 import SectionWrapper
   from "src/app/(auth)/(manage)/knowledge/newKnowledge/Components/knowledge/HeaderSection/SectionWrapper";
 import ImageCropModal from "src/components/ImageCropModal";
@@ -78,13 +78,73 @@ const Step1BasicInfo = forwardRef<unknown, Step1BasicInfoProps>(
     const createOrUpdateLLM = trpc.knowledge.createOrUpdateLLM.useMutation();
     const createKnowledgeBase = trpc.knowledge.createKnowledgeBase.useMutation();
 
+    // 计算可用的 LLM 选项
+    const availableLLMs = useMemo(() => {
+      const llms: { value: string; label: string }[] = [];
+
+      // 检查并添加 LLM_R1
+      if (envVariables.LLM_R1) {
+        llms.push({
+          value: envVariables.LLM_R1,
+          label: envVariables.LLM_R1,
+        });
+      }
+
+      // 检查并添加 LLM_V3
+      if (envVariables.LLM_V3) {
+        llms.push({
+          value: envVariables.LLM_V3,
+          label: envVariables.LLM_V3,
+        });
+      }
+
+      // 检查并添加 LLM_MODEL3
+      if (envVariables.LLM_MODEL3) {
+        llms.push({
+          value: envVariables.LLM_MODEL3,
+          label: envVariables.LLM_MODEL3,
+        });
+      }
+
+      // 检查其他 LLM_ 开头的模型
+      Object.entries(envVariables).forEach(([key, value]) => {
+        if (key.startsWith("LLM_") &&
+            value &&
+            key !== "LLM_R1" &&
+            key !== "LLM_V3" &&
+            key !== "LLM_MODEL3") {
+          llms.push({
+            value: value,
+            label: value,
+          });
+        }
+      });
+
+      return llms;
+    }, [envVariables]);
+
+    // 获取默认 LLM 值
+    const getDefaultLLM = () => {
+      // 优先使用 LLM_V3，如果不存在则使用第一个可用的 LLM
+      if (envVariables.LLM_V3) {
+        return envVariables.LLM_V3;
+      }
+      if (availableLLMs.length > 0) {
+        return availableLLMs[0].value;
+      }
+      return undefined;
+    };
 
     useEffect(() => {
       if (isNew) {
-        form.setFieldsValue({ ...DEFAULT_FORM_VALUES, llmId: envVariables.LLM_V3 });
+        const defaultLLM = getDefaultLLM();
+        form.setFieldsValue({
+          ...DEFAULT_FORM_VALUES,
+          llmId: defaultLLM,
+        });
         setIsLoading(false);
       }
-    }, [isNew]);
+    }, [isNew, availableLLMs]);
 
     useEffect(() => {
       if (knowledgeBaseId) {
@@ -146,6 +206,14 @@ const Step1BasicInfo = forwardRef<unknown, Step1BasicInfoProps>(
             : undefined,
         };
 
+        // 确保 llmId 有值
+        const llmId = values.llmId || getDefaultLLM();
+        if (!llmId) {
+          message.error("请配置至少一个 LLM 模型");
+          setLoading(false);
+          return;
+        }
+
         if (isNew) {
           const createResponse = await createKnowledgeBase.mutateAsync({
             name,
@@ -166,13 +234,13 @@ const Step1BasicInfo = forwardRef<unknown, Step1BasicInfoProps>(
 
           await createOrUpdateLLM.mutateAsync({
             knowledgeBaseId: createResponse.knowledgeBaseId,
-            llmId: values.llmId ?? envVariables.LLM_V3,
+            llmId: llmId,
             llmSetting: {
               temperature: values.llmSetting?.temperature ?? 0.1,
               top_p: 0.3,
               presence_penalty: 0.4,
               frequency_penalty: 0.7,
-              max_tokens: values.llmId == envVariables.LLM_R1
+              max_tokens: llmId === envVariables.LLM_R1
                 ? Math.min((values.llmSetting?.max_tokens ?? 8100), 8100)
                 : values.llmSetting?.max_tokens ?? 15000,
             },
@@ -206,14 +274,14 @@ const Step1BasicInfo = forwardRef<unknown, Step1BasicInfoProps>(
           // 如果更新智能体错了，则不能更新LLM配置，否则有bug，更新 LLM 配置
           await createOrUpdateLLM.mutateAsync({
             knowledgeBaseId: kbId,
-            llmId: values.llmId ?? envVariables.LLM_V3,
+            llmId: llmId,
             llmSetting: {
               temperature: values.llmSetting?.temperature ?? 0.1,
               top_p: 0.3,
-              presence_penalty:0.4,
+              presence_penalty: 0.4,
               frequency_penalty: 0.7,
-              max_tokens: values.llmId == envVariables.LLM_R1
-                ? Math.min((values.llmSetting?.max_tokens ?? 8100),8100)
+              max_tokens: llmId === envVariables.LLM_R1
+                ? Math.min((values.llmSetting?.max_tokens ?? 8100), 8100)
                 : values.llmSetting?.max_tokens ?? 15000,
             }, // 获取 LLM 设置
             quote,
@@ -392,14 +460,19 @@ const Step1BasicInfo = forwardRef<unknown, Step1BasicInfoProps>(
                     rules={[{ required: true, message: "请选择 LLM 名称" }]}
                     tooltip="选择要使用的 LLM 模型。"
                   >
-                    <Select placeholder="请选择 LLM 名称">
-                      <Option value={envVariables.LLM_R1}>{envVariables.LLM_R1}</Option>
-                      <Option value={envVariables.LLM_V3}>{envVariables.LLM_V3}</Option>
-                      {envVariables.LLM_MODEL3 ? (
-                        <Option value={envVariables.LLM_MODEL3 }>
-                          {envVariables.LLM_MODEL3 }</Option>
-                      ) : (<></>)}
-                    </Select>
+                    {availableLLMs.length > 0 ? (
+                      <Select placeholder="请选择 LLM 名称">
+                        {availableLLMs.map((llm) => (
+                          <Option key={llm.value} value={llm.value}>
+                            {llm.label}
+                          </Option>
+                        ))}
+                      </Select>
+                    ) : (
+                      <div style={{ color: "#ff4d4f" }}>
+                        未配置可用的 LLM 模型，请在环境变量中配置
+                      </div>
+                    )}
                   </Form.Item>
 
                   <Form.Item
@@ -449,7 +522,6 @@ const Step1BasicInfo = forwardRef<unknown, Step1BasicInfoProps>(
                       </Option>
                     </Select>
                   </Form.Item>
-
 
                   <Form.Item
                     label="解析方法"
@@ -557,7 +629,7 @@ const Step1BasicInfo = forwardRef<unknown, Step1BasicInfoProps>(
                 <Button htmlType="button" onClick={() => window.history.back()}>
                   取消
                 </Button>
-                <Button type="primary" htmlType="submit" loading={loading}>
+                <Button type="primary" htmlType="submit" loading={loading} disabled={availableLLMs.length === 0}>
                   下一步
                 </Button>
               </ButtonRow>
@@ -567,5 +639,7 @@ const Step1BasicInfo = forwardRef<unknown, Step1BasicInfoProps>(
       </SectionWrapper>
     );
   });
+
+Step1BasicInfo.displayName = "Step1BasicInfo";
 
 export default Step1BasicInfo;

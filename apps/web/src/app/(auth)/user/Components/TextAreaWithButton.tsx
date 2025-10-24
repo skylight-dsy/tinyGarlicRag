@@ -5,7 +5,7 @@ import { ICON_COLOR, ICON_COLOR_HOVER } from "src/app/clientLayout";
 import { AdminIcon, SendIcon, UploadIcon } from "src/icons/tinyGarlicIcon";
 import { useUserStore } from "src/store/userStore";
 import { Conversation, KnowledgeBase } from "src/types/knowledgeBase";
-import { uploadAndParseGetContentUrl,uploadImageLocalUrl } from "src/utils/fetchUrls";
+import { uploadAndParseGetContentUrl, uploadImageLocalUrl } from "src/utils/fetchUrls";
 import styled from "styled-components";
 
 import { RichEditableInput } from "./RichEditableInput";
@@ -84,7 +84,8 @@ const TextAreaWithButton: React.FC<TextAreaWithButtonProps> = ({
   const textAreaRef = useRef<HTMLTextAreaElement>(null);
   const { envVariables } = useUserStore();
   const [richValue, setRichValue] = useState(""); // 富文本内容
-  // direct model options
+
+  // direct model options - 过滤掉空值
   const baseDirectOptions: OptionType[] = [
     envVariables.MODEL_R1 && { value: envVariables.MODEL_R1, label: envVariables.MODEL_R1 },
     envVariables.MODEL_V3 && { value: envVariables.MODEL_V3, label: envVariables.MODEL_V3 },
@@ -125,7 +126,6 @@ const TextAreaWithButton: React.FC<TextAreaWithButtonProps> = ({
         })),
     ];
 
-
   // 当前会话
   const currentConversation = React.useMemo(() => {
     if (!selectedConversationId) return null;
@@ -139,40 +139,81 @@ const TextAreaWithButton: React.FC<TextAreaWithButtonProps> = ({
     return null;
   }, [selectedConversationId, knowledgeBases, directModelConversations]);
 
-  // 未选知识库下的选中模型
-  const [unselectedModelValue, setUnselectedModelValue] = useState<string>(
-    selectOptions[0]?.value ?? "",
-  );
+  // 获取默认模型值的函数
+  const getDefaultModelValue = () => {
+    // 如果有选项，返回第一个选项的值
+    if (selectOptions.length > 0) {
+      return selectOptions[0].value;
+    }
+    // 如果没有选项，返回空字符串
+    return "";
+  };
 
-  // 没有会话时的选中模型
-  const [noConversationModelValue, setNoConversationModelValue] = useState<string>(
-    selectOptions[0]?.value ?? "",
-  );
+  // 未选知识库下的选中模型 - 修改初始化逻辑
+  const [unselectedModelValue, setUnselectedModelValue] = useState<string>(() => {
+    // 如果 modelName 已经存在且在选项中，使用 modelName
+    if (modelName && selectOptions.some((opt) => opt.value === modelName)) {
+      return modelName;
+    }
+    // 否则使用默认值
+    return getDefaultModelValue();
+  });
 
+  // 没有会话时的选中模型 - 修改初始化逻辑
+  const [noConversationModelValue, setNoConversationModelValue] = useState<string>(() => {
+    // 如果 modelName 已经存在且在选项中，使用 modelName
+    if (modelName && selectOptions.some((opt) => opt.value === modelName)) {
+      return modelName;
+    }
+    // 否则使用默认值
+    return getDefaultModelValue();
+  });
 
   // 外部 modelName 变化时同步
   useEffect(() => {
-    if (!selectedKnowledgeBase && modelName !== unselectedModelValue) {
-      setUnselectedModelValue(modelName);
+    if (!selectedKnowledgeBase) {
+      // 只有当 modelName 在选项中时才更新
+      if (modelName && selectOptions.some((opt) => opt.value === modelName)) {
+        setUnselectedModelValue(modelName);
+      } else if (!unselectedModelValue && selectOptions.length > 0) {
+        // 如果当前没有值且有选项，设置默认值
+        setUnselectedModelValue(selectOptions[0].value);
+      }
     }
-  }, [modelName, selectedKnowledgeBase]);
+  }, [modelName, selectedKnowledgeBase, selectOptions]);
 
   useEffect(() => {
-    if (!currentConversation?.llmId && modelName !== noConversationModelValue) {
-      setNoConversationModelValue(modelName);
+    if (!currentConversation?.llmId) {
+      // 只有当 modelName 在选项中时才更新
+      if (modelName && selectOptions.some((opt) => opt.value === modelName)) {
+        setNoConversationModelValue(modelName);
+      } else if (!noConversationModelValue && selectOptions.length > 0) {
+        // 如果当前没有值且有选项，设置默认值
+        setNoConversationModelValue(selectOptions[0].value);
+      }
     }
-  }, [modelName, currentConversation?.llmId]);
+  }, [modelName, currentConversation?.llmId, selectOptions]);
 
-  // 选中项
+  // 选中项 - 修改逻辑确保始终有有效值
   const selectValue = React.useMemo(() => {
+    let value: string;
+
     if (!selectedKnowledgeBase) {
-      return unselectedModelValue;
+      value = unselectedModelValue;
+    } else if (currentConversation?.llmId) {
+      value = currentConversation.llmId;
+    } else {
+      value = noConversationModelValue;
     }
-    if (currentConversation?.llmId) {
-      return currentConversation.llmId;
+
+    // 验证值是否在选项中
+    if (value && selectOptions.some((opt) => opt.value === value)) {
+      return value;
     }
-    return noConversationModelValue;
-  }, [selectedKnowledgeBase, currentConversation, unselectedModelValue, selectOptions]);
+
+    // 如果值不在选项中，返回第一个选项或空字符串
+    return selectOptions[0]?.value || "";
+  }, [selectedKnowledgeBase, currentConversation, unselectedModelValue, noConversationModelValue, selectOptions]);
 
   useEffect(() => {
     if (showReport && !selectedConversationId) {
@@ -181,7 +222,7 @@ const TextAreaWithButton: React.FC<TextAreaWithButtonProps> = ({
     } else {
       setInternalValue(value);
     }
-  }, [value,richValue]);
+  }, [value, richValue]);
 
   const isComposingRef = useRef(false);
   const handleKeyDown = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
@@ -233,7 +274,6 @@ const TextAreaWithButton: React.FC<TextAreaWithButtonProps> = ({
     }
     throw new Error(data.message || "图片上传失败");
   }
-
 
   const isImage = (file: any) => file.type?.startsWith("image/");
   const isUploadDisabled = modelName === "MedSeek-o1-72B" || isKnowledgeSearch;
@@ -313,10 +353,11 @@ const TextAreaWithButton: React.FC<TextAreaWithButtonProps> = ({
           }}
         >
           <LeftButtonGroup>
-            {!showReport && (
+            {!showReport && selectOptions.length > 0 && (
               <StyledSelect
-                value={selectValue}
+                value={selectValue || undefined}
                 options={selectOptions}
+                placeholder="请选择模型"
                 onChange={(value: unknown, option) => {
                   if (!selectedKnowledgeBase) {
                     setUnselectedModelValue(value as string);
@@ -408,7 +449,7 @@ const TextAreaWithButton: React.FC<TextAreaWithButtonProps> = ({
                           size: file.size,
                           status: "uploading",
                           isImage: true,
-                          url:base64,
+                          url: base64,
                           localUrl: "", // 后端地址待补充
                         },
                       ]);
@@ -491,7 +532,7 @@ const TextAreaWithButton: React.FC<TextAreaWithButtonProps> = ({
   );
 };
 
-// ... 样式部分保持不变
+// 样式组件
 const Container = styled.div<{ isDarkMode: boolean }>`
   position: relative;
   display: flex;
@@ -587,7 +628,7 @@ const StyledSelect = styled(Select)`
   }
 `;
 
-const SearchButton = styled(Button) <{ pressed: boolean; isDarkMode: boolean; isMobile: boolean }>`
+const SearchButton = styled(Button)<{ pressed: boolean; isDarkMode: boolean; isMobile: boolean }>`
   &:hover {
     background-color: ${ICON_COLOR_HOVER} !important;
     color: ${(props) => (props.pressed ? "#4A82EA" : "#595959")}  !important;

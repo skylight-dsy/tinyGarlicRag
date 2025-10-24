@@ -111,7 +111,7 @@ const ConfigForm: React.FC<ConfigFormProps> = ({
         setIsLoading(false);
       },
       onError: () => {
-        setFormInitialValues({ ...DEFAULT_FORM_VALUES, name: knowledgeBaseName, llmId: envVariables.LLM_V3 });
+        setFormInitialValues({ ...DEFAULT_FORM_VALUES, name: knowledgeBaseName, llmId: envVariables.LLM_V3 ?? "" });
         setIsLoading(false);
       },
     },
