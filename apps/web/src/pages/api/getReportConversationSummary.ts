@@ -28,7 +28,7 @@ export default async function handler(req, res) {
         "Authorization": `Bearer ${process.env.API_KEY}`,
       },
       body: JSON.stringify({
-        model: process.env.NEXT_PUBLIC_LLM_V3,
+        model: process.env.NEXT_PUBLIC_DEEPSEEKV3,
         messages: [{ role: "user", content: prompt }],
         temperature: 0.5,
         stream: false,
