@@ -354,20 +354,31 @@ const PermissionManagementPage: React.FC<PermissionManagementPageProps> = ({
     setModalTableData([]); // 关键：清空
   };
 
+
   // 选择用户
   const handleSelectUsers = (newSelectedRowKeys: React.Key[], newSelectedRows: any[], name: string) => {
-    const currentKeys = name === "main" ?
-      knowledgeBaseMembersQuery.data!.data.map((data) => data.id) : // 主界面
-      fetchUsers.data!.data.map((data) => data.id); // 模态框
+  // 添加安全检查
+    let currentKeys: number[] = [];
+    let currentUsers: any[] = [];
 
-    const currentUsers = name === "main" ?
-      knowledgeBaseMembersQuery.data!.data : // 主界面
-      fetchUsers.data!.data; // 模态框
+    if (name === "main") {
+    // 主界面
+      if (knowledgeBaseMembersQuery.data?.data) {
+        currentKeys = knowledgeBaseMembersQuery.data.data.map((data) => data.id);
+        currentUsers = knowledgeBaseMembersQuery.data.data;
+      }
+    } else {
+    // 模态框
+    // 使用 modalTableData 而不是 fetchUsers.data
+      currentKeys = modalTableData.map((data) => data.id);
+      currentUsers = modalTableData;
+    }
 
     // 先删除当前分页所有选项
     const otherPagesSelectedKeys = selectedRowKeys[name].filter((key) => !currentKeys.includes(key));
     const otherPagesSelectedUsers = selectedUsers[name]
       .filter((user) => !currentUsers.some((curUser) => user.id === curUser.id));
+
     // 合并当前页和之前已选中的用户
     const allSelectedKeys = [...otherPagesSelectedKeys, ...newSelectedRowKeys];
     const allSelectedUsers = [...otherPagesSelectedUsers, ...newSelectedRows];
@@ -381,6 +392,7 @@ const PermissionManagementPage: React.FC<PermissionManagementPageProps> = ({
       [name]: allSelectedUsers,
     });
   };
+
 
   const addUserToKnowledgeBase = trpc.manage.addUserToKnowledgeBase.useMutation();
   const findUserByIdentityAndName = trpc.user.findUserByIdentityAndName.useMutation();
