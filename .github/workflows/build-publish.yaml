@@ -1,18 +1,25 @@
-name: Build and Publish Projects
+name: Build, Test and Publish Projects
 
 on:
   workflow_dispatch:
+  schedule:
+    - cron: '0 18 * * *'
   pull_request:
-    branches: [master]
+    branches:
+      - master
+      - release/*
+      - 'feature/**'
   push:
     tags:
       - "v**"
     branches:
       - master
+      - 'feature/**'
 
 env:
   INTERNAL_CR: ccimage.pku.edu.cn
   RUN_RELEASE: true
+  PROXY_URL: http://crane:hf2lH9UUC3E0@192.168.1.1:7890
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.head_ref || github.run_id }}
@@ -20,9 +27,8 @@ concurrency:
 
 jobs:
   version-packages:
-    name: Version packages
-    runs-on: pkuhpc-k8s-runners
-
+    name: Version Management
+    runs-on: [ "self-hosted", "frontend" ]
     permissions:
       contents: write
       pull-requests: write
@@ -30,51 +36,32 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          # changelog generation requires full history
-          # to track each changelog file to its submission commit
           fetch-depth: 0
           ref: ${{ github.event.pull_request.head.sha }}
+        env:
+          http_proxy: ${{ env.PROXY_URL }}
+          https_proxy: ${{ env.PROXY_URL }}
 
-      - name: Install packages
+      - name: Configure pnpm and npm registry
         run: |
-          # Use PKU mirrors
-          sudo sed -ri.bak -e 's/\/\/.*?(archive.ubuntu.com|mirrors.*?)\/ubuntu/\/\/mirrors.pku.edu.cn\/ubuntu/g' -e '/security.ubuntu.com\/ubuntu/d' /etc/apt/sources.list
-
-          # Prepare sources for docker compose
-          curl -fsSL https://mirrors.pku.edu.cn/docker-ce/linux/ubuntu/gpg | sudo gpg --dearmor -o /etc/apt/keyrings/docker.gpg
-          echo \
-            "deb [arch=$(dpkg --print-architecture) signed-by=/etc/apt/keyrings/docker.gpg] https://mirrors.pku.edu.cn/docker-ce/linux/ubuntu \
-            $(lsb_release -cs) stable" | sudo tee /etc/apt/sources.list.d/docker.list > /dev/null
-
-          sudo apt update
-          sudo apt install -y openssh-client docker-compose-plugin
-
-          export HTTPS_PROXY=${{ vars.HTTPS_PROXY }}
-
-      - uses: pnpm/action-setup@v4.0.0
-
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 20.x
-          cache: pnpm
-          registry-url: https://registry.npmmirror.com
+          pnpm config set registry https://registry.npmmirror.com
+          npm config set registry https://registry.npmmirror.com
 
       - name: Install dependencies
         run: |
-          pnpm config set registry https://registry.npmmirror.com
-          pnpm i --frozen-lockfile
+          pnpm install --frozen-lockfile
+        env:
+          http_proxy: ${{ env.PROXY_URL }}
+          https_proxy: ${{ env.PROXY_URL }}
 
       - name: Configure git for private access
         run: |
           git config --global credential.helper 'store --file=/tmp/git-credentials'
-          echo "https://${{ secrets.RAG_GITHUB_USER_NAME }}:${{ secrets.RAG_GITHUB_PAT }}@github.com" > /tmp/git-credentials
+          echo "https://${{ secrets.RAG_GITHUB_USERNAME }}:${{ secrets.RAG_GITHUB_PAT }}@github.com" > /tmp/git-credentials
 
-      - name: Log in to the ${{ env.INTERNAL_CR }}
-        uses: docker/login-action@7ca345011ac4304463197fac0e56eab1bc7e6af0
-        with:
-          registry: ${{ env.INTERNAL_CR }}
-          username: ${{ secrets.CCIMAGE_USERNAME }}
-          password: ${{ secrets.CCIMAGE_PASSWORD }}
+      - name: Log in to container registry
+        run: |
+          podman login -u ${{ secrets.CCIMAGE_USERNAME }} -p ${{ secrets.CCIMAGE_PASSWORD }} ${{ env.INTERNAL_CR }}
 
       - name: Create Release Pull Request
         id: changesets
@@ -86,57 +73,158 @@ jobs:
           GITHUB_TOKEN: ${{ github.token }}
 
   build-images:
-    runs-on: pkuhpc-k8s-runners
-
+    name: Build and Push Images
+    runs-on: ["self-hosted", "frontend"]
     permissions:
       contents: read
       packages: write
 
-    strategy:
-      matrix:
-        include:
-          - name: web
-            project: tiny-garlic-rag
-            file: web
-            build_args: BASE_PATH=
-
     steps:
       - uses: actions/checkout@v4
+        env:
+          http_proxy: ${{ env.PROXY_URL }}
+          https_proxy: ${{ env.PROXY_URL }}
 
-      - name: Log in to the ${{ env.INTERNAL_CR }}
-        uses: docker/login-action@7ca345011ac4304463197fac0e56eab1bc7e6af0
-        with:
-          registry: ${{ env.INTERNAL_CR }}
-          username: ${{ secrets.CCIMAGE_USERNAME }}
-          password: ${{ secrets.CCIMAGE_PASSWORD }}
+      - name: Log in to container registry
+        run: |
+          podman login -u ${{ secrets.CCIMAGE_USERNAME }} -p ${{ secrets.CCIMAGE_PASSWORD }} ${{ env.INTERNAL_CR }}
 
-      - name: Docker meta
+      - name: Generate image tags
         id: meta
-        uses: docker/metadata-action@v5
-        with:
-          images: |
-            ${{ env.INTERNAL_CR }}/${{ matrix.project }}/${{ matrix.name }}
+        run: |
+          if [[ "${{ github.ref }}" == "refs/tags/"* ]]; then
+            TAG="${{ github.ref_name }}"
+          elif [[ "${{ github.ref }}" == "refs/heads/master" ]]; then
+            TAG="latest"
+          else
+            TAG="dev-$(git rev-parse --short HEAD)"
+          fi
+          IMAGE_NAME="${{ env.INTERNAL_CR }}/tiny-garlic-rag/web"
+          echo "tags=$IMAGE_NAME:$TAG" >> $GITHUB_OUTPUT
 
-      - name: Build and push Docker image
-        uses: docker/build-push-action@v6
-        with:
-          context: .
-          push: true
-          build-args: |
-            HTTPS_PROXY=${{ secrets.HTTPS_PROXY }}
-            GITHUB_NAME=${{secrets.RAG_GITHUB_USER_NAME}}
-            GITHUB_PAT=${{secrets.RAG_GITHUB_PAT}}
-            NO_PROXY=mirrors.ustc.edu.cn
-            ${{ matrix.build_args }}
-          tags: ${{ steps.meta.outputs.tags }}
-          file: Dockerfile
-          labels: ${{ steps.meta.outputs.labels }}
+      - name: Build image with Podman
+        run: |
+          podman build \
+            --build-arg HTTPS_PROXY=${{ env.PROXY_URL }} \
+            -t ${{ steps.meta.outputs.tags }} \
+            -f Dockerfile .
+
+      - name: Push image to registry
+        run: |
+          podman push ${{ steps.meta.outputs.tags }}
+
+  api-test:
+    name: API Integration Tests
+    runs-on: ["self-hosted", "frontend"]
+    needs: build-images
+
+    steps:
+      - name: Log in to container registry
+        run: |
+          podman login -u ${{ secrets.CCIMAGE_USERNAME }} -p ${{ secrets.CCIMAGE_PASSWORD }} ${{ env.INTERNAL_CR }}
+
+      - name: Determine test image tag
+        run: |
+          if [[ "${{ github.ref }}" == "refs/heads/master" ]]; then
+            TEST_TAG="latest"
+          else
+            TEST_TAG="dev-$(git rev-parse --short HEAD)"
+          fi
+          echo "TEST_IMAGE=${{ env.INTERNAL_CR }}/tiny-garlic-rag/web:$TEST_TAG" >> $GITHUB_ENV
+
+      - name: Pull test image
+        run: |
+          podman pull ${{ env.TEST_IMAGE }}
+
+      - name: Prepare test environment
+        run: |
+          cp apps/web/.env.development .env.test
+          sed -i 's/^DB_HOST=.*/DB_HOST=ci-mysql/g' .env.test
+          sed -i 's/^REDIS_HOST=.*/REDIS_HOST=ci-redis/g' .env.test
+
+          echo "=== Test Environment ==="
+          grep -vE '^(#|$|.*SECRET.*|.*PASSWORD.*|.*KEY.*)' .env.test || true
+
+      - name: Run application
+        run: |
+          podman rm -f garlic-test-app 2>/dev/null || true
+
+          # 启动容器
+          podman run -d --rm \
+            -p 8048:3000 \
+            --name garlic-test-app \
+            --network test-network \
+            --env-file .env.test \
+            ${{ env.TEST_IMAGE }}
+
+          # 检查容器状态
+          echo "=== Container status ==="
+          podman ps -a | grep garlic-test-app
+          podman inspect garlic-test-app | jq '.[0].State.Status, .[0].State.ExitCode'
+
+          # 如果容器运行，设置日志捕获
+          if podman inspect -f "{{.State.Status}}" garlic-test-app | grep -q "running"; then
+            # 确保清空日志文件并插入时间戳
+            rm -f service.log
+            echo "=== Log started at: $(date '+%Y-%m-%d %H:%M:%S') ===" > service.log
+            echo "Initial file size: $(stat -c%s service.log) bytes"
+
+            # 开始捕获日志（追加模式）
+            podman logs -f garlic-test-app >> service.log 2>&1 &
+            LOG_PID=$!
+            echo "LOG_PID=$LOG_PID" >> $GITHUB_ENV
+
+            # 等待一些日志产生
+            sleep 5
+            echo "File size after 5s: $(stat -c%s service.log) bytes"
+
+            # 健康检查
+            timeout 60 bash -c 'until curl -s http://localhost:8048/health >/dev/null; do sleep 3; echo -n "."; done'
+            echo "Application is ready!"
+          else
+            echo "::error::Container failed to start"
+            podman logs garlic-test-app
+            exit 1
+          fi
+
+      - name: Run API tests
+        run: |
+          echo "Starting API test"
+
+          http_proxy="" https_proxy="" newman run test/api_test.json \
+            -e test/ci_env.json \
+            --verbose \
+            --reporters cli,json \
+            --reporter-json-export newman-results.json
+
+      - name: Stop log capture and get final logs
+        if: always()
+        run: |
+          kill $LOG_PID 2>/dev/null || true
+          podman logs garlic-test-app >> service.log 2>&1 || true
+
+      - name: Backup logs
+        if: always()
+        run: |
+          timestamp=$(date +%Y%m%d_%H%M%S)
+          backup_dir="/opt/backup/$timestamp"
+          mkdir -p "$backup_dir"
+          cp service.log "$backup_dir/" 2>/dev/null || true
+          cp newman-results.json "$backup_dir/" 2>/dev/null || true
+
+      - name: Stop test container
+        if: always()
+        run: |
+          echo "Stopping test container..."
+          podman stop garlic-test-app 2>/dev/null || true
+          podman rm -f garlic-test-app 2>/dev/null || true
 
   release:
-    runs-on: pkuhpc-k8s-runners
+    name: Create Release
+    runs-on: ["self-hosted", "frontend"]
     needs:
       - build-images
-
+      - api-test
     if: github.ref_type == 'tag'
 
     permissions:
@@ -144,19 +232,14 @@ jobs:
 
     steps:
       - uses: actions/checkout@v4
-
-      - uses: pnpm/action-setup@v4.0.0
-
-      - uses: actions/setup-node@v4
         with:
-          node-version: 20.x
-          cache: pnpm
-          registry-url: https://registry.npmmirror.com
+          fetch-depth: 0
+        env:
+          http_proxy: ${{ env.PROXY_URL }}
+          https_proxy: ${{ env.PROXY_URL }}
 
-      - name: Create release
+      - name: Create GitHub Release
         uses: softprops/action-gh-release@v2
         with:
-          name: tiny-garlic-rag ${{ github.ref_name }}
-          body_path: changelogs/${{ github.ref_name }}.md
-          generate_release_notes: false
-          prerelease: false
+          name: Release ${{ github.ref_name }}
+          generate_release_notes: true

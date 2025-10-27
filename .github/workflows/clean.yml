@@ -1,0 +1,239 @@
+name: Daily System Cleanup
+
+on:
+  schedule:
+    - cron: '0 18 * * *'  # 每天北京凌晨2点执行
+  workflow_dispatch:      # 支持手动触发
+
+jobs:
+  cleanup:
+    name: Cleanup System Resources
+    runs-on: ["self-hosted", "frontend"]
+
+    steps:
+      - name: Cleanup backup directories
+        run: |
+          set -euo pipefail
+
+          BACKUP_ROOT="/opt/backup"
+          COMPRESS_DAYS=7    # 超过7天的目录进行压缩
+          DELETE_DAYS=30     # 超过30天的项目删除
+          NOW=$(date +%s)
+
+          [ -d "$BACKUP_ROOT" ] || {
+            echo "Backup root not found: $BACKUP_ROOT (skip)"
+            exit 0
+          }
+
+          compressed_count=0
+          deleted_count=0
+          error_count=0
+
+          echo "::group::Backup Directory Management"
+          echo "Backup root: $BACKUP_ROOT"
+          echo "Compress directories older than: $COMPRESS_DAYS days"
+          echo "Delete items older than: $DELETE_DAYS days"
+          echo "Current timestamp: $(date -Iseconds)"
+
+          # 第一步：压缩超过7天的目录
+          for item in "$BACKUP_ROOT"/*; do
+            [ -d "$item" ] || continue
+
+            dirname=$(basename "$item")
+            # 匹配目录名格式: YYYYMMDD_HHMMSS
+            if [[ ! "$dirname" =~ ^[0-9]{8}_[0-9]{6}$ ]]; then
+              echo "Skipping non-standard backup directory: $dirname"
+              continue
+            fi
+
+            # 解析时间戳
+            date_str="${dirname:0:8}"
+            time_str="${dirname:9:6}"
+            year="${date_str:0:4}"
+            month="${date_str:4:2}"
+            day="${date_str:6:2}"
+            hour="${time_str:0:2}"
+            minute="${time_str:2:2}"
+            second="${time_str:4:2}"
+
+            # 转换为时间戳
+            if ! file_time=$(date -d "${year}-${month}-${day} ${hour}:${minute}:${second}" +%s 2>/dev/null); then
+              echo "Invalid timestamp format: $dirname"
+              continue
+            fi
+
+            if [ "$file_time" -gt "$NOW" ]; then
+              echo "Future timestamp detected: $dirname"
+              continue
+            fi
+
+            age_days=$(( (NOW - file_time) / 86400 ))
+
+            # 压缩超过7天的目录
+            if [ "$age_days" -gt "$COMPRESS_DAYS" ] && [ "$age_days" -le "$DELETE_DAYS" ]; then
+              # 检查是否已存在同名的压缩文件
+              if [ -f "${item}.tar.gz" ]; then
+                echo "Compressed file already exists, skipping: $dirname"
+                continue
+              fi
+
+              echo "Compressing directory: $item (${age_days} days old)"
+
+              # 压缩目录
+              if tar -czf "${item}.tar.gz" -C "$BACKUP_ROOT" "$dirname" 2>/dev/null; then
+                # 验证压缩文件
+                if tar -tzf "${item}.tar.gz" >/dev/null 2>&1; then
+                  # 将压缩文件的时间戳设置为原始目录的时间戳
+                  touch -d "@$file_time" "${item}.tar.gz"
+
+                  # 删除原目录
+                  rm -rf -- "$item"
+                  echo "SUCCESS: Compressed $dirname -> ${dirname}.tar.gz"
+                  compressed_count=$((compressed_count + 1))
+                else
+                  echo "ERROR: Archive verification failed for $dirname"
+                  rm -f "${item}.tar.gz"
+                  error_count=$((error_count + 1))
+                fi
+              else
+                echo "ERROR: Compression failed for $dirname"
+                rm -f "${item}.tar.gz"
+                error_count=$((error_count + 1))
+              fi
+            fi
+          done
+
+          # 第二步：删除所有超过30天的项目
+          for item in "$BACKUP_ROOT"/*; do
+            [ -e "$item" ] || continue
+
+            filename=$(basename "$item")
+            should_delete=false
+            reason=""
+
+            # 检查文件名中的时间戳 (YYYYMMDD_HHMMSS 或 YYYYMMDD_HHMMSS.tar.gz)
+            if [[ "$filename" =~ ^([0-9]{8}_[0-9]{6})(\.tar\.gz)?$ ]]; then
+              timestamp="${BASH_REMATCH[1]}"
+              date_str="${timestamp:0:8}"
+              time_str="${timestamp:9:6}"
+              year="${date_str:0:4}"
+              month="${date_str:4:2}"
+              day="${date_str:6:2}"
+              hour="${time_str:0:2}"
+              minute="${time_str:2:2}"
+              second="${time_str:4:2}"
+
+              if file_time=$(date -d "${year}-${month}-${day} ${hour}:${minute}:${second}" +%s 2>/dev/null); then
+                age_days=$(( (NOW - file_time) / 86400 ))
+                if [ "$age_days" -gt "$DELETE_DAYS" ]; then
+                  should_delete=true
+                  reason="filename timestamp (${age_days} days old)"
+                fi
+              fi
+            fi
+
+            # 如果无法从文件名解析时间戳，使用文件修改时间
+            if [ "$should_delete" = false ]; then
+              file_time=$(stat -c %Y "$item")
+              age_days=$(( (NOW - file_time) / 86400 ))
+
+              if [ "$age_days" -gt "$DELETE_DAYS" ]; then
+                should_delete=true
+                reason="file modification time (${age_days} days old)"
+              fi
+            fi
+
+            # 执行删除操作
+            if [ "$should_delete" = true ]; then
+              if [ -d "$item" ]; then
+                echo "Deleting old directory: $filename - $reason"
+                rm -rf -- "$item"
+                deleted_count=$((deleted_count + 1))
+              elif [ -f "$item" ]; then
+                echo "Deleting old file: $filename - $reason"
+                rm -f -- "$item"
+                deleted_count=$((deleted_count + 1))
+              fi
+            else
+              if [ -d "$item" ]; then
+                echo "Keeping directory: $filename (${age_days} days old)"
+              elif [ -f "$item" ]; then
+                echo "Keeping file: $filename (${age_days} days old)"
+              fi
+            fi
+          done
+
+          echo "Summary: Compressed=$compressed_count, Deleted=$deleted_count, Errors=$error_count"
+          echo "::endgroup::"
+
+      - name: Cleanup Podman resources
+        run: |
+          echo "::group::Podman System Cleanup"
+          echo "Starting Podman system cleanup..."
+
+          # 切换到 runner 用户执行清理
+          sudo -u runner bash << 'EOF'
+
+          # 记录清理前状态
+          echo "=== Before cleanup ==="
+          podman system df -v
+          echo "=== Current images ==="
+          podman images --format "table {{.Repository}}\t{{.Tag}}\t{{.CreatedSince}}\t{{.Size}}"
+
+          # 分层清理策略
+          echo "=== Executing tiered cleanup ==="
+
+          # 1. 清理所有停止的容器
+          echo "1. Cleaning stopped containers..."
+          podman container prune -f
+
+          # 2. 清理构建缓存（总是清理，变化频繁）
+          echo "2. Cleaning build cache..."
+          podman builder prune -a -f
+
+          # 3. 清理悬空镜像（包括中间层）
+          echo "3. Cleaning dangling images (including intermediate layers)..."
+          podman image prune -f
+
+          # 4. 清理超过3天的开发版本镜像（新增）
+          echo "4. Cleaning dev images older than 3 days..."
+          podman images --filter "reference=*/tiny-garlic-rag/web:dev-*" --format "{{.CreatedAt}} {{.Repository}}:{{.Tag}}" | \
+          while read created image; do
+            if [[ $(date -d "$created" +%s 2>/dev/null) -lt $(date -d "3 days ago" +%s) ]]; then
+              echo "Removing old image: $image"
+              podman rmi "$image" 2>/dev/null || true
+            fi
+          done
+
+          # 5. 保留7天内的其他镜像，清理更早的
+          echo "5. Cleaning other images older than 7 days..."
+          podman image prune --filter "until=168h" -f
+
+          # 6. 清理未使用的卷
+          echo "6. Cleaning unused volumes..."
+          podman volume prune -f
+
+          # 7. 系统级清理（保留最近使用的资源）
+          echo "7. System-level pruning..."
+          podman system prune --filter "until=72h" -f
+
+          # 记录清理后状态
+          echo "=== After cleanup ==="
+          podman system df -v
+          echo "=== Kept images ==="
+          podman images --format "table {{.Repository}}\t{{.Tag}}\t{{.CreatedSince}}\t{{.Size}}"
+
+          echo "Podman cleanup completed"
+          EOF
+
+          echo "::endgroup::"
+
+      - name: Check disk usage
+        run: |
+          echo "::group::Final Disk Usage Report"
+          echo "Disk usage after cleanup:"
+          df -h
+          echo ""
+          echo "Backup directory size:"
+          du -sh /opt/backup/ 2>/dev/null || echo "Backup directory not found"
+          echo "::endgroup::"

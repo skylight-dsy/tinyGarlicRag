@@ -1,0 +1,63 @@
+{
+  "id": "40383d17-e2da-4134-96c4-924ce193b97d",
+  "name": "local_test",
+  "values": [
+    {
+      "key": "token",
+      "value": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6NDgsImlhdCI6MTc0NDA5NTg0NywiZXhwIjoxNzQ0MTgyMjQ3fQ.nM3zQRjkEWtoeG_uziHrar2gnjAGDukOtABMhHNpySY",
+      "type": "default",
+      "enabled": true
+    },
+    {
+      "key": "frontIp",
+      "value": "localhost",
+      "type": "default",
+      "enabled": true
+    },
+    {
+      "key": "frontPort",
+      "value": "8048",
+      "type": "default",
+      "enabled": true
+    },
+    {
+      "key": "backIp",
+      "value": "10.129.227.177",
+      "type": "default",
+      "enabled": true
+    },
+    {
+      "key": "backPort",
+      "value": "7861",
+      "type": "default",
+      "enabled": true
+    },
+    {
+      "key": "testUserName",
+      "value": "zhtest",
+      "type": "default",
+      "enabled": true
+    },
+    {
+      "key": "testUserPassword",
+      "value": "U2FsdGVkX1+mKsP/1yDgHMHg2Lp3EZHN0mjVnr7hJVY=",
+      "type": "secret",
+      "enabled": true
+    },
+    {
+      "key": "testUserId",
+      "value": "-1",
+      "type": "default",
+      "enabled": true
+    },
+    {
+      "key": "departmentId",
+      "value": "-1",
+      "type": "default",
+      "enabled": true
+    }
+  ],
+  "_postman_variable_scope": "environment",
+  "_postman_exported_at": "2025-07-01T06:52:47.309Z",
+  "_postman_exported_using": "Postman/11.51.4"
+}

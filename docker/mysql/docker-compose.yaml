@@ -1,0 +1,26 @@
+version: "3"
+services:
+  mysql:
+    image: docker.io/library/mysql:8.0
+    container_name: ci-mysql
+    environment:
+      MYSQL_ROOT_PASSWORD: "mysqlrootpassword"
+      MYSQL_LOG_CONSOLE: "true"
+    volumes:
+      - /tmp/mysql:/var/lib/mysql:z
+      - ./health.sh:/healthcheck/health.sh:z
+    ports:
+      - "3306:3306"
+    networks:
+      - test-network
+    command: ["--skip-log-bin"]
+    healthcheck:
+      test: ["CMD", "/bin/bash", "/healthcheck/health.sh"]
+      interval: 15s
+      timeout: 10s
+      retries: 3
+      start_period: 30s
+    mem_limit: 1g
+networks:
+  test-network:
+    external: true
