@@ -1,8 +1,8 @@
 // apps/web/src/app/(auth)/(manage)/knowledge/newKnowledgeSteps/Step1BasicInfo.tsx
 "use client";
 
-import { PlusOutlined, UploadOutlined } from "@ant-design/icons";
-import { Button, Collapse, Form, Input, message, Modal, Select, Slider, Spin, Switch, Tooltip, Upload } from "antd";
+import { PlusOutlined } from "@ant-design/icons";
+import { Button, Collapse, Form, Input, message, Modal, Select, Slider, Spin, Switch, Upload } from "antd";
 import { forwardRef, useEffect, useImperativeHandle, useMemo, useState } from "react";
 import SectionWrapper
   from "src/app/(auth)/(manage)/knowledge/newKnowledge/Components/knowledge/HeaderSection/SectionWrapper";
@@ -303,12 +303,6 @@ const Step1BasicInfo = forwardRef<unknown, Step1BasicInfoProps>(
         updateStepStatus?.(0, "error");
       } finally {
         setLoading(false);
-      }
-    };
-
-    const handleValuesChange = (changedValues: any) => {
-      if ("useRaptor" in changedValues) {
-        setUseRaptor(changedValues.useRaptor);
       }
     };
 

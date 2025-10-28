@@ -111,6 +111,8 @@ const KnowledgeBaseSidebar = forwardRef<KnowledgeBaseSidebarRef, KnowledgeBaseSi
       enabled: !!activeKnowledgeBaseId,
     },
   );
+  // 检查是否有智慧报告智能体的对应权限
+  const { data: reportAccessData } = trpc.knowledge.checkReportAccess.useQuery();
 
   const handleListItemClick = (kb: { id: number }) => {
     handleKnowledgeBaseClick(kb.id);
@@ -319,25 +321,27 @@ const KnowledgeBaseSidebar = forwardRef<KnowledgeBaseSidebarRef, KnowledgeBaseSi
                 }}
               />
             </Tooltip>
-            <Tooltip title="智慧报告" placement="right">
-              <Button
-                ghost
-                type="default"
-                shape="circle"
-                icon={<FileTextOutlined style={{ fontSize: 20 }} />}
-                onClick={handleWithReport}
-                style={{
-                  marginTop: "16px",
-                  display: "flex",
-                  alignItems: "center",
-                  justifyContent: "center",
-                  border: "none",
-                  color:DEFAULT_PRIMARY_COLOR,
-                }}
-                loading={knowledgeBaseStatus === "loading"}
-                disabled={knowledgeBaseStatus !== "success"}
-              />
-            </Tooltip>
+            {reportAccessData?.hasAccess && (
+              <Tooltip title="智慧报告" placement="right">
+                <Button
+                  ghost
+                  type="default"
+                  shape="circle"
+                  icon={<FileTextOutlined style={{ fontSize: 20 }} />}
+                  onClick={handleWithReport}
+                  style={{
+                    marginTop: "16px",
+                    display: "flex",
+                    alignItems: "center",
+                    justifyContent: "center",
+                    border: "none",
+                    color: DEFAULT_PRIMARY_COLOR,
+                  }}
+                  loading={knowledgeBaseStatus === "loading"}
+                  disabled={knowledgeBaseStatus !== "success"}
+                />
+              </Tooltip>
+            )}
           </>
         ) : (
           <>
@@ -390,26 +394,28 @@ const KnowledgeBaseSidebar = forwardRef<KnowledgeBaseSidebarRef, KnowledgeBaseSi
               和智能体对话
             </Button>
             {/* 智慧报告 */}
-            <Button
-              type="primary"
-              icon={<FileTextOutlined style={{ fontSize: 20 }} />}
-              style={{
-                width: "9.57rem",
-                marginBottom: "16px",
-                height: "2.85rem",
-                position: "relative",
-                left: "50%",
-                transform: "translateX(calc(-50% - 20px))",
-                background:ICON_COLOR,
-                color:DEFAULT_PRIMARY_COLOR,
-                borderRadius: "12px",
-              }}
-              onClick={handleWithReport}
-              loading={knowledgeBaseStatus === "loading"}
-              disabled={knowledgeBaseStatus !== "success"}
-            >
-              智慧报告
-            </Button>
+            {reportAccessData?.hasAccess && (
+              <Button
+                type="primary"
+                icon={<FileTextOutlined style={{ fontSize: 20 }} />}
+                style={{
+                  width: "9.57rem",
+                  marginBottom: "16px",
+                  height: "2.85rem",
+                  position: "relative",
+                  left: "50%",
+                  transform: "translateX(calc(-50% - 20px))",
+                  background: ICON_COLOR,
+                  color: DEFAULT_PRIMARY_COLOR,
+                  borderRadius: "12px",
+                }}
+                onClick={handleWithReport}
+                loading={knowledgeBaseStatus === "loading"}
+                disabled={knowledgeBaseStatus !== "success"}
+              >
+                智慧报告
+              </Button>
+            )}
             {/* 搜索框 */}
             <Input
               placeholder="搜索历史对话/智能体对话"

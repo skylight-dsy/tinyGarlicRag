@@ -22,12 +22,19 @@ const KnowledgeBaseEditPage: React.FC = () => {
   const searchParams = useSearchParams();
   const name = searchParams?.get("name") ?? "Unknown";
   const id = searchParams?.get("id") ?? "Unknown";
-  const initialTab = searchParams?.get("tab") ?? "dataset";
-  const remoteId = searchParams?.get("remoteId") ?? "Unknown";
+  const remoteId = searchParams?.get("remoteId");
+
+  // 关键改动：检查remoteId是否存在
+  const hasRemoteId = remoteId !== null && remoteId !== undefined && remoteId !== "";
+  const initialTab = hasRemoteId ? (searchParams?.get("tab") ?? "dataset") : "permission";
 
   const [activeTab, setActiveTab] = useState(initialTab);
 
   const handleTabChange = (tab: string) => {
+    // 如果没有remoteId，禁止切换到某些标签页
+    if (!hasRemoteId && ["publish", "delete", "dataset", "config", "question"].includes(tab)) {
+      return;
+    }
     setActiveTab(tab);
   };
 
@@ -37,7 +44,7 @@ const KnowledgeBaseEditPage: React.FC = () => {
         return (
           <DatasetManagement
             id={id}
-            remoteId={remoteId}
+            remoteId={remoteId || ""}
             name={name}
           />
         );
@@ -77,7 +84,7 @@ const KnowledgeBaseEditPage: React.FC = () => {
           <PermissionManagementPage
             knowledgeBaseId={Number(id)}
             knowledgeBaseName={name}
-            isNew={false}
+            isNew={!hasRemoteId}
           />
         );
 
@@ -108,14 +115,13 @@ const KnowledgeBaseEditPage: React.FC = () => {
 
   return (
     <Layout style={{ minHeight: "100vh", display: "flex", flexDirection: "row" }}>
-      {/* 侧边栏组件 - 内部管理折叠状态 */}
       <KnowledgeSidebar
         name={name}
         activeTab={activeTab}
         onTabChange={handleTabChange}
+        disabledTabs={!hasRemoteId ? ["publish", "delete", "dataset", "config", "question"] : []}
       />
 
-      {/* 主内容区域 */}
       <Layout
         style={{
           flex: 1,

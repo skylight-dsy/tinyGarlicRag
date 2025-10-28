@@ -9,12 +9,14 @@ interface KnowledgeSidebarProps {
   name: string;
   activeTab: string;
   onTabChange: (tab: string) => void;
+  disabledTabs?: string[];
 }
 
 export const KnowledgeSidebar: React.FC<KnowledgeSidebarProps> = ({
   name,
   activeTab,
   onTabChange,
+  disabledTabs = [],
 }) => {
   // 内部管理折叠状态
   const [collapsed, setCollapsed] = useState(false);
@@ -69,6 +71,15 @@ export const KnowledgeSidebar: React.FC<KnowledgeSidebarProps> = ({
       // 展开时恢复默认展开状态
       setOpenKeys(["1", "2", "3"]);
     }
+  };
+
+  // 处理菜单项点击
+  const handleMenuItemClick = (key: string) => {
+    // 如果在禁用列表中，则不执行切换
+    if (disabledTabs.includes(key)) {
+      return;
+    }
+    onTabChange(key);
   };
 
   return (
@@ -140,10 +151,13 @@ export const KnowledgeSidebar: React.FC<KnowledgeSidebarProps> = ({
               {group.children.map((item) => (
                 <Menu.Item
                   key={item.key}
-                  onClick={() => onTabChange(item.key)}
+                  onClick={() => handleMenuItemClick(item.key)}
+                  disabled={disabledTabs.includes(item.key)}
                   style={{
                     paddingLeft: collapsed ? "24px" : "48px",
                     margin: "4px 0",
+                    opacity: disabledTabs.includes(item.key) ? 0.5 : 1,
+                    cursor: disabledTabs.includes(item.key) ? "not-allowed" : "pointer",
                   }}
                 >
                   {item.label}

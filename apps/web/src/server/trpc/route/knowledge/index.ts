@@ -1,6 +1,7 @@
 import { router } from "../../def";
 import { changeDocumentStatus } from "./changeFileStatus";
 import { createOrUpdateLLM } from "./changeKnowledgeDialogSet";
+import { checkReportAccess } from "./checkReportAccess";
 import { createKnowledgeBase } from "./createKnowledge";
 import { deleteDislikeQuestion } from "./deleteDislikeQuestion";
 import { deleteKnowledgeBase } from "./deleteKnowledge";
@@ -53,4 +54,5 @@ export const knowledge = router({
   getKnowledgeBasePublishStatus,
   getParserIdByRemoteId,
   getKnowledgeBaseCoverImage,
+  checkReportAccess,
 });
