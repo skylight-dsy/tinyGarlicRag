@@ -2,7 +2,7 @@ name: Daily System Cleanup
 
 on:
   schedule:
-    - cron: '0 18 * * *'  # 每天北京凌晨2点执行
+    - cron: '0 21 * * *'  # 每天北京凌晨5点执行
   workflow_dispatch:      # 支持手动触发
 
 jobs:
@@ -16,8 +16,8 @@ jobs:
           set -euo pipefail
 
           BACKUP_ROOT="/opt/backup"
-          COMPRESS_DAYS=7    # 超过7天的目录进行压缩
-          DELETE_DAYS=30     # 超过30天的项目删除
+          COMPRESS_DAYS=5    # 超过5天的目录进行压缩
+          DELETE_DAYS=10     # 超过10天的项目删除
           NOW=$(date +%s)
 
           [ -d "$BACKUP_ROOT" ] || {
@@ -69,7 +69,7 @@ jobs:
 
             age_days=$(( (NOW - file_time) / 86400 ))
 
-            # 压缩超过7天的目录
+            # 压缩超过DELETE_DAYS天的目录
             if [ "$age_days" -gt "$COMPRESS_DAYS" ] && [ "$age_days" -le "$DELETE_DAYS" ]; then
               # 检查是否已存在同名的压缩文件
               if [ -f "${item}.tar.gz" ]; then
@@ -195,7 +195,7 @@ jobs:
           echo "3. Cleaning dangling images (including intermediate layers)..."
           podman image prune -f
 
-          # 4. 清理超过3天的开发版本镜像（新增）
+          # 4. 清理超过3天的开发版本镜像
           echo "4. Cleaning dev images older than 3 days..."
           podman images --filter "reference=*/tiny-garlic-rag/web:dev-*" --format "{{.CreatedAt}} {{.Repository}}:{{.Tag}}" | \
           while read created image; do
@@ -205,9 +205,9 @@ jobs:
             fi
           done
 
-          # 5. 保留7天内的其他镜像，清理更早的
-          echo "5. Cleaning other images older than 7 days..."
-          podman image prune --filter "until=168h" -f
+          # 5. 保留5天内的其他镜像，清理更早的
+          echo "5. Cleaning other images older than 5 days..."
+          podman image prune --filter "until=120h" -f
 
           # 6. 清理未使用的卷
           echo "6. Cleaning unused volumes..."

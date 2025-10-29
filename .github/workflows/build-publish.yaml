@@ -71,6 +71,8 @@ jobs:
           version: pnpm ci:version
         env:
           GITHUB_TOKEN: ${{ github.token }}
+          http_proxy: ${{ env.PROXY_URL }}
+          https_proxy: ${{ env.PROXY_URL }}
 
   build-images:
     name: Build and Push Images
