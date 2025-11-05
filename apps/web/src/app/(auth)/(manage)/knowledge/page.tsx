@@ -317,10 +317,7 @@ function KnowledgeBasePage() {
                           </TopSection>
                           <BottomSection>
                             <InfoColumn>
-                              <span>
-                                创建人：
-                                <EllipsisText text={kb.creator?.name || "未知"} length={7} />
-                              </span>
+                              <EllipsisText text={"创建人：" + (kb.creator?.name || "未知")} length={7} />
                               <span>
                                 权限：
                                 {kb.permission === "team"
@@ -329,10 +326,7 @@ function KnowledgeBasePage() {
                                     ? "公开"
                                     : "私有"}
                               </span>
-                              <span>
-                                部门：
-                                <EllipsisText text={kb.creator?.department || "未知"} length={7} />
-                              </span>
+                              <EllipsisText text={"部门：" + (kb.creator?.department || "未知")} length={7} />
                             </InfoColumn>
                             <InfoColumn>
                               <span>创建时间：{formatDate(kb.createTime)}</span>
