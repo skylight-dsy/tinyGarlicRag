@@ -159,7 +159,13 @@ export default function NewKnowledgeStepsPage() {
   const handlePublish = async (force?: boolean) => {
     // 暂无别的发布逻辑
     message.success("创建成功！");
-    router.push("/knowledge");
+    // 跳转配置页面
+    const searchParams = new URLSearchParams({
+      remoteId,
+      id: knowledgeBaseId.toString(),
+      name: step1FormData.name,
+    });
+    router.push(`/knowledge/configureKnowledge?${searchParams.toString()}`);
   };
 
   return (
