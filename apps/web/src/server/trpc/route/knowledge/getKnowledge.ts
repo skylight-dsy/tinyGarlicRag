@@ -30,7 +30,7 @@ export const getKnowledgeBases = authProcedure
 
     // 定义返回结果格式化函数
     const formatKnowledgeBase = async (kb: KnowledgeBase) => {
-      const creator = await em.findOne(User, { id: kb.userId });
+      const creator = await em.findOne(User, { id: kb.userId }, { populate: ["department"]});
       const kbLlm = await em.findOne(KnowledgeBaseLLM, { knowledgeBase: kb.id });
       return {
         id: kb.id,
@@ -41,7 +41,7 @@ export const getKnowledgeBases = authProcedure
         coverImage: kb.coverImage || null,
         creator: {
           name: creator?.name || "未知",
-          department: creator?.department || "未知",
+          department: creator?.department?.path || "未知",
         },
         permission: kb.permission,
         llmId: kbLlm?.llmId ?? process.env.NEXT_PUBLIC_LLM_V3 ?? "deepseek-v3", // 只加这一行
