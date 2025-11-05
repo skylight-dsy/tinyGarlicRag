@@ -21,7 +21,8 @@ const ENCRYPT_KEY = "xiaosuan";
 
 // 密码复杂度校验
 function validatePasswordComplexity(_: any, value: string) {
-  if (!value) return Promise.reject(new Error("请输入新密码"));
+  // required处理空值情况，这里直接通过
+  if (!value) return Promise.resolve();
   if (value.length < 8 || value.length > 20) {
     return Promise.reject(new Error("密码长度需8-20位"));
   }
