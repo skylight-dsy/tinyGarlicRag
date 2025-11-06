@@ -3,7 +3,6 @@ import { TRPCError } from "@trpc/server";
 import fetch from "node-fetch";
 import { ConversationList } from "src/server/db/entities/conversationList";
 import { KnowledgeBase } from "src/server/db/entities/knowledgeBase";
-import { User } from "src/server/db/entities/user";
 import { libraryAdminAuthProcedure } from "src/server/trpc/procedure/base";
 import { forkEntityManager } from "src/utils/getOrm";
 import { z } from "zod";

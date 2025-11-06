@@ -120,11 +120,80 @@ const AssistantMessageCard: React.FC<AssistantMessageCardProps> = ({
               )}
             </ThinkButton>
             {expandedStates[index] && (
-              <Markdown
-                remarkPlugins={[remarkGfm, remarkMath, rehypeKatex]}
-              >
-                {message.think}
-              </Markdown>
+              <ThinkContent>
+                <Markdown
+                  remarkPlugins={[remarkGfm, remarkMath]}
+                  rehypePlugins={[rehypeKatex]}
+                  components={{
+                    p: (pProps) => (
+                      <p {...pProps} style={{ wordBreak: "break-word", overflowWrap: "break-word" }} />
+                    ),
+                    code: (codeProps) => {
+                      const { className, children, ...rest } = codeProps;
+                      // 判断是否是代码块（有language-xxx类名）
+                      const isCodeBlock = className?.includes("language-");
+
+                      if (isCodeBlock) {
+                        return (
+                          <code
+                            {...rest}
+                            className={className}
+                            style={{
+                              wordBreak: "break-word",
+                              overflowWrap: "break-word",
+                              display: "block",
+                              whiteSpace: "pre-wrap",
+                              textWrap:"wrap",
+                            }}
+                          >
+                            {children}
+                          </code>
+                        );
+                      }
+
+                      // 行内代码
+                      return (
+                        <code
+                          {...rest}
+                          style={{
+                            wordBreak: "break-word",
+                            overflowWrap: "break-word",
+                            textWrap:"wrap",
+                            padding: "2px 4px",
+                            borderRadius: "3px",
+                            fontFamily: "Consolas, Monaco, 'Andale Mono', 'Ubuntu Mono', monospace",
+                          }}
+                        >
+                          {children}
+                        </code>
+                      );
+                    },
+                    li: (liProps) => (
+                      <li {...liProps} style={{ wordBreak: "break-word", overflowWrap: "break-word" }} />
+                    ),
+                    blockquote: (blockquoteProps) => (
+                      <blockquote
+                        {...blockquoteProps}
+                        style={{ wordBreak: "break-word", overflowWrap: "break-word" }}
+                      />
+                    ),
+                    table: (tableProps) => (
+                      <table
+                        {...tableProps}
+                        style={{ wordBreak: "break-word", overflowWrap: "break-word" }}
+                      />
+                    ),
+                    td: (tdProps) => (
+                      <td {...tdProps} style={{ wordBreak: "break-word", overflowWrap: "break-word" }} />
+                    ),
+                    th: (thProps) => (
+                      <th {...thProps} style={{ wordBreak: "break-word", overflowWrap: "break-word" }} />
+                    ),
+                  }}
+                >
+                  {message.think}
+                </Markdown>
+              </ThinkContent>
             )}
           </ThinkContainer>
         )}
@@ -322,6 +391,7 @@ const MessageCard = styled(Card)`
     }
   }
 `;
+
 const ThinkContainer = styled.div`
   color: gray;
   font-size: 14px;
@@ -333,8 +403,16 @@ const ThinkContainer = styled.div`
   @media (max-width: 1535px) {
     font-size: 12px;
   }
-  ol, ul { padding-left: 12px; }
+  ol, ul {
+    padding-left: 12px;
+  }
 `;
+
+const ThinkContent = styled.div`
+  word-break: break-word;
+  overflow-wrap: break-word;
+`;
+
 const ThinkButton = styled.div`
   color: #6B7280;
   font-size: 10px;
@@ -351,6 +429,7 @@ const ThinkButton = styled.div`
   cursor: pointer;
   &:hover { background: #E5E7EB; }
 `;
+
 const ButtonGroup = styled.div`
   position: absolute;
   bottom: -30px;
@@ -358,6 +437,7 @@ const ButtonGroup = styled.div`
   display: flex;
   gap: 8px;
 `;
+
 const FeedbackButton = styled(Button)`
   & {
     border-radius: 50%;
@@ -366,19 +446,23 @@ const FeedbackButton = styled(Button)`
     box-shadow: none;
   }
 `;
+
 const DocHeader = styled.div`
   display: flex;
   justify-content: space-between;
   align-items: center;
 `;
+
 const DocsContainer = styled.div`
   margin-top: 12px;
   padding: 8px;
   border-top: 1px solid #f0f0f0;
 `;
+
 const DocItem = styled.div`
   margin-bottom: 10px;
 `;
+
 const DocContent = styled.div`
   margin-top: 8px;
   color: #444;

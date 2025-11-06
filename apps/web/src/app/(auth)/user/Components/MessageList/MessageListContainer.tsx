@@ -227,7 +227,7 @@ const MessageListContainer: React.FC<MessageListContainerProps> = ({
                 }
                 return (
                   <div
-                    key={message.text}
+                    key={`message-${selectedConversationId}-${index}`} // {message.text}
                     onMouseEnter={() => setHoveredMessageIndex(index)}
                     onMouseLeave={() => setHoveredMessageIndex(null)}
                   >
@@ -331,7 +331,7 @@ const MessageListContainer: React.FC<MessageListContainerProps> = ({
           }
           return (
             <div
-              key={message.text}
+              key={`message-${selectedConversationId}-${index}`} // {message.text}
               onMouseEnter={() => setHoveredMessageIndex(index)}
               onMouseLeave={() => setHoveredMessageIndex(null)}
             >
