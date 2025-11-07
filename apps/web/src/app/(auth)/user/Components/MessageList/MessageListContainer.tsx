@@ -259,6 +259,7 @@ const MessageListContainer: React.FC<MessageListContainerProps> = ({
                           isReportFile={isReportFile}
                           setFullReportVisible={setFullReportVisible} // 传递给 AssistantMessageCard
                           handleShowFullReport={handleShowFullReport} // 传递给 AssistantMessageCard
+                          setReportTitle={setReportTitle}
                         />
                       )}
 
@@ -363,6 +364,7 @@ const MessageListContainer: React.FC<MessageListContainerProps> = ({
                     isReportFile={isReportFile}
                     setFullReportVisible={setFullReportVisible} // 传递给 AssistantMessageCard
                     handleShowFullReport={handleShowFullReport} // 传递给 AssistantMessageCard
+                    setReportTitle={setReportTitle}
                   />
                 )}
 

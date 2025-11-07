@@ -152,7 +152,15 @@ export interface HandleSendMessageDeps {
   envVariables: Record<string, string>;
 
   handleCreateReport: (params: { query: string; domain?: string;
-    llmId?: string; conversationId: string }) => Promise<any>;
+    llmId?: string; conversationId: string }) => Promise<{
+      outline: {
+        title: string;
+        sections: {
+          title: string;
+          content: string;
+        }[];
+      }[];
+    } | undefined>;
 
   scrollToBottom: () => void;
 }

@@ -27,7 +27,15 @@ export async function handleSendReportMessage({
   setIsFaqVisible: (v: boolean) => void;
   setIsPaused: (v: boolean) => void;
   updateMessagesCallback: (cb: (prev: Message[]) => Message[]) => void;
-  handleCreateReport: (params: { query: string; llmId: string; conversationId: string }) => Promise<any>;
+  handleCreateReport: (params: { query: string; llmId: string; conversationId: string }) => Promise<{
+    outline: {
+      title: string;
+      sections: {
+        title: string;
+        content: string;
+      }[];
+    }[];
+  } | undefined>;
   putQuestion: {
     mutateAsync: (params: {
       answer: string;
@@ -58,7 +66,15 @@ export async function handleSendReportMessage({
   scrollToBottom();
 
   // 2. 请求后端
-  let reportRes: any = null;
+  let reportRes: {
+    outline: {
+      title: string;
+      sections: {
+        title: string;
+        content: string;
+      }[];
+    }[];
+  } | undefined;
   try {
     reportRes = await handleCreateReport({
       query: text,
@@ -107,7 +123,6 @@ export async function handleSendReportMessage({
       conversationId,
       report: reportRes,
     });
-    console.log(putRes.id);
     let id: number | undefined = undefined;
     if (putRes?.id) {
       id = putRes.id;
@@ -122,7 +137,7 @@ export async function handleSendReportMessage({
             sender: "assistant",
             report: reportRes, // 直接存Report对象
             isEnd: true,
-            text: "",
+            text: reportRes?.outline[0].title || "智慧报告",
           },
         ];
       });

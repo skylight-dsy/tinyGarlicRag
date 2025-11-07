@@ -70,7 +70,15 @@ export const handleSendMessageByType = async ({
     domain?: string;
     llmId?: string;
     conversationId: string;
-  }) => Promise<void>
+  }) => Promise<{
+    outline: {
+      title: string;
+      sections: {
+        title: string;
+        content: string;
+      }[];
+    }[];
+  } | undefined>;
 }) => {
   // 报告模式优先
   if (showReport) {

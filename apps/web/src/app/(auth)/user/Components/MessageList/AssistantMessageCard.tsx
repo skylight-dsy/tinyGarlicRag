@@ -32,6 +32,7 @@ interface AssistantMessageCardProps {
   isReportFile: boolean; // 是否是报告文件
   setFullReportVisible: React.Dispatch<React.SetStateAction<boolean>>;
   handleShowFullReport: (title: string, messageId: number) => void;
+  setReportTitle: React.Dispatch<React.SetStateAction<string>>;
 }
 
 const AssistantMessageCard: React.FC<AssistantMessageCardProps> = ({
@@ -52,12 +53,13 @@ const AssistantMessageCard: React.FC<AssistantMessageCardProps> = ({
   isReportFile,
   setFullReportVisible,
   handleShowFullReport,
+  setReportTitle,
 }) => {
   // 如果是报告文件，单独渲染
   if (isReportFile) {
     // 假设 message.text 是报告标题，message.createTime 是 ISO 字符串
     const title = message.text || "基于大纲生成文档";
-
+    setReportTitle(title);
     return (
       <div style={{ display: "flex", alignItems: "flex-start", minWidth: "90%" }}>
         <Avatar

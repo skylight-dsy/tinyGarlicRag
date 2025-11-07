@@ -596,6 +596,16 @@ const Step1BasicInfo = forwardRef<unknown, Step1BasicInfoProps>(
                   </Form.Item>
 
                   <Form.Item
+                    name="topN"
+                    label="检索结果数量 (Top N)"
+                    rules={[{ required: true, message: "请填写检索结果数量" }]}
+                    initialValue={15}
+                    tooltip="设置从知识库中检索的最多相关文档数量，数值越大检索结果越多但可能包含不相关内容。"
+                  >
+                    <Slider min={1} max={20} step={1} marks={{ 1: "1", 10: "10", 15: "15" }} />
+                  </Form.Item>
+
+                  <Form.Item
                     name="systemPrompt"
                     label="系统提示"
                   >

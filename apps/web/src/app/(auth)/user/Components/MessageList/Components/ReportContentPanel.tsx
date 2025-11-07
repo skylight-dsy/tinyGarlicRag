@@ -6,7 +6,7 @@ import {
 import { Button, Dropdown, MenuProps, message, Skeleton, Space } from "antd";
 import { Document, HeadingLevel, Packer, Paragraph, TextRun } from "docx";
 import { saveAs } from "file-saver";
-import React, { useEffect, useRef, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import Markdown from "react-markdown";
 import rehypeKatex from "rehype-katex";
 import remarkGfm from "remark-gfm";
@@ -31,15 +31,52 @@ const ReportContentPanel: React.FC<ReportContentPanelProps> = ({
 }) => {
   const [displayedContent, setDisplayedContent] = useState<string>("");
   const [isStreaming, setIsStreaming] = useState(false);
+  const [isPageVisible, setIsPageVisible] = useState(true);
 
   // 用 ref 记录目标内容和当前动画下标
   const targetContentRef = useRef<string>("");
   const streamIndexRef = useRef<number>(0);
   const streamTaskRef = useRef<Promise<void> | null>(null);
   const cancelRef = useRef(false);
+  const streamingRef = useRef(false);
+  const isPageVisibleRef = useRef(true);
+
+  // 同步 isPageVisible 到 ref
+  useEffect(() => {
+    isPageVisibleRef.current = isPageVisible;
+  }, [isPageVisible]);
+
+  // 监听页面可见性
+  useEffect(() => {
+    const handleVisibilityChange = () => {
+      const isVisible = document.visibilityState === "visible";
+      setIsPageVisible(isVisible);
+
+      // 页面不可见时，直接显示剩余内容
+      if (!isVisible && targetContentRef.current.length > displayedContent.length) {
+        cancelRef.current = true;
+        setDisplayedContent(targetContentRef.current);
+        streamIndexRef.current = targetContentRef.current.length;
+        streamingRef.current = false;
+        setIsStreaming(false);
+      }
+      // 页面可见时，如果还有内容未显示且不在流式中，继续流式输出
+      else if (isVisible && !streamingRef.current && targetContentRef.current.length > displayedContent.length) {
+        cancelRef.current = false;
+        streamIndexRef.current = displayedContent.length;
+        streamTaskRef.current = streamContent();
+      }
+    };
+
+    document.addEventListener("visibilitychange", handleVisibilityChange);
+    return () => {
+      document.removeEventListener("visibilitychange", handleVisibilityChange);
+    };
+  }, [displayedContent]);
 
   // 基于流控的流式动画（async/await + setTimeout）
-  const streamContent = async () => {
+  const streamContent = useCallback(async () => {
+    streamingRef.current = true;
     setIsStreaming(true);
     let lastTime = Date.now();
     let i = streamIndexRef.current;
@@ -47,6 +84,15 @@ const ReportContentPanel: React.FC<ReportContentPanelProps> = ({
 
     cancelRef.current = false;
     while (i < target.length && !cancelRef.current) {
+      // 检查页面是否可见，不可见则直接显示剩余内容
+      if (!isPageVisibleRef.current) {
+        setDisplayedContent(target);
+        streamIndexRef.current = target.length;
+        streamingRef.current = false;
+        setIsStreaming(false);
+        return;
+      }
+
       setDisplayedContent(target.slice(0, i + 1));
       i++;
       streamIndexRef.current = i;
@@ -58,44 +104,67 @@ const ReportContentPanel: React.FC<ReportContentPanelProps> = ({
         lastTime += 50;
       }
     }
-    setIsStreaming(false);
-  };
+
+    // 流式输出完成
+    if (i >= target.length) {
+      streamingRef.current = false;
+      setIsStreaming(false);
+    }
+  }, []);
 
   // 断点续播流式动画
   useEffect(() => {
-    cancelRef.current = true; // 取消前一个流式任务
     if (!fullReportContent) {
       setDisplayedContent("");
       targetContentRef.current = "";
       streamIndexRef.current = 0;
+      streamingRef.current = false;
       setIsStreaming(false);
       return;
     }
+
     if (isStatic) {
       setDisplayedContent(fullReportContent);
       targetContentRef.current = fullReportContent;
       streamIndexRef.current = fullReportContent.length;
+      streamingRef.current = false;
       setIsStreaming(false);
       return;
     }
+
     if (fullReportContent.length < displayedContent.length) {
       setDisplayedContent(fullReportContent);
       targetContentRef.current = fullReportContent;
       streamIndexRef.current = fullReportContent.length;
+      streamingRef.current = false;
       setIsStreaming(false);
       return;
     }
-    if (!isStreaming && fullReportContent.length > displayedContent.length) {
+
+    // 页面不可见时，直接显示所有内容
+    if (!isPageVisible) {
+      setDisplayedContent(fullReportContent);
+      targetContentRef.current = fullReportContent;
+      streamIndexRef.current = fullReportContent.length;
+      streamingRef.current = false;
+      setIsStreaming(false);
+      return;
+    }
+
+    // 页面可见时，进行流式输出
+    cancelRef.current = false; // 不取消，允许继续流式输出
+
+    if (!streamingRef.current && fullReportContent.length > displayedContent.length) {
       targetContentRef.current = fullReportContent;
       streamIndexRef.current = displayedContent.length;
       // 启动新流式任务
       streamTaskRef.current = streamContent();
-    }
-    if (isStreaming && fullReportContent.length > targetContentRef.current.length) {
+    } else if (streamingRef.current && fullReportContent.length > targetContentRef.current.length) {
+      // 如果正在流式输出且有新内容，更新目标
       targetContentRef.current = fullReportContent;
     }
 
-  }, [fullReportContent, isStatic]);
+  }, [fullReportContent, isStatic, isPageVisible, streamContent]);
 
   useEffect(() => {
     return () => {
