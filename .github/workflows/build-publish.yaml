@@ -140,9 +140,36 @@ jobs:
 
       - name: Prepare test environment
         run: |
-          cp apps/web/.env.development .env.test
-          sed -i 's/^DB_HOST=.*/DB_HOST=ci-mysql/g' .env.test
-          sed -i 's/^REDIS_HOST=.*/REDIS_HOST=ci-redis/g' .env.test
+          # 删除可能存在的旧文件
+          rm -f .env.test
+
+          # 逐行写入，避免多行字符串问题
+          echo "NEXT_PUBLIC_USE_MOCK=1" >> .env.test
+          echo "NEXT_PUBLIC_RUNTIME_BASE_PATH=/" >> .env.test
+          echo 'NEXT_PUBLIC_PRIMARY_COLOR="#4A82EA"' >> .env.test
+          echo "NEXT_PUBLIC_ICON_COLOR = rgba(201, 227, 255, 0.4)" >> .env.test
+          echo "NEXT_PUBLIC_ICON_COLOR_HOVER = rgba(201, 227, 255, 0.8)" >> .env.test
+          echo "NEXT_PUBLIC_BACKGROUND_COLOR = rgba(230, 243, 255, 0.4)" >> .env.test
+          echo "NEXT_PUBLIC_ALLOW_LOGON=1" >> .env.test
+          echo "NEXT_PUBLIC_SYSTEM_PROMPT=你是AI助手，专注于为用户提供教育和学习相关的支持" >> .env.test
+          echo "NEXT_PUBLIC_DEEPSEEKV3=deepseek-v3" >> .env.test
+          echo "NEXT_PUBLIC_LLM_V3=deepseek-v3-64k-local-preview" >> .env.test
+          echo "CONVERSATION_API_KEY=123456" >> .env.test
+          echo "DB_HOST=ci-mysql" >> .env.test
+          echo "DB_PORT=3306" >> .env.test
+          echo "DB_USER=root" >> .env.test
+          echo "DB_PASSWORD=mysqlrootpassword" >> .env.test
+          echo "DB_NAME=garlic" >> .env.test
+          echo "REDIS_HOST=ci-redis" >> .env.test
+          echo "REDIS_PORT=6379" >> .env.test
+          echo "REDIS_PASSWORD=usaveh!" >> .env.test
+          echo "REDIS_DB=0" >> .env.test
+          echo "JWT_SECRET=3x@mpl3!s3cR3tK3y!F0rJWTt0ken$" >> .env.test
+          echo "REMOTE_URL=http://115.27.162.64:7861" >> .env.test
+          echo "UPLOAD_FILE_URL=http://115.27.162.65:8085" >> .env.test
+          echo "API_KEY=nk-HuaZheNan_zP5yIa9lmH4H" >> .env.test
+          echo "NEXTCHAT_URL=https://chat.noc.pku.edu.cn/api/openai/v1/chat/completions" >> .env.test
+          echo "NEXT_PUBLIC_BASE_PATH=/" >> .env.test
 
           echo "=== Test Environment ==="
           grep -vE '^(#|$|.*SECRET.*|.*PASSWORD.*|.*KEY.*)' .env.test || true
