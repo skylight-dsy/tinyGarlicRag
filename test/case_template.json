@@ -1,0 +1,48 @@
+{
+  "info": {
+    "name": "Base API Test",
+    "_postman_id": "00000000-0000-0000-0000-000000000000",
+    "description": "A base case for Postman test",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "Get Health Check",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "http://localhost:8048/health",
+          "protocol": "http",
+          "host": ["localhost"],
+          "port": "8048",
+          "path": ["health"]
+        }
+      },
+      "event": [
+        {
+          "listen": "test api1",
+          "script": {
+            "exec": [
+              "pm.test('Status code is 200', function () {",
+              "    pm.response.to.have.status(200);",
+              "});",
+              "pm.test('Response has ok field', function () {",
+              "    var jsonData = pm.response.json();",
+              "    pm.expect(jsonData.ok).to.eql(true);",
+              "});"
+            ],
+            "type": "text/javascript"
+          }
+        }
+      ]
+    }
+  ],
+  "variable": [
+    {
+      "key": "newKey",
+      "value": "-1",
+      "type": "string"
+    }
+  ]
+}

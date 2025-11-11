@@ -1,0 +1,60 @@
+{
+  "id": "b832de1f-8f73-4c54-94f0-86d3df4f5e9a",
+  "name": "local_test_globals",
+  "values": [
+    {
+      "key": "token",
+      "value": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6NDgsImlhdCI6MTc0NDA5NTg0NywiZXhwIjoxNzQ0MTgyMjQ3fQ.nM3zQRjkEWtoeG_uziHrar2gnjAGDukOtABMhHNpySY",
+      "type": "default",
+      "enabled": true
+    },
+    {
+      "key": "testUserId",
+      "value": "-1",
+      "type": "default",
+      "enabled": true
+    },
+    {
+      "key": "departmentId",
+      "value": "-1",
+      "type": "default",
+      "enabled": true
+    },
+    {
+      "key": "conversationId",
+      "value": "-1",
+      "type": "string"
+    },
+    {
+      "key": "knowledgeBaseId",
+      "value": "-1",
+      "type": "string"
+    },
+    {
+      "key": "remoteId",
+      "value": "\"\"",
+      "type": "string"
+    },
+    {
+      "key": "newUserId",
+      "value": "-1",
+      "type": "string"
+    },
+    {
+      "key": "newTestUser",
+      "value": "testUser",
+      "type": "string"
+    },
+    {
+      "key": "KBIdForKBPermission",
+      "value": ""
+    },
+    {
+      "key": "remoteIdForKBPermission",
+      "value": ""
+    }
+  ],
+  "_postman_variable_scope": "globals",
+  "_postman_exported_at": "2025-11-11T08:00:00.000Z",
+  "_postman_exported_using": "Postman/11.51.4"
+}

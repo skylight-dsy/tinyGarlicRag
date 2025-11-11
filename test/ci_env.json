@@ -1,13 +1,7 @@
 {
   "id": "40383d17-e2da-4134-96c4-924ce193b97d",
-  "name": "local_test",
+  "name": "local_test_env",
   "values": [
-    {
-      "key": "token",
-      "value": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6NDgsImlhdCI6MTc0NDA5NTg0NywiZXhwIjoxNzQ0MTgyMjQ3fQ.nM3zQRjkEWtoeG_uziHrar2gnjAGDukOtABMhHNpySY",
-      "type": "default",
-      "enabled": true
-    },
     {
       "key": "frontIp",
       "value": "localhost",
@@ -42,18 +36,6 @@
       "key": "testUserPassword",
       "value": "U2FsdGVkX1+mKsP/1yDgHMHg2Lp3EZHN0mjVnr7hJVY=",
       "type": "secret",
-      "enabled": true
-    },
-    {
-      "key": "testUserId",
-      "value": "-1",
-      "type": "default",
-      "enabled": true
-    },
-    {
-      "key": "departmentId",
-      "value": "-1",
-      "type": "default",
       "enabled": true
     }
   ],

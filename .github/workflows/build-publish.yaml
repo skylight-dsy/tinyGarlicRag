@@ -215,12 +215,40 @@ jobs:
       - name: Run API tests
         run: |
           echo "Starting API test"
+          http_proxy="" https_proxy=""
+          ENV_FILE="test/ci_env.json"
+          GLOBALS_FILE="test/ci_globals.json"
+          TMP_GLOBALS="test/tmp_globals.json"
+          RESULT_DIR="newman_results"
 
-          http_proxy="" https_proxy="" newman run test/api_test.json \
-            -e test/ci_env.json \
-            --verbose \
-            --reporters cli,json \
-            --reporter-json-export newman-results.json
+          mkdir -p "$RESULT_DIR"
+          cp "$GLOBALS_FILE" "$TMP_GLOBALS"
+
+          run_cases() {
+            local dir="$1"
+
+            # 按文件夹内 case_*.json 顺序执行
+            for file in $(find "$dir" -maxdepth 1 -type f -name 'case_*.json' | sort); do
+              echo "=== Running $file ==="
+              newman run "$file" \
+                -e "$ENV_FILE" \
+                --globals "$TMP_GLOBALS" \
+                --reporters cli,json \
+                --reporter-json-export "$RESULT_DIR/newman-results-$(basename "$file" .json).json" \
+                --export-globals "$TMP_GLOBALS"
+            done
+
+            # 遍历子目录（按字母顺序递归执行）
+            for subdir in $(find "$dir" -mindepth 1 -maxdepth 1 -type d | sort); do
+              run_cases "$subdir"
+            done
+          }
+
+          # 从 test/case 开始执行
+          run_cases "test/case"
+
+          echo "=== All Newman tests completed ==="
+          cp "$TMP_GLOBALS" "$RESULT_DIR/final_globals.json"
 
       - name: Stop log capture and get final logs
         if: always()
@@ -234,8 +262,21 @@ jobs:
           timestamp=$(date +%Y%m%d_%H%M%S)
           backup_dir="/opt/backup/$timestamp"
           mkdir -p "$backup_dir"
+
+          # 备份服务日志
           cp service.log "$backup_dir/" 2>/dev/null || true
-          cp newman-results.json "$backup_dir/" 2>/dev/null || true
+
+          # 备份所有 newman 测试结果
+          find newman_results -type f -name 'newman-results-*.json' -exec cp {} "$backup_dir/" \; 2>/dev/null || true
+
+          # 备份最终全局变量状态
+          if [ -f "test/tmp_globals.json" ]; then
+            cp test/tmp_globals.json "$backup_dir/final_globals.json"
+          elif [ -f "newman_results/final_globals.json" ]; then
+            cp newman_results/final_globals.json "$backup_dir/final_globals.json"
+          fi
+
+          echo "Backup completed at $backup_dir"
 
       - name: Stop test container
         if: always()
