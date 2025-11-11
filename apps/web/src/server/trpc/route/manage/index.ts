@@ -8,10 +8,14 @@ import { changeUserInfo } from "./changeUserInfo";
 import { updateUserPasswordRouter } from "./changeUserPassWord";
 import { updateUserRoleRouter } from "./changeUserRole";
 import { createDepartment } from "./createDepartment";
+import { createModel } from "./createModel";
 import { departmentTreeRouter } from "./departmentTreeRouter";
 import { userRouter } from "./getAllusers";
 import { getKnowledgeBaseMembers } from "./getAllusersByKnowledge";
 import { getAllUsersInDepartment } from "./getAllUsersInDepartment";
+import { getModels } from "./getModels";
+import { getModelSupplies } from "./getModelSupplies";
+import { getModelTags } from "./getModelTags";
 import { getOperationLogs } from "./getOperationLogs";
 import { userRouter as getTotalUsersSum } from "./getTotalUsersSum";
 import { getUserDepartment } from "./getUserDepartment";
@@ -37,4 +41,8 @@ export const manage = router({
   appendUserDepartment,
   getUserDepartment,
   getAllUsersInDepartment,
+  getModelTags,
+  getModelSupplies,
+  createModel,
+  getModels,
 });

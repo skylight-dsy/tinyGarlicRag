@@ -8,6 +8,10 @@ import { departmentUserRelationEntitySchema } from "src/server/db/entities/depar
 import { unsatisfactoryAnswerEntitySchema } from "src/server/db/entities/dislikeQuestion";
 import { knowledgeBaseLLMEntitySchema } from "src/server/db/entities/knowledgeBaseLLM";
 import { knowledgeBaseUserRelationEntitySchema } from "src/server/db/entities/knowledgeBaseUserRelation";
+import { modelEntitySchema } from "src/server/db/entities/model";
+import { modelHaveTagsEntitySchema } from "src/server/db/entities/modelHaveTags";
+import { modelSupplyEntitySchema } from "src/server/db/entities/modelSupply";
+import { modelTagEntitySchema } from "src/server/db/entities/modelTag";
 import { unansweredQuestionEntitySchema } from "src/server/db/entities/noAnswerQuestion";
 import { agreementEntitySchema } from "src/server/db/entities/protocol";
 import { satisfactoryQuestionEntitySchema } from "src/server/db/entities/satisfactoryQuestion";
@@ -34,6 +38,10 @@ export const entities = [
   userConversationEssayEntitySchema,
   departmentEntitySchema,
   departmentUserRelationEntitySchema,
+  modelSupplyEntitySchema,
+  modelTagEntitySchema,
+  modelEntitySchema,
+  modelHaveTagsEntitySchema,
 ];
 
 
