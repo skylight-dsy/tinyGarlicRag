@@ -394,6 +394,9 @@ const UserManagement: React.FC = () => {
       <AddUserModal
         open={addUserOpen}
         onCancel={() => setAddUserOpen(false)}
+        onSuccess={() => {
+          refetchUserData();
+        }}
       />
       <DepartmentModal
         action={action}

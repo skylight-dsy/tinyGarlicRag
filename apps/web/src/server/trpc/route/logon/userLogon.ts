@@ -3,6 +3,7 @@ import { TRPCError } from "@trpc/server";
 import bcrypt from "bcryptjs";
 import CryptoJS from "crypto-js";
 import { Department } from "src/server/db/entities/department";
+import { DepartmentUserRelation } from "src/server/db/entities/departmentUserRelation";
 import { KnowledgeBase } from "src/server/db/entities/knowledgeBase";
 import { KnowledgeBaseUserRelation } from "src/server/db/entities/knowledgeBaseUserRelation";
 import { OperationLog } from "src/server/db/entities/operationLog";
@@ -112,6 +113,14 @@ export const register = baseProcedure
     });
 
     await em.persistAndFlush(newUser);
+
+    const newRel = new DepartmentUserRelation({
+      department,
+      user: newUser,
+      createTime: new Date(),
+    });
+
+    await em.persistAndFlush(newRel);
 
     // 公开知识库自动关联
     const publicKnowledgeBases = await em.find(KnowledgeBase, {
