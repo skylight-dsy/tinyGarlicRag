@@ -69,7 +69,6 @@ const AppHeader: React.FC = () => {
         statisticsBoard: "dashboard",
         userManagement: "userManagement",
         operationLogs: "operationLogs",
-        modelManagement: "modelManagement",
         admin: "knowledgeBaseManagement",
         user: "togglePage",
       };
@@ -115,8 +114,6 @@ const AppHeader: React.FC = () => {
       icon: <span><UserManagementIcon /></span>, onClick: () => router.push("/manage/admin/userManagement") },
     { key: "operationLogs", label: "操作日志",
       icon: <span><OperationLogsIcon /></span>, onClick: () => router.push("/manage/admin/operationLogs") },
-    { key: "modelManagement", label: "大模型管理",
-      icon: <span><AdminIcon /></span>, onClick: () => router.push("/manage/admin/modelManagement") },
     { key: "knowledgeBaseManagement", label: "智能体管理",
       icon: <span><AdminIcon /></span>,onClick: () => router.push("/knowledge") },
   ] : role === "LIBRARY_ADMIN" ? [
