@@ -75,6 +75,7 @@ export const pathMap = new Map<string, string>([
   ["user.removeUserFavoriteKnowledgeBase","用户取消收藏某智能体"],
   ["user.addUserFavoriteKnowledgeBase","用户收藏智能体"],
   ["user.updateUserPassword","用户修改密码"],
+  ["user.changeUserStatus","用户启用或停用"],
   ["docs.getDocChunksWithImages","获取文档的chunk的预览图"],
   ["docs.changeParserMethod","更改文档解析方式"],
   ["docs.submitAnswerMethod","提交答案并上传到智能体"],

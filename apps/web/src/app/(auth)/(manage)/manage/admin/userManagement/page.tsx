@@ -1,17 +1,26 @@
 "use client";
 
 import {
+  ApartmentOutlined,
+  CheckCircleOutlined,
+  DeleteOutlined,
+  EditOutlined,
   PlusOutlined,
+  SettingOutlined,
+  StopOutlined,
+  UserOutlined,
 } from "@ant-design/icons";
-import { Button, Input, message,Radio, Tag } from "antd";
-import React, { useEffect, useMemo, useState } from "react";
+import { Button, Dropdown, Input, Menu, message, Modal, Radio, Tag, Tooltip } from "antd";
+import React, { useMemo, useState } from "react";
 import { trpc } from "src/server/trpc/api";
 import styled from "styled-components";
 
 import AddUserModal from "./Components/AddUserModal";
+import ChangeUserDeptModal from "./Components/ChangeUserDeptModal";
 import DepartmentModal from "./Components/DepartmentModal";
+import EditUserModal from "./Components/EditUserModal";
+import PermissionModal from "./Components/PermissionModal";
 import Sidebar from "./Components/Sidebar"; // 新拆分的Sidebar组件
-import UserRightPanel from "./Components/UserRightPanel";
 
 const PRIMARY_COLOR = "#2597fe";
 
@@ -42,6 +51,7 @@ interface DepartmentTreeNode {
   id: number;
   name: string;
   key: string;
+  title: string;
   parentId: number | null;
   userCount?: number
   children?: DepartmentTreeNode[];
@@ -54,20 +64,19 @@ const UserManagement: React.FC = () => {
   const [selectedUserIds, setSelectedUserIds] = useState<number[]>([]);
   const [selectedRole, setSelectedRole] = useState<"USER" | "ADMIN" | "LIBRARY_ADMIN">("USER");
   const [expandedKeys, setExpandedKeys] = useState<string[]>(["1"]);
-  const [addUserOpen, setAddUserOpen] = useState(false);
 
   // 组织调整相关 state
   const [selectedCompanyId, setSelectedCompanyId] = useState<string | number>();
   const [selectedDeptId, setSelectedDeptId] = useState<string | number>();
   const [selectedTeamId, setSelectedTeamId] = useState<string | number>();
 
-  const [deptOpen, setDeptOpen] = useState(false);
   const [action, setAction] = useState("create");
   const [deptName, setDeptName] = useState<string | null>(null);
   const [editedDeptId, setEditedDeptId] = useState<number | null>(null);
   const [parentId, setParentId] = useState<number | null>(null);
 
-  const [rightTab, setRightTab] = React.useState<"permission" | "org" | "user">("permission");
+  const [openModal, setOpenModal] =
+  React.useState<"addUser" | "department" | "permission" | "changeUserDept" | "editUser" | null>(null);
 
   const { data: deptTreeData, isLoading: deptLoading, refetch: refetchDeptTree }
     = trpc.manage.departmentTreeRouter.useQuery();
@@ -75,6 +84,8 @@ const UserManagement: React.FC = () => {
   const adjustUserRole = trpc.manage.adjustUserRole.useMutation();
   const changeUserInfo = trpc.manage.changeUserInfo.useMutation();
   const appendUserDepartment = trpc.manage.appendUserDepartment.useMutation();
+  const deleteUser = trpc.user.deleteUser.useMutation();
+  const changeUserStatus = trpc.user.changeUserStatus.useMutation();
 
   // 获取公司列表（第一层级）
   const companyOptions = (deptTreeData as DepartmentTreeNode[] || []).map((c) => ({
@@ -102,6 +113,39 @@ const UserManagement: React.FC = () => {
       name: team.name,
     })) || [];
   }, [selectedCompanyId, selectedDeptId, deptTreeData]);
+
+  const handleActionMenuClick = ({ key }) => {
+    switch (key) {
+      case "permission":
+        setOpenModal("permission");
+        break;
+      case "changeUserDept":
+        setOpenModal("changeUserDept");
+        break;
+      case "enable":
+        handleBatchChangeUserStatus(true);
+        break;
+      case "disable":
+        handleBatchChangeUserStatus(false);
+        break;
+      case "delete":
+        handleBatchDeleteUser();
+        break;
+      default:
+        break;
+    }
+  };
+
+  const actionMenu = (
+    <Menu onClick={handleActionMenuClick}>
+      <Menu.Item key="permission" icon={<UserOutlined />}>批量修改权限</Menu.Item>
+      <Menu.Item key="changeUserDept" icon={<ApartmentOutlined />}>批量修改组织</Menu.Item>
+      <Menu.Divider />
+      <Menu.Item key="enable" icon={<CheckCircleOutlined />}>批量启用</Menu.Item>
+      <Menu.Item key="disable" icon={<StopOutlined />}>批量停用</Menu.Item>
+      <Menu.Item key="delete" icon={<DeleteOutlined />}>批量删除用户</Menu.Item>
+    </Menu>
+  );
 
   function handleAddOrg() {
     appendUserDepartment.mutate(
@@ -176,27 +220,18 @@ const UserManagement: React.FC = () => {
     );
   }, [allUsers, searchKeyword]);
 
+  const selectedUserRole = selectedUserIds.length === 1 ?
+    (userData?.data || []).find((u) => u.id === selectedUserIds[0])?.role : undefined;
+
   function handleDeptSelect(selectedKeys: React.Key[], _info: any) {
     setSelectedDeptKey(String(selectedKeys[0]));
     setSelectedUserIds([]);
   }
   function handleUserCheck(userId: number) {
-    if (rightTab === "user") {
-      setSelectedUserIds((prev) =>
-        prev.includes(userId) ? [] : [userId],
-      );
-    } else {
-      setSelectedUserIds((prev) =>
-        prev.includes(userId) ? prev.filter((id) => id !== userId) : [...prev, userId],
-      );
-    }
+    setSelectedUserIds((prev) =>
+      prev.includes(userId) ? prev.filter((id) => id !== userId) : [...prev, userId],
+    );
   }
-
-  useEffect(() => {
-    if (rightTab === "user" && selectedUserIds.length > 1) {
-      setSelectedUserIds((prev) => [prev[0]]);
-    }
-  }, [rightTab]);
 
   function handleRemoveSelectedUser(userId: number) {
     setSelectedUserIds((prev) => prev.filter((id) => id !== userId));
@@ -241,6 +276,8 @@ const UserManagement: React.FC = () => {
         onSuccess(res) {
           message.success(res.message || "用户信息修改成功！");
           refetchUserData();
+          setSelectedUserIds([]);
+          setOpenModal(null);
         },
         onError(err) {
           message.error(err.message || "用户信息修改失败");
@@ -254,7 +291,7 @@ const UserManagement: React.FC = () => {
     setDeptName(null);
     setEditedDeptId(null);
     setParentId(null);
-    setDeptOpen(true);
+    setOpenModal("department");
   };
 
   const handleAddDepartment = (parentDeptId: number) => {
@@ -262,7 +299,7 @@ const UserManagement: React.FC = () => {
     setDeptName(null);
     setEditedDeptId(null);
     setParentId(parentDeptId);
-    setDeptOpen(true);
+    setOpenModal("department");
   };
 
   const handleChangeDepartment = (deptName: string, id: number, parentDeptId: number | null) => {
@@ -270,7 +307,104 @@ const UserManagement: React.FC = () => {
     setDeptName(deptName);
     setEditedDeptId(id);
     setParentId(parentDeptId);
-    setDeptOpen(true);
+    setOpenModal("department");
+  };
+
+  const handleDeleteUser = (id: number) => {
+    const user = userData?.data.find((u) => u.id === id);
+    if (!user) {
+      message.error("未找到要删除的用户");
+      return;
+    }
+    Modal.confirm({
+      title: "确认删除",
+      content: `确定要删除用户：${user.name}（ID：${user.identity}）吗？`,
+      okText: "确认删除",
+      cancelText: "取消",
+      okType: "danger",
+      onOk: async () => {
+        try {
+          await deleteUser.mutateAsync({ userId: user.id });
+          message.success(`用户：${user.name}（ID：${user.identity}）删除成功`);
+          refetchUserData();
+        } catch (error: any) {
+          message.error(`删除失败: ${error.message}`);
+        }
+      },
+    });
+  };
+
+  const handleBatchDeleteUser = () => {
+    const usersToDelete = (userData?.data || []).filter((u) => selectedUserIds.includes(u.id));
+    if (usersToDelete.length === 0) {
+      message.error("未找到要删除的用户");
+      return;
+    }
+    Modal.confirm({
+      title: "确认删除",
+      content: <>
+        <div>确定要删除以下用户：</div>
+        {usersToDelete.map((u) => <div>{u.name}（ID：{u.identity}）</div>)}
+      </>,
+      okText: "确认删除",
+      cancelText: "取消",
+      okType: "danger",
+      onOk: async () => {
+        try {
+          await Promise.all(selectedUserIds.map((userId) => deleteUser.mutateAsync({ userId })));
+          message.success(`${usersToDelete.length} 位用户删除成功`);
+          setSelectedUserIds([]);
+          refetchUserData();
+        } catch (error: any) {
+          message.error(`删除失败: ${error.message}`);
+        }
+      },
+    });
+  };
+
+  const handleChangeUserStatus = (userId: number) => {
+    const user = userData?.data.find((u) => u.id === userId);
+    if (!user) {
+      message.error("未找到目标用户");
+      return;
+    }
+    const enabled = !user.enabled;
+    const text = enabled ? "启用" : "停用";
+    try {
+      changeUserStatus.mutate(
+        { userId, enabled },
+        {
+          onSuccess: () => {
+            message.success(`用户：${user.name}（ID：${user.identity}）已${text}`);
+            refetchUserData();
+          },
+        },
+      );
+    } catch (error: any) {
+      message.error(`${text}失败: ${error.message}`);
+    }
+  };
+
+  const handleBatchChangeUserStatus = (enabled: boolean) => {
+    const text = enabled ? "启用" : "停用";
+
+    const usersToDisable = (userData?.data || []).filter((u) => selectedUserIds.includes(u.id));
+    if (usersToDisable.length === 0) {
+      message.error(`未找到要${text}的用户`);
+      return;
+    }
+    try {
+      Promise.all(
+        selectedUserIds.map((userId) => changeUserStatus.mutateAsync({ userId, enabled })),
+      ).then(() => {
+        message.success(`${usersToDisable.length} 位用户已${text}`);
+        setSelectedUserIds([]);
+        refetchUserData();
+      });
+    } catch (error: any) {
+      const errorMessage = error instanceof Error ? error.message : "未知错误";
+      message.error(`批量${text}失败: ${errorMessage}`);
+    }
   };
 
   return (
@@ -281,7 +415,7 @@ const UserManagement: React.FC = () => {
           type="primary"
           icon={<PlusOutlined />}
           style={{ borderRadius: 10, height: 40, fontWeight: 400, fontSize: 14 }}
-          onClick={() => setAddUserOpen(true)}
+          onClick={() => setOpenModal("addUser")}
         >
           新增用户
         </Button>
@@ -329,15 +463,26 @@ const UserManagement: React.FC = () => {
               </span>
             </div>
           </div>
-          {/* 筛选 */}
-          <FilterRadioGroup>
-            <Radio.Group value={searchRole} onChange={(e) => setSearchRole(e.target.value)}>
-              <StyledRadioButton value={null}>全部</StyledRadioButton>
-              <StyledRadioButton value={"ADMIN"}>管理员</StyledRadioButton>
-              <StyledRadioButton value={"LIBRARY_ADMIN"}>智能体管理员</StyledRadioButton>
-              <StyledRadioButton value={"USER"}>普通用户</StyledRadioButton>
-            </Radio.Group>
-          </FilterRadioGroup>
+          <ActionBar>
+            {/* 筛选 */}
+            <FilterRadioGroup>
+              <Radio.Group value={searchRole} onChange={(e) => setSearchRole(e.target.value)}>
+                <StyledRadioButton value={null}>全部</StyledRadioButton>
+                <StyledRadioButton value={"ADMIN"}>管理员</StyledRadioButton>
+                <StyledRadioButton value={"LIBRARY_ADMIN"}>智能体管理员</StyledRadioButton>
+                <StyledRadioButton value={"USER"}>普通用户</StyledRadioButton>
+              </Radio.Group>
+            </FilterRadioGroup>
+
+            {/* 操作按钮 */}
+            <div style={{ marginRight: 38 }}>
+              <Dropdown overlay={actionMenu} trigger={["click"]}>
+                <Button icon={<SettingOutlined />}>
+                  批量操作
+                </Button>
+              </Dropdown>
+            </div>
+          </ActionBar>
           {/* 用户卡片 */}
           <UserGrid>
             {userIsLoading && <div style={{ color: "#bbb", textAlign: "center", width: "100%" }}>加载中...</div>}
@@ -348,6 +493,7 @@ const UserManagement: React.FC = () => {
               <UserCardStyled
                 key={user.id}
                 $checked={selectedUserIds.includes(user.id)}
+                enabled={user.enabled}
                 onClick={() => handleUserCheck(user.id)}
               >
                 <div style={{ display: "flex", alignItems: "center", marginBottom: 4 }}>
@@ -358,42 +504,56 @@ const UserManagement: React.FC = () => {
                   </Tag>
                 </div>
                 <div style={{ color: "#888", fontSize: 13, marginBottom: 2 }}>
-                  {user.title || "暂无职位"} - {user.email || "暂无邮箱"}
+                  <div>ID: {user.identity}</div>
+                  <div style={{ display: "flex", gap: 4 }}>
+                    <EllipsisSpan text={user.title || "暂无职位"} />
+                    -
+                    <EllipsisSpan text={user.email || "暂无邮箱"} />
+                  </div>
                 </div>
                 <div style={{ color: "#bbb", fontSize: 12 }}>{user.department || ""}</div>
+                <div style={{ margin: "10px 0 4px 0", borderTop: "1px solid #dde1e5" }} />
+                <StyledButtonGroup>
+                  <Tooltip title="编辑">
+                    <Button
+                      shape="circle"
+                      icon={<EditOutlined />}
+                      type="text"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        setSelectedUserIds([user.id]);
+                        setOpenModal("editUser");
+                      }}
+                    />
+                  </Tooltip>
+                  <Tooltip title={user.enabled ? "停用" : "启用"}>
+                    <Button
+                      shape="circle"
+                      icon={user.enabled ? <StopOutlined /> : <CheckCircleOutlined />}
+                      type="text"
+                      onClick={() => handleChangeUserStatus(user.id)}
+                    />
+                  </Tooltip>
+                  <Tooltip title="删除">
+                    <Button
+                      shape="circle"
+                      icon={<DeleteOutlined />}
+                      type="text"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        handleDeleteUser(user.id);
+                      }}
+                    />
+                  </Tooltip>
+                </StyledButtonGroup>
               </UserCardStyled>
             ))}
           </UserGrid>
         </Content>
-
-        {/* 右侧权限设置 */}
-        <UserRightPanel
-          rightTab={rightTab}
-          setRightTab={setRightTab}
-          selectedRole={selectedRole}
-          setSelectedRole={setSelectedRole}
-          selectedUserIds={selectedUserIds}
-          userData={userData?.data || []}
-          handleAssignRole={handleAssignRole}
-          companyOptions={companyOptions}
-          departmentOptions={departmentOptions}
-          teamOptions={teamOptions}
-          selectedCompanyId={selectedCompanyId}
-          selectedDeptId={selectedDeptId}
-          selectedTeamId={selectedTeamId}
-          setSelectedCompanyId={setSelectedCompanyId}
-          setSelectedDeptId={setSelectedDeptId}
-          setSelectedTeamId={setSelectedTeamId}
-          handleAdjustOrg={handleAdjustOrg}
-          handleAddOrg={handleAddOrg}
-          onFinish={handleFinish}
-          selectedUserRole={selectedUserIds.length === 1 ?
-            (userData?.data || []).find((u) => u.id === selectedUserIds[0])?.role : undefined}
-        />
       </MainWrapper>
       <AddUserModal
-        open={addUserOpen}
-        onCancel={() => setAddUserOpen(false)}
+        open={openModal === "addUser"}
+        onCancel={() => setOpenModal(null)}
         onSuccess={() => {
           refetchUserData();
         }}
@@ -403,12 +563,46 @@ const UserManagement: React.FC = () => {
         deptName={deptName}
         id={editedDeptId}
         parentId={parentId}
-        open={deptOpen}
-        onCancel={() => setDeptOpen(false)}
+        open={openModal === "department"}
+        onCancel={() => setOpenModal(null)}
         onSuccess={() => {
           refetchDeptTree();
         }}
         deptTreeData={deptTreeData as DepartmentTreeNode[]}
+      />
+      <PermissionModal
+        open={openModal === "permission"}
+        onCancel={() => setOpenModal(null)}
+        userData={userData?.data || []}
+        selectedRole={selectedRole}
+        setSelectedRole={setSelectedRole}
+        selectedUserIds={selectedUserIds}
+        handleAssignRole={handleAssignRole}
+      />
+      <ChangeUserDeptModal
+        open={openModal === "changeUserDept"}
+        onCancel={() => setOpenModal(null)}
+        userData={userData?.data || []}
+        companyOptions={companyOptions}
+        departmentOptions={departmentOptions}
+        teamOptions={teamOptions}
+        selectedUserIds={selectedUserIds}
+        selectedCompanyId={selectedCompanyId}
+        selectedDeptId={selectedDeptId}
+        selectedTeamId={selectedTeamId}
+        setSelectedCompanyId={setSelectedCompanyId}
+        setSelectedDeptId={setSelectedDeptId}
+        setSelectedTeamId={setSelectedTeamId}
+        handleAddOrg={handleAddOrg}
+        handleAdjustOrg={handleAdjustOrg}
+      />
+      <EditUserModal
+        open={openModal === "editUser"}
+        onFinish={handleFinish}
+        onCancel={() => setOpenModal(null)}
+        userData={userData?.data || []}
+        selectedUserIds={selectedUserIds}
+        selectedUserRole={selectedUserRole}
       />
     </PageWrapper>
   );
@@ -443,7 +637,15 @@ const UserGrid = styled.div`
   gap: 18px;
 `;
 
-const UserCardStyled = styled.div<{ $checked: boolean }>`
+const UserCardStyled = styled.div<{ $checked: boolean, enabled: boolean }>`
+  ${({ enabled }) => !enabled && `
+    & * {
+      color: #c7c7c7 !important;
+    }
+    & .ant-tag {
+      opacity: 0 !important;
+    }
+  `}
   border-radius: 14px;
   border: 2px solid ${({ $checked }) => ($checked ? "#1890ff" : "#f0f0f0")};
   background: ${({ $checked }) => ($checked ? "#f6fbff" : "#fff")};
@@ -451,7 +653,7 @@ const UserCardStyled = styled.div<{ $checked: boolean }>`
   transition: border-color 0.2s, background 0.2s;
   min-height: 86px;
   cursor: pointer;
-  padding: 16px 18px 14px 18px;
+  padding: 16px 18px 4px 18px;
   margin-bottom: 2px;
   &:hover {
     border-color: #1890ff;
@@ -541,3 +743,29 @@ const StyledRadioButton = styled(Radio.Button)`
     }
   }
 `;
+
+const StyledButtonGroup = styled.div`
+  display: flex;
+  justify-content: end;
+`;
+
+const ActionBar = styled.div`
+  display: flex;
+  justify-content: space-between;
+  margin-bottom: 16px;
+`;
+
+const EllipsisSpan: React.FC<{ text: string }> = ({ text }) => {
+  return (
+    <Tooltip title={text}>
+      <span
+        style={{
+          overflow: "hidden",
+          textOverflow: "ellipsis",
+        }}
+      >
+        {text}
+      </span>
+    </Tooltip>
+  );
+};

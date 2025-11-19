@@ -30,6 +30,7 @@ export const QueryUsersResponseSchema = z.object({
       department: z.optional(z.string()),
       title: z.optional(z.string()),
       remark: z.optional(z.string()),
+      enabled: z.boolean(),
     }),
   ),
   total: z.number(),
@@ -117,6 +118,7 @@ export const getAllUsersInDepartment = libraryAdminAuthProcedure
             department: getDepartmentPath(user.department),
             title: user.title,
             remark: user.remark,
+            enabled: user.enabled,
           };
         });
 
@@ -139,7 +141,7 @@ export const getAllUsersInDepartment = libraryAdminAuthProcedure
       const userMap = new Map<number, any>();
       relations.forEach((rel) => {
         const user = rel.user;
-        if (user && !userMap.has(user.id)) {
+        if (user && !user.delete && !userMap.has(user.id)) {
           userMap.set(user.id, {
             id: user.id,
             identity: user.identity,
@@ -152,6 +154,7 @@ export const getAllUsersInDepartment = libraryAdminAuthProcedure
             department: getDepartmentPath(user.department),
             title: user.title,
             remark: user.remark,
+            enabled: user.enabled,
           });
         }
       });
@@ -184,6 +187,7 @@ export const getAllUsersInDepartment = libraryAdminAuthProcedure
             department: getDepartmentPath(user.department),
             title: user.title,
             remark: user.remark,
+            enabled: user.enabled,
           });
         }
       });

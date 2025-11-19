@@ -3,6 +3,7 @@ import { updateUserPassword } from "src/server/trpc/route/user/updateUserPasswor
 import { router } from "../../def";
 import { addUserFavoriteKnowledgeBase } from "./addUserFavoriteKnowledgeBase";
 import { updateUserDepartment } from "./changeUserDepartment";
+import { changeUserStatus } from "./changeUserStatus";
 import { checkUserIdentityUnique } from "./checkUserIdentityUnique";
 import { deleteUser } from "./deleteUser";
 import { findUserByIdentityAndName } from "./findUserByIdentityAndName";
@@ -34,4 +35,5 @@ export const user = router({
   removeUserFavoriteKnowledgeBase,
   getUserAndTopKnowledgeBases,
   findUserByIdentityAndName,
+  changeUserStatus,
 });

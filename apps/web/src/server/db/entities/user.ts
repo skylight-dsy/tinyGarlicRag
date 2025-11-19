@@ -22,7 +22,8 @@ export class User {
   updateTime?: Date;
   department?: Department;
   title?: string;
-  remark?: string; // 新增备注
+  remark?: string;
+  enabled: boolean;
 
   constructor(init: {
     name: string;
@@ -36,7 +37,8 @@ export class User {
     updateTime?: Date;
     department?: Department;
     title?: string;
-    remark?: string; // 新增备注
+    remark?: string;
+    enabled: boolean;
   }) {
     this.name = init.name;
     this.identity = init.identity;
@@ -47,7 +49,8 @@ export class User {
     this.delete = init.delete || false;
     this.department = init.department;
     this.title = init.title;
-    this.remark = init.remark; // 新增备注
+    this.remark = init.remark;
+    this.enabled = init.enabled || true;
 
     if (init.createTime) {
       this.createTime = init.createTime;
@@ -73,7 +76,8 @@ roleEntitySchema.addProperty("email", String, { nullable: true });
 roleEntitySchema.addProperty("password", String);
 roleEntitySchema.addProperty("delete", Boolean, { default: false });
 roleEntitySchema.addProperty("title", String, { nullable: true });
-roleEntitySchema.addProperty("remark", String, { nullable: true }); // 新增备注
+roleEntitySchema.addProperty("remark", String, { nullable: true });
+roleEntitySchema.addProperty("enabled", Boolean, { default: true });
 roleEntitySchema.addProperty("createTime", Date, { columnType: DATETIME_TYPE, defaultRaw: CURRENT_TIMESTAMP });
 roleEntitySchema.addProperty("updateTime", Date, {
   columnType: DATETIME_TYPE, defaultRaw: CURRENT_TIMESTAMP, onUpdate: () => new Date(),

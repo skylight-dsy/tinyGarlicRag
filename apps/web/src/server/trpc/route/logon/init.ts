@@ -60,6 +60,7 @@ export const init = baseProcedure
       delete: false,
       createTime: new Date(),
       updateTime: new Date(),
+      enabled: true,
     });
 
     await em.persistAndFlush(newUser);

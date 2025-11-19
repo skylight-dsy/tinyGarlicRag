@@ -774,6 +774,16 @@
           "nullable": true,
           "mappedType": "string"
         },
+        "enabled": {
+          "name": "enabled",
+          "type": "tinyint(1)",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": false,
+          "default": "true",
+          "mappedType": "boolean"
+        },
         "create_time": {
           "name": "create_time",
           "type": "DATETIME(6)",

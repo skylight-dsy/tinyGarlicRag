@@ -2,8 +2,8 @@ import { EntityManager } from "@mikro-orm/core";
 import { TRPCError } from "@trpc/server";
 import bcrypt from "bcryptjs";
 import CryptoJS from "crypto-js";
-import { User } from "src/server/db/entities/user";
-import { adminAuthProcedure } from "src/server/trpc/procedure/base";
+import { Role, User } from "src/server/db/entities/user";
+import { authProcedure } from "src/server/trpc/procedure/base";
 import { forkEntityManager } from "src/utils/getOrm";
 import { z } from "zod";
 
@@ -12,6 +12,7 @@ const ENCRYPT_KEY = "xiaosuan";
 
 // 输入模型：接收新密码
 export const UpdateUserPasswordInput = z.object({
+  userId: z.number().optional(), // 可选的用户ID，若为空则更新当前用户密码
   newPassword: z.string().min(6, "密码至少6位"), // 新密码（前端加密的密文）
 });
 
@@ -22,7 +23,7 @@ export const UpdateUserPasswordResponse = z.object({
 });
 
 // 后端函数：更新用户密码
-export const updateUserPassword = adminAuthProcedure
+export const updateUserPassword = authProcedure
   .meta({
     openapi: {
       method: "POST",
@@ -36,8 +37,17 @@ export const updateUserPassword = adminAuthProcedure
   .mutation(async ({ input, ctx:{ user } }) => {
     const em: EntityManager = await forkEntityManager();
 
+    // 修改其他用户密码，检查用户角色是否为 ADMIN
+    if (input.userId && input.userId !== user.id && user.role !== Role.ADMIN) {
+      throw new TRPCError({
+        code: "FORBIDDEN",
+        message: "用户没有 ADMIN 权限",
+      });
+    }
+
+    const userId = input.userId ?? user?.id;
     // 查找要更新的用户
-    const userToUpdate = await em.findOne(User, { id: user?.id });
+    const userToUpdate = await em.findOne(User, { id: userId });
     if (!userToUpdate) {
       throw new TRPCError({ code: "NOT_FOUND", message: "用户未找到" });
     }

@@ -12,6 +12,7 @@ export const DepartmentTreeNodeSchema = z.object({
   id: z.number(),
   name: z.string(),
   key: z.string(),
+  title: z.string(),
   parentId: z.number().nullable(),
   userCount: z.number().optional(),
   children: z.array(z.lazy(() => DepartmentTreeNodeSchema)).optional(),
@@ -31,6 +32,7 @@ function buildDeptTreeLimitLevel(
       id: dep.id,
       name: dep.name,
       key: String(dep.id),
+      title: dep.path,
       parentId: dep.parent?.id ?? null,
       userCount: 0, // 初始化为0
       children: [],

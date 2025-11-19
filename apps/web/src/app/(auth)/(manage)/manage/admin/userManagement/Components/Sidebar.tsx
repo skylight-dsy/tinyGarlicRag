@@ -9,6 +9,7 @@ interface DepartmentTreeNode {
   id: number;
   name: string;
   key: string;
+  title: string;
   parentId: number | null;
   userCount?: number;
   children?: DepartmentTreeNode[];
@@ -50,6 +51,7 @@ function addUnassignedDepartmentNodes(treeData: DepartmentTreeNode[]): Departmen
                 id: -Math.abs(node.id), // 负数且唯一
                 key: `${node.key}-unassigned`,
                 name: "未分配部门",
+                title: "未分配部门",
                 parentId: node.id,
                 userCount: directUserCount,
                 children: [],
