@@ -378,7 +378,6 @@ const Step1BasicInfo = forwardRef<unknown, Step1BasicInfoProps>(
               layout="vertical"
               onFinish={handleFinish}
               initialValues={initialValues}
-              onValuesChange={(_, allValues) => onFormChange?.(allValues)}
             >
               <Form.Item
                 label="智能体名称"
