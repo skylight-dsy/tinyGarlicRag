@@ -1,12 +1,14 @@
 import { UploadOutlined } from "@ant-design/icons";
 import { Button, Checkbox, Input, List, message, Modal, Spin, Upload } from "antd";
 import React, { useEffect } from "react";
-import { KnowledgeBaseData } from "src/server/trpc/route/chat/getAvailableKnowLedge";
+import { trpc } from "src/server/trpc/api";
 import { uploadFileToReportUrl } from "src/utils/fetchUrls";
 
 export interface Reference {
   title: string;
   checked: boolean;
+  fileName?: string; // 文件名
+  imgurl?: string; // 图片URL
 }
 
 interface EditReferencesModalProps {
@@ -14,12 +16,12 @@ interface EditReferencesModalProps {
   references: Reference[];
   onOk: (selected: Reference[]) => void;
   onCancel: () => void;
-  onKbChange?: (chapterIdx: number, kbId: string, checked: boolean) => void;
   chapterIdx: number;
   onReferencesChange: (references: Reference[]) => void;
-  kbData: KnowledgeBaseData[] | undefined;
-  kbLoading: boolean;
-  fullReportLoading: boolean; // 是否加载全量报告
+  fullReportLoading: boolean;
+  conversationId: number;
+  outlineIndex: number;
+  sectionIndex: number;
 }
 
 const EditReferencesModal: React.FC<EditReferencesModalProps> = ({
@@ -27,98 +29,119 @@ const EditReferencesModal: React.FC<EditReferencesModalProps> = ({
   references,
   onOk,
   onCancel,
-  onKbChange,
   chapterIdx,
   onReferencesChange,
-  kbData,
-  kbLoading,
   fullReportLoading,
+  conversationId,
+  outlineIndex,
+  sectionIndex,
 }) => {
-  const [showKbList, setShowKbList] = React.useState(false);
   const [uploading, setUploading] = React.useState(false);
+  const [searchKeyword, setSearchKeyword] = React.useState("");
 
-  const [defaultReferences, setDefaultReferences] = React.useState<Reference[]>([]);
-  const [kbReferences, setKbReferences] = React.useState<Reference[]>([]);
+  // 查询章节参考的 TRPC 调用
+  const { data: sectionReferences, isLoading: isLoadingSectionReferences } =
+    trpc.chat.getReportSectionReferences.useQuery(
+      {
+        conversationId,
+        outlineIndex,
+        sectionIndex,
+      },
+      {
+        enabled: visible && conversationId > 0,
+      },
+    );
 
-  // 初始化智能体列表
+  // 初始化：仅从接口查询的参考
   useEffect(() => {
-    if (kbData && kbReferences.length === 0) {
-      const initialKbRefs = kbData.map((kb) => ({
-        title: kb.name,
-        checked: false,
+    if (!visible) return;
+
+    if (sectionReferences?.fileNames) {
+      const fileRefs: Reference[] = sectionReferences.fileNames.map((file) => ({
+        title: file.fileName,
+        checked: true,
+        fileName: file.fileName,
+        imgurl: file.imgurl,
       }));
-      setKbReferences(initialKbRefs);
-      onReferencesChange(initialKbRefs);
-    }
-  }, [kbData]);
-
-  // 切换引用源
-  const handleSwitchList = () => {
-    if (showKbList) {
-      // 保存当前智能体选择状态
-      setKbReferences(references);
-      // 切换到默认引用
-      onReferencesChange(defaultReferences);
+      onReferencesChange(fileRefs);
     } else {
-      // 保存当前默认引用状态
-      setDefaultReferences(references);
-      // 切换到智能体列表
-      if (kbLoading) return;
-      onReferencesChange(kbReferences.length > 0 ? kbReferences :
-        (kbData ?? []).map((kb) => ({
-          title: kb.name,
-          checked: false,
-        })),
-      );
+      // 如果接口没有返回参考，清空列表
+      onReferencesChange([]);
     }
-    setShowKbList(!showKbList);
-  };
+  }, [visible, sectionReferences]);
 
-  // 单个知识库勾选/取消
+  // 单个参考勾选/取消
   const handleCheck = (idx: number, checked: boolean) => {
     const newRefs = [...references];
     if (!newRefs[idx]) return;
     newRefs[idx].checked = checked;
     onReferencesChange(newRefs);
-    console.log(onKbChange, showKbList, kbData);
-    if (onKbChange && kbData) {
-      const kbId = kbData[idx]?.knowledgeBaseId;
-      if (kbId) {
-        onKbChange(chapterIdx, kbId, checked);
-      }
-    }
   };
 
-  // 上传
+  // ✅ 修改：上传文件到后端 API 路由
   const handleCustomUpload = async (options: any) => {
     const { file, onSuccess, onError } = options;
     setUploading(true);
-    const formData = new FormData();
-    formData.append("file", file);
+
     try {
+      const formData = new FormData();
+      formData.append("file", file);
+      // ✅ 添加必要的参数
+      formData.append("conversationId", conversationId.toString());
+      formData.append("outlineIndex", outlineIndex.toString());
+      formData.append("sectionIndex", sectionIndex.toString());
+
       const res = await fetch(uploadFileToReportUrl, {
         method: "POST",
         body: formData,
+        // ✅ 不要手动设置 Content-Type，让浏览器自动设置
       });
+
       const result = await res.json();
-      setUploading(false);
+
       if (res.ok) {
         message.success(`上传成功: ${file.name}`);
-        onReferencesChange([{ title: file.name, checked: true }, ...references]);
-        if (onKbChange && result.kb_id) {
-          onKbChange(chapterIdx, result.kb_id, true);
-        }
+
+        // ✅ 从响应中获取上传的文件名
+        const uploadedFileNames = result.uploadedFileNames || [file.name];
+
+        // ✅ 更新本地引用列表
+        const newReferences = uploadedFileNames.map((fileName: string) => ({
+          title: fileName,
+          checked: true,
+          fileName: fileName,
+          imgurl: undefined,
+        }));
+
+        // ✅ 合并现有引用和新上传的引用
+        onReferencesChange([
+          ...newReferences,
+          ...references.filter(
+            (ref) => !uploadedFileNames.includes(ref.fileName || ""),
+          ),
+        ]);
+
         onSuccess?.(result, file);
       } else {
         message.error(result.error || `上传失败: ${file.name}`);
         onError?.(result.error || "上传失败");
       }
     } catch (err: any) {
-      setUploading(false);
+      console.error("文件上传错误:", err);
       message.error(`上传失败: ${file.name}`);
       onError?.(err);
+    } finally {
+      setUploading(false);
     }
   };
+
+  // 过滤参考列表
+  const filteredReferences = references.filter((ref) =>
+    ref.title.toLowerCase().includes(searchKeyword.toLowerCase()),
+  );
+
+  // 判断是否正在加载
+  const isLoading = isLoadingSectionReferences || fullReportLoading;
 
   return (
     <Modal
@@ -128,46 +151,131 @@ const EditReferencesModal: React.FC<EditReferencesModalProps> = ({
       onCancel={onCancel}
       okText="确认"
       cancelText="取消"
+      width={600}
     >
       <div style={{ display: "flex", gap: 8, marginBottom: 12 }}>
-        <Input.Search placeholder="输入关键词搜索参考" style={{ flex: 1 }} />
+        <Input.Search
+          placeholder="输入关键词搜索参考"
+          style={{ flex: 1 }}
+          value={searchKeyword}
+          onChange={(e) => setSearchKeyword(e.target.value)}
+          allowClear
+        />
         <Upload
           customRequest={handleCustomUpload}
           showUploadList={false}
           accept=".pdf,.doc,.docx,.txt"
           disabled={uploading}
+          multiple={true}
         >
-          <Button icon={<UploadOutlined />} loading={uploading}>上传本地文件</Button>
+          <Button icon={<UploadOutlined />} loading={uploading}>
+            上传本地文件
+          </Button>
         </Upload>
-        <Button type="primary" onClick={handleSwitchList} disabled={showKbList && kbLoading}>
-          {showKbList ? "返回默认列表" : "选择知识库"}
-        </Button>
       </div>
-      {showKbList && kbLoading ? (
-        <div style={{ minHeight: 120, display: "flex", alignItems: "center", justifyContent: "center" }}>
-          <Spin tip="知识库加载中..." size="large" />
+
+      {isLoading ? (
+        <div
+          style={{
+            minHeight: 200,
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "center",
+          }}
+        >
+          <Spin tip="加载参考中..." size="large" />
+        </div>
+      ) : filteredReferences.length === 0 ? (
+        <div
+          style={{
+            minHeight: 120,
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "center",
+            color: "#999",
+          }}
+        >
+          {searchKeyword ? "未找到匹配的参考" : "暂无参考资料"}
         </div>
       ) : (
         <List
-          dataSource={references}
+          dataSource={filteredReferences}
           renderItem={(item, idx) => (
-            <List.Item>
+            <List.Item
+              style={{
+                padding: "8px 0",
+                borderBottom: "1px solid #f0f0f0",
+              }}
+            >
               <Checkbox
                 checked={item.checked}
-                onChange={(e) => handleCheck(idx, e.target.checked)}
+                onChange={(e) => {
+                  const originalIdx = references.findIndex(
+                    (ref) => ref.title === item.title,
+                  );
+                  handleCheck(originalIdx, e.target.checked);
+                }}
               >
-                {item.title}
+                <span title={item.title}>{item.title}</span>
+                {item.imgurl && (
+                  <span
+                    style={{
+                      marginLeft: 8,
+                      fontSize: 12,
+                      color: "#999",
+                    }}
+                  >
+                    (含图片)
+                  </span>
+                )}
               </Checkbox>
             </List.Item>
           )}
         />
       )}
-      <div style={{ marginTop: 12, textAlign: "right" }}>
-        引用条数: {references.filter((ref) => ref.checked).length}
+
+      <div style={{ marginTop: 16, padding: "12px", backgroundColor: "#f5f5f5", borderRadius: 4 }}>
+        <div style={{ display: "flex", justifyContent: "space-between" }}>
+          <span>
+            引用条数: <strong>{references.filter((ref) => ref.checked).length}</strong>
+          </span>
+          <span style={{ fontSize: 12, color: "#999" }}>
+            总计: {references.length}
+          </span>
+        </div>
       </div>
+
+      {/* 显示从接口查询的参考信息 */}
+      {sectionReferences?.fileNames && sectionReferences.fileNames.length > 0 && (
+        <div style={{ marginTop: 12, padding: "12px", backgroundColor: "#e6f7ff", borderRadius: 4 }}>
+          <div style={{ fontSize: 12, color: "#0050b3", marginBottom: 8 }}>
+            <strong>章节信息:</strong> {sectionReferences.sectionTitle}
+          </div>
+          <div style={{ fontSize: 12, color: "#0050b3", marginBottom: 8 }}>
+            <strong>位置:</strong> 第 {sectionReferences.outlineIndex}.{sectionReferences.sectionIndex} 章节
+          </div>
+          <div style={{ fontSize: 12, color: "#0050b3" }}>
+            <strong>已有参考:</strong> {sectionReferences.fileNames.length} 个文件
+          </div>
+          <div style={{ fontSize: 12, color: "#0050b3", marginTop: 8 }}>
+            <strong>参考文件:</strong>
+            <ul style={{ margin: "4px 0 0 16px", paddingLeft: 0 }}>
+              {sectionReferences.fileNames.map((file, idx) => (
+                <li key={idx} style={{ listStyle: "disc" }}>
+                  {file.fileName}
+                  {file.imgurl && (
+                    <span style={{ marginLeft: 4, color: "#999" }}>
+                      (含图片)
+                    </span>
+                  )}
+                </li>
+              ))}
+            </ul>
+          </div>
+        </div>
+      )}
     </Modal>
   );
 };
-
 
 export default EditReferencesModal;

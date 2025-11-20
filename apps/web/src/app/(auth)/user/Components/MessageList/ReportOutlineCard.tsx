@@ -18,6 +18,12 @@ interface ReportOutlineCardProps {
   onChange: (newReport: Report) => void;
 }
 
+interface ChapterReference {
+  outlineIndex: number;
+  sectionIndex: number;
+  references: Reference[];
+}
+
 const ReportOutlineCard: React.FC<ReportOutlineCardProps> = ({
   report: propReport,
   id,
@@ -26,8 +32,11 @@ const ReportOutlineCard: React.FC<ReportOutlineCardProps> = ({
   onChange,
 }) => {
   const [modalVisible, setModalVisible] = useState(false);
-  const [chapterReferences, setChapterReferences] = useState<Record<number, Reference[]>>({});
-  const [currentChapterIdx, setCurrentChapterIdx] = useState<number | null>(null);
+  const [chapterReferences, setChapterReferences] = useState<Record<string, Reference[]>>({});
+  const [currentChapterRef, setCurrentChapterRef] = useState<{
+    outlineIndex: number;
+    sectionIndex: number;
+  } | null>(null);
   const [report, setReport] = useState<Report>(propReport);
   const saveReport = trpc.chat.saveReport.useMutation();
   const [editing, setEditing] = useState<
@@ -42,7 +51,7 @@ const ReportOutlineCard: React.FC<ReportOutlineCardProps> = ({
 
   const [editingValue, setEditingValue] = useState<string>("");
 
-  // 删除弹窗相关（增加 chapter 类型）
+  // 删除弹窗相关
   const [deleteTarget, setDeleteTarget] = useState<{
     type: "chapter" | "section" | "subSection";
     chapterIdx: number;
@@ -58,19 +67,24 @@ const ReportOutlineCard: React.FC<ReportOutlineCardProps> = ({
     setReport(propReport);
   }, [propReport]);
 
+  // 生成 key 用于存储章节参考
+  const getChapterRefKey = (outlineIndex: number, sectionIndex: number): string => {
+    return `${outlineIndex}-${sectionIndex}`;
+  };
+
   // 打开弹窗
-  const handleEditReferences = (idx: number) => {
-    const chapterIdx = idx + 1;
-    setCurrentChapterIdx(chapterIdx);
+  const handleEditReferences = (outlineIndex: number, sectionIndex: number) => {
+    setCurrentChapterRef({ outlineIndex, sectionIndex });
     setModalVisible(true);
 
+    const key = getChapterRefKey(outlineIndex, sectionIndex);
     setChapterReferences((prev) => {
-      if (!prev[chapterIdx]) {
+      if (!prev[key]) {
         const kbList = kbData?.data ?? [];
         // 初始化时所有智能体都未选中
         return {
           ...prev,
-          [chapterIdx]: kbList.map((kb) => ({
+          [key]: kbList.map((kb) => ({
             title: kb.name,
             checked: false,
           })),
@@ -82,14 +96,17 @@ const ReportOutlineCard: React.FC<ReportOutlineCardProps> = ({
 
   const handleModalOk = () => setModalVisible(false);
   const handleModalCancel = () => setModalVisible(false);
+
   const handleReferencesChange = (refs: Reference[]) => {
-    if (currentChapterIdx !== null) {
+    if (currentChapterRef !== null) {
+      const key = getChapterRefKey(currentChapterRef.outlineIndex, currentChapterRef.sectionIndex);
       setChapterReferences((prev) => ({
         ...prev,
-        [currentChapterIdx]: refs,
+        [key]: refs,
       }));
     }
   };
+
   // 开始编辑
   const startEdit = (editInfo: typeof editing, value: string) => {
     setEditing(editInfo);
@@ -171,7 +188,7 @@ const ReportOutlineCard: React.FC<ReportOutlineCardProps> = ({
     newReport.outline = [...newReport.outline];
     newReport.outline.splice(chapterIdx, 1);
     setReport(newReport);
-    onChange(newReport); // 同步到父组件
+    onChange(newReport);
     try {
       await saveReport.mutateAsync({ messageId: id, report: newReport });
       antMessage.success("删除成功");
@@ -189,7 +206,7 @@ const ReportOutlineCard: React.FC<ReportOutlineCardProps> = ({
     chapter.sections.splice(sectionIdx, 1);
     newReport.outline[chapterIdx] = chapter;
     setReport(newReport);
-    onChange(newReport); // 同步到父组件
+    onChange(newReport);
     try {
       await saveReport.mutateAsync({ messageId: id, report: newReport });
       antMessage.success("删除成功");
@@ -210,7 +227,7 @@ const ReportOutlineCard: React.FC<ReportOutlineCardProps> = ({
     chapter.sections[sectionIdx] = section;
     newReport.outline[chapterIdx] = chapter;
     setReport(newReport);
-    onChange(newReport); // 同步到父组件
+    onChange(newReport);
     try {
       await saveReport.mutateAsync({ messageId: id, report: newReport });
       antMessage.success("删除成功");
@@ -236,7 +253,7 @@ const ReportOutlineCard: React.FC<ReportOutlineCardProps> = ({
     }
   };
 
-  // 确认删除弹窗（增加 chapter 类型逻辑）
+  // 确认删除弹窗
   const renderDeleteModal = () => {
     if (!deleteTarget) return null;
     const { type, chapterIdx, sectionIdx, subIdx } = deleteTarget;
@@ -356,7 +373,7 @@ const ReportOutlineCard: React.FC<ReportOutlineCardProps> = ({
                         });
                         newOutline[idx + 1] = { ...newOutline[idx + 1], sections: newSections };
                         const updatedReport = { ...prev, outline: newOutline };
-                        onChange(updatedReport); // 同步到父组件
+                        onChange(updatedReport);
                         return updatedReport;
                       });
                       startEdit(
@@ -372,7 +389,11 @@ const ReportOutlineCard: React.FC<ReportOutlineCardProps> = ({
                   <Text
                     type="secondary"
                     style={{ fontSize: 13, cursor: "pointer" }}
-                    onClick={(e) => { e.stopPropagation(); handleEditReferences(idx); }}
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      // 传递 outlineIndex 和 sectionIndex
+                      handleEditReferences(idx + 1, 0);
+                    }}
                   >
                     修改参考
                   </Text>
@@ -467,7 +488,7 @@ const ReportOutlineCard: React.FC<ReportOutlineCardProps> = ({
                               newSections[i] = curSection;
                               newOutline[idx + 1] = { ...newOutline[idx + 1], sections: newSections };
                               const updatedReport = { ...prev, outline: newOutline };
-                              onChange(updatedReport); // 同步到父组件
+                              onChange(updatedReport);
                               return updatedReport;
                             });
                             startEdit(
@@ -664,7 +685,7 @@ const ReportOutlineCard: React.FC<ReportOutlineCardProps> = ({
                 sections: [],
               });
               const updatedReport = { ...prev, outline: newOutline };
-              onChange(updatedReport); // 同步到父组件
+              onChange(updatedReport);
               return updatedReport;
             });
             setTimeout(() => {
@@ -686,15 +707,17 @@ const ReportOutlineCard: React.FC<ReportOutlineCardProps> = ({
       {renderDeleteModal()}
       <EditReferencesModal
         visible={modalVisible}
-        references={chapterReferences[currentChapterIdx ?? 1] || []}
+        references={currentChapterRef ?
+          chapterReferences[getChapterRefKey(currentChapterRef.outlineIndex,
+            currentChapterRef.sectionIndex)] || [] : []}
         onOk={handleModalOk}
         onCancel={handleModalCancel}
-        onKbChange={onKbChange}
-        chapterIdx={currentChapterIdx ?? 1}
+        chapterIdx={currentChapterRef?.outlineIndex ?? 1}
         onReferencesChange={handleReferencesChange}
-        kbData={kbData?.data}
-        kbLoading={kbLoading}
         fullReportLoading={fullReportLoading}
+        conversationId={id}
+        outlineIndex={currentChapterRef?.outlineIndex ?? 0}
+        sectionIndex={currentChapterRef?.sectionIndex ?? 0}
       />
     </div>
   );

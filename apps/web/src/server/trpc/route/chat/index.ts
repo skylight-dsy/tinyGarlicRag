@@ -23,6 +23,7 @@ import { getConversationHistory } from "./getHistoryConversation";
 import { getUnansweredQuestions } from "./getNoAnswerDetail";
 import { getUnansweredQuestionsInRange } from "./getNoAnswerQuestion";
 import { getQuestionCountInKnowledge } from "./getQuestionCountInKnowledge";
+import { getReportSectionReferences } from "./getReportSectionReferences";
 import { getTokenSpeedInRange } from "./getSpeed";
 import { getUserDirectModelConversations } from "./getUserConversationWithModel";
 import { getUserSatisfactionFeedback } from "./getUserFeedBack";
@@ -69,4 +70,5 @@ export const chat = router({
   getQuestionCountInKnowledge,
   getFeedbackCount,
   getAllQuestionsMerged,
+  getReportSectionReferences,
 });

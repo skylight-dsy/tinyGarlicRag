@@ -10,6 +10,7 @@ import { knowledgeBaseLLMEntitySchema } from "src/server/db/entities/knowledgeBa
 import { knowledgeBaseUserRelationEntitySchema } from "src/server/db/entities/knowledgeBaseUserRelation";
 import { unansweredQuestionEntitySchema } from "src/server/db/entities/noAnswerQuestion";
 import { agreementEntitySchema } from "src/server/db/entities/protocol";
+import { reportSectionFileReferenceEntitySchema } from "src/server/db/entities/reportSectionFileReference";
 import { satisfactoryQuestionEntitySchema } from "src/server/db/entities/satisfactoryQuestion";
 import { tokenSpeedEntitySchema } from "src/server/db/entities/tokenSpeed";
 import { userAgreementEntitySchema } from "src/server/db/entities/userAgreement";
@@ -34,6 +35,6 @@ export const entities = [
   userConversationEssayEntitySchema,
   departmentEntitySchema,
   departmentUserRelationEntitySchema,
+  reportSectionFileReferenceEntitySchema,
 ];
-
 
