@@ -1,4 +1,3 @@
-// apps/web/src/app/(auth)/(manage)/knowledge/newKnowledgeSteps/Step1BasicInfo.tsx
 "use client";
 
 import { PlusOutlined } from "@ant-design/icons";
@@ -41,6 +40,41 @@ const ButtonRow = styled.div`
   margin-top: 32px;
 `;
 
+// ✅ 解析方法选项配置
+const parserOptions = [
+  {
+    value: "naive",
+    label: "Naive",
+    description: "通用解析方法，能够解析大部分文件，需要设置合适的Chunk中的Token数量，建议使用512。",
+  },
+  {
+    value: "flow_chart",
+    label: "Flow_Chart",
+    description: "专用解析方法，专门用于解析流程图文件。",
+  },
+  {
+    value: "book",
+    label: "Book",
+    description: "PDF专用解析方法，对于具备明显层次标题结构的文档解析质量较高，但速度较慢，且并不适配所有PDF，可以尝试。",
+  },
+  {
+    value: "contract",
+    label: "Contract",
+    description: (
+      <div style={{ lineHeight: "1.6" }}>
+        <p>支持的文件格式为 <b>PDF</b>、<b>JPG</b>、<b>JPEG</b>、<b>PNG</b>。</p>
+        <p>此方法专门用于处理合同文档，使用视觉语言模型（VLM）进行智能识别。</p>
+        <ul style={{ marginLeft: "20px" }}>
+          <li>自动检测和识别图像或PDF文档中的合同结构。</li>
+          <li>提取合同中的关键条款和条件，生成结构化的合同摘要。</li>
+          <li>将合同描述与原始图片绑定，实现图文一体化理解。</li>
+        </ul>
+        <p><i>特别适用于法律文件、合同审查和合规分析。</i></p>
+      </div>
+    ),
+  },
+];
+
 interface Step1BasicInfoProps {
   isNew: boolean;
   onNext: (id: number, formData: any, isNewFlag: boolean, remoteId?: any) => void;
@@ -72,6 +106,8 @@ const Step1BasicInfo = forwardRef<unknown, Step1BasicInfoProps>(
     const [cropImage, setCropImage] = useState<string | null>(null);
     const [useRaptor, setUseRaptor] = useState(true);
     const [isLoading, setIsLoading] = useState(false);
+    // ✅ 添加选中的解析方法状态
+    const [selectedParser, setSelectedParser] = useState<string>("");
     const { envVariables } = useUserStore();
 
     const updateKnowledgeBase = trpc.knowledge.updateKnowledgeBase.useMutation();
@@ -167,6 +203,15 @@ const Step1BasicInfo = forwardRef<unknown, Step1BasicInfoProps>(
         setFileList([]);
       }
     }, [initialValues?.avatar]);
+
+    // ✅ 初始化时设置选中的解析方法
+    useEffect(() => {
+      if (initialValues?.parserId) {
+        setSelectedParser(initialValues.parserId);
+      } else if (isNew) {
+        setSelectedParser("book"); // 默认选择 book
+      }
+    }, [initialValues?.parserId, isNew]);
 
     const handleFinish = async (values: any) => {
       setLoading(true);
@@ -365,6 +410,17 @@ const Step1BasicInfo = forwardRef<unknown, Step1BasicInfoProps>(
       });
     };
 
+    // ✅ 获取解析方法描述
+    const getParserDescription = () => {
+      const option = parserOptions.find((opt) => opt.value === selectedParser);
+      return option?.description || "";
+    };
+
+    // ✅ 处理解析方法变化
+    const handleParserChange = (value: string) => {
+      setSelectedParser(value);
+    };
+
     return (
       <SectionWrapper>
         <FormCard>
@@ -522,33 +578,42 @@ const Step1BasicInfo = forwardRef<unknown, Step1BasicInfoProps>(
                     rules={[{ required: true, message: "请选择解析方法" }]}
                     tooltip="请选择适合您的文档的解析方法。"
                   >
-                    <Select style={{ width: "100%" }} optionLabelProp="label">
-                      <Select.Option value="naive">
-                        <div>
-                          <div style={{ fontWeight: 500 }}>Naive</div>
-                          <div style={{ color: "#888", fontSize: 12 }}>
-                            通用解析方法，能够解析大部分文件，需要设置合适的Chunk中的Token数量，建议使用512。
+                    <Select
+                      style={{ width: "100%" }}
+                      optionLabelProp="label"
+                      onChange={handleParserChange}
+                    >
+                      {parserOptions.map((option) => (
+                        <Select.Option key={option.value} value={option.value} label={option.label}>
+                          <div>
+                            <div style={{ fontWeight: 500 }}>{option.label}</div>
+                            <div style={{ color: "#888", fontSize: 12 }}>
+                              {typeof option.description === "string"
+                                ? option.description
+                                : "查看详情"}
+                            </div>
                           </div>
-                        </div>
-                      </Select.Option>
-                      <Select.Option value="flow_chart">
-                        <div>
-                          <div style={{ fontWeight: 500 }}>Flow_Chart</div>
-                          <div style={{ color: "#888", fontSize: 12 }}>
-                            专用解析方法，专门用于解析流程图文件。
-                          </div>
-                        </div>
-                      </Select.Option>
-                      <Select.Option value="book">
-                        <div>
-                          <div style={{ fontWeight: 500 }}>Book</div>
-                          <div style={{ color: "#888", fontSize: 12 }}>
-                            PDF专用解析方法，对于具备明显层次标题结构的文档解析质量较高，但速度较慢，且并不适配所有PDF，可以尝试。
-                          </div>
-                        </div>
-                      </Select.Option>
+                        </Select.Option>
+                      ))}
                     </Select>
                   </Form.Item>
+
+                  {/* ✅ 添加解析方法描述显示 */}
+                  {selectedParser && (
+                    <div
+                      style={{
+                        padding: "12px 16px",
+                        backgroundColor: "#f5f7fa",
+                        borderRadius: "4px",
+                        marginBottom: "16px",
+                        fontSize: "14px",
+                        color: "#666",
+                        border: "1px solid #e8eef5",
+                      }}
+                    >
+                      {getParserDescription()}
+                    </div>
+                  )}
                 </Panel>
 
                 <Panel header="高级配置" key="2">

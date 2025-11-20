@@ -18,7 +18,7 @@ export const UpdateKnowledgeBaseSchema = z.object({
   language: z.string().optional(),
   permission: z.enum(["me", "team"]).optional(),
   embedModel: z.string().min(1, "embed_model 不能为空"),
-  parser_id: z.enum(["naive", "flow_chart","book"]),
+  parser_id: z.enum(["naive", "flow_chart","book","contract"]),
   parser_config: z
     .object({
       chunk_token_num: z.number().min(1),

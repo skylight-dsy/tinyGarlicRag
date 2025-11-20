@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import { ParserIdType } from "src/types/Files";
 
 const { Option } = Select;
+
 interface ParserConfigModalProps {
   visible: boolean;
   onCancel: () => void;
@@ -88,10 +89,37 @@ const parserOptions = [
     ),
     shortLabel: "Book",
   },
+  // ✅ 添加合同解析方法
+  {
+    value: "contract",
+    label: (
+      <div>
+        <div style={{ fontWeight: 500 }}>Contract</div>
+        <Tooltip
+          placement="right"
+          title="合同专用解析方法，使用视觉语言模型（VLM）进行智能识别，支持PDF、JPG、JPEG、PNG格式。"
+        >
+          <div
+            style={{
+              color: "#888",
+              fontSize: 12,
+              cursor: "pointer",
+            }}
+          >
+            合同专用解析方法，使用视觉语言模型（VLM）进行智能识别。
+          </div>
+        </Tooltip>
+      </div>
+    ),
+    shortLabel: "Contract",
+  },
 ];
 
 const ParserConfigModal: React.FC<ParserConfigModalProps> = ({
-  visible, onCancel, onSubmit, parserConfig: initialConfig,
+  visible,
+  onCancel,
+  onSubmit,
+  parserConfig: initialConfig,
 }) => {
   const [form] = Form.useForm();
   const [loading, setLoading] = useState(false);
@@ -130,6 +158,36 @@ const ParserConfigModal: React.FC<ParserConfigModalProps> = ({
     }
   };
 
+  // ✅ 获取当前选中的解析方法
+  const currentParserId = form.getFieldValue("parserId");
+
+  // ✅ 根据不同的解析方法显示不同的提示信息
+  const getParserDescription = () => {
+    switch (currentParserId) {
+      case "naive":
+        return "通用解析方法，能够解析大部分文件，需要设置合适的Chunk中的Token数量，建议使用512。";
+      case "flow_chart":
+        return "专用解析方法，专门用于解析流程图文件。";
+      case "book":
+        return "PDF专用解析方法，对于具备明显层次标题结构的文档解析质量较高，但速度较慢，且并不适配所有PDF，可以尝试。";
+      case "contract":
+        return (
+          <div style={{ lineHeight: "1.6" }}>
+            <p>支持的文件格式为 <b>PDF</b>、<b>JPG</b>、<b>JPEG</b>、<b>PNG</b>。</p>
+            <p>此方法专门用于处理合同文档，使用视觉语言模型（VLM）进行智能识别。</p>
+            <ul style={{ marginLeft: "20px" }}>
+              <li>自动检测和识别图像或PDF文档中的合同结构。</li>
+              <li>提取合同中的关键条款和条件，生成结构化的合同摘要。</li>
+              <li>将合同描述与原始图片绑定，实现图文一体化理解。</li>
+            </ul>
+            <p><i>特别适用于法律文件、合同审查和合规分析。</i></p>
+          </div>
+        );
+      default:
+        return "";
+    }
+  };
+
   return (
     <Modal
       title="选择解析方法"
@@ -141,6 +199,7 @@ const ParserConfigModal: React.FC<ParserConfigModalProps> = ({
       okButtonProps={{ loading }}
       maskClosable={false}
       destroyOnClose
+      width={700}
     >
       <Form layout="vertical" form={form}>
         <Form.Item label="解析方法" name="parserId">
@@ -160,6 +219,24 @@ const ParserConfigModal: React.FC<ParserConfigModalProps> = ({
             ))}
           </Select>
         </Form.Item>
+
+        {/* ✅ 添加解析方法描述 */}
+        {currentParserId && (
+          <div
+            style={{
+              padding: "12px 16px",
+              backgroundColor: "#f5f7fa",
+              borderRadius: "4px",
+              marginBottom: "16px",
+              fontSize: "14px",
+              color: "#666",
+              border: "1px solid #e8eef5",
+            }}
+          >
+            {getParserDescription()}
+          </div>
+        )}
+
         <Form.Item label="Raptor 模式" name="useRaptor">
           <Switch />
         </Form.Item>

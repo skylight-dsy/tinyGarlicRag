@@ -16,6 +16,7 @@ import ImageCropModal from "src/components/ImageCropModal";
 import { trpc } from "src/server/trpc/api";
 import { useUserStore } from "src/store/userStore";
 import { DEFAULT_FORM_VALUES } from "src/utils/constants";
+
 const { Panel } = Collapse;
 const { Option } = Select;
 
@@ -29,6 +30,41 @@ interface ConfigFormProps {
   name: string;
   setRemoteId?: (remoteId: string) => void;
 }
+
+// ✅ 解析方法选项配置
+const parserOptions = [
+  {
+    value: "naive",
+    label: "Naive",
+    description: "通用解析方法，能够解析大部分文件，需要设置合适的Chunk中的Token数量，建议使用512。",
+  },
+  {
+    value: "flow_chart",
+    label: "Flow_Chart",
+    description: "专用解析方法，专门用于解析流程图文件。",
+  },
+  {
+    value: "book",
+    label: "Book",
+    description: "PDF专用解析方法，对于具备明显层次标题结构的文档解析质量较高，但速度较慢，且并不适配所有PDF，可以尝试。",
+  },
+  {
+    value: "contract",
+    label: "Contract",
+    description: (
+      <div style={{ lineHeight: "1.6" }}>
+        <p>支持的文件格式为 <b>PDF</b>、<b>JPG</b>、<b>JPEG</b>、<b>PNG</b>。</p>
+        <p>此方法专门用于处理合同文档，使用视觉语言模型（VLM）进行智能识别。</p>
+        <ul style={{ marginLeft: "20px" }}>
+          <li>自动检测和识别图像或PDF文档中的合同结构。</li>
+          <li>提取合同中的关键条款和条件，生成结构化的合同摘要。</li>
+          <li>将合同描述与原始图片绑定，实现图文一体化理解。</li>
+        </ul>
+        <p><i>特别适用于法律文件、合同审查和合规分析。</i></p>
+      </div>
+    ),
+  },
+];
 
 const ConfigForm: React.FC<ConfigFormProps> = ({
   handleTabChange,
@@ -48,6 +84,8 @@ const ConfigForm: React.FC<ConfigFormProps> = ({
   const [previewImage, setPreviewImage] = useState("");
   const [useRaptor, setUseRaptor] = useState(true);
   const [isLoading, setIsLoading] = useState(true);
+  // ✅ 添加选中的解析方法状态
+  const [selectedParser, setSelectedParser] = useState<string>("");
 
   // 图片裁剪相关的state
   const [cropModalVisible, setCropModalVisible] = useState(false);
@@ -61,6 +99,10 @@ const ConfigForm: React.FC<ConfigFormProps> = ({
   const handleValuesChange = (changedValues: any) => {
     if ("useRaptor" in changedValues) {
       setUseRaptor(changedValues.useRaptor);
+    }
+    // ✅ 监听解析方法变化
+    if ("parserId" in changedValues) {
+      setSelectedParser(changedValues.parserId);
     }
     // avatar 字段变化时，同步 fileList
     if ("avatar" in changedValues) {
@@ -108,6 +150,8 @@ const ConfigForm: React.FC<ConfigFormProps> = ({
       onSuccess: (data) => {
         setFormInitialValues({ ...data });
         form.setFieldsValue({ ...data });
+        // ✅ 初始化时设置选中的解析方法
+        setSelectedParser(data.parserId || "");
         setIsLoading(false);
       },
       onError: () => {
@@ -122,8 +166,6 @@ const ConfigForm: React.FC<ConfigFormProps> = ({
       await form.validateFields();
       const values = form.getFieldsValue(true);
 
-      // 直接用 values 里的所有字段，不需要再一堆 const xxx = ...
-      // 你只需要特殊处理 parserConfig 这种复杂结构
       const parserConfig = {
         chunk_token_num: values.chunk_token_num || 512,
         delimiter: values.delimiter || "\n",
@@ -286,6 +328,12 @@ const ConfigForm: React.FC<ConfigFormProps> = ({
     });
   };
 
+  // ✅ 获取解析方法描述
+  const getParserDescription = () => {
+    const option = parserOptions.find((opt) => opt.value === selectedParser);
+    return option?.description || "";
+  };
+
   return (
     <div style={{ maxWidth: "900px", margin: "0 auto" }}>
       <h2>基础信息配置</h2>
@@ -372,11 +420,12 @@ const ConfigForm: React.FC<ConfigFormProps> = ({
                 tooltip="选择要使用的 LLM 模型。"
               >
                 <Select placeholder="请选择 LLM 名称">
-                  <Option value={envVariables.LLM_R1 }>{envVariables.LLM_R1 }</Option>
-                  <Option value={envVariables.LLM_V3 }>{envVariables.LLM_V3 }</Option>
+                  <Option value={envVariables.LLM_R1}>{envVariables.LLM_R1}</Option>
+                  <Option value={envVariables.LLM_V3}>{envVariables.LLM_V3}</Option>
                   {envVariables.LLM_MODEL3 ? (
-                    <Option value={envVariables.LLM_MODEL3 }>
-                      {envVariables.LLM_MODEL3 }</Option>
+                    <Option value={envVariables.LLM_MODEL3}>
+                      {envVariables.LLM_MODEL3}
+                    </Option>
                   ) : (<></>)}
                 </Select>
               </Form.Item>
@@ -446,33 +495,38 @@ const ConfigForm: React.FC<ConfigFormProps> = ({
                   tooltip="请选择适合您的文档的解析方法。"
                 >
                   <Select style={{ width: "100%" }} optionLabelProp="label">
-                    <Select.Option value="naive">
-                      <div>
-                        <div style={{ fontWeight: 500 }}>Naive</div>
-                        <div style={{ color: "#888", fontSize: 12 }}>
-                          通用解析方法，能够解析大部分文件，需要设置合适的Chunk中的Token数量，建议使用512。
+                    {parserOptions.map((option) => (
+                      <Select.Option key={option.value} value={option.value} label={option.label}>
+                        <div>
+                          <div style={{ fontWeight: 500 }}>{option.label}</div>
+                          <div style={{ color: "#888", fontSize: 12 }}>
+                            {typeof option.description === "string"
+                              ? option.description
+                              : "查看详情"}
+                          </div>
                         </div>
-                      </div>
-                    </Select.Option>
-                    <Select.Option value="flow_chart">
-                      <div>
-                        <div style={{ fontWeight: 500 }}>Flow_Chart</div>
-                        <div style={{ color: "#888", fontSize: 12 }}>
-                          专用解析方法，专门用于解析流程图文件。
-                        </div>
-                      </div>
-                    </Select.Option>
-                    <Select.Option value="book">
-                      <div>
-                        <div style={{ fontWeight: 500 }}>Book</div>
-                        <div style={{ color: "#888", fontSize: 12 }}>
-                          PDF专用解析方法，对于具备明显层次标题结构的文档解析质量较高，但速度较慢，且并不适配所有PDF，可以尝试。
-                        </div>
-                      </div>
-                    </Select.Option>
+                      </Select.Option>
+                    ))}
                   </Select>
                 </Form.Item>
               </Tooltip>
+
+              {/* ✅ 添加解析方法描述显示 */}
+              {selectedParser && (
+                <div
+                  style={{
+                    padding: "12px 16px",
+                    backgroundColor: "#f5f7fa",
+                    borderRadius: "4px",
+                    marginBottom: "16px",
+                    fontSize: "14px",
+                    color: "#666",
+                    border: "1px solid #e8eef5",
+                  }}
+                >
+                  {getParserDescription()}
+                </div>
+              )}
             </Panel>
 
             {/* 高级配置折叠面板 */}
@@ -480,14 +534,14 @@ const ConfigForm: React.FC<ConfigFormProps> = ({
               <Form.Item
                 label="RAPTOR"
                 name="useRaptor"
-                style={{ marginBottom:"0px" }}
+                style={{ marginBottom: "0px" }}
                 tooltip={`利用大模型对文档进行进一步的清洗与提取
                 ，会增加解析时间与Token开销，适用于需要高精度的场景。`}
               >
                 <Switch />
               </Form.Item>
               <Form.Item
-                style={{ marginBottom:"0px" }}
+                style={{ marginBottom: "0px" }}
                 shouldUpdate={(prevValues, currentValues) => prevValues.useRaptor !== currentValues.useRaptor}
               >
                 {({ getFieldValue }) => {
