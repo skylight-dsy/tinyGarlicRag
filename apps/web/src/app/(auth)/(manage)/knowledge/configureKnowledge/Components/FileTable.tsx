@@ -5,7 +5,8 @@ import {
   Button, Checkbox, Image, Popconfirm,
   Progress, Switch, Table, Tooltip,
 } from "antd";
-import React, { useState } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
+import React, { useEffect, useState } from "react";
 import { FileData, GetKnowledgeBaseDocumentsResponse } from "src/types/Files";
 import { BOOK_PLACEHOLDER_BASE64 } from "src/utils/imgs";
 
@@ -38,9 +39,33 @@ export const FileTable: React.FC<FileTableProps> = ({
   onPreview,
   onRowClick,
 }) => {
-  // 添加分页状态
-  const [pageSize, setPageSize] = useState(10);
-  const [currentPage, setCurrentPage] = useState(1);
+  const router = useRouter();
+  // ✅ 添加非空断言或类型检查
+  const searchParams = useSearchParams();
+
+  // ✅ 从 URL 参数读取分页状态，添加 null 检查
+  const [pageSize, setPageSize] = useState(() => {
+    const size = searchParams?.get("pageSize");
+    return size ? parseInt(size, 10) : 10;
+  });
+
+  const [currentPage, setCurrentPage] = useState(() => {
+    const page = searchParams?.get("currentPage");
+    return page ? parseInt(page, 10) : 1;
+  });
+
+  // ✅ 当分页状态改变时，更新 URL
+  const updatePagination = (page: number, size: number) => {
+    setCurrentPage(page);
+    setPageSize(size);
+    // ✅ 添加 null 检查
+    if (searchParams) {
+      const params = new URLSearchParams(searchParams.toString());
+      params.set("currentPage", page.toString());
+      params.set("pageSize", size.toString());
+      router.push(`?${params.toString()}`, { scroll: false });
+    }
+  };
 
   const tableData = (data?.data || []).map((doc: any) => {
     const progress = Math.round(Number(doc.progress.toFixed(2)) * 100);
@@ -221,16 +246,14 @@ export const FileTable: React.FC<FileTableProps> = ({
         current: currentPage,
         pageSize: pageSize,
         total: tableData.length,
-        showSizeChanger: true, // 显示页码选择器
-        pageSizeOptions: ["5", "10", "20", "50", "100"], // 可选的每页显示数
-        showTotal: (total, range) => `第 ${range[0]}-${range[1]} 条，共 ${total} 条`, // 显示总数
+        showSizeChanger: true,
+        pageSizeOptions: ["5", "10", "20", "50", "100"],
+        showTotal: (total, range) => `第 ${range[0]}-${range[1]} 条，共 ${total} 条`,
         onChange: (page, pageSize) => {
-          setCurrentPage(page);
-          setPageSize(pageSize || 10);
+          updatePagination(page, pageSize || 10);
         },
         onShowSizeChange: (current, size) => {
-          setCurrentPage(1); // 切换每页显示数时，回到第一页
-          setPageSize(size);
+          updatePagination(1, size);
         },
       }}
       rowKey="key"

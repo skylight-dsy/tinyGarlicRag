@@ -8,7 +8,7 @@ interface RemoteData {
     doc_aggs?: any[];
     total?: number;
     chunks?: {
-      available_int: number;
+      available_int: string | number; // ✅ 允许字符串或数字
       doc_id: string;
       chunk_id: string;
       content_ltks: string;
@@ -119,12 +119,20 @@ export const getDocChunksWithImages = authProcedure
 
           return {
             ...chunk,
+            // ✅ 将 available_int 转换为数字
+            available_int: typeof chunk.available_int === "string"
+              ? parseInt(chunk.available_int, 10)
+              : chunk.available_int,
             imageBase64,
           };
         } catch (err) {
           console.error(`Failed to process chunk ID ${chunk.chunk_id}:`, err);
           return {
             ...chunk,
+            // ✅ 确保返回数字类型
+            available_int: typeof chunk.available_int === "string"
+              ? parseInt(chunk.available_int, 10)
+              : chunk.available_int,
             imageBase64: null,
           };
         }

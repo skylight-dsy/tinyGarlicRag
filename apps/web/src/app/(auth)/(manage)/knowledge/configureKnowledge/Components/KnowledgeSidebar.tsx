@@ -10,6 +10,7 @@ interface KnowledgeSidebarProps {
   activeTab: string;
   onTabChange: (tab: string) => void;
   disabledTabs?: string[];
+  headerHeight?: number; // ✅ 添加 header 高度参数
 }
 
 export const KnowledgeSidebar: React.FC<KnowledgeSidebarProps> = ({
@@ -17,13 +18,11 @@ export const KnowledgeSidebar: React.FC<KnowledgeSidebarProps> = ({
   activeTab,
   onTabChange,
   disabledTabs = [],
+  headerHeight = 64, // ✅ 默认 64px
 }) => {
-  // 内部管理折叠状态
   const [collapsed, setCollapsed] = useState(false);
-  // 管理展开的菜单项
   const [openKeys, setOpenKeys] = useState<string[]>(["1", "2", "3"]);
 
-  // 菜单配置
   const menuItems = [
     {
       key: "1",
@@ -53,29 +52,22 @@ export const KnowledgeSidebar: React.FC<KnowledgeSidebarProps> = ({
     },
   ];
 
-  // 处理菜单展开/收起
   const handleOpenChange = (keys: string[]) => {
-    // 只在非折叠状态下允许展开菜单
     if (!collapsed) {
       setOpenKeys(keys);
     }
   };
 
-  // 处理侧边栏折叠
   const handleCollapse = (value: boolean) => {
     setCollapsed(value);
-    // 折叠时关闭所有展开的菜单
     if (value) {
       setOpenKeys([]);
     } else {
-      // 展开时恢复默认展开状态
       setOpenKeys(["1", "2", "3"]);
     }
   };
 
-  // 处理菜单项点击
   const handleMenuItemClick = (key: string) => {
-    // 如果在禁用列表中，则不执行切换
     if (disabledTabs.includes(key)) {
       return;
     }
@@ -94,7 +86,7 @@ export const KnowledgeSidebar: React.FC<KnowledgeSidebarProps> = ({
         style={{
           position: "fixed",
           left: 0,
-          top: 0,
+          top: 0, // ✅ 从顶部开始
           bottom: 0,
           height: "100vh",
           overflow: "auto",
@@ -103,6 +95,13 @@ export const KnowledgeSidebar: React.FC<KnowledgeSidebarProps> = ({
           background: "#fff",
         }}
       >
+        {/* ✅ 占位符，为 header 留出空间 */}
+        <div
+          style={{
+            height: headerHeight,
+          }}
+        />
+
         {/* 标题区域 */}
         <div
           style={{
@@ -111,7 +110,7 @@ export const KnowledgeSidebar: React.FC<KnowledgeSidebarProps> = ({
             borderBottom: "1px solid #f0f0f0",
             background: "#fff",
             position: "sticky",
-            top: 0,
+            top: headerHeight, // ✅ 从 header 下方开始粘性定位
             zIndex: 1,
           }}
         >
