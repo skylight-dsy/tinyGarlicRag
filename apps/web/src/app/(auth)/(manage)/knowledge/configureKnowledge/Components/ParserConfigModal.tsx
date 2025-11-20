@@ -96,11 +96,17 @@ const ParserConfigModal: React.FC<ParserConfigModalProps> = ({
   const [form] = Form.useForm();
   const [loading, setLoading] = useState(false);
 
+  // ✅ 只在 Modal 打开时初始化表单
   useEffect(() => {
-    if (visible) {
+    if (visible && initialConfig) {
       document.body.style.overflow = "hidden";
+      // ✅ 只设置一次初始值
       form.setFieldsValue({
-        ...initialConfig,
+        parserId: initialConfig.parserId,
+        useRaptor: initialConfig.useRaptor,
+        chunkTokenNum: initialConfig.chunkTokenNum,
+        delimiter: initialConfig.delimiter,
+        layoutRecognize: initialConfig.layoutRecognize,
       });
     } else {
       document.body.style.overflow = "";
@@ -108,7 +114,7 @@ const ParserConfigModal: React.FC<ParserConfigModalProps> = ({
     return () => {
       document.body.style.overflow = "";
     };
-  }, [visible, initialConfig, form]);
+  }, [visible]); // ✅ 移除 initialConfig 和 form 依赖
 
   const handleConfigSubmit = async () => {
     try {
@@ -138,9 +144,17 @@ const ParserConfigModal: React.FC<ParserConfigModalProps> = ({
     >
       <Form layout="vertical" form={form}>
         <Form.Item label="解析方法" name="parserId">
-          <Select getPopupContainer={(triggerNode) => triggerNode.parentElement} optionLabelProp="label">
+          <Select
+            getPopupContainer={(triggerNode) => triggerNode.parentElement}
+            optionLabelProp="label"
+            placeholder="请选择解析方法"
+          >
             {parserOptions.map((option) => (
-              <Option key={option.value} value={option.value}>
+              <Option
+                key={option.value}
+                value={option.value}
+                label={option.shortLabel}
+              >
                 {option.label}
               </Option>
             ))}

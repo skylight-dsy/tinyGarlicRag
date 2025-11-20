@@ -1,7 +1,9 @@
+"use client";
 
 import { UploadOutlined } from "@ant-design/icons";
 import { Button, message, Upload, UploadFile } from "antd";
 import React, { useState } from "react";
+import { trpc } from "src/server/trpc/api";
 import { uploadUrl } from "src/utils/fetchUrls";
 import styled from "styled-components";
 
@@ -87,6 +89,12 @@ export const FileUploadSection: React.FC<FileUploadSectionProps> = ({
   const [pendingFiles, setPendingFiles] = useState<UploadFile[]>([]);
   const [isUploading, setIsUploading] = useState(false);
 
+  // 从后端获取 parserId
+  const { data: parserData, refetch: refetchParserId } =
+    trpc.knowledge.getParserIdByRemoteId.useQuery(remoteId, {
+      enabled: !!remoteId,
+    });
+
   const customRequest = ({ onSuccess }: any) => {
     setTimeout(() => {
       onSuccess?.("ok");
@@ -117,7 +125,14 @@ export const FileUploadSection: React.FC<FileUploadSectionProps> = ({
 
     setIsUploading(true);
     try {
-      const parserId = "book";
+      // ✅ 优先使用缓存的 parserData.parserId，没有就 refetch 一下
+      let parserId = parserData?.parserId;
+      if (!parserId) {
+        const refetchResult = await refetchParserId();
+        parserId = refetchResult.data?.parserId;
+      }
+      // ✅ 兜底方案
+      if (!parserId) parserId = "naive";
 
       for (const file of pendingFiles) {
         if (!file.originFileObj || !(file.originFileObj instanceof Blob)) {
@@ -128,7 +143,7 @@ export const FileUploadSection: React.FC<FileUploadSectionProps> = ({
         const formData = new FormData();
         formData.append("file", file.originFileObj, file.name ?? file.originFileObj?.name);
         formData.append("run", "1");
-        formData.append("parser_id", parserId);
+        formData.append("parser_id", parserId); // ✅ 使用从后端获取的 parserId
         formData.append("kb_id", String(remoteId));
 
         const response = await fetch(uploadUrl, {
