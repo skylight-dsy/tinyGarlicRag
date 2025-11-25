@@ -67,7 +67,7 @@ export const getKnowledgeBaseDocuments = libraryAdminAuthProcedure
     z.object({
       kbId: z.number().min(1, "智能体ID不能为空"),
       page: z.number().min(1).default(1),
-      page_size: z.number().min(1).default(15),
+      page_size: z.number().min(1).max(100).default(15),
     }),
   )
   .query(async ({ input, ctx: { user } }) => {
@@ -86,12 +86,12 @@ export const getKnowledgeBaseDocuments = libraryAdminAuthProcedure
     }
     const knowledgeBaseID = knowledgeBase.knowledgeBaseId;
 
-    // 构建 API 请求 URL（获取所有文档数据，不分页）
+    // ✅ 构建 API 请求 URL（获取所有文档数据，不分页）
     const url = new URL(API_URL);
     url.searchParams.append("kb_id", knowledgeBaseID);
     url.searchParams.append("user_id", foundUser.id.toString());
-    url.searchParams.append("page","1");
-    url.searchParams.append("page_size","100000");
+    url.searchParams.append("page", "1");
+    url.searchParams.append("page_size", "100000");
 
     try {
       // 发送 GET 请求
@@ -125,18 +125,43 @@ export const getKnowledgeBaseDocuments = libraryAdminAuthProcedure
         (a, b) => new Date(a.process_begin_at).getTime() - new Date(b.process_begin_at).getTime(),
       );
 
-      // **计算整体解析进度**
+      // ✅ 计算分页信息
       const totalDocs = documents.length;
+      const page = input.page;
+      const pageSize = input.page_size;
+      const totalPages = Math.ceil(totalDocs / pageSize);
+
+      // ✅ 验证页码有效性
+      if (page > totalPages && totalDocs > 0) {
+        throw new TRPCError({
+          code: "BAD_REQUEST",
+          message: `页码超出范围，总共 ${totalPages} 页`,
+        });
+      }
+
+      // ✅ 对文档进行分页切割
+      const startIndex = (page - 1) * pageSize;
+      const endIndex = startIndex + pageSize;
+      const paginatedDocuments = documents.slice(startIndex, endIndex);
+
+      // **计算整体解析进度**
       const overallProgress =
         totalDocs > 0
           ? (documents.reduce((sum, doc) => sum + doc.progress * 100, 0) / (totalDocs * 100)) * 100
           : 0;
 
+      // **新增：计算所有文件中解析完成（progress === 1）的数量**
+      const completedCount = documents.filter((doc) => doc.progress === 1).length;
+
       return {
         status: "success",
-        data: documents, // **前端自己分页**
+        data: paginatedDocuments, // ✅ 返回分页后的数据
         total: totalDocs,
+        page,
+        pageSize,
+        totalPages,
         overall_progress: Math.round(overallProgress),
+        completed_count: completedCount, // 新增：已完成的文件数
       };
     } catch (error) {
       throw new TRPCError({

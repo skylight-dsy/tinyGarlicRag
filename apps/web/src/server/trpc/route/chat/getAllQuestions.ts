@@ -62,7 +62,7 @@ export const getAllQuestionsMerged = libraryAdminAuthProcedure
     const offset = (page - 1) * pageSize;
     const limit = pageSize;
 
-    // 主查询
+    // 主查询 - 使用 CONVERT_TZ 转换时区
     const sql = `
       SELECT
         q.id,
@@ -72,7 +72,7 @@ export const getAllQuestionsMerged = libraryAdminAuthProcedure
         IFNULL(q.answer, '') != '' AS isAnswered,
         u.name AS userName,
         u.identity AS identity,
-        DATE_FORMAT(q.create_time, '%Y-%m-%dT%H:%i:%s.%fZ') AS createTime,
+        DATE_FORMAT(CONVERT_TZ(q.create_time, '+00:00', '+08:00'), '%Y-%m-%dT%H:%i:%s.%fZ') AS createTime,
         q.is_processed AS isProcessed,
         'mentionedQuestion' AS source
       FROM user_conversations q
@@ -87,7 +87,7 @@ export const getAllQuestionsMerged = libraryAdminAuthProcedure
         0 AS isAnswered,
         u2.name AS userName,
         u2.identity AS identity,
-        DATE_FORMAT(uq.created_at, '%Y-%m-%dT%H:%i:%s.%fZ') AS createTime,
+        DATE_FORMAT(CONVERT_TZ(uq.created_at, '+00:00', '+08:00'), '%Y-%m-%dT%H:%i:%s.%fZ') AS createTime,
         uq.is_processed AS isProcessed,
         'noAnswer' AS source
       FROM unanswered_question uq

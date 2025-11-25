@@ -1,5 +1,5 @@
 import { ReloadOutlined, SearchOutlined, SmileOutlined } from "@ant-design/icons";
-import { Button, Input, message, Modal,Switch } from "antd";
+import { Button, Input, message, Modal, Pagination, Switch } from "antd";
 import React, { useEffect, useMemo, useState } from "react";
 import { trpc } from "src/server/trpc/api";
 import { FileData } from "src/types/Files";
@@ -16,10 +16,14 @@ import RenameModal from "./RenameModal";
 interface DatasetManagementProps {
   id: string;
   remoteId: string;
-  name?: string
+  name?: string;
 }
 
-export const DatasetManagement: React.FC<DatasetManagementProps> = ({ id, remoteId, name }) => {
+export const DatasetManagement: React.FC<DatasetManagementProps> = ({
+  id,
+  remoteId,
+  name,
+}) => {
   const [searchTerm, setSearchTerm] = useState("");
   const [selectedRowKeys, setSelectedRowKeys] = useState<React.Key[]>([]);
   const [renameFile, setRenameFile] = useState<FileData | null>(null);
@@ -29,6 +33,11 @@ export const DatasetManagement: React.FC<DatasetManagementProps> = ({ id, remote
   const [isParserModalVisible, setIsParserModalVisible] = useState(false);
   const [isChunkViewVisible, setIsChunkViewVisible] = useState(false);
   const [autoRefreshEnabled, setAutoRefreshEnabled] = useState(true);
+  const [currentPage, setCurrentPage] = useState(1);
+  const [pageSize, setPageSize] = useState(15);
+  const [searchPage, setSearchPage] = useState(1);
+  const [allSearchResults, setAllSearchResults] = useState<any[]>([]);
+  const [lastTotal, setLastTotal] = useState(0); // 新增：保存上一次的总数
 
   const deleteDocumentMutation = trpc.knowledge.deleteKnowledgeBaseDocument.useMutation();
   const changeDocumentStatusMutation = trpc.knowledge.changeDocumentStatus.useMutation();
@@ -37,28 +46,61 @@ export const DatasetManagement: React.FC<DatasetManagementProps> = ({ id, remote
   const changeParserMethodMutation = trpc.docs.changeParserMethod.useMutation();
 
   const { data, isLoading, refetch } = trpc.knowledge.getKnowledgeBaseDocuments.useQuery(
-    { kbId: Number(id) },
+    {
+      kbId: Number(id),
+      page: searchTerm ? 1 : currentPage,
+      page_size: searchTerm ? 1000 : pageSize,
+    },
     { enabled: !!id },
   );
 
-  // 使用 useMemo 过滤数据
-  const filteredData = useMemo(() => {
-    if (!data?.data) return null;
+  // 新增：保存 total 值
+  useEffect(() => {
+    if (data?.total !== undefined) {
+      setLastTotal(data.total);
+    }
+  }, [data?.total]);
 
-    if (!searchTerm) {
+  // 当数据变化时，如果在搜索模式，更新所有搜索结果
+  useEffect(() => {
+    if (searchTerm && data?.data) {
+      const filtered = data.data.filter((file) =>
+        file.name.toLowerCase().includes(searchTerm.toLowerCase()),
+      );
+      setAllSearchResults(filtered);
+    } else if (!searchTerm) {
+      setAllSearchResults([]);
+    }
+  }, [data, searchTerm]);
+
+  // 获取当前分页页码
+  const currentPaginationPage = searchTerm ? searchPage : currentPage;
+
+  // 修改：获取分页总数 - 加载时保持上一次的值
+  const paginationTotal = useMemo(() => {
+    if (searchTerm) {
+      return allSearchResults.length;
+    }
+    return isLoading ? lastTotal : (data?.total || lastTotal);
+  }, [searchTerm, allSearchResults.length, isLoading, data?.total, lastTotal]);
+
+  // 修改：计算当前显示的数据
+  const displayData = useMemo(() => {
+    if (searchTerm) {
+      // 搜索模式：客户端分页
+      if (allSearchResults.length === 0) return null;
+
+      const startIndex = (searchPage - 1) * pageSize;
+      const endIndex = startIndex + pageSize;
+      return {
+        data: allSearchResults.slice(startIndex, endIndex),
+        total: allSearchResults.length,
+      };
+    } else {
+      // 正常模式：直接使用服务端返回的数据
       return data;
     }
-
-    // 使用正确的类型
-    const filtered = data.data.filter((file) =>
-      file.name.toLowerCase().includes(searchTerm.toLowerCase()),
-    );
-
-    return {
-      ...data,
-      data: filtered,
-    };
-  }, [data, searchTerm]);
+  }, [data, searchTerm, allSearchResults, searchPage, pageSize]);
 
   // 自动刷新逻辑
   useEffect(() => {
@@ -73,7 +115,10 @@ export const DatasetManagement: React.FC<DatasetManagementProps> = ({ id, remote
     };
   }, [autoRefreshEnabled, refetch]);
 
-  const handleRefresh = () => refetch();
+  const handleRefresh = () => {
+    setAllSearchResults([]);
+    refetch();
+  };
 
   const handleEnableChange = async (id: string, enabled: boolean) => {
     const newStatus = enabled ? "0" : "1";
@@ -85,6 +130,29 @@ export const DatasetManagement: React.FC<DatasetManagementProps> = ({ id, remote
       const errorMessage = error instanceof Error ? error.message : "未知错误";
       message.error(`更新文档状态失败: ${errorMessage}`);
     }
+  };
+
+  const handlePageChange = (page: number) => {
+    if (searchTerm) {
+      // 搜索模式下，使用本地分页
+      setSearchPage(page);
+    } else {
+      // 正常模式下，使用服务端分页
+      setCurrentPage(page);
+    }
+  };
+
+  const handlePageSizeChange = (size: number) => {
+    setPageSize(size);
+    setCurrentPage(1);
+    setSearchPage(1); // 重置搜索分页
+  };
+
+  const handleSearchChange = (value: string) => {
+    setSearchTerm(value);
+    setSearchPage(1); // 搜索时重置页码
+    setCurrentPage(1); // 同时重置服务端分页
+    setAllSearchResults([]); // 清空之前的搜索结果
   };
 
   const handleDelete = async (id: string) => {
@@ -136,7 +204,9 @@ export const DatasetManagement: React.FC<DatasetManagementProps> = ({ id, remote
     const { id, name } = record;
     if (/\.pdf$/i.test(name)) {
       try {
-        const response = await fetch(`${downloadFileUrl}?doc_id=${id}&doc_name=${encodeURIComponent(name)}`);
+        const response = await fetch(
+          `${downloadFileUrl}?doc_id=${id}&doc_name=${encodeURIComponent(name)}`,
+        );
         if (!response.ok) throw new Error("文件获取失败");
         const blob = await response.blob();
         const pdfUrl = URL.createObjectURL(blob);
@@ -214,7 +284,6 @@ export const DatasetManagement: React.FC<DatasetManagementProps> = ({ id, remote
   };
 
   // 批量操作函数
-  // 批量操作函数
   const handleBatchPreview = async () => {
     if (selectedRowKeys.length === 0) {
       message.warning("请先选择要预览的文件");
@@ -226,7 +295,7 @@ export const DatasetManagement: React.FC<DatasetManagementProps> = ({ id, remote
       return;
     }
 
-    const selectedFiles = filteredData?.data.filter((file) =>
+    const selectedFiles = displayData?.data.filter((file) =>
       selectedRowKeys.includes(file.id),
     ) || [];
 
@@ -345,7 +414,7 @@ export const DatasetManagement: React.FC<DatasetManagementProps> = ({ id, remote
       return;
     }
 
-    const selectedFiles = filteredData?.data.filter((file) =>
+    const selectedFiles = displayData?.data.filter((file) =>
       selectedRowKeys.includes(file.id),
     ) || [];
 
@@ -359,7 +428,7 @@ export const DatasetManagement: React.FC<DatasetManagementProps> = ({ id, remote
       const file = selectedFiles[i];
 
       try {
-      // 更新进度提示
+        // 更新进度提示
         hide();
         message.loading(`正在下载 ${i + 1}/${selectedFiles.length} 个文件...`, 0);
 
@@ -421,8 +490,6 @@ export const DatasetManagement: React.FC<DatasetManagementProps> = ({ id, remote
     }
   };
 
-
-
   const isInvalidId = !id || isNaN(Number(id));
 
   if (isChunkViewVisible && selectedFile) {
@@ -448,7 +515,7 @@ export const DatasetManagement: React.FC<DatasetManagementProps> = ({ id, remote
             placeholder="搜索文件"
             prefix={<SearchOutlined />}
             value={searchTerm}
-            onChange={(e) => setSearchTerm(e.target.value)}
+            onChange={(e) => handleSearchChange(e.target.value)}
             style={{ width: "200px", marginRight: "8px" }}
           />
           <Button icon={<ReloadOutlined />} onClick={handleRefresh} style={{ marginRight: "8px" }}>
@@ -476,7 +543,7 @@ export const DatasetManagement: React.FC<DatasetManagementProps> = ({ id, remote
 
       <BatchOperations
         selectedRowKeys={selectedRowKeys}
-        tableData={filteredData?.data || []}
+        tableData={displayData?.data || []}
         onBatchPreview={handleBatchPreview}
         onBatchEnable={handleBatchEnable}
         onBatchDisable={handleBatchDisable}
@@ -486,7 +553,7 @@ export const DatasetManagement: React.FC<DatasetManagementProps> = ({ id, remote
       />
 
       <FileTable
-        data={filteredData as any}
+        data={displayData as any}
         isLoading={isLoading}
         selectedRowKeys={selectedRowKeys}
         onSelectChange={setSelectedRowKeys}
@@ -500,6 +567,19 @@ export const DatasetManagement: React.FC<DatasetManagementProps> = ({ id, remote
         onRowClick={handleRowClick}
       />
 
+      <div style={{ marginTop: "16px", display: "flex", justifyContent: "center" }}>
+        <Pagination
+          current={currentPaginationPage}
+          pageSize={pageSize}
+          total={paginationTotal}
+          onChange={handlePageChange}
+          onShowSizeChange={(current, size) => handlePageSizeChange(size)}
+          showSizeChanger
+          pageSizeOptions={["10", "15", "20", "50"]}
+          showTotal={(total) => `共 ${total} 个文件`}
+        />
+      </div>
+
       <RenameModal
         visible={isRenameModalVisible}
         value={newFileName}
@@ -512,13 +592,17 @@ export const DatasetManagement: React.FC<DatasetManagementProps> = ({ id, remote
         visible={isParserModalVisible}
         onCancel={() => setIsParserModalVisible(false)}
         onSubmit={handleParserConfigSubmit}
-        parserConfig={selectedFile?.parserConfig ? {
-          delimiter: selectedFile.parserConfig.delimiter ?? "",
-          layoutRecognize: selectedFile.parserConfig.layoutRecognize ?? false,
-          useRaptor: selectedFile.parserConfig.useRaptor ?? false,
-          chunkTokenNum: selectedFile.parserConfig.chunkTokenNum ?? 0,
-          parserId: selectedFile.parserConfig.parserId || "naive", // 提供默认值
-        } : undefined}
+        parserConfig={
+          selectedFile?.parserConfig
+            ? {
+              delimiter: selectedFile.parserConfig.delimiter ?? "",
+              layoutRecognize: selectedFile.parserConfig.layoutRecognize ?? false,
+              useRaptor: selectedFile.parserConfig.useRaptor ?? false,
+              chunkTokenNum: selectedFile.parserConfig.chunkTokenNum ?? 0,
+              parserId: selectedFile.parserConfig.parserId || "naive",
+            }
+            : undefined
+        }
       />
     </div>
   );

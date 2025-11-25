@@ -39,34 +39,6 @@ export const FileTable: React.FC<FileTableProps> = ({
   onPreview,
   onRowClick,
 }) => {
-  const router = useRouter();
-  // ✅ 添加非空断言或类型检查
-  const searchParams = useSearchParams();
-
-  // ✅ 从 URL 参数读取分页状态，添加 null 检查
-  const [pageSize, setPageSize] = useState(() => {
-    const size = searchParams?.get("pageSize");
-    return size ? parseInt(size, 10) : 10;
-  });
-
-  const [currentPage, setCurrentPage] = useState(() => {
-    const page = searchParams?.get("currentPage");
-    return page ? parseInt(page, 10) : 1;
-  });
-
-  // ✅ 当分页状态改变时，更新 URL
-  const updatePagination = (page: number, size: number) => {
-    setCurrentPage(page);
-    setPageSize(size);
-    // ✅ 添加 null 检查
-    if (searchParams) {
-      const params = new URLSearchParams(searchParams.toString());
-      params.set("currentPage", page.toString());
-      params.set("pageSize", size.toString());
-      router.push(`?${params.toString()}`, { scroll: false });
-    }
-  };
-
   const tableData = (data?.data || []).map((doc: any) => {
     const progress = Math.round(Number(doc.progress.toFixed(2)) * 100);
     let status: "normal" | "active" | "exception" | "success" = "normal";
@@ -97,6 +69,10 @@ export const FileTable: React.FC<FileTableProps> = ({
       },
     };
   });
+
+  // 修改：从后端返回的数据中获取已完成的文件数和总数
+  const completedCount = data?.completed_count || 0;
+  const totalCount = data?.total || 0;
 
   const columns = [
     {
@@ -166,7 +142,7 @@ export const FileTable: React.FC<FileTableProps> = ({
     {
       title: () => (
         <>
-          解析进度（{tableData.filter((i: any) => i.status === "success").length}/{tableData.length}）
+          解析进度（{completedCount}/{totalCount}）
         </>
       ),
       dataIndex: "progress",
@@ -242,23 +218,10 @@ export const FileTable: React.FC<FileTableProps> = ({
     <Table
       dataSource={tableData}
       columns={columns}
-      pagination={{
-        current: currentPage,
-        pageSize: pageSize,
-        total: tableData.length,
-        showSizeChanger: true,
-        pageSizeOptions: ["5", "10", "20", "50", "100"],
-        showTotal: (total, range) => `第 ${range[0]}-${range[1]} 条，共 ${total} 条`,
-        onChange: (page, pageSize) => {
-          updatePagination(page, pageSize || 10);
-        },
-        onShowSizeChange: (current, size) => {
-          updatePagination(1, size);
-        },
-      }}
       rowKey="key"
       bordered={false}
       loading={isLoading}
+      pagination={false}
     />
   );
 };
