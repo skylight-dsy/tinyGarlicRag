@@ -115,6 +115,25 @@ export const authRouter = router({
           throw new TRPCError({ code: "FORBIDDEN", message: "该用户已被删除，请咨询系统管理员" });
         }
 
+        // 用户已被停用
+        if (user.enabled === false) {
+          const durationMs = Date.now() - start;
+          const operationLog = new OperationLog({
+            path: "用户登录",
+            type: "mutation",
+            input: `尝试登录用户ID: ${input.identity}`,
+            output: "用户已被停用",
+            durationMs,
+            status: "NOT-OK",
+            ip: ip ? ip.toString() : "unknown",
+            operator: user,
+            timestamp: new Date(),
+          });
+          await em.persistAndFlush(operationLog);
+
+          throw new TRPCError({ code: "FORBIDDEN", message: "该用户已被停用，请咨询系统管理员" });
+        }
+
         let decryptedPassword: string;
         try {
           decryptedPassword = CryptoJS.AES.decrypt(input.password, ENCRYPT_KEY).toString(CryptoJS.enc.Utf8);
