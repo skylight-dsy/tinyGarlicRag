@@ -5,13 +5,11 @@ import {
   DownloadOutlined,
   FullscreenExitOutlined,
   LoadingOutlined,
-  WindowsFilled,
   ZoomInOutlined,
   ZoomOutOutlined,
 } from "@ant-design/icons";
 import { Spin, Tooltip } from "antd";
 import mermaid from "mermaid";
-import { render } from "mermaid/dist/rendering-util/render";
 import React, {
   CSSProperties,
   memo,
@@ -28,11 +26,11 @@ import rehypeKatex from "rehype-katex";
 import remarkBreaks from "remark-breaks";
 import remarkGfm from "remark-gfm";
 import remarkMath from "remark-math";
-import { setErrorMap } from "zod";
 
 // Resilient Mermaid Renderer - handles streaming and errors gracefully
 const ResilientMermaidRenderer = memo(({ code }: { code: string }) => {
   const containerRef = useRef<HTMLDivElement>(null);
+  const SVGcontainerRef = useRef<HTMLDivElement>(null);
   const [lastValidSvg, setLastValidSvg] = useState<string>("");
   const [currentError, setCurrentError] = useState<string>("");
   const [scale, setScale] = useState(1);
@@ -40,6 +38,7 @@ const ResilientMermaidRenderer = memo(({ code }: { code: string }) => {
   const [isDragging, setIsDragging] = useState(false);
   const [containerHeight, setContainerHeight] = useState(400);
   const [isResizing, setIsResizing] = useState(false);
+  const [isHovered, setIsHovered] = useState(false);
   const [isRendering, setIsRendering] = useState(false);
   const [hasAttemptedRender, setHasAttemptedRender] = useState(false);
   const dragStartRef = useRef({ x: 0, y: 0 });
@@ -229,6 +228,40 @@ const ResilientMermaidRenderer = memo(({ code }: { code: string }) => {
     setIsDragging(false);
   }, []);
 
+  const handleMouseEnter = useCallback(() => {
+    setIsHovered(true);
+  }, []);
+
+  const handleMouseLeave = useCallback(() => {
+    setIsHovered(false);
+  }, []);
+
+  // 使用原生 wheel 事件并设置 passive: false，保证 preventDefault 生效，阻止外层滚动
+  useEffect(() => {
+    const el = containerRef.current;
+    if (!el) return;
+
+    const nativeWheel = (ev: WheelEvent) => {
+      if (!isHovered || !lastValidSvg) return;
+      // 确保阻止页面滚动
+      ev.preventDefault();
+      ev.stopPropagation();
+
+      if (ev.deltaY > 0) {
+        // Zoom out
+        handleZoomOut();
+      } else if (ev.deltaY < 0) {
+        // Zoom in
+        handleZoomIn();
+      }
+    };
+
+    el.addEventListener("wheel", nativeWheel, { passive: false });
+    return () => {
+      el.removeEventListener("wheel", nativeWheel);
+    };
+  }, [isHovered, lastValidSvg]);
+
   const handleZoomIn = useCallback(() => {
     setScale((s) => Math.min(s + 0.2, 3));
   }, []);
@@ -238,9 +271,15 @@ const ResilientMermaidRenderer = memo(({ code }: { code: string }) => {
   }, []);
 
   const handleReset = useCallback(() => {
-    setScale(1);
+    if (!lastValidSvg || !containerRef.current || !SVGcontainerRef.current) return;
+
+    const containerWidth = containerRef.current.clientWidth;
+    const containerHeight = containerRef.current.clientHeight;
+    const SVGContainerWidth = SVGcontainerRef.current.clientWidth;
+    const SVGContainerHeight = SVGcontainerRef.current.clientHeight;
+    setScale(Math.min(containerWidth / SVGContainerWidth, containerHeight / SVGContainerHeight));
     setPosition({ x: 0, y: 0 });
-  }, []);
+  }, [lastValidSvg, containerRef, SVGcontainerRef]);
 
   const handleDownload = useCallback(() => {
     if (!lastValidSvg) return;
@@ -295,6 +334,11 @@ const ResilientMermaidRenderer = memo(({ code }: { code: string }) => {
       document.removeEventListener("mouseup", handleMouseUp);
     };
   }, [isResizing]);
+
+  // Mermaid流程图生成时视图占满容器
+  useEffect(() => {
+    handleReset();
+  }, [lastValidSvg]);
 
   return (
     <div style={{ position: "relative" }}>
@@ -366,7 +410,8 @@ const ResilientMermaidRenderer = memo(({ code }: { code: string }) => {
         onMouseDown={lastValidSvg ? handleMouseDown : undefined}
         onMouseMove={lastValidSvg ? handleMouseMove : undefined}
         onMouseUp={lastValidSvg ? handleMouseUp : undefined}
-        onMouseLeave={lastValidSvg ? handleMouseUp : undefined}
+        onMouseLeave={lastValidSvg ? handleMouseLeave : undefined}
+        onMouseEnter={lastValidSvg ? handleMouseEnter : undefined}
       >
         {((!lastValidSvg && !currentError) || isRendering) && (
           <div style={{ textAlign: "center", color: "#999" }}>
@@ -395,9 +440,9 @@ const ResilientMermaidRenderer = memo(({ code }: { code: string }) => {
         )}
         {lastValidSvg && (
           <div
+            ref={SVGcontainerRef}
             style={{
               transform: `translate(${position.x}px, ${position.y}px) scale(${scale})`,
-              transformOrigin: "0 0",
               transition: isDragging ? "none" : "transform 0.1s ease-out",
               display: "inline-block",
             }}
