@@ -7,7 +7,7 @@ import { Button, Image,Input, Layout, Menu, message, Modal,
 import { useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
 import ChunkViewer from "src/app/(auth)/(manage)/knowledge/configureKnowledge/Components/ChunkViewer";
-import ConfigForm from "src/app/(auth)/(manage)/knowledge/configureKnowledge/Components/ConfigForm";
+import ConfigForm from "src/app/(auth)/(manage)/knowledge/configureKnowledge/Components/ConfigForm/index";
 import KnowledgeTest from "src/app/(auth)/(manage)/knowledge/configureKnowledge/Components/KnowledgeTest";
 import ParserConfigModal,{ ParserConfig }
   from "src/app/(auth)/(manage)/knowledge/configureKnowledge/Components/ParserConfigModal";

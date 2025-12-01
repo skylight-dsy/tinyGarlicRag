@@ -6,7 +6,7 @@ import { useSearchParams } from "next/navigation";
 import React, { useState } from "react";
 
 import HeaderSection from "../newKnowledge/Components/knowledge/HeaderSection/HeaderSection";
-import ConfigForm from "./Components/ConfigForm";
+import ConfigForm from "./Components/ConfigForm/index";
 import KnowledgeDashboard from "./Components/Dashboard";
 import { DatasetManagement } from "./Components/DatasetManagement";
 import DeleteManagementPage from "./Components/DeleteManagementPage";
