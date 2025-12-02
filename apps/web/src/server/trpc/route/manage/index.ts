@@ -8,15 +8,23 @@ import { changeUserInfo } from "./changeUserInfo";
 import { updateUserPasswordRouter } from "./changeUserPassWord";
 import { updateUserRoleRouter } from "./changeUserRole";
 import { createDepartment } from "./createDepartment";
+import { createModel } from "./createModel";
 import { departmentTreeRouter } from "./departmentTreeRouter";
 import { userRouter } from "./getAllusers";
 import { getKnowledgeBaseMembers } from "./getAllusersByKnowledge";
 import { getAllUsersInDepartment } from "./getAllUsersInDepartment";
+import { getModelById } from "./getModelById";
+import { getModels } from "./getModels";
+import { getModelSupplies } from "./getModelSupplies";
+import { getModelTags } from "./getModelTags";
 import { getOperationLogs } from "./getOperationLogs";
 import { userRouter as getTotalUsersSum } from "./getTotalUsersSum";
 import { getUserDepartment } from "./getUserDepartment";
 import { removeUserFromKnowledgeBase } from "./removeUserFromKnowledge";
 import { updateKnowledgeBasePermission } from "./updateKnowledgeBasePermission";
+import { updateModel } from "./updateModel";
+import { updateModelStatus } from "./updateModelStatus";
+import { validateModel } from "./validateModel";
 
 export const manage = router({
   userRouter,
@@ -37,4 +45,12 @@ export const manage = router({
   appendUserDepartment,
   getUserDepartment,
   getAllUsersInDepartment,
+  getModelTags,
+  getModelSupplies,
+  createModel,
+  getModels,
+  getModelById,
+  updateModel,
+  updateModelStatus,
+  validateModel,
 });

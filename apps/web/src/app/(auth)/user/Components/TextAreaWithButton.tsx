@@ -3,6 +3,7 @@ import { Button, ConfigProvider, Input, message, Select, Tooltip, Upload } from 
 import React, { useEffect, useRef, useState } from "react";
 import { ICON_COLOR, ICON_COLOR_HOVER } from "src/app/clientLayout";
 import { AdminIcon, SendIcon, UploadIcon } from "src/icons/tinyGarlicIcon";
+import { trpc } from "src/server/trpc/api";
 import { useUserStore } from "src/store/userStore";
 import { Conversation, KnowledgeBase } from "src/types/knowledgeBase";
 import { uploadAndParseGetContentUrl, uploadImageLocalUrl } from "src/utils/fetchUrls";
@@ -85,6 +86,10 @@ const TextAreaWithButton: React.FC<TextAreaWithButtonProps> = ({
   const { envVariables } = useUserStore();
   const [richValue, setRichValue] = useState(""); // 富文本内容
 
+  // 获取用户创建的模型
+  const { data: userLLMModels } = trpc.user.getUserModels.useQuery({ type: "llm" });
+  const { data: userAgentModels } = trpc.user.getUserModels.useQuery({ type: "agent" });
+
   // direct model options - 过滤掉空值
   const baseDirectOptions: OptionType[] = [
     envVariables.MODEL_R1 && { value: envVariables.MODEL_R1, label: envVariables.MODEL_R1 },
@@ -111,11 +116,22 @@ const TextAreaWithButton: React.FC<TextAreaWithButtonProps> = ({
       label: <Tooltip title={value}>{formatModelLabel(value)}</Tooltip>,
     }));
 
+  // 添加用户创建的模型到对应选项
+  const userLLMOptions: OptionType[] = (userLLMModels?.models || []).map((model) => ({
+    value: model.modelName,
+    label: <Tooltip title={`${model.modelName} (自定义)`}>{formatModelLabel(model.modelName)}</Tooltip>,
+  }));
+
+  const userAgentOptions: OptionType[] = (userAgentModels?.models || []).map((model) => ({
+    value: model.modelName,
+    label: <Tooltip title={`${model.modelName} (自定义)`}>{formatModelLabel(model.modelName)}</Tooltip>,
+  }));
+
   // selectOptions
   const selectOptions: OptionType[] = selectedKnowledgeBase
-    ? llmOptions
+    ? [...llmOptions, ...userAgentOptions]
     : [
-      ...[...baseDirectOptions, ...dynamicModelOptions]
+      ...[...baseDirectOptions, ...dynamicModelOptions, ...userLLMOptions]
         .reduce<OptionType[]>((acc, cur) => {
           if (!acc.some((item) => item.value === cur.value)) acc.push(cur);
           return acc;

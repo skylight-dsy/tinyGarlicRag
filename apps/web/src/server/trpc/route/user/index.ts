@@ -10,6 +10,7 @@ import { findUserByIdentityAndName } from "./findUserByIdentityAndName";
 import { scheduleKnowledge } from "./getRecommendKnowledge";
 import { getUserAndTopKnowledgeBases } from "./getUserAndTopKnowledgeBases";
 import { getUserKnowledgeBaseConfig } from "./getUserKnowledgeBaseConfig";
+import { getUserModels } from "./getUserModels";
 import { checkAdminExists } from "./hasAdmin";
 import { logoutRouter } from "./logout";
 import { removeKnowledgeBaseAdmin } from "./removeUserAsKnowledgeAdmin";
@@ -35,5 +36,6 @@ export const user = router({
   removeUserFavoriteKnowledgeBase,
   getUserAndTopKnowledgeBases,
   findUserByIdentityAndName,
+  getUserModels,
   changeUserStatus,
 });

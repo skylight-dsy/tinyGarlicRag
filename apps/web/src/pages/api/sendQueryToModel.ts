@@ -1,6 +1,10 @@
 import jwt from "jsonwebtoken";
 import { parseCookies,setCookie } from "nookies";
-import { EXPIRE_TIME } from "src/server/trpc/middleware/verifyToken";
+import { Model } from "src/server/db/entities/model";
+import { User } from "src/server/db/entities/user";
+import { EXPIRE_TIME,JWT_SECRET } from "src/server/trpc/middleware/verifyToken";
+import { decryptApiKey } from "src/utils/encryption";
+import { forkEntityManager } from "src/utils/getOrm";
 import redis from "src/utils/redis/redis";
 
 export const config = {
@@ -58,22 +62,73 @@ export default async function handler(req, res) {
   const { conversation_id, messages, model, uploadedFiles, uploadResult } = body;
 
   try {
-    const response = await fetch(process.env.NEXTCHAT_URL || "", {
+    // 默认配置
+    let apiUrl = process.env.NEXTCHAT_URL || "";
+    let apiKey = process.env.API_KEY || "";
+    let modelName = model;
+
+    // 验证token并获取用户信息（参考verifyToken.ts）
+    const decoded = jwt.verify(token, JWT_SECRET) as { id: string, exp: number };
+
+    // 从 Redis 中获取存储的令牌
+    const storedSession = await redis.get(`session:${decoded.id}`);
+    if (!storedSession) {
+      return res.status(401).json({ error: "Token not found or expired" });
+    }
+
+    const { token: storedToken } = JSON.parse(storedSession);
+    // 检查 token 是否匹配
+    if (storedToken !== token) {
+      return res.status(401).json({ error: "Invalid token" });
+    }
+
+    const em = await forkEntityManager();
+    const user = await em.findOne(User, { id: Number(decoded.id) });
+
+    if (user) {
+      // 查找用户创建的模型
+      const userModel = await em.findOne(Model, {
+        modelName: model,
+        user: user,
+        activate: true,
+        isDeleted: false,
+      });
+      console.log("111");
+      console.log(userModel);
+
+      if (userModel) {
+        // 使用用户模型的配置
+        apiUrl = userModel.apiUrl;
+        try {
+          apiKey = decryptApiKey(userModel.apiKey);
+        } catch (error) {
+          console.error("解密API key失败:", error);
+          return res.status(500).json({ error: "解密API key失败" });
+        }
+        modelName = userModel.modelName;
+      }
+    }
+
+    const response = await fetch(apiUrl, {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
-        "Authorization": `Bearer ${process.env.API_KEY}`,
+        "Authorization": `Bearer ${apiKey}`,
       },
       body: JSON.stringify({
-        conversation_id,
         messages,
         stream: true,
-        model,
-        temperature: 0.5,
+        model: modelName,
       }),
     });
 
     if (!response.ok) {
+      console.error("API请求失败:", {
+        status: response.status,
+        statusText: response.statusText,
+        url: apiUrl,
+        model: modelName,
+      });
       res.status(response.status).json({ error: `请求失败: ${response.statusText}` });
       return;
     }
@@ -89,6 +144,9 @@ export default async function handler(req, res) {
 
     const decoder = new TextDecoder("utf-8");
     let buffer = "";
+    let totalTokens = 0;
+    let promptTokens = 0;
+    let completionTokens = 0;
 
     while (true) {
       const { done, value } = await reader.read();
@@ -103,6 +161,20 @@ export default async function handler(req, res) {
         const jsonDataString = line.slice(5).trim();
         try {
           const jsonData = JSON.parse(jsonDataString);
+
+          // 检查是否有usage信息
+          if (jsonData.usage) {
+            totalTokens = jsonData.usage.total_tokens || 0;
+            promptTokens = jsonData.usage.prompt_tokens || 0;
+            completionTokens = jsonData.usage.completion_tokens || 0;
+            console.log("Token消耗统计:", {
+              total_tokens: totalTokens,
+              prompt_tokens: promptTokens,
+              completion_tokens: completionTokens,
+              model: modelName,
+            });
+          }
+
           if (jsonData.choices && jsonData.choices.length > 0) {
             res.write(`data: ${JSON.stringify(jsonData)}\n\n`);
             res.flush?.();
@@ -110,6 +182,31 @@ export default async function handler(req, res) {
         } catch (error) {
           buffer = jsonDataString; // 等待下一轮补全
         }
+      }
+    }
+
+    console.log("流式输出结束，最终Token消耗:", totalTokens);
+
+    // 更新模型的token使用量
+    if (totalTokens > 0 && user) {
+      try {
+        const em = await forkEntityManager();
+        const userEntity = await em.findOne(User, { id: Number(decoded.id) });
+        if (userEntity) {
+          const userModel = await em.findOne(Model, {
+            modelName: model,
+            user: userEntity,
+            activate: true,
+            isDeleted: false,
+          });
+          if (userModel) {
+            userModel.tokenUsage += totalTokens;
+            userModel.invokeTimes += 1;
+            await em.flush();
+          }
+        }
+      } catch (error) {
+        console.error("更新token使用量失败:", error);
       }
     }
 
