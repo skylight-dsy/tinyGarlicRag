@@ -3,7 +3,7 @@ import { Migration } from "@mikro-orm/migrations";
 export class Migration20251112044829 extends Migration {
 
   async up(): Promise<void> {
-    this.addSql("alter table `model` add `activate` tinyint(1) not null default true;");
+    this.addSql("ALTER TABLE `model` ADD `activate` TINYINT(1) NOT NULL DEFAULT 1;");
   }
 
   async down(): Promise<void> {

@@ -34,9 +34,22 @@ export default function ConfigModelPage() {
   const [isApiKeyEncrypted, setIsApiKeyEncrypted] = useState(false);
   const [validatedApiKey, setValidatedApiKey] = useState(""); // 保存验证成功的原始API key
 
+  // 使用统计相关状态
+  const [dateRange, setDateRange] = useState<[string, string] | null>(null);
+
   // 获取模型详情
   const { data: modelData, refetch: refetchModel } = trpc.manage.getModelById.useQuery(
     { id: Number(modelId) },
+    { enabled: !!modelId },
+  );
+
+  // 获取模型使用历史
+  const { data: usageHistoryData } = trpc.manage.getModelUsageHistory.useQuery(
+    {
+      modelId: Number(modelId),
+      ...(dateRange?.[0] && { startDate: dateRange[0] }),
+      ...(dateRange?.[1] && { endDate: dateRange[1] }),
+    },
     { enabled: !!modelId },
   );
 
@@ -389,6 +402,21 @@ export default function ConfigModelPage() {
           </ContentArea>
         );
       case 3:
+      // 计算统计数据
+      { const usageHistory = usageHistoryData?.data || [];
+        const totalTokenUsage = usageHistory.reduce((sum, item) => sum + item.tokenUsage, 0);
+        const totalInvokeTimes = usageHistory.reduce((sum, item) => sum + item.invokeTimes, 0);
+        const avgTokenUsage = usageHistory.length > 0 ? Math.round(totalTokenUsage / usageHistory.length) : 0;
+        const avgInvokeTimes = usageHistory.length > 0 ? Math.round(totalInvokeTimes / usageHistory.length) : 0;
+
+        // 准备图表数据
+        const chartData = usageHistory.map((item) => ({
+          date: item.date,
+          value: item.tokenUsage,
+        }));
+
+        console.log("图表数据:", chartData);
+
         return (
           <ContentArea>
             <SectionTitle>使用统计</SectionTitle>
@@ -399,6 +427,16 @@ export default function ConfigModelPage() {
                 placeholder={["开始日期", "结束日期"]}
                 format="YYYY-MM-DD"
                 style={{ width: 300 }}
+                onChange={(dates) => {
+                  if (dates?.[0] && dates[1]) {
+                    setDateRange([
+                      dates[0].format("YYYY-MM-DD"),
+                      dates[1].format("YYYY-MM-DD"),
+                    ]);
+                  } else {
+                    setDateRange(null);
+                  }
+                }}
               />
             </DateRangeRow>
 
@@ -412,7 +450,7 @@ export default function ConfigModelPage() {
                 <StatsIcon />
                 <StatsContent>
                   <StatsLabel>总用量</StatsLabel>
-                  <StatsValue>0 Tokens</StatsValue>
+                  <StatsValue>{totalTokenUsage.toLocaleString()} Tokens</StatsValue>
                 </StatsContent>
               </StatsCard>
               <Divider type="vertical" style={{ height: 60, margin: "0 24px" }} />
@@ -420,32 +458,30 @@ export default function ConfigModelPage() {
                 <StatsIcon />
                 <StatsContent>
                   <StatsLabel>日均用量</StatsLabel>
-                  <StatsValue>0 Tokens</StatsValue>
+                  <StatsValue>{avgTokenUsage.toLocaleString()} Tokens</StatsValue>
                 </StatsContent>
               </StatsCard>
             </StatsRow>
 
             <ChartContainer>
-              <Line
-                data={[
-                  { date: "2024-09-02", value: 120 },
-                  { date: "2024-09-03", value: 150 },
-                  { date: "2024-09-04", value: 80 },
-                  { date: "2024-09-05", value: 200 },
-                  { date: "2024-09-06", value: 180 },
-                  { date: "2024-09-07", value: 220 },
-                  { date: "2024-09-08", value: 160 },
-                  { date: "2024-09-09", value: 190 },
-                ]}
-                xField="date"
-                yField="value"
-                height={300}
-                smooth
-                color="#2597fe"
-                point={{ size: 4, shape: "circle" }}
-                xAxis={{ title: { text: "日期" } }}
-                yAxis={{ title: { text: "调用次数" } }}
-              />
+              {chartData.length > 0 ? (
+                <Line
+                  data={chartData}
+                  xField="date"
+                  yField="value"
+                  height={300}
+                  smooth
+                  color="#2597fe"
+                  point={{ size: 4, shape: "circle" }}
+                  xAxis={{ title: { text: "日期" } }}
+                  yAxis={{ title: { text: "Token使用量" } }}
+                />
+              ) : (
+                // eslint-disable-next-line @stylistic/max-len
+                <div style={{ height: 300, display: "flex", alignItems: "center", justifyContent: "center", color: "#999" }}>
+                  暂无数据
+                </div>
+              )}
             </ChartContainer>
 
             <SubSectionTitle>
@@ -458,7 +494,7 @@ export default function ConfigModelPage() {
                 <StatsIcon />
                 <StatsContent>
                   <StatsLabel>总调用次数</StatsLabel>
-                  <StatsValue>0</StatsValue>
+                  <StatsValue>{totalInvokeTimes.toLocaleString()}</StatsValue>
                 </StatsContent>
               </StatsCard>
               <Divider type="vertical" style={{ height: 60, margin: "0 24px" }} />
@@ -466,12 +502,12 @@ export default function ConfigModelPage() {
                 <StatsIcon />
                 <StatsContent>
                   <StatsLabel>日均调用次数</StatsLabel>
-                  <StatsValue>0</StatsValue>
+                  <StatsValue>{avgInvokeTimes.toLocaleString()}</StatsValue>
                 </StatsContent>
               </StatsCard>
             </StatsRow>
           </ContentArea>
-        );
+        ); }
       case 4:
         return (
           <ContentArea>

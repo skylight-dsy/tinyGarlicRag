@@ -17,6 +17,7 @@ import { getModelById } from "./getModelById";
 import { getModels } from "./getModels";
 import { getModelSupplies } from "./getModelSupplies";
 import { getModelTags } from "./getModelTags";
+import { getModelUsageHistory } from "./getModelUsageHistory";
 import { getOperationLogs } from "./getOperationLogs";
 import { userRouter as getTotalUsersSum } from "./getTotalUsersSum";
 import { getUserDepartment } from "./getUserDepartment";
@@ -53,4 +54,5 @@ export const manage = router({
   updateModel,
   updateModelStatus,
   validateModel,
+  getModelUsageHistory,
 });

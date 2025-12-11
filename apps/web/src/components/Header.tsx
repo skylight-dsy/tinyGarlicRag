@@ -68,6 +68,7 @@ const AppHeader: React.FC = () => {
       const map = {
         statisticsBoard: "dashboard",
         userManagement: "userManagement",
+        modelManagement: "modelManagement",
         operationLogs: "operationLogs",
         admin: "knowledgeBaseManagement",
         user: "togglePage",
@@ -112,6 +113,8 @@ const AppHeader: React.FC = () => {
       icon: <span><DashboardIcon /></span>, onClick: () => router.push("/manage/admin/statisticsBoard") },
     { key: "userManagement", label: "用户管理",
       icon: <span><UserManagementIcon /></span>, onClick: () => router.push("/manage/admin/userManagement") },
+    { key: "modelManagement", label: "大模型管理",
+      icon: <span><AdminIcon /></span>, onClick: () => router.push("/manage/admin/modelManagement") },
     { key: "operationLogs", label: "操作日志",
       icon: <span><OperationLogsIcon /></span>, onClick: () => router.push("/manage/admin/operationLogs") },
     { key: "knowledgeBaseManagement", label: "智能体管理",

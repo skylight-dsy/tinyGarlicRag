@@ -1,6 +1,7 @@
 import jwt from "jsonwebtoken";
 import { parseCookies,setCookie } from "nookies";
 import { Model } from "src/server/db/entities/model";
+import { ModelUsageLog } from "src/server/db/entities/modelUsageLog";
 import { User } from "src/server/db/entities/user";
 import { EXPIRE_TIME,JWT_SECRET } from "src/server/trpc/middleware/verifyToken";
 import { decryptApiKey } from "src/utils/encryption";
@@ -200,9 +201,36 @@ export default async function handler(req, res) {
             isDeleted: false,
           });
           if (userModel) {
+            // 更新模型总量
             userModel.tokenUsage += totalTokens;
             userModel.invokeTimes += 1;
+            
+            // 记录每日使用量
+            const today = new Date();
+            today.setHours(0, 0, 0, 0); // 设置为当天0点
+            
+            let usageLog = await em.findOne(ModelUsageLog, {
+              model: userModel,
+              date: today,
+            });
+            
+            if (usageLog) {
+              // 更新当天记录
+              usageLog.tokenUsage += totalTokens;
+              usageLog.invokeTimes += 1;
+            } else {
+              // 创建新的当天记录
+              usageLog = new ModelUsageLog({
+                model: userModel,
+                date: today,
+                tokenUsage: totalTokens,
+                invokeTimes: 1,
+              });
+              em.persist(usageLog);
+            }
+            
             await em.flush();
+            console.log("已更新模型使用量:", userModel.modelName, "总量:", userModel.tokenUsage, "调用次数:", userModel.invokeTimes);
           }
         }
       } catch (error) {
