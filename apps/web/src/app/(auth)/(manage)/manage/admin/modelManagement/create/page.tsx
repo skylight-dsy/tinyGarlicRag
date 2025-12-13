@@ -30,9 +30,16 @@ export default function CreateModelPage() {
   const [isApiKeyEncrypted, setIsApiKeyEncrypted] = useState(false);
   const [validatedApiKey, setValidatedApiKey] = useState(""); // 保存验证成功的原始API key
 
-  // 获取模型标签和供应商
+  // 获取模型标签
   const { data: modelTags, isLoading: tagsLoading } = trpc.manage.getModelTags.useQuery();
-  const { data: modelSupplies, isLoading: suppliesLoading } = trpc.manage.getModelSupplies.useQuery();
+
+  // 固定的模型供应商选项
+  const modelSupplyOptions = [
+    { label: "OpenAI-API-Compatible", value: 1 },
+    { label: "Gemini", value: 2 },
+    { label: "Ollama", value: 3 },
+    { label: "Anthropic", value: 4 },
+  ];
 
   // 创建模型mutation
   const createModelMutation = trpc.manage.createModel.useMutation();
@@ -268,13 +275,9 @@ export default function CreateModelPage() {
               <Label required>模型供应商</Label>
               <Select
                 placeholder="请选择模型供应商"
-                loading={suppliesLoading}
                 value={selectedSupply}
                 onChange={setSelectedSupply}
-                options={modelSupplies?.data?.map((supply) => ({
-                  label: supply.name,
-                  value: supply.id,
-                }))}
+                options={modelSupplyOptions}
                 style={{ width: "100%" }}
               />
             </FormItem>

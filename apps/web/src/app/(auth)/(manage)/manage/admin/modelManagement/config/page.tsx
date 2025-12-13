@@ -53,9 +53,16 @@ export default function ConfigModelPage() {
     { enabled: !!modelId },
   );
 
-  // 获取模型标签和供应商
+  // 获取模型标签
   const { data: modelTags } = trpc.manage.getModelTags.useQuery();
-  const { data: modelSupplies } = trpc.manage.getModelSupplies.useQuery();
+
+  // 固定的模型供应商选项
+  const modelSupplyOptions = [
+    { label: "OpenAI-API-Compatible", value: 1 },
+    { label: "Gemini", value: 2 },
+    { label: "Ollama", value: 3 },
+    { label: "Anthropic", value: 4 },
+  ];
 
   // 更新模型状态 mutation
   const updateModelStatusMutation = trpc.manage.updateModelStatus.useMutation();
@@ -347,10 +354,7 @@ export default function ConfigModelPage() {
                 placeholder="请选择模型供应商"
                 value={selectedSupply}
                 onChange={setSelectedSupply}
-                options={modelSupplies?.data?.map((supply) => ({
-                  label: supply.name,
-                  value: supply.id,
-                }))}
+                options={modelSupplyOptions}
                 style={{ width: "100%" }}
               />
             </FormItem>
