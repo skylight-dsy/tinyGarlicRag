@@ -20,10 +20,12 @@ import ChangeUserDeptModal from "./Components/ChangeUserDeptModal";
 import DepartmentModal from "./Components/DepartmentModal";
 import EditUserModal from "./Components/EditUserModal";
 import PermissionModal from "./Components/PermissionModal";
-import Sidebar from "./Components/Sidebar"; // 新拆分的Sidebar组件
+import Sidebar from "./Components/Sidebar";
 
 const PRIMARY_COLOR = "#2597fe";
 
+// ✅ 全部成员的特殊 key
+const ALL_MEMBERS_KEY = "all-members";
 
 function findNodeById(tree: DepartmentTreeNode[], id: string | number): DepartmentTreeNode | undefined {
   for (const node of tree) {
@@ -58,7 +60,8 @@ interface DepartmentTreeNode {
 }
 
 const UserManagement: React.FC = () => {
-  const [selectedDeptKey, setSelectedDeptKey] = useState<string>("1");
+  // ✅ 初始化为 "all-members"，显示全部用户
+  const [selectedDeptKey, setSelectedDeptKey] = useState<string>(ALL_MEMBERS_KEY);
   const [searchKeyword, setSearchKeyword] = useState("");
   const [searchRole, setSearchRole] = useState<"USER" | "ADMIN" | "LIBRARY_ADMIN" | null>(null);
   const [selectedUserIds, setSelectedUserIds] = useState<number[]>([]);
@@ -76,7 +79,7 @@ const UserManagement: React.FC = () => {
   const [parentId, setParentId] = useState<number | null>(null);
 
   const [openModal, setOpenModal] =
-  React.useState<"addUser" | "department" | "permission" | "changeUserDept" | "editUser" | null>(null);
+    React.useState<"addUser" | "department" | "permission" | "changeUserDept" | "editUser" | null>(null);
 
   const { data: deptTreeData, isLoading: deptLoading, refetch: refetchDeptTree }
     = trpc.manage.departmentTreeRouter.useQuery();
@@ -195,14 +198,18 @@ const UserManagement: React.FC = () => {
     );
   }
 
-  // 用户查询
+  // ✅ 修改：根据 selectedDeptKey 判断是否查询全部用户
   const {
     data: userData,
     isLoading: userIsLoading,
     refetch: refetchUserData,
   } = trpc.manage.getAllUsersInDepartment.useQuery({
-    department: selectedDeptKey.includes("-unassigned")
-      ? Number(selectedDeptKey.split("-")[0]) : Number(selectedDeptKey),
+    // ✅ 如果是 "all-members"，传递 null 或特殊标记来获取全部用户
+    department: selectedDeptKey === ALL_MEMBERS_KEY
+      ? null
+      : (selectedDeptKey.includes("-unassigned")
+        ? Number(selectedDeptKey.split("-")[0])
+        : Number(selectedDeptKey)),
     name: searchKeyword || undefined,
     role: searchRole || undefined,
     onlyUnassigned: selectedDeptKey.includes("-unassigned") ? true : false,
@@ -224,9 +231,12 @@ const UserManagement: React.FC = () => {
     (userData?.data || []).find((u) => u.id === selectedUserIds[0])?.role : undefined;
 
   function handleDeptSelect(selectedKeys: React.Key[], _info: any) {
-    setSelectedDeptKey(String(selectedKeys[0]));
+    // ✅ 如果点击的是"全部成员"，设置为 ALL_MEMBERS_KEY
+    const key = String(selectedKeys[0]);
+    setSelectedDeptKey(key);
     setSelectedUserIds([]);
   }
+
   function handleUserCheck(userId: number) {
     setSelectedUserIds((prev) =>
       prev.includes(userId) ? prev.filter((id) => id !== userId) : [...prev, userId],
@@ -368,7 +378,9 @@ const UserManagement: React.FC = () => {
       message.error("未找到目标用户");
       return;
     }
-    const enabled = !user.enabled;
+    // ✅ 修改：enabled 现在是 number（0 或 1），需要转换为 boolean
+    const isCurrentlyEnabled = user.enabled === 1;
+    const enabled = !isCurrentlyEnabled;
     const text = enabled ? "启用" : "停用";
     try {
       changeUserStatus.mutate(
@@ -493,7 +505,8 @@ const UserManagement: React.FC = () => {
               <UserCardStyled
                 key={user.id}
                 $checked={selectedUserIds.includes(user.id)}
-                enabled={user.enabled}
+                // ✅ 修改：enabled 现在是 number，需要转换为 boolean 用于样式
+                enabled={user.enabled === 1}
                 onClick={() => handleUserCheck(user.id)}
               >
                 <div style={{ display: "flex", alignItems: "center", marginBottom: 4 }}>
@@ -526,10 +539,11 @@ const UserManagement: React.FC = () => {
                       }}
                     />
                   </Tooltip>
-                  <Tooltip title={user.enabled ? "停用" : "启用"}>
+                  {/* ✅ 修改：enabled 现在是 number，需要转换为 boolean 判断 */}
+                  <Tooltip title={user.enabled === 1 ? "停用" : "启用"}>
                     <Button
                       shape="circle"
-                      icon={user.enabled ? <StopOutlined /> : <CheckCircleOutlined />}
+                      icon={user.enabled === 1 ? <StopOutlined /> : <CheckCircleOutlined />}
                       type="text"
                       onClick={() => handleChangeUserStatus(user.id)}
                     />

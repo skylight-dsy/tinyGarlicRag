@@ -70,9 +70,11 @@ export const FileTable: React.FC<FileTableProps> = ({
     };
   });
 
-  // 修改：从后端返回的数据中获取已完成的文件数和总数
-  const completedCount = data?.completed_count || 0;
+  // ✅ 修改：从后端返回的数据中获取已解析和未解析的文件数
+  const parsedCount = data?.parsed || 0;
+  const unparsedCount = data?.unparsed || 0;
   const totalCount = data?.total || 0;
+  const parseProgress = data?.parseProgress || 0; // 解析进度百分比
 
   const columns = [
     {
@@ -141,13 +143,23 @@ export const FileTable: React.FC<FileTableProps> = ({
     },
     {
       title: () => (
-        <>
-          解析进度（{completedCount}/{totalCount}）
-        </>
+        <Tooltip
+          title={(
+            <>
+              <div>已解析: {parsedCount}</div>
+              <div>未解析: {unparsedCount}</div>
+              <div>总计: {totalCount}</div>
+            </>
+          )}
+        >
+          <span style={{ cursor: "help" }}>
+            知识库解析进度 ({parsedCount}/{totalCount})
+          </span>
+        </Tooltip>
       ),
       dataIndex: "progress",
       render: (progress: number, record: any) => (
-        <div style={{ display: "flex", alignItems: "center" }}>
+        <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
           <Tooltip
             title={(
               <>
@@ -172,12 +184,11 @@ export const FileTable: React.FC<FileTableProps> = ({
                 e.stopPropagation();
                 onReparse(record.id);
               }}
-              style={{ marginLeft: 8 }}
             />
           </Tooltip>
         </div>
       ),
-      width: 160,
+      width: 200,
     },
     {
       title: "操作",

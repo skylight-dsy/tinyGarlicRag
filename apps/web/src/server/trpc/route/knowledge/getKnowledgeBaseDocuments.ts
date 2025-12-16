@@ -9,6 +9,7 @@ import { forkEntityManager } from "src/utils/getOrm";
 import { z } from "zod";
 
 const API_URL = process.env.REMOTE_URL + "/v1/document/list";
+const COUNT_STATUS_URL = process.env.REMOTE_URL + "/v1/document/count_status";
 const API_KEY = "ragflow-NlYWJiYzk2YzY4NDExZWY4NjNhMDA1MD";
 
 interface Document {
@@ -54,10 +55,32 @@ interface ApiResponse {
   retmsg: string;
 }
 
+interface CountStatusResponse {
+  data: {
+    parsed: number;
+    unparsed: number;
+  };
+  retcode: number;
+  retmsg: string;
+}
+
+// 映射排序字段到远程后端的字段名
+function mapSortField(field: string): string {
+  const fieldMap: Record<string, string> = {
+    create_date: "create_date",
+    update_date: "update_date",
+    process_begin_at: "process_begin_at",
+    name: "name",
+    size: "size",
+    progress: "progress",
+  };
+  return fieldMap[field] || "create_date";
+}
+
 export const getKnowledgeBaseDocuments = libraryAdminAuthProcedure
   .meta({
     openapi: {
-      method: "POST",
+      method: "GET",
       path: "/knowledge-base/get-documents",
       tags: ["knowledge-base"],
       summary: "获取指定智能体中的文件列表",
@@ -68,6 +91,10 @@ export const getKnowledgeBaseDocuments = libraryAdminAuthProcedure
       kbId: z.number().min(1, "智能体ID不能为空"),
       page: z.number().min(1).default(1),
       page_size: z.number().min(1).max(100).default(15),
+      orderby: z
+        .enum(["create_date", "update_date", "process_begin_at", "name", "size", "progress", "chunk_num"])
+        .default("create_date"),
+      desc: z.boolean().default(false), // true 表示降序，false 表示升序
     }),
   )
   .query(async ({ input, ctx: { user } }) => {
@@ -86,14 +113,49 @@ export const getKnowledgeBaseDocuments = libraryAdminAuthProcedure
     }
     const knowledgeBaseID = knowledgeBase.knowledgeBaseId;
 
-    // ✅ 构建 API 请求 URL（获取所有文档数据，不分页）
-    const url = new URL(API_URL);
-    url.searchParams.append("kb_id", knowledgeBaseID);
-    url.searchParams.append("user_id", foundUser.id.toString());
-    url.searchParams.append("page", "1");
-    url.searchParams.append("page_size", "100000");
-
     try {
+      // ✅ 先获取文档总数和解析进度
+      const countUrl = new URL(COUNT_STATUS_URL);
+      countUrl.searchParams.append("kb_id", knowledgeBaseID);
+
+      const countResponse = await fetch(countUrl.toString(), {
+        method: "GET",
+        headers: {
+          Authorization: `Bearer ${API_KEY}`,
+        },
+      });
+
+      if (!countResponse.ok) {
+        throw new TRPCError({
+          code: "INTERNAL_SERVER_ERROR",
+          message: "获取文档状态失败",
+        });
+      }
+
+      const countData = (await countResponse.json()) as CountStatusResponse;
+      const { parsed, unparsed } = countData.data;
+      const totalDocs = parsed + unparsed;
+
+      // ✅ 验证页码有效性
+      const pageSize = input.page_size;
+      const totalPages = Math.ceil(totalDocs / pageSize);
+
+      if (input.page > totalPages && totalDocs > 0) {
+        throw new TRPCError({
+          code: "BAD_REQUEST",
+          message: `页码超出范围，总共 ${totalPages} 页`,
+        });
+      }
+
+      // ✅ 构建文档列表 API 请求 URL（直接传递分页和排序参数）
+      const url = new URL(API_URL);
+      url.searchParams.append("kb_id", knowledgeBaseID);
+      url.searchParams.append("user_id", foundUser.id.toString());
+      url.searchParams.append("page", input.page.toString());
+      url.searchParams.append("page_size", pageSize.toString());
+      url.searchParams.append("orderby", mapSortField(input.orderby));
+      url.searchParams.append("desc", input.desc.toString());
+
       // 发送 GET 请求
       const response = await fetch(url.toString(), {
         method: "GET",
@@ -101,6 +163,7 @@ export const getKnowledgeBaseDocuments = libraryAdminAuthProcedure
           Authorization: `Bearer ${API_KEY}`,
         },
       });
+
       if (!response.ok) {
         const errorText = await response.text();
         throw new TRPCError({
@@ -118,50 +181,18 @@ export const getKnowledgeBaseDocuments = libraryAdminAuthProcedure
         });
       }
 
-      const documents = data.data.docs;
-
-      // **按 process_begin_at 时间升序排序**
-      documents.sort(
-        (a, b) => new Date(a.process_begin_at).getTime() - new Date(b.process_begin_at).getTime(),
-      );
-
-      // ✅ 计算分页信息
-      const totalDocs = documents.length;
-      const page = input.page;
-      const pageSize = input.page_size;
-      const totalPages = Math.ceil(totalDocs / pageSize);
-
-      // ✅ 验证页码有效性
-      if (page > totalPages && totalDocs > 0) {
-        throw new TRPCError({
-          code: "BAD_REQUEST",
-          message: `页码超出范围，总共 ${totalPages} 页`,
-        });
-      }
-
-      // ✅ 对文档进行分页切割
-      const startIndex = (page - 1) * pageSize;
-      const endIndex = startIndex + pageSize;
-      const paginatedDocuments = documents.slice(startIndex, endIndex);
-
-      // **计算整体解析进度**
-      const overallProgress =
-        totalDocs > 0
-          ? (documents.reduce((sum, doc) => sum + doc.progress * 100, 0) / (totalDocs * 100)) * 100
-          : 0;
-
-      // **新增：计算所有文件中解析完成（progress === 1）的数量**
-      const completedCount = documents.filter((doc) => doc.progress === 1).length;
-
       return {
         status: "success",
-        data: paginatedDocuments, // ✅ 返回分页后的数据
+        data: data.data.docs, // ✅ 直接返回远程后端的分页数据
         total: totalDocs,
-        page,
+        page: input.page,
         pageSize,
         totalPages,
-        overall_progress: Math.round(overallProgress),
-        completed_count: completedCount, // 新增：已完成的文件数
+        parsed, // 已解析文档数
+        unparsed, // 未解析文档数
+        parseProgress: totalDocs > 0 ? Math.round((parsed / totalDocs) * 100) : 0, // 解析进度百分比
+        orderby: input.orderby,
+        desc: input.desc,
       };
     } catch (error) {
       throw new TRPCError({

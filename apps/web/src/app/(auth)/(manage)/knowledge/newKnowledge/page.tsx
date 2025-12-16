@@ -372,7 +372,7 @@ const KnowledgeBaseEditPage = () => {
         <>
           解析状态
           <Progress
-            percent={Number((data?.overall_progress) ?? 0)}
+            percent={0}
             size={{ width: 200 }}
             style={{ marginLeft: 20 }}
           />

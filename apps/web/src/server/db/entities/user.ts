@@ -17,13 +17,13 @@ export class User {
   phone?: string;
   email?: string;
   password!: string;
-  delete: boolean;
+  delete: boolean; // ✅ 保持 boolean，但会映射到 TINYINT
   createTime?: Date;
   updateTime?: Date;
   department?: Department;
   title?: string;
   remark?: string;
-  enabled: boolean;
+  enabled: boolean; // ✅ 保持 boolean，但会映射到 TINYINT
 
   constructor(init: {
     name: string;
@@ -46,11 +46,11 @@ export class User {
     this.phone = init.phone;
     this.email = init.email;
     this.password = init.password;
-    this.delete = init.delete || false;
+    this.delete = init.delete ?? false; // ✅ 改为 ?? 而不是 ||
     this.department = init.department;
     this.title = init.title;
     this.remark = init.remark;
-    this.enabled = init.enabled || true;
+    this.enabled = init.enabled ?? true; // ✅ 改为 ?? 而不是 ||
 
     if (init.createTime) {
       this.createTime = init.createTime;
@@ -74,10 +74,18 @@ roleEntitySchema.addEnum("role", String, { items: () => Role });
 roleEntitySchema.addProperty("phone", String, { nullable: true });
 roleEntitySchema.addProperty("email", String, { nullable: true });
 roleEntitySchema.addProperty("password", String);
-roleEntitySchema.addProperty("delete", Boolean, { default: false });
+// columnType 改为 TINYINT，这样会自动处理 boolean <-> 0/1 的转换
+roleEntitySchema.addProperty("delete", Boolean, {
+  default: false,
+  columnType: "tinyint", // ✅ 改为 tinyint
+});
 roleEntitySchema.addProperty("title", String, { nullable: true });
 roleEntitySchema.addProperty("remark", String, { nullable: true });
-roleEntitySchema.addProperty("enabled", Boolean, { default: true });
+// columnType 改为 TINYINT
+roleEntitySchema.addProperty("enabled", Boolean, {
+  default: true,
+  columnType: "tinyint", //  改为 tinyint
+});
 roleEntitySchema.addProperty("createTime", Date, { columnType: DATETIME_TYPE, defaultRaw: CURRENT_TIMESTAMP });
 roleEntitySchema.addProperty("updateTime", Date, {
   columnType: DATETIME_TYPE, defaultRaw: CURRENT_TIMESTAMP, onUpdate: () => new Date(),

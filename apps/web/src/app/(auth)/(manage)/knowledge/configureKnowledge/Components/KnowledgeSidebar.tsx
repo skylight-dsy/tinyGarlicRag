@@ -10,7 +10,7 @@ interface KnowledgeSidebarProps {
   activeTab: string;
   onTabChange: (tab: string) => void;
   disabledTabs?: string[];
-  headerHeight?: number; // ✅ 添加 header 高度参数
+  headerHeight?: number;
 }
 
 export const KnowledgeSidebar: React.FC<KnowledgeSidebarProps> = ({
@@ -18,9 +18,8 @@ export const KnowledgeSidebar: React.FC<KnowledgeSidebarProps> = ({
   activeTab,
   onTabChange,
   disabledTabs = [],
-  headerHeight = 64, // ✅ 默认 64px
+  headerHeight = 64,
 }) => {
-  const [collapsed, setCollapsed] = useState(false);
   const [openKeys, setOpenKeys] = useState<string[]>(["1", "2", "3"]);
 
   const menuItems = [
@@ -53,18 +52,7 @@ export const KnowledgeSidebar: React.FC<KnowledgeSidebarProps> = ({
   ];
 
   const handleOpenChange = (keys: string[]) => {
-    if (!collapsed) {
-      setOpenKeys(keys);
-    }
-  };
-
-  const handleCollapse = (value: boolean) => {
-    setCollapsed(value);
-    if (value) {
-      setOpenKeys([]);
-    } else {
-      setOpenKeys(["1", "2", "3"]);
-    }
+    setOpenKeys(keys);
   };
 
   const handleMenuItemClick = (key: string) => {
@@ -78,15 +66,11 @@ export const KnowledgeSidebar: React.FC<KnowledgeSidebarProps> = ({
     <>
       <Sider
         theme="light"
-        collapsible
-        collapsed={collapsed}
-        onCollapse={handleCollapse}
         width={200}
-        collapsedWidth={80}
         style={{
           position: "fixed",
           left: 0,
-          top: 0, // ✅ 从顶部开始
+          top: 0,
           bottom: 0,
           height: "100vh",
           overflow: "auto",
@@ -95,7 +79,7 @@ export const KnowledgeSidebar: React.FC<KnowledgeSidebarProps> = ({
           background: "#fff",
         }}
       >
-        {/* ✅ 占位符，为 header 留出空间 */}
+        {/* 占位符，为 header 留出空间 */}
         <div
           style={{
             height: headerHeight,
@@ -105,19 +89,19 @@ export const KnowledgeSidebar: React.FC<KnowledgeSidebarProps> = ({
         {/* 标题区域 */}
         <div
           style={{
-            padding: collapsed ? "16px 8px" : "16px",
+            padding: "16px",
             textAlign: "center",
             borderBottom: "1px solid #f0f0f0",
             background: "#fff",
             position: "sticky",
-            top: headerHeight, // ✅ 从 header 下方开始粘性定位
+            top: headerHeight,
             zIndex: 1,
           }}
         >
           <div
             style={{
               fontWeight: 600,
-              fontSize: collapsed ? "14px" : "16px",
+              fontSize: "16px",
               whiteSpace: "nowrap",
               overflow: "hidden",
               textOverflow: "ellipsis",
@@ -125,7 +109,7 @@ export const KnowledgeSidebar: React.FC<KnowledgeSidebarProps> = ({
             }}
             title={name}
           >
-            {collapsed ? name.slice(0, 2) : name}
+            {name}
           </div>
         </div>
 
@@ -153,7 +137,7 @@ export const KnowledgeSidebar: React.FC<KnowledgeSidebarProps> = ({
                   onClick={() => handleMenuItemClick(item.key)}
                   disabled={disabledTabs.includes(item.key)}
                   style={{
-                    paddingLeft: collapsed ? "24px" : "48px",
+                    paddingLeft: "48px",
                     margin: "4px 0",
                     opacity: disabledTabs.includes(item.key) ? 0.5 : 1,
                     cursor: disabledTabs.includes(item.key) ? "not-allowed" : "pointer",
@@ -170,9 +154,8 @@ export const KnowledgeSidebar: React.FC<KnowledgeSidebarProps> = ({
       {/* 占位元素，防止内容被固定定位的侧边栏遮挡 */}
       <div
         style={{
-          width: collapsed ? 80 : 200,
+          width: 200,
           flexShrink: 0,
-          transition: "width 0.2s",
         }}
       />
     </>

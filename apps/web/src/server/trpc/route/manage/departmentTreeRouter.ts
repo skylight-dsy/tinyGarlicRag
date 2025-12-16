@@ -104,24 +104,50 @@ export const departmentTreeRouter = libraryAdminAuthProcedure
   .query(async ({ input }) => {
     const em: EntityManager = await forkEntityManager();
     try {
-      // 查全部部门
-      const allDepts = await em.find(Department, {}, { populate: ["parent"], orderBy: { id: "ASC" } });
+      // ✅ 查全部部门
+      const allDepts = await em.find(
+        Department,
+        {},
+        { populate: ["parent"], orderBy: { id: "ASC" } },
+      );
 
-      // 查所有用户，只查id和department
-      const allUsers = await em.find(User, { delete: false }, { fields: ["id", "department"]});
+      // ✅ 查所有未删除用户（包含部门信息）
+      const allUsers = await em.find(
+        User,
+        { delete: false },
+        { populate: ["department"]}, // ✅ 使用 populate 获取关系
+      );
 
-      // 查所有用户-部门映射关系
+      // ✅ 查所有未删除用户的部门-用户映射关系
       const allRelations = await em.find(
         DepartmentUserRelation,
-        {},
+        {
+          user: { delete: false }, // ✅ 只查未删除用户的关系
+        },
         { populate: ["user", "department"]},
       );
 
-      // 统计每个部门下直属用户数
+      // ✅ 统计每个部门下直属未删除用户数
       const userCountMap = new Map<number, number>();
+
+      // 方式1：从 user.department 统计（主部门）
+      for (const user of allUsers) {
+        if (user.department && user.department.id) {
+          const deptId = user.department.id;
+          userCountMap.set(deptId, (userCountMap.get(deptId) || 0) + 1);
+        }
+      }
+
+      // 方式2：从 department_user_relation 统计（附加部门）
       for (const rel of allRelations) {
         const deptId = rel.department.id;
-        userCountMap.set(deptId, (userCountMap.get(deptId) || 0) + 1);
+        // ✅ 避免重复计数：只计算不在 user.department 中的用户
+        const userInMainDept = allUsers.some(
+          (u) => u.id === rel.user.id && u.department?.id === deptId,
+        );
+        if (!userInMainDept) {
+          userCountMap.set(deptId, (userCountMap.get(deptId) || 0) + 1);
+        }
       }
 
       const maxLevel = input?.level;
