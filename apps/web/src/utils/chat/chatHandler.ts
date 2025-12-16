@@ -2,12 +2,24 @@ import { DocItem, Message } from "src/models/message";
 import { KnowledgeBase } from "src/types/knowledgeBase";
 import { formatToValidJSON, isValidJSON } from "src/utils/jsonUtils";
 
-import { getConversationSummaryUrl, getLastReferencesUrl,sendQueryUrl } from "../fetchUrls";
+import { getConversationSummaryUrl, sendQueryUrl } from "../fetchUrls";
 
 interface History {
   role: string;
   content: string;
 }
+
+// 将后端返回的 chunk 转换为 DocItem 格式
+const convertChunkToDocItem = (chunk: any): DocItem => {
+  return {
+    content_ltks: chunk.content_with_weight || chunk.content_ltks || null,
+    img_id: chunk.img_id || null,
+    image_base64: null, // 后端返回中没有这个字段，设为 null
+    docName: chunk.doc_name || "",
+    kb_name: undefined, // 需要从 doc_aggs 中获取，或者保持 undefined
+    chunk_name: chunk.chunk_name || "",
+  };
+};
 
 export const handleSend = async (
   text: string,
@@ -106,6 +118,8 @@ ${text}`
   let thinkEndTime: number | null = null;
   let finalStreamedText = ""; // 全局变量，记录已流式输出的正文内容
 
+  // 用于存储最后一个包的引用数据
+  let lastReferenceData: any = null;
 
   try {
     const response = await fetch(sendQueryUrl, {
@@ -172,6 +186,11 @@ ${text}`
             const currentAnswer = jsonData.data?.answer || "";
 
             allAnswer = currentAnswer;
+
+            // 保存引用数据（每次都更新，最后一次就是完整的）
+            if (jsonData.data?.reference) {
+              lastReferenceData = jsonData.data.reference;
+            }
 
             // 判断是否在思考阶段
             const thinkStart = currentAnswer.indexOf("<think>");
@@ -322,26 +341,32 @@ ${text}`
       }
     }
 
+    // 从流式返回的数据中提取引用信息，转换为 DocItem 格式
     let docsData: DocItem[] | undefined = undefined;
 
-    try {
-      const docsResponse = await fetch(`${getLastReferencesUrl}?conversationId=${conversationId}`, {
-        method: "GET",
-      });
-
-      if (!docsResponse.ok) {
-        throw new Error(`获取引用数据失败: ${docsResponse.statusText}`);
+    if (lastReferenceData?.chunks && lastReferenceData.chunks.length > 0) {
+      // 创建 doc_id 到 kb_name 的映射
+      const docIdToKbName: Record<string, string> = {};
+      if (lastReferenceData.doc_aggs) {
+        lastReferenceData.doc_aggs.forEach((agg: any) => {
+          if (agg.doc_id && agg.kb_name) {
+            docIdToKbName[agg.doc_id] = agg.kb_name;
+          }
+        });
       }
 
-      docsData = await docsResponse.json();
-    } catch (error) {
-      console.error("获取引用数据时发生错误:", error);
-
-      // 即使引用数据获取失败，也不会影响其他流程
-      docsData = undefined; // 设置引用数据为 null，继续后续流程
+      // 转换 chunks 为 DocItem 格式
+      docsData = lastReferenceData.chunks.map((chunk: any): DocItem => {
+        return {
+          content_ltks: chunk.content_with_weight || chunk.content_ltks || null,
+          img_id: chunk.img_id || null,
+          image_base64: null,
+          docName: chunk.doc_name || "",
+          kb_name: docIdToKbName[chunk.doc_id] || undefined,
+          chunk_name: chunk.chunk_name || "",
+        };
+      });
     }
-
-    // const docsData = undefined;
 
     // 计算最终思考时间
     const finalThinkTime = thinkStartTime && thinkEndTime
@@ -363,6 +388,7 @@ ${text}`
       conversationCreateTime: new Date(),
       tokenGenerationSpeed,
     });
+
     let sanitizedDocs;
     if (docsData) {
       // 处理引用数据
