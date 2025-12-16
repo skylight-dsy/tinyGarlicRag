@@ -36,6 +36,7 @@ export const validateModel = libraryAdminAuthProcedure
   .mutation(async ({ input, ctx: { user } }) => {
     const { modelName, apiUrl, apiKey, modelId } = input;
 
+    console.log(apiUrl, apiKey, modelName);
     try {
       const response = await fetch(apiUrl, {
         method: "POST",
@@ -54,7 +55,7 @@ export const validateModel = libraryAdminAuthProcedure
 
       if (response.status === 200) {
         const encryptedKey = encryptApiKey(apiKey);
-        
+
         // 验证成功，加密保存API Key
         if (modelId) {
           const em: EntityManager = await forkEntityManager();
@@ -72,7 +73,7 @@ export const validateModel = libraryAdminAuthProcedure
           // 创建模式：临时存储加密的key，使用更简单的key格式
           const sessionKey = `${user?.id}_${modelName}`;
           validatedApiKeys.set(sessionKey, encryptedKey);
-          
+
           // 5分钟后清理
           setTimeout(() => {
             validatedApiKeys.delete(sessionKey);

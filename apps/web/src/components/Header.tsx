@@ -7,6 +7,7 @@ import React, { useEffect, useState } from "react";
 import TinyGarlicIcon, {
   AdminIcon,
   DashboardIcon,
+  LLMManagementIcon,
   MessageIcon,
   OperationLogsIcon,
   UserIcon,
@@ -114,7 +115,7 @@ const AppHeader: React.FC = () => {
     { key: "userManagement", label: "用户管理",
       icon: <span><UserManagementIcon /></span>, onClick: () => router.push("/manage/admin/userManagement") },
     { key: "modelManagement", label: "大模型管理",
-      icon: <span><AdminIcon /></span>, onClick: () => router.push("/manage/admin/modelManagement") },
+      icon: <span><LLMManagementIcon /></span>, onClick: () => router.push("/manage/admin/modelManagement") },
     { key: "operationLogs", label: "操作日志",
       icon: <span><OperationLogsIcon /></span>, onClick: () => router.push("/manage/admin/operationLogs") },
     { key: "knowledgeBaseManagement", label: "智能体管理",
