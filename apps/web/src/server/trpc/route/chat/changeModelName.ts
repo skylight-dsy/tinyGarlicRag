@@ -87,7 +87,7 @@ export const changeConversationModel = authProcedure
         system: knowledgeBaseLLM?.systemPrompt ?? "{knowledge}",
         empty_response: knowledgeBaseLLM?.emptyResponse ?? "Sorry! 智能体中未找到相关内容！",
         prologue: knowledgeBaseLLM?.prologue ?? "您好，我是小蒜，请问有什么可以帮你的吗。",
-        self_rag: knowledgeBaseLLM?.selfRag ?? false,
+        self_rag: knowledgeBaseLLM?.selfRag ?? true,
         parameters: knowledgeBaseLLM?.parameters ?? [{ key: "knowledge", optional: false }],
         quote: knowledgeBaseLLM?.quote ?? true,
       },

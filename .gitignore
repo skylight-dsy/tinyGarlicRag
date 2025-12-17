@@ -12,6 +12,7 @@ version.json
 .pnpm-store
 .DS_Store
 .idea/
+.env.development
 
 uploads/*
 !uploads/.gitkeep

@@ -1,13 +1,15 @@
 import { DownOutlined, UpOutlined } from "@ant-design/icons";
-import { Avatar, Button, Card, Image, Tag, Tooltip } from "antd";
-import React from "react";
+import { Avatar, Button, Card, Image, Spin, Tag, Tooltip } from "antd";
+import React, { useEffect, useState } from "react";
 import Markdown from "react-markdown";
 import rehypeKatex from "rehype-katex";
 import remarkGfm from "remark-gfm";
 import remarkMath from "remark-math";
 import { DEFAULT_BACKGROUND_COLOR, DEFAULT_PRIMARY_COLOR } from "src/app/clientLayout";
 import TinyGarlicIcon from "src/icons/tinyGarlicIcon";
+import type { DocItem as DocItemType } from "src/models/message";
 import { Message } from "src/models/message";
+import { fetchImageUrl } from "src/utils/fetchUrls";
 import styled from "styled-components";
 
 import { CopyIcon, DislikeIcon, LikeIcon, RetryIcon } from "../Icons";
@@ -29,11 +31,108 @@ interface AssistantMessageCardProps {
   expandedDocsState: Record<number, boolean>;
   toggleDocExpansion: (messageIndex: number, docIndex: number) => void;
   toggleDocItem: (docIndex: number) => void;
-  isReportFile: boolean; // 是否是报告文件
+  isReportFile: boolean;
   setFullReportVisible: React.Dispatch<React.SetStateAction<boolean>>;
   handleShowFullReport: (title: string, messageId: number) => void;
   setReportTitle: React.Dispatch<React.SetStateAction<string>>;
 }
+
+// 单个图片组件：支持从 img_id 加载图片
+interface DocImageProps {
+  doc: DocItemType;
+  imageIndex: number;
+  messageIndex: number;
+}
+
+const DocImage: React.FC<DocImageProps> = ({ doc, imageIndex, messageIndex }) => {
+  const [imageSrc, setImageSrc] = useState<string | null>(null);
+  const [loading, setLoading] = useState<boolean>(false);
+  const [error, setError] = useState<boolean>(false);
+
+  useEffect(() => {
+    let isMounted = true;
+    let objectUrl: string | null = null;
+
+    const loadImage = async () => {
+      // 优先使用已有的 image_base64
+      if (doc.image_base64 && doc.image_base64.trim() !== "") {
+        if (isMounted) {
+          setImageSrc(`data:image/jpeg;base64,${doc.image_base64}`);
+        }
+        return;
+      }
+
+      // 如果有 img_id，则调用 API 获取图片
+      if (doc.img_id) {
+        if (isMounted) {
+          setLoading(true);
+          setError(false);
+        }
+        try {
+          const response = await fetch(`${fetchImageUrl}?imgId=${encodeURIComponent(doc.img_id)}`);
+          if (!response.ok) {
+            throw new Error(`HTTP ${response.status}`);
+          }
+          const blob = await response.blob();
+          objectUrl = URL.createObjectURL(blob);
+          if (isMounted) {
+            setImageSrc(objectUrl);
+          }
+        } catch (err) {
+          console.error("加载图片失败:", err);
+          if (isMounted) {
+            setError(true);
+          }
+        } finally {
+          if (isMounted) {
+            setLoading(false);
+          }
+        }
+      }
+    };
+
+    loadImage();
+
+    // 清理函数
+    return () => {
+      isMounted = false;
+      if (objectUrl) {
+        URL.revokeObjectURL(objectUrl);
+      }
+    };
+  }, [doc.image_base64, doc.img_id]);
+
+  if (loading) {
+    return (
+      <ImagePlaceholder>
+        <Spin size="small" />
+      </ImagePlaceholder>
+    );
+  }
+
+  if (error || !imageSrc) {
+    return (
+      <ImagePlaceholder>
+        <span style={{ color: "#999", fontSize: "12px" }}>加载失败</span>
+      </ImagePlaceholder>
+    );
+  }
+
+  return (
+    <Image
+      key={`img-${messageIndex}-${imageIndex}`}
+      src={imageSrc}
+      alt={`图片 ${imageIndex + 1}`}
+      width={100}
+      height={100}
+      style={{
+        objectFit: "cover",
+        cursor: "pointer",
+        borderRadius: "10px",
+      }}
+    />
+  );
+};
 
 const AssistantMessageCard: React.FC<AssistantMessageCardProps> = ({
   message,
@@ -57,7 +156,6 @@ const AssistantMessageCard: React.FC<AssistantMessageCardProps> = ({
 }) => {
   // 如果是报告文件，单独渲染
   if (isReportFile) {
-    // 假设 message.text 是报告标题，message.createTime 是 ISO 字符串
     const title = message.text || "基于大纲生成文档";
     setReportTitle(title);
     return (
@@ -77,9 +175,15 @@ const AssistantMessageCard: React.FC<AssistantMessageCardProps> = ({
     );
   }
 
-  // 普通消息卡片
-  const imageDocs = message.docs?.filter((doc) => doc.image_base64) || [];
-  const textDocs = message.docs?.filter((doc) => !doc.image_base64) || [];
+  // 图片引用：有 image_base64 或 img_id 的文档
+  const imageDocs = message.docs?.filter((doc) =>
+    (doc.image_base64 && doc.image_base64.trim() !== "") || doc.img_id,
+  ) || [];
+
+  // 文字引用：有实际的 content_ltks 内容（非空字符串）
+  const textDocs = message.docs?.filter((doc) =>
+    doc.content_ltks && doc.content_ltks.trim() !== "",
+  ) || [];
 
   return (
     <div
@@ -132,7 +236,6 @@ const AssistantMessageCard: React.FC<AssistantMessageCardProps> = ({
                     ),
                     code: (codeProps) => {
                       const { className, children, ...rest } = codeProps;
-                      // 判断是否是代码块（有language-xxx类名）
                       const isCodeBlock = className?.includes("language-");
 
                       if (isCodeBlock) {
@@ -145,7 +248,7 @@ const AssistantMessageCard: React.FC<AssistantMessageCardProps> = ({
                               overflowWrap: "break-word",
                               display: "block",
                               whiteSpace: "pre-wrap",
-                              textWrap:"wrap",
+                              textWrap: "wrap",
                             }}
                           >
                             {children}
@@ -153,14 +256,13 @@ const AssistantMessageCard: React.FC<AssistantMessageCardProps> = ({
                         );
                       }
 
-                      // 行内代码
                       return (
                         <code
                           {...rest}
                           style={{
                             wordBreak: "break-word",
                             overflowWrap: "break-word",
-                            textWrap:"wrap",
+                            textWrap: "wrap",
                             padding: "2px 4px",
                             borderRadius: "3px",
                             fontFamily: "Consolas, Monaco, 'Andale Mono', 'Ubuntu Mono', monospace",
@@ -272,17 +374,11 @@ const AssistantMessageCard: React.FC<AssistantMessageCardProps> = ({
             >
               <Image.PreviewGroup>
                 {imageDocs.map((imageDoc, imageIndex) => (
-                  <Image
-                    key={(imageDoc.image_base64 ?? "").slice(0, 15)}
-                    src={`data:image/jpeg;base64,${imageDoc.image_base64}`}
-                    alt={`图片 ${imageIndex + 1}`}
-                    width={100}
-                    height={100}
-                    style={{
-                      objectFit: "cover",
-                      cursor: "pointer",
-                      borderRadius: "10px",
-                    }}
+                  <DocImage
+                    key={`img-${index}-${imageIndex}-${imageDoc.img_id || imageIndex}`}
+                    doc={imageDoc}
+                    imageIndex={imageIndex}
+                    messageIndex={index}
                   />
                 ))}
               </Image.PreviewGroup>
@@ -321,7 +417,7 @@ const AssistantMessageCard: React.FC<AssistantMessageCardProps> = ({
             {expandedDocs[index + "-0"] && (
               <DocsContainer>
                 {textDocs.map((doc, docIndex) => (
-                  <DocItem key={docIndex} style={{ marginBottom: "20px" }}>
+                  <DocItemWrapper key={`doc-${index}-${docIndex}`} style={{ marginBottom: "20px" }}>
                     <DocHeader
                       onClick={() => toggleDocItem(docIndex)}
                       style={{
@@ -370,7 +466,7 @@ const AssistantMessageCard: React.FC<AssistantMessageCardProps> = ({
                         />
                       </DocContent>
                     )}
-                  </DocItem>
+                  </DocItemWrapper>
                 ))}
               </DocsContainer>
             )}
@@ -381,8 +477,9 @@ const AssistantMessageCard: React.FC<AssistantMessageCardProps> = ({
   );
 };
 
+// Styled Components
 const MessageCard = styled(Card)`
-  border:none !important;
+  border: none !important;
   & > .ant-card-body {
     padding-top: 0px !important;
     padding-left: 0px !important;
@@ -398,14 +495,15 @@ const ThinkContainer = styled.div`
   color: gray;
   font-size: 14px;
   margin-bottom: 10px;
-  border-left: solid 1px #D9D9D9;
+  border-left: solid 1px #d9d9d9;
   padding-left: 10px;
   position: relative;
   line-height: 1.8;
   @media (max-width: 1535px) {
     font-size: 12px;
   }
-  ol, ul {
+  ol,
+  ul {
     padding-left: 12px;
   }
 `;
@@ -416,20 +514,21 @@ const ThinkContent = styled.div`
 `;
 
 const ThinkButton = styled.div`
-  color: #6B7280;
+  color: #6b7280;
   font-size: 10px;
   padding: 4px 8px;
   border-radius: 8px;
   display: flex;
   align-items: center;
-  box-shadow: 0 1px 3px #D9D9D9;
+  box-shadow: 0 1px 3px #d9d9d9;
   cursor: pointer;
   user-select: none;
-  background: #F3F4F6;
+  background: #f3f4f6;
   width: -moz-fit-content;
   width: fit-content;
-  cursor: pointer;
-  &:hover { background: #E5E7EB; }
+  &:hover {
+    background: #e5e7eb;
+  }
 `;
 
 const ButtonGroup = styled.div`
@@ -444,7 +543,7 @@ const FeedbackButton = styled(Button)`
   & {
     border-radius: 50%;
     border: none !important;
-    background-color: transparent  !important;
+    background-color: transparent !important;
     box-shadow: none;
   }
 `;
@@ -461,13 +560,25 @@ const DocsContainer = styled.div`
   border-top: 1px solid #f0f0f0;
 `;
 
-const DocItem = styled.div`
+// 重命名为 DocItemWrapper 避免与类型 DocItem 冲突
+const DocItemWrapper = styled.div`
   margin-bottom: 10px;
 `;
 
 const DocContent = styled.div`
   margin-top: 8px;
   color: #444;
+`;
+
+const ImagePlaceholder = styled.div`
+  width: 100px;
+  height: 100px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background-color: #f5f5f5;
+  border-radius: 10px;
+  border: 1px dashed #d9d9d9;
 `;
 
 export default AssistantMessageCard;

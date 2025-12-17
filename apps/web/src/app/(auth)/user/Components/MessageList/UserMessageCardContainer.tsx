@@ -3,6 +3,7 @@ import React from "react";
 import { DEFAULT_BACKGROUND_COLOR } from "src/app/clientLayout";
 import { Message } from "src/models/message";
 import { downloadUrl } from "src/utils/fetchUrls";
+import { default_file_background_png } from "src/utils/fetchUrls";
 import styled from "styled-components";
 
 import { CopyIcon, EditIcon } from "../Icons";
@@ -253,7 +254,7 @@ const UserFileItem = styled.div`
 const FileIcon = styled.div`
   width: 28px;
   height: 28px;
-  background: url('/fileBackground.png') no-repeat center center/contain;
+  background: url(${default_file_background_png}) no-repeat center center/contain;
   margin-right: 8px;
 `;
 const FileInfo = styled.div`

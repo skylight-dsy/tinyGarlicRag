@@ -7,6 +7,7 @@ import TinyGarlicIcon from "src/icons/tinyGarlicIcon";
 import { SanitizedKnowledgeBase } from "src/server/trpc/route/user/getRecommendKnowledge";
 import { KnowledgeBase } from "src/types/knowledgeBase";
 import { formatDate } from "src/utils/dayjs";
+import { default_knowledge_cover_png } from "src/utils/fetchUrls";
 import styled from "styled-components";
 
 const { Text } = Typography;
@@ -87,7 +88,7 @@ const KnowledgeBaseList: React.FC<KnowledgeBaseListProps> = ({
                   style={{ paddingLeft: "1rem" }}
                   avatar={(
                     <Image
-                      src={item.coverImage || "/knowledgeCover.png"} // 如果没有封面图片，使用默认图片
+                      src={item.coverImage || default_knowledge_cover_png} // 如果没有封面图片，使用默认图片
                       alt="知识库封面"
                       width={70}
                       height={70}

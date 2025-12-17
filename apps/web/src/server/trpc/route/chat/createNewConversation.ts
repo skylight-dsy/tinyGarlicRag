@@ -123,7 +123,7 @@ export const createConversation = authProcedure
       vector_similarity_weight: knowledgeBaseLLM?.vectorSimilarityWeight ?? input.vector_similarity_weight,
       prompt_config: {
         quote: knowledgeBaseLLM?.quote ?? true, // 是否返回引用
-        self_rag: knowledgeBaseLLM?.selfRag ?? false, // 是否使用 Self-RAG
+        self_rag: knowledgeBaseLLM?.selfRag ?? true, // 是否使用 Self-RAG
         system: knowledgeBaseLLM?.systemPrompt || "{knowledge}", // 系统提示
         prologue: knowledgeBaseLLM?.prologue || "", // 对话开始提示
         parameters: knowledgeBaseLLM?.parameters || [{ key: "knowledge", optional: false }],

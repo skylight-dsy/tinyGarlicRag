@@ -58,10 +58,13 @@ export const sendQueryToModelUrl = urlBuilder.build("/api/sendQueryToModel");
 export const getConversationSummaryUrl = urlBuilder.build("/api/getConversationSummary");
 export const getReportConversationSummaryUrl = urlBuilder.build("/api/getReportConversationSummary");
 export const getLastReferencesUrl = urlBuilder.build("/api/getLastReference");
+export const fetchImageUrl = urlBuilder.build("/api/fetchRemoteImage");
 
 // 静态资源
 export const default_agent_jpg = urlBuilder.build("/default_agent.jpg");
 export const PDFViewerUrl = urlBuilder.build("/pdfView");
+export const default_knowledge_cover_png = urlBuilder.build("/knowledgeCover.png");
+export const default_file_background_png = urlBuilder.build("/fileBackground.png");
 
 // 导出构建器以便其他地方使用
 export { urlBuilder };

@@ -10,7 +10,7 @@ function NewConversationModal({ visible, onOk, onCancel }) {
   const [similarityThreshold, setSimilarityThreshold] = useState(0.1);
   const [vectorSimilarityWeight, setVectorSimilarityWeight] = useState(0.3);
   const [quote, setQuote] = useState(true);
-  const [selfRag, setSelfRag] = useState(false);
+  const [selfRag, setSelfRag] = useState(true);
   const [systemPrompt, setSystemPrompt] = useState(`你是一个智能助手，请总结智能体的内容来回答问题，请列举智能体中的数据详细回答。
     当所有智能体内容都与问题无关时，你的回答必须包括“智能体中未找到您要的答案！”这句话。回答需要考虑聊天历史。
         以下是智能体：

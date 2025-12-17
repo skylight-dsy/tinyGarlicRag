@@ -163,7 +163,7 @@ const ConfigForm: React.FC<ConfigFormProps> = ({
           max_tokens: values.llmSetting?.max_tokens ?? 8000,
         },
         quote: values.quote ?? true,
-        selfRag: values.selfRag ?? false,
+        selfRag: values.selfRag ?? true,
         systemPrompt: values.systemPrompt || "",
         prologue: values.prologue || "",
         emptyResponse: values.emptyResponse || "",

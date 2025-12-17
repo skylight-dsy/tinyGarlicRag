@@ -1,0 +1,48 @@
+import { Conversation, KnowledgeBase } from "src/types/knowledgeBase";
+
+export interface OptionType {
+  value: string;
+  label: React.ReactNode;
+}
+
+export interface UploadedFile {
+  uid: string;
+  name: string;
+  size: number;
+  status: "uploading" | "done" | "error";
+  isImage: boolean;
+  url: string;
+  localUrl?: string;
+}
+
+export interface TextAreaWithButtonProps {
+  value: string;
+  onChange: (e: string) => void;
+  onPressEnter: () => void;
+  onButtonClick: () => void;
+  onPause: () => void;
+  isLoading: boolean;
+  isProcessing: boolean;
+  isSending: boolean;
+  isPaused: boolean;
+  buttonColor: string;
+  onSettingsClick?: () => void;
+  isSettingDisPlay: boolean;
+  isKnowledgeSearch: boolean;
+  setIsKnowledgeSearch: (isKnowledgeSearch: boolean) => void;
+  hasKnowledgeBase: boolean;
+  isLoadingRecommend: boolean;
+  selectedKnowledgeBase: number | null;
+  knowledgeBases: KnowledgeBase[];
+  selectedConversationId: string | null;
+  uploadedFiles: UploadedFile[];
+  setUploadedFiles: React.Dispatch<React.SetStateAction<UploadedFile[]>>;
+  handleNewConversation: () => void;
+  handleSetUploadResult: (result: string, index: number) => void;
+  handleDeleteFile: (index: number) => void;
+  setModelName: (modelName: string) => void;
+  handleChangeConversationModel: (params: { modelName: string; conversationId: string }) => Promise<void>;
+  directModelConversations: Conversation[];
+  modelName: string;
+  showReport: boolean;
+}

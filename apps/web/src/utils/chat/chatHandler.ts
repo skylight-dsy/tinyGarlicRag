@@ -9,18 +9,6 @@ interface History {
   content: string;
 }
 
-// 将后端返回的 chunk 转换为 DocItem 格式
-const convertChunkToDocItem = (chunk: any): DocItem => {
-  return {
-    content_ltks: chunk.content_with_weight || chunk.content_ltks || null,
-    img_id: chunk.img_id || null,
-    image_base64: null, // 后端返回中没有这个字段，设为 null
-    docName: chunk.doc_name || "",
-    kb_name: undefined, // 需要从 doc_aggs 中获取，或者保持 undefined
-    chunk_name: chunk.chunk_name || "",
-  };
-};
-
 export const handleSend = async (
   text: string,
   isProcessing: boolean,
@@ -51,14 +39,12 @@ export const handleSend = async (
     return;
   }
 
-  // 1. 构造 fileNames 数组（对象形式，带 url）
   const fileNames = uploadedFiles.map((f) =>
     f.isImage
       ? { fileName: f.name, url: f.localUrl }
       : { fileName: f.name, url: f.url },
   );
 
-  // 2. fileInfoStr 用 fileNames[i].fileName
   let fileInfoStr = "";
   if (uploadedFiles.length > 0) {
     for (let i = 0; i < fileNames.length; i++) {
@@ -67,7 +53,6 @@ export const handleSend = async (
     }
   }
 
-
   let prompt = uploadedFiles.length > 0
     ? `你是一个问答助手，要根据用户的问题，与文件中的内容进行对话,用户的问题是：${text}
 现在用户上传了${fileNames.length}个文件。
@@ -75,7 +60,6 @@ ${fileInfoStr}
 ${text}`
     : text;
 
-  // 限制 prompt 不超过 50KB
   const MAX_PROMPT_SIZE = 50 * 1024;
   const getPromptBytes = (str: string) => new TextEncoder().encode(str).length;
   if (getPromptBytes(prompt) > MAX_PROMPT_SIZE) {
@@ -111,14 +95,12 @@ ${text}`
   const startTime = performance.now();
   let tokenCount: number;
 
-  // 用于存储think内容
   let thinkContent = "";
   let isThinkCompleted = false;
   let thinkStartTime: number | null = null;
   let thinkEndTime: number | null = null;
-  let finalStreamedText = ""; // 全局变量，记录已流式输出的正文内容
+  let finalStreamedText = "";
 
-  // 用于存储最后一个包的引用数据
   let lastReferenceData: any = null;
 
   try {
@@ -168,7 +150,6 @@ ${text}`
       const lines = buffer.split("\n");
       buffer = lines.pop() || "";
 
-      // Last active time used for pseudo streaming output
       let last_time = Date.now();
 
       for (const line of lines) {
@@ -184,24 +165,19 @@ ${text}`
             if (!jsonData.data?.answer) break;
 
             const currentAnswer = jsonData.data?.answer || "";
-
             allAnswer = currentAnswer;
 
-            // 保存引用数据（每次都更新，最后一次就是完整的）
             if (jsonData.data?.reference) {
               lastReferenceData = jsonData.data.reference;
             }
 
-            // 判断是否在思考阶段
             const thinkStart = currentAnswer.indexOf("<think>");
             const thinkEnd = currentAnswer.indexOf("</think>");
 
             // 1. 思考阶段流式输出
             if (thinkStart !== -1 && thinkEnd === -1) {
-              // 进入思考阶段，流式输出think内容
               if (!thinkStartTime) thinkStartTime = performance.now();
               const newThink = currentAnswer.slice(thinkStart + 7);
-              // 只追加新内容
               let streamed = thinkContent;
               for (let i = streamed.length; i < newThink.length; i += 2) {
                 streamed = newThink.slice(0, i + 2);
@@ -226,7 +202,7 @@ ${text}`
                   last_time += 50;
                 }
               }
-              continue; // 只输出思考内容
+              continue;
             }
 
             // 2. 思考闭合时，流式输出剩余think内容
@@ -269,12 +245,10 @@ ${text}`
 
               const streamText = currentAnswer.replace(/<think>.*?<\/think>/s, "");
 
-              // 只追加新内容
               if (streamText.length > finalStreamedText.length) {
                 const newChunk = streamText.slice(finalStreamedText.length);
                 finalStreamedText += newChunk;
 
-                // 你可以按步长分割流式显示
                 for (let i = 0; i < newChunk.length; i += 3) {
                   updateMessagesCallback((prevMessages) => [
                     ...prevMessages,
@@ -305,11 +279,10 @@ ${text}`
           console.log("不符合格式的行:", line);
         }
       }
-
     }
 
-
-    if (messages.length == 0) {
+    // 生成对话标题
+    if (messages.length === 0) {
       try {
         const titleResponse = await fetch(getConversationSummaryUrl, {
           method: "POST",
@@ -341,11 +314,10 @@ ${text}`
       }
     }
 
-    // 从流式返回的数据中提取引用信息，转换为 DocItem 格式
+    // ========== 关键修复：保留后端返回的 image_base64 ==========
     let docsData: DocItem[] | undefined = undefined;
 
     if (lastReferenceData?.chunks && lastReferenceData.chunks.length > 0) {
-      // 创建 doc_id 到 kb_name 的映射
       const docIdToKbName: Record<string, string> = {};
       if (lastReferenceData.doc_aggs) {
         lastReferenceData.doc_aggs.forEach((agg: any) => {
@@ -355,24 +327,23 @@ ${text}`
         });
       }
 
-      // 转换 chunks 为 DocItem 格式
       docsData = lastReferenceData.chunks.map((chunk: any): DocItem => {
         return {
-          content_ltks: chunk.content_with_weight || chunk.content_ltks || null,
+          content_ltks: chunk.content_with_weight || chunk.content_ltks || "",
           img_id: chunk.img_id || null,
-          image_base64: null,
+          // 关键修改：保留后端返回的 image_base64
+          image_base64: chunk.image_base64 || chunk.img_base64 || null,
           docName: chunk.doc_name || "",
           kb_name: docIdToKbName[chunk.doc_id] || undefined,
           chunk_name: chunk.chunk_name || "",
         };
       });
     }
+    // ========== 修复结束 ==========
 
-    // 计算最终思考时间
     const finalThinkTime = thinkStartTime && thinkEndTime
       ? Number(((thinkEndTime - thinkStartTime) / 1000).toFixed(2))
       : thinkContent.length > 0 ? Number((thinkContent.length * 0.16).toFixed(2)) : undefined;
-    // 更新最终答案和引用数据
 
     setIsProcessing(false);
     setIsPaused(false);
@@ -389,16 +360,19 @@ ${text}`
       tokenGenerationSpeed,
     });
 
-    let sanitizedDocs;
+    // 保存到数据库时清空 image_base64（太大），但保留 img_id
+    let sanitizedDocs: DocItem[] | undefined;
     if (docsData) {
-      // 处理引用数据
-      sanitizedDocs = docsData.map((doc: any) => ({
-        ...doc,
-        image_base64: "", // 清空 Base64 数据
+      sanitizedDocs = docsData.map((doc): DocItem => ({
+        content_ltks: doc.content_ltks || "",
+        img_id: doc.img_id || null,
+        image_base64: "",
+        docName: doc.docName || "",
+        kb_name: doc.kb_name,
+        chunk_name: doc.chunk_name || "",
       }));
     }
 
-    // 处理最终答案
     try {
       const putRes = await putQuestion.mutateAsync({
         answer: allAnswer.replace(/<think>.*?<\/think>/s, ""),
@@ -406,10 +380,11 @@ ${text}`
         knowledgeBaseName,
         conversationId,
         think: thinkContent,
-        docs: sanitizedDocs, // 确保 image_base64 已清空
+        docs: sanitizedDocs,
         thinkTime: finalThinkTime,
         fileNames: fileNames,
       });
+
       updateMessagesCallback((prevMessages) => {
         return [
           ...prevMessages,

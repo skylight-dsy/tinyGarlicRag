@@ -15,6 +15,7 @@ import { DEFAULT_BACKGROUND_COLOR,DEFAULT_PRIMARY_COLOR } from "src/app/clientLa
 import TinyGarlicIcon from "src/icons/tinyGarlicIcon";
 import { Message } from "src/models/message";
 import { debounce } from "src/utils/debounce";
+import { default_file_background_png } from "src/utils/fetchUrls";
 import styled from "styled-components";
 
 import { CopyIcon, DislikeIcon, EditIcon, LikeIcon, RetryIcon } from "./Icons";
@@ -750,7 +751,7 @@ const UserFileItem = styled.div`
 const FileIcon = styled.div`
   width: 28px;
   height: 28px;
-  background: url('/fileBackground.png') no-repeat center center/contain;
+  background: url(${default_file_background_png}) no-repeat center center/contain;
   margin-right: 8px;
 `;
 

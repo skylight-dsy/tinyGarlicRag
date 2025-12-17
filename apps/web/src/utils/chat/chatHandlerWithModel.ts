@@ -281,7 +281,37 @@ export const handleSendWithModel = async (
               }
               thinkContent += reasoningContent;
               if (isThinking) thinkEndTime = performance.now();
+
+              const thinkTime = thinkStartTime && thinkEndTime
+                ? ((thinkEndTime - thinkStartTime) / 1000).toFixed(2)
+                : null;
+
+              // ✅ 添加：流式更新深度思考内容
+              updateMessagesCallback((prevMessages) => {
+                return [
+                  ...prevMessages,
+                  { sender: "user", text, isEnd: true, fileNames },
+                  {
+                    sender: "assistant",
+                    text: "", // 正式回答还没开始，所以是空的
+                    docs: undefined,
+                    think: thinkContent, // 深度思考内容
+                    thinkTime: thinkTime ? Number(thinkTime) : undefined,
+                    isEnd: false,
+                    streaming: true,
+                  },
+                ];
+              });
+
+              // ✅ 添加：流式输出延迟，避免更新过快
+              if (Date.now() - last_time < 100) {
+                last_time = Date.now();
+                await new Promise((resolve) => setTimeout(resolve, 50));
+              } else {
+                last_time += 50;
+              }
             }
+
 
             const thinkTime = thinkStartTime && thinkEndTime
               ? ((thinkEndTime - thinkStartTime) / 1000).toFixed(2)
@@ -354,27 +384,6 @@ export const handleSendWithModel = async (
                 tokenGenerationSpeed,
               });
             }
-
-            // // For short content, show it directly
-            // const isValid = await validateMermaidSyntax(isThinking ? "" : finalAnswer);
-            // if (isValid) {
-            //   updateMessagesCallback((prevMessages) => {
-            //     return [
-            //       ...prevMessages,
-            //       { sender: "user", text, isEnd: true, fileNames },
-            //       {
-            //         sender: "assistant",
-            //         text: isThinking ? "" : finalAnswer,
-            //         docs: undefined,
-            //         think: thinkContent,
-            //         thinkTime: thinkTime ? Number(thinkTime) : undefined,
-            //         isEnd: false,
-            //         streaming: true,
-            //         fileNames,
-            //       },
-            //     ];
-            //   });
-            // }
 
           } catch (error: any) {
             console.log("JSON解析错误：" + error?.message);

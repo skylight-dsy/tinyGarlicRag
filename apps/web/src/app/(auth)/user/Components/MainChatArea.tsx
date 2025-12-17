@@ -2,7 +2,7 @@ import { message as antMessage } from "antd";
 import React, { useEffect, useRef, useState } from "react";
 import MessageListContainer from "src/app/(auth)/user/Components/MessageList/MessageListContainer";
 import FaqSection from "src/app/(auth)/user/Components/QuestionSection";
-import TextAreaWithButton from "src/app/(auth)/user/Components/TextAreaWithButton";
+import TextAreaWithButton from "src/app/(auth)/user/Components/TextAreaWithButton/index";
 import { handleGenerateFullReport } from "src/app/(auth)/user/Hooks/handleGenerateFullReport";
 import { handleGenerateReportClick } from "src/app/(auth)/user/Hooks/handleGenerateReportClick";
 import { Message } from "src/models/message";

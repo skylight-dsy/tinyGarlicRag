@@ -111,7 +111,7 @@ export const getLLMSettings = libraryAdminAuthProcedure
       },
 
       quote: llmSettings.quote ?? false,
-      selfRag: llmSettings.selfRag ?? false,
+      selfRag: llmSettings.selfRag ?? true,
       systemPrompt: llmSettings.systemPrompt ?? "",
       prologue: llmSettings.prologue ?? "",
       emptyResponse: llmSettings.emptyResponse ?? "",

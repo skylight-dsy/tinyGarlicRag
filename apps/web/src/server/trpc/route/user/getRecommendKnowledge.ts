@@ -66,15 +66,6 @@ export const scheduleKnowledge = authProcedure
     // 创建一个 Set，用于快速判断知识库是否被用户收藏
     const favoriteKnowledgeBaseIds = new Set(favoriteRecords.map((record) => record.knowledgeBase.id));
 
-    // 获取第一个知识库的 userId
-    const userId = knowledgeBases[0].userId;
-
-    // 查询用户信息
-    const userEntity = await em.findOne(User, { id: userId });
-    if (!userEntity) {
-      throw new TRPCError({ code: "NOT_FOUND", message: "未找到知识库关联的用户" });
-    }
-
     // 返回不为undefined的知识库的 knowledgeBaseId
     const remoteKnowledgeBaseIds = knowledgeBases
       .map((kb) => kb.knowledgeBaseId)
