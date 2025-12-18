@@ -225,7 +225,7 @@ const TextAreaWithButton: React.FC<TextAreaWithButtonProps> = ({
                             }
                             return { ...f, status: "done", url: file.response?.url };
                           } else if (file.status === "error") {
-                            message.error(`${file.name} 上传失败`);
+                            message.error(`${file.name} 上传失败：${file.response?.error || "未知错误"}`);
                             return { ...f, status: "error" };
                           } else if (file.status === "uploading") {
                             return { ...f, status: "uploading" };

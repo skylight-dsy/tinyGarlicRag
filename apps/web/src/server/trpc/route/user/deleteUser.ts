@@ -31,10 +31,6 @@ export const deleteUser = adminAuthProcedure
 
     const currentUser = ctx.user;
 
-    if (!currentUser || currentUser.role !== "ADMIN") {
-      throw new TRPCError({ code: "FORBIDDEN", message: "你没有权限删除该用户" });
-    }
-
     if (currentUser.id === input.userId) {
       throw new TRPCError({
         code: "BAD_REQUEST",

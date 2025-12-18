@@ -8,7 +8,7 @@ export const baseProcedure = trpc.procedure;
 
 export const authProcedure = baseProcedure.use(withLoggerContext).use(authMiddleware);
 
-export const adminAuthProcedure = baseProcedure.use(withLoggerContext).use(adminMiddleware);
+export const adminAuthProcedure = baseProcedure.use(adminMiddleware).use(withLoggerContext);
 
 export const libraryAdminAuthProcedure = baseProcedure
   .use(withLoggerContext)

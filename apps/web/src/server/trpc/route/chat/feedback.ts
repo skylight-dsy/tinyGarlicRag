@@ -34,7 +34,7 @@ export const sendFeedback = authProcedure
   })
   .input(FeedbackInput)
   .output(FeedbackResponseSchema)
-  .mutation(async ({ input }) => {
+  .mutation(async ({ input,ctx }) => {
     const { query, answer, feedback, username, knowledgeBaseID } = input;
 
     // 获取 EntityManager
@@ -51,7 +51,7 @@ export const sendFeedback = authProcedure
       }
 
       // 获取用户信息
-      const foundUser = await em.findOne(User, { name: username });
+      const foundUser = await em.findOne(User, { id: ctx.user.id });
       if (!foundUser) {
         throw new TRPCError({
           message: "用户未找到",

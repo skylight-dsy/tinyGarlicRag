@@ -413,17 +413,6 @@ const QuestionRecord: React.FC<QuestionRecordProps> = ({ knowledgeBaseName }) =>
 
       {/* 分页 */}
       <PaginationRow>
-        <div>
-          <InputNumber
-            placeholder="跳转到"
-            style={{ width: 85, marginRight: 8 }}
-            min={1}
-            max={Math.ceil(totalQuestions / pageSize)}
-            onChange={setJumper}
-            onPressEnter={() => jumper && handlePageChange(jumper, pageSize)}
-          />
-          <Button onClick={() => jumper && handlePageChange(jumper, pageSize)}>确认</Button>
-        </div>
         <Pagination
           current={currentPage}
           pageSize={pageSize}

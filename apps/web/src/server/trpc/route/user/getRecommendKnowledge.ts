@@ -14,12 +14,26 @@ export interface SanitizedKnowledgeBase {
   name: string;
   description?: string;
   userId: number;
-  username?: string; // 新增字段：用户名
+  username?: string;
   createTime?: Date;
   updateTime?: Date;
   knowledgeBaseId?: string;
   coverImage?: string;
-  isFavorite: boolean; // 新增字段：是否被用户收藏
+  isFavorite: boolean;
+}
+
+// 远程接口返回数据类型
+interface RemoteScheduleResponse {
+  data: {
+    Best_answer: string;
+    dialog_id: string;
+    most_relevant_kb: string;
+    most_relevant_name: string;
+    related_kbs: string[];
+    search_method: string;
+  };
+  retcode: number;
+  retmsg: string;
 }
 
 // 知识库调度功能
@@ -34,8 +48,8 @@ export const scheduleKnowledge = authProcedure
   })
   .input(
     z.object({
-      query: z.string(), // 用户问题
-      knowledgeIds: z.array(z.string()), // 知识库ID列表
+      query: z.string(),
+      knowledgeIds: z.array(z.string()),
     }),
   )
   .mutation<{
@@ -44,47 +58,38 @@ export const scheduleKnowledge = authProcedure
 }>(async ({ input, ctx: { user } }) => {
     const { query, knowledgeIds } = input;
 
-    // 初始化 EntityManager
     const em: EntityManager = await forkEntityManager();
 
-    // 根据传入的 knowledgeIds 查询对应的 KnowledgeBase 实体，并剔除名字为“智慧报告”的知识库
     const knowledgeBases = (await em.find(KnowledgeBase, {
       id: { $in: knowledgeIds.map((id) => parseInt(id, 10)) },
     })).filter((kb) => kb.name !== "智慧报告");
 
-    // 如果找不到任何知识库，抛出错误
     if (!knowledgeBases || knowledgeBases.length === 0) {
       throw new TRPCError({ code: "NOT_FOUND", message: "未找到对应的知识库" });
     }
 
-    // 获取当前用户的收藏记录
     const favoriteRecords = await em.find(UserFavoriteKnowledgeBase, {
       user: { id: user.id },
       knowledgeBase: { id: { $in: knowledgeBases.map((kb) => kb.id) } },
     });
 
-    // 创建一个 Set，用于快速判断知识库是否被用户收藏
     const favoriteKnowledgeBaseIds = new Set(favoriteRecords.map((record) => record.knowledgeBase.id));
 
-    // 返回不为undefined的知识库的 knowledgeBaseId
     const remoteKnowledgeBaseIds = knowledgeBases
       .map((kb) => kb.knowledgeBaseId)
       .filter((id) => id !== undefined && id !== null);
 
-    // 提取所有知识库的 knowledgeBaseId
     const remoteKnowledgeBaseId = knowledgeBases[0].knowledgeBaseId;
 
-    // 如果没有有效的 knowledgeBaseId，抛出错误
     if (!remoteKnowledgeBaseId) {
       throw new TRPCError({ code: "BAD_REQUEST", message: "知识库中没有有效的远程 ID" });
     }
 
-    // 调用远程服务获取 dialog_id
     const dialogUrl = process.env.REMOTE_URL + "/v1/dialog/set";
     const dialogPayload = {
-      name: "Default Conversation", // 默认会话名称
-      kb_ids: [remoteKnowledgeBaseId], // 使用智能体 ID
-      llm_id: process.env.NEXT_PUBLIC_DEEPSEEKV3 || "gpt-4o", // 默认 LLM 模型
+      name: "Default Conversation",
+      kb_ids: [remoteKnowledgeBaseId],
+      llm_id: process.env.NEXT_PUBLIC_DEEPSEEKV3 || "gpt-4o",
     };
 
     const dialogResponse = await fetch(dialogUrl, {
@@ -104,18 +109,26 @@ export const scheduleKnowledge = authProcedure
       throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "远程服务返回的 Dialog ID 异常" });
     }
 
-    // 调用远程后端接口的 URL
     const remoteApiUrl = process.env.REMOTE_URL + "/v1/dialog/schedule_knowledge";
     try {
-      // 调用远程后端接口
-      const response = await axios.post(remoteApiUrl, {
+      const response = await axios.post<RemoteScheduleResponse>(remoteApiUrl, {
         query,
-        dialog_id: dialogId, // 使用获取的 dialogId
+        dialog_id: dialogId,
         knowledge_ids: remoteKnowledgeBaseIds,
       });
 
-      // 解析远程接口返回数据
-      const { most_relevant_kb, related_kbs } = response.data;
+
+      // ✅ 关键修改：正确解析嵌套的 data 对象
+      const remoteData = response.data.data;
+      const { most_relevant_kb, related_kbs } = remoteData;
+
+      // ✅ 过滤掉 "无相关知识库" 这样的无效值
+      const validRelatedKbs = related_kbs.filter(
+        (kb) => kb && kb !== "无相关知识库" && kb.trim() !== "",
+      );
+
+      console.log("最相关知识库ID:", most_relevant_kb);
+      console.log("相关知识库IDs:", validRelatedKbs);
 
       // 根据 most_relevant_kb 和 related_kbs 查找对应的知识库对象
       const mostRelevantKnowledgeBase = knowledgeBases.find(
@@ -123,23 +136,19 @@ export const scheduleKnowledge = authProcedure
       );
 
       const relatedKnowledgeBases = knowledgeBases.filter((kb) =>
-        related_kbs.includes(kb.knowledgeBaseId),
+        validRelatedKbs.includes(kb.knowledgeBaseId || ""),
       );
 
-      // 获取 relatedKnowledgeBases 中所有的 userId
       const relatedUserIds = relatedKnowledgeBases.map((kb) => kb.userId);
-
-      // 查询用户信息
       const users = await em.find(User, { id: { $in: relatedUserIds } });
-      const userMap = new Map(users.map((user) => [user.id, user.name])); // 创建用户 ID 和用户名的映射
+      const userMap = new Map(users.map((user) => [user.id, user.name]));
 
-      // 去掉 `permission` 和 `isPublished` 属性，并根据 userId 查找用户名
       const sanitizeKnowledgeBase = (kb: KnowledgeBase): SanitizedKnowledgeBase => {
         const { permission, isPublished, ...rest } = kb;
         return {
           ...rest,
-          username: userMap.get(kb.userId), // 根据 userId 获取用户名
-          isFavorite: favoriteKnowledgeBaseIds.has(kb.id), // 判断是否被用户收藏
+          username: userMap.get(kb.userId),
+          isFavorite: favoriteKnowledgeBaseIds.has(kb.id),
         };
       };
 
@@ -150,7 +159,8 @@ export const scheduleKnowledge = authProcedure
         relatedKbs: relatedKnowledgeBases.map(sanitizeKnowledgeBase),
       };
     } catch (error) {
-      // ===== 这里改为直接返回空结果 =====
+      console.error("调度知识库出错:", error);
+      // 返回空结果而不是抛出错误
       return {
         mostRelevantKb: undefined,
         relatedKbs: [],

@@ -403,18 +403,7 @@ const UserSatisfactionStatistics: React.FC<UserSatisfactionStatisticsProps> = ({
         }}
       />
 
-      <div style={{ marginTop: "16px", display: "flex", justifyContent: "space-between" }}>
-        <div>
-          <InputNumber
-            placeholder="跳转到"
-            style={{ width: "85px", marginRight: "8px" }}
-            min={1}
-            max={Math.ceil(totalPagination / pageSize)}
-            onChange={setJumper}
-            onPressEnter={() => jumper && handlePageChange(jumper, pageSize)}
-          />
-          <Button onClick={() => jumper && handlePageChange(jumper, pageSize)}>确认</Button>
-        </div>
+      <div style={{ marginTop: "16px", display: "flex", justifyContent: "end" }}>
         <Pagination
           current={currentPage}
           pageSize={pageSize}
