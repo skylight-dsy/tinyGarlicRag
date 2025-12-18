@@ -55,7 +55,6 @@ export const validateModel = libraryAdminAuthProcedure
 
       if (response.status === 200) {
         const encryptedKey = encryptApiKey(apiKey);
-
         // 验证成功，加密保存API Key
         if (modelId) {
           const em: EntityManager = await forkEntityManager();

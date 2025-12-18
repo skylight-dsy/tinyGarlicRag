@@ -1,6 +1,8 @@
 import crypto from "crypto";
 
-const ENCRYPTION_KEY = "tinyGarlicRag2024SecretKey1234567890"; // 32字符密钥
+// 确保密钥长度为32字节 (AES-256需要32字节密钥)
+const ENCRYPTION_KEY_STRING = "tinyGarlicRag2024SecretKey1234567890";
+const ENCRYPTION_KEY = Buffer.from(ENCRYPTION_KEY_STRING.padEnd(32, "0").slice(0, 32), "utf8");
 const IV_LENGTH = 16; // AES块大小
 
 export function encryptApiKey(text: string): string {
