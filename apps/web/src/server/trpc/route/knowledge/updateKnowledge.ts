@@ -18,7 +18,7 @@ export const UpdateKnowledgeBaseSchema = z.object({
   language: z.string().optional(),
   permission: z.enum(["me", "team"]).optional(),
   embedModel: z.string().min(1, "embed_model 不能为空"),
-  parser_id: z.enum(["naive", "flow_chart","book","contract"]),
+  parser_id: z.enum(["naive", "flow_chart", "book", "contract"]),
   parser_config: z
     .object({
       chunk_token_num: z.number().min(1),
@@ -79,7 +79,6 @@ export const updateKnowledgeBase = libraryAdminAuthProcedure
     // 不允许改成已有的同名的智能体
     const foundKnowledgeBase = await em.findOne(KnowledgeBase, { name: input.name });
     if (foundKnowledgeBase && foundKnowledgeBase.id !== input.kb_id) {
-      // 找到了另一个智能体与此同名，不允许
       throw new TRPCError({ code: "CONFLICT", message: "不允许创建同名的智能体" });
     }
 
@@ -90,20 +89,17 @@ export const updateKnowledgeBase = libraryAdminAuthProcedure
 
     // 如果权限是 'team'，为所有用户添加使用权，并设置管理员
     if (input.permission === "team") {
-      // 获取所有用户
       const allUsers = await em.find(User, {});
       const relations: KnowledgeBaseUserRelation[] = [];
 
       for (const user of allUsers) {
-        const isAdmin = user.id === foundUser.id; // 该用户为智能体创建者（管理员）
+        const isAdmin = user.id === foundUser.id;
 
-        // 检查是否已经存在关系
         const existingRelation = await em.findOne(KnowledgeBaseUserRelation, {
           knowledgeBase,
           user,
         });
 
-        // 如果没有关系，则创建新的关系
         if (!existingRelation) {
           const relation = new KnowledgeBaseUserRelation({
             knowledgeBase,
@@ -115,10 +111,29 @@ export const updateKnowledgeBase = libraryAdminAuthProcedure
         }
       }
 
-      // 保存关系到数据库
       await em.persistAndFlush(relations);
     }
 
+    // ✅ 构建 raptor 配置，正确处理 use_raptor 的值
+    const raptorConfig = input.parser_config?.raptor
+      ? {
+        use_raptor: input.parser_config.raptor.use_raptor, // ✅ 直接使用传入的值
+        prompt: input.parser_config.raptor.prompt ?? "",
+        max_token: input.parser_config.raptor.max_token ?? 512,
+        threshold: input.parser_config.raptor.threshold ?? 0.1,
+        max_cluster: input.parser_config.raptor.max_cluster ?? 64,
+        random_seed: input.parser_config.raptor.random_seed ?? 0,
+      }
+      : {
+        use_raptor: false, // ✅ 如果没有提供 raptor 配置，默认关闭
+        prompt: "",
+        max_token: 512,
+        threshold: 0.1,
+        max_cluster: 64,
+        random_seed: 0,
+      };
+
+    console.log("Raptor 配置:", raptorConfig); // ✅ 添加日志便于调试
 
     // 准备远程更新请求的 payload
     const remotePayload = {
@@ -131,19 +146,14 @@ export const updateKnowledgeBase = libraryAdminAuthProcedure
       embd_id: input.embedModel,
       parser_id: input.parser_id,
       parser_config: {
-        raptor: input.parser_config?.raptor || {
-          use_raptor: true,
-          prompt: input.parser_config?.raptor?.prompt ?? "",
-          max_token: input.parser_config?.raptor?.max_token ?? 512,
-          threshold: 0.1,
-          max_cluster: 64,
-          random_seed: 0,
-        },
+        raptor: raptorConfig, // ✅ 使用正确构建的 raptor 配置
         chunk_token_num: input.parser_config?.chunk_token_num || 128,
         delimiter: input.parser_config?.delimiter || "\\n!?;。；！？",
-        layout_recognize: input.parser_config?.layout_recognize || true,
+        layout_recognize: input.parser_config?.layout_recognize ?? true,
       },
     };
+
+    console.log("远程请求 payload:", JSON.stringify(remotePayload, null, 2)); // ✅ 调试日志
 
     // 调用远程接口更新智能体
     const remoteResponse = await fetch(process.env.REMOTE_URL + "/v1/kb/update", {
@@ -157,34 +167,34 @@ export const updateKnowledgeBase = libraryAdminAuthProcedure
     // 检查远程请求是否成功
     if (!remoteResponse.ok) {
       const errorText = await remoteResponse.text();
+      console.error("远程更新失败:", errorText); // ✅ 添加错误日志
       throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: `远程智能体更新失败: ${errorText}` });
     }
+
+    const remoteResponseData = await remoteResponse.json();
+    console.log("远程更新成功:", remoteResponseData); // ✅ 添加成功日志
 
     // 更新 KnowledgeBaseLLM 配置到数据库
     let llm = await em.findOne(KnowledgeBaseLLM, { knowledgeBase });
     if (!llm) {
-      // 如果不存在，创建新的 LLM 实体
       llm = new KnowledgeBaseLLM({ knowledgeBase });
       em.persist(llm);
     }
 
-    // 更新 LLM 配置
+    // ✅ 使用正确的 raptor 配置更新本地数据库
     llm.parserId = input.parser_id;
-    llm.useRaptor = input.parser_config?.raptor?.use_raptor || true;
-    llm.prompt =
-          input.parser_config?.raptor?.prompt ||
-          "";
-    llm.maxToken = input.parser_config?.raptor?.max_token || 512;
-    llm.threshold = input.parser_config?.raptor?.threshold || 0.1;
-    llm.maxCluster = input.parser_config?.raptor?.max_cluster || 64;
-    llm.randomSeed = input.parser_config?.raptor?.random_seed || 0;
+    llm.useRaptor = raptorConfig.use_raptor; // ✅ 使用构建好的配置
+    llm.prompt = raptorConfig.prompt;
+    llm.maxToken = raptorConfig.max_token;
+    llm.threshold = raptorConfig.threshold;
+    llm.maxCluster = raptorConfig.max_cluster;
+    llm.randomSeed = raptorConfig.random_seed;
     llm.updateTime = new Date();
     llm.embedModel = input.embedModel;
     llm.permission = input.permission;
 
     await em.flush();
 
-    // 返回更新成功的消息
     return {
       status: "success",
       message: "智能体更新成功",
