@@ -35,9 +35,7 @@ export const DatasetManagement: React.FC<DatasetManagementProps> = ({
   const [autoRefreshEnabled, setAutoRefreshEnabled] = useState(true);
   const [currentPage, setCurrentPage] = useState(1);
   const [pageSize, setPageSize] = useState(15);
-  const [searchPage, setSearchPage] = useState(1);
-  const [allSearchResults, setAllSearchResults] = useState<any[]>([]);
-  const [lastTotal, setLastTotal] = useState(0); // 新增：保存上一次的总数
+  const [lastTotal, setLastTotal] = useState(0);
 
   const deleteDocumentMutation = trpc.knowledge.deleteKnowledgeBaseDocument.useMutation();
   const changeDocumentStatusMutation = trpc.knowledge.changeDocumentStatus.useMutation();
@@ -45,62 +43,42 @@ export const DatasetManagement: React.FC<DatasetManagementProps> = ({
   const renameDocumentMutation = trpc.docs.renameDocument.useMutation();
   const changeParserMethodMutation = trpc.docs.changeParserMethod.useMutation();
 
+  // ✅ 修改：搜索时也需要传递 page 参数给后端
   const { data, isLoading, refetch } = trpc.knowledge.getKnowledgeBaseDocuments.useQuery(
     {
       kbId: Number(id),
-      page: searchTerm ? 1 : currentPage,
-      page_size: searchTerm ? 1000 : pageSize,
+      page: currentPage,
+      page_size: pageSize,
+      query: searchTerm ? searchTerm : undefined,
     },
     { enabled: !!id },
   );
 
-  // 新增：保存 total 值
+  // 保存 total 值
   useEffect(() => {
     if (data?.total !== undefined) {
       setLastTotal(data.total);
     }
   }, [data?.total]);
 
-  // 当数据变化时，如果在搜索模式，更新所有搜索结果
-  useEffect(() => {
-    if (searchTerm && data?.data) {
-      const filtered = data.data.filter((file) =>
-        file.name.toLowerCase().includes(searchTerm.toLowerCase()),
-      );
-      setAllSearchResults(filtered);
-    } else if (!searchTerm) {
-      setAllSearchResults([]);
-    }
-  }, [data, searchTerm]);
-
-  // 获取当前分页页码
-  const currentPaginationPage = searchTerm ? searchPage : currentPage;
-
-  // 修改：获取分页总数 - 加载时保持上一次的值
+  // ✅ 修改：获取分页总数 - 直接使用后端返回的 totalPages
   const paginationTotal = useMemo(() => {
-    if (searchTerm) {
-      return allSearchResults.length;
+    if (isLoading) {
+      return lastTotal;
     }
-    return isLoading ? lastTotal : (data?.total || lastTotal);
-  }, [searchTerm, allSearchResults.length, isLoading, data?.total, lastTotal]);
+    return data?.total || lastTotal;
+  }, [isLoading, data?.total, lastTotal]);
 
-  // 修改：计算当前显示的数据
+  // ✅ 修改：计算当前显示的数据
   const displayData = useMemo(() => {
-    if (searchTerm) {
-      // 搜索模式：客户端分页
-      if (allSearchResults.length === 0) return null;
+    if (!data) return null;
 
-      const startIndex = (searchPage - 1) * pageSize;
-      const endIndex = startIndex + pageSize;
-      return {
-        data: allSearchResults.slice(startIndex, endIndex),
-        total: allSearchResults.length,
-      };
-    } else {
-      // 正常模式：直接使用服务端返回的数据
-      return data;
-    }
-  }, [data, searchTerm, allSearchResults, searchPage, pageSize]);
+    // 无论是搜索还是列表，都直接使用后端返回的分页数据
+    return {
+      data: data.data || [],
+      total: data.total || 0,
+    };
+  }, [data]);
 
   // 自动刷新逻辑
   useEffect(() => {
@@ -116,7 +94,6 @@ export const DatasetManagement: React.FC<DatasetManagementProps> = ({
   }, [autoRefreshEnabled, refetch]);
 
   const handleRefresh = () => {
-    setAllSearchResults([]);
     refetch();
   };
 
@@ -132,27 +109,20 @@ export const DatasetManagement: React.FC<DatasetManagementProps> = ({
     }
   };
 
+  // ✅ 修改：统一的分页处理
   const handlePageChange = (page: number) => {
-    if (searchTerm) {
-      // 搜索模式下，使用本地分页
-      setSearchPage(page);
-    } else {
-      // 正常模式下，使用服务端分页
-      setCurrentPage(page);
-    }
+    setCurrentPage(page);
   };
 
   const handlePageSizeChange = (size: number) => {
     setPageSize(size);
     setCurrentPage(1);
-    setSearchPage(1); // 重置搜索分页
   };
 
+  // ✅ 修改：搜索处理
   const handleSearchChange = (value: string) => {
     setSearchTerm(value);
-    setSearchPage(1); // 搜索时重置页码
-    setCurrentPage(1); // 同时重置服务端分页
-    setAllSearchResults([]); // 清空之前的搜索结果
+    setCurrentPage(1); // 重置页码
   };
 
   const handleDelete = async (id: string) => {
@@ -299,10 +269,8 @@ export const DatasetManagement: React.FC<DatasetManagementProps> = ({
       selectedRowKeys.includes(file.id),
     ) || [];
 
-    // 逐个打开预览窗口，添加延迟避免浏览器拦截
     for (let i = 0; i < selectedFiles.length; i++) {
       const file = selectedFiles[i];
-      // 将文档数据转换为 FileData 格式
       const fileData: FileData = {
         id: file.id,
         key: file.id,
@@ -321,7 +289,7 @@ export const DatasetManagement: React.FC<DatasetManagementProps> = ({
 
       setTimeout(() => {
         handlePreview(fileData);
-      }, i * 500); // 每个文件延迟500ms打开
+      }, i * 500);
     }
   };
 
@@ -341,7 +309,7 @@ export const DatasetManagement: React.FC<DatasetManagementProps> = ({
 
       await Promise.all(promises);
       message.success(`成功启用 ${selectedRowKeys.length} 个文件`);
-      setSelectedRowKeys([]); // 清空选择
+      setSelectedRowKeys([]);
       handleRefresh();
     } catch (error) {
       const errorMessage = error instanceof Error ? error.message : "未知错误";
@@ -365,7 +333,7 @@ export const DatasetManagement: React.FC<DatasetManagementProps> = ({
 
       await Promise.all(promises);
       message.success(`成功禁用 ${selectedRowKeys.length} 个文件`);
-      setSelectedRowKeys([]); // 清空选择
+      setSelectedRowKeys([]);
       handleRefresh();
     } catch (error) {
       const errorMessage = error instanceof Error ? error.message : "未知错误";
@@ -393,7 +361,7 @@ export const DatasetManagement: React.FC<DatasetManagementProps> = ({
 
           await Promise.all(promises);
           message.success(`成功删除 ${selectedRowKeys.length} 个文件`);
-          setSelectedRowKeys([]); // 清空选择
+          setSelectedRowKeys([]);
           handleRefresh();
         } catch (error) {
           const errorMessage = error instanceof Error ? error.message : "未知错误";
@@ -421,21 +389,18 @@ export const DatasetManagement: React.FC<DatasetManagementProps> = ({
     let successCount = 0;
     let failCount = 0;
 
-    // 显示下载进度
     const hide = message.loading(`正在下载 0/${selectedFiles.length} 个文件...`, 0);
 
     for (let i = 0; i < selectedFiles.length; i++) {
       const file = selectedFiles[i];
 
       try {
-        // 更新进度提示
         hide();
         message.loading(`正在下载 ${i + 1}/${selectedFiles.length} 个文件...`, 0);
 
         await handleDownload(file.id, file.name);
         successCount++;
 
-        // 添加延迟，避免同时下载太多文件
         await new Promise((resolve) => setTimeout(resolve, 500));
       } catch (error) {
         failCount++;
@@ -443,7 +408,7 @@ export const DatasetManagement: React.FC<DatasetManagementProps> = ({
       }
     }
 
-    hide(); // 关闭加载提示
+    hide();
 
     if (failCount > 0) {
       message.warning(`下载完成：成功 ${successCount} 个，失败 ${failCount} 个`);
@@ -461,12 +426,10 @@ export const DatasetManagement: React.FC<DatasetManagementProps> = ({
     try {
       const docIds = selectedRowKeys.map((key) => String(key));
 
-      // 确保至少有一个元素
       if (docIds.length === 0) {
         return;
       }
 
-      // 构造符合类型要求的非空数组
       const nonEmptyDocIds: [string, ...string[]] = [docIds[0], ...docIds.slice(1)];
 
       await parseDocumentMutation.mutateAsync({
@@ -475,9 +438,8 @@ export const DatasetManagement: React.FC<DatasetManagementProps> = ({
       });
 
       message.success(`已提交 ${selectedRowKeys.length} 个文件的重新解析任务`);
-      setSelectedRowKeys([]); // 清空选择
+      setSelectedRowKeys([]);
 
-      // 开启自动刷新以查看解析进度
       if (!autoRefreshEnabled) {
         setAutoRefreshEnabled(true);
         message.info("已自动开启自动刷新，以便查看解析进度");
@@ -569,7 +531,7 @@ export const DatasetManagement: React.FC<DatasetManagementProps> = ({
 
       <div style={{ marginTop: "16px", display: "flex", justifyContent: "center" }}>
         <Pagination
-          current={currentPaginationPage}
+          current={currentPage}
           pageSize={pageSize}
           total={paginationTotal}
           onChange={handlePageChange}

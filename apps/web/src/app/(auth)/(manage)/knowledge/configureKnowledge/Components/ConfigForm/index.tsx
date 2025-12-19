@@ -1,4 +1,4 @@
-import { Button, Collapse, Form, message,Spin } from "antd";
+import { Button, Collapse, Form, message, Spin } from "antd";
 import { UploadFile } from "antd";
 import { useSearchParams } from "next/navigation";
 import { useRouter } from "next/navigation";
@@ -31,6 +31,7 @@ const ConfigForm: React.FC<ConfigFormProps> = ({
   const [fileList, setFileList] = useState<UploadFile[]>([]);
   const [useRaptor, setUseRaptor] = useState(true);
   const [selectedParser, setSelectedParser] = useState<string>("");
+  const [isSaving, setIsSaving] = useState(false); // ✅ 新增：保存状态
 
   const { envVariables } = useUserStore();
 
@@ -81,8 +82,10 @@ const ConfigForm: React.FC<ConfigFormProps> = ({
     }
   };
 
+  // ✅ 修改：添加 loading 状态
   const handleSave = async () => {
     try {
+      setIsSaving(true); // 开始保存
       await form.validateFields();
       const values = form.getFieldsValue(true) as FormValues;
 
@@ -105,6 +108,8 @@ const ConfigForm: React.FC<ConfigFormProps> = ({
       if (error.message) {
         message.error("智能体更新失败: " + error.message);
       }
+    } finally {
+      setIsSaving(false); // 结束保存
     }
   };
 
@@ -168,11 +173,17 @@ const ConfigForm: React.FC<ConfigFormProps> = ({
 
           <Form.Item>
             <div style={{ display: "flex", justifyContent: "space-between", marginTop: "16px" }}>
-              <Button type="default" onClick={handleCancel}>
+              <Button type="default" onClick={handleCancel} disabled={isSaving}>
                 取消
               </Button>
-              <Button type="primary" onClick={handleSave}>
-                保存
+              {/* ✅ 修改：添加 loading 状态到保存按钮 */}
+              <Button
+                type="primary"
+                onClick={handleSave}
+                loading={isSaving}
+                disabled={isSaving}
+              >
+                {isSaving ? "保存中..." : "保存"}
               </Button>
             </div>
           </Form.Item>

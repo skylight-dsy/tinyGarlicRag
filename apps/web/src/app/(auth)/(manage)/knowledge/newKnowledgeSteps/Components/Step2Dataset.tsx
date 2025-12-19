@@ -8,8 +8,9 @@ import ParserConfigModal, { ParserConfig }
 import SectionWrapper
   from "src/app/(auth)/(manage)/knowledge/newKnowledge/Components/knowledge/HeaderSection/SectionWrapper";
 import { trpc } from "src/server/trpc/api";
-import { debounce } from "src/utils/debounce";
+import { FileData } from "src/types/Files";
 import { downloadFileUrl, uploadUrl } from "src/utils/fetchUrls";
+import { PDFViewerUrl } from "src/utils/fetchUrls";
 import styled from "styled-components";
 
 const MainContent = styled.div`
@@ -358,28 +359,24 @@ export default function Step2Dataset(
     refetch();
   };
 
-  const handlePreview = async (record) => {
+  const handlePreview = async (record: FileData) => {
     const { id, name } = record;
     if (/\.pdf$/i.test(name)) {
       try {
-        const response = await fetch(`${downloadFileUrl}?doc_id=${id}&doc_name=${encodeURIComponent(name)}`);
+        const response = await fetch(
+          `${downloadFileUrl}?doc_id=${id}&doc_name=${encodeURIComponent(name)}`,
+        );
         if (!response.ok) throw new Error("文件获取失败");
         const blob = await response.blob();
         const pdfUrl = URL.createObjectURL(blob);
-        window.open(pdfUrl, "_blank");
-        // 可选：稍后释放 URL
+        const previewUrl = `${PDFViewerUrl}?url=${encodeURIComponent(pdfUrl)}&title=${encodeURIComponent(name)}`;
+        window.open(previewUrl, "_blank");
         setTimeout(() => URL.revokeObjectURL(pdfUrl), 60 * 1000);
       } catch (e) {
         message.error("PDF 预览失败");
       }
     } else if (/\.docx?$/i.test(name)) {
-      // doc/docx 还是下载
-      const a = document.createElement("a");
-      a.href = `${downloadFileUrl}?doc_id=${id}&doc_name=${encodeURIComponent(name)}`;
-      a.download = name;
-      document.body.appendChild(a);
-      a.click();
-      document.body.removeChild(a);
+      handleDownload(id, name);
     } else {
       message.info("暂不支持该文件类型的预览");
     }

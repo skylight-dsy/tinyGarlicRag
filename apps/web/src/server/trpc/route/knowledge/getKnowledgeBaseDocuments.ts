@@ -10,6 +10,7 @@ import { z } from "zod";
 
 const API_URL = process.env.REMOTE_URL + "/v1/document/list";
 const COUNT_STATUS_URL = process.env.REMOTE_URL + "/v1/document/count_status";
+const SEARCH_DOCS_URL = process.env.REMOTE_URL + "/v1/document/search_docs"; // ✅ 新增搜索接口
 const API_KEY = "ragflow-NlYWJiYzk2YzY4NDExZWY4NjNhMDA1MD";
 
 interface Document {
@@ -64,6 +65,16 @@ interface CountStatusResponse {
   retmsg: string;
 }
 
+// ✅ 新增：搜索结果响应类型
+interface SearchDocsResponse {
+  data: {
+    docs: Document[];
+    total: number;
+  };
+  retcode: number;
+  retmsg: string;
+}
+
 // 映射排序字段到远程后端的字段名
 function mapSortField(field: string): string {
   const fieldMap: Record<string, string> = {
@@ -94,7 +105,8 @@ export const getKnowledgeBaseDocuments = libraryAdminAuthProcedure
       orderby: z
         .enum(["create_date", "update_date", "process_begin_at", "name", "size", "progress", "chunk_num"])
         .default("create_date"),
-      desc: z.boolean().default(false), // true 表示降序，false 表示升序
+      desc: z.boolean().default(false),
+      query: z.string().optional(), // ✅ 新增：搜索关键词
     }),
   )
   .query(async ({ input, ctx: { user } }) => {
@@ -114,86 +126,21 @@ export const getKnowledgeBaseDocuments = libraryAdminAuthProcedure
     const knowledgeBaseID = knowledgeBase.knowledgeBaseId;
 
     try {
-      // ✅ 先获取文档总数和解析进度
-      const countUrl = new URL(COUNT_STATUS_URL);
-      countUrl.searchParams.append("kb_id", knowledgeBaseID);
-
-      const countResponse = await fetch(countUrl.toString(), {
-        method: "GET",
-        headers: {
-          Authorization: `Bearer ${API_KEY}`,
-        },
-      });
-
-      if (!countResponse.ok) {
-        throw new TRPCError({
-          code: "INTERNAL_SERVER_ERROR",
-          message: "获取文档状态失败",
-        });
+      // ✅ 判断是否有搜索关键词
+      if (input.query && input.query.trim() !== "") {
+        // 调用搜索接口
+        return await handleSearchDocuments(knowledgeBaseID, input.query, input.page, input.page_size);
       }
 
-      const countData = (await countResponse.json()) as CountStatusResponse;
-      const { parsed, unparsed } = countData.data;
-      const totalDocs = parsed + unparsed;
-
-      // ✅ 验证页码有效性
-      const pageSize = input.page_size;
-      const totalPages = Math.ceil(totalDocs / pageSize);
-
-      if (input.page > totalPages && totalDocs > 0) {
-        throw new TRPCError({
-          code: "BAD_REQUEST",
-          message: `页码超出范围，总共 ${totalPages} 页`,
-        });
-      }
-
-      // ✅ 构建文档列表 API 请求 URL（直接传递分页和排序参数）
-      const url = new URL(API_URL);
-      url.searchParams.append("kb_id", knowledgeBaseID);
-      url.searchParams.append("user_id", foundUser.id.toString());
-      url.searchParams.append("page", input.page.toString());
-      url.searchParams.append("page_size", pageSize.toString());
-      url.searchParams.append("orderby", mapSortField(input.orderby));
-      url.searchParams.append("desc", input.desc.toString());
-
-      // 发送 GET 请求
-      const response = await fetch(url.toString(), {
-        method: "GET",
-        headers: {
-          Authorization: `Bearer ${API_KEY}`,
-        },
-      });
-
-      if (!response.ok) {
-        const errorText = await response.text();
-        throw new TRPCError({
-          code: "INTERNAL_SERVER_ERROR",
-          message: `远程请求失败: ${errorText}`,
-        });
-      }
-
-      const data = (await response.json()) as ApiResponse;
-
-      if (data.retcode !== 0) {
-        throw new TRPCError({
-          code: "INTERNAL_SERVER_ERROR",
-          message: `获取智能体文件列表失败: ${data.retmsg}`,
-        });
-      }
-
-      return {
-        status: "success",
-        data: data.data.docs, // ✅ 直接返回远程后端的分页数据
-        total: totalDocs,
-        page: input.page,
-        pageSize,
-        totalPages,
-        parsed, // 已解析文档数
-        unparsed, // 未解析文档数
-        parseProgress: totalDocs > 0 ? Math.round((parsed / totalDocs) * 100) : 0, // 解析进度百分比
-        orderby: input.orderby,
-        desc: input.desc,
-      };
+      // 否则调用列表接口
+      return await handleListDocuments(
+        knowledgeBaseID,
+        foundUser.id,
+        input.page,
+        input.page_size,
+        input.orderby,
+        input.desc,
+      );
     } catch (error) {
       throw new TRPCError({
         code: "INTERNAL_SERVER_ERROR",
@@ -201,3 +148,160 @@ export const getKnowledgeBaseDocuments = libraryAdminAuthProcedure
       });
     }
   });
+
+// ✅ 新增：处理搜索文档的函数
+async function handleSearchDocuments(
+  knowledgeBaseID: string,
+  query: string,
+  page: number,
+  pageSize: number,
+) {
+  const url = new URL(SEARCH_DOCS_URL);
+  url.searchParams.append("kb_id", knowledgeBaseID);
+  url.searchParams.append("query", query);
+
+  const response = await fetch(url.toString(), {
+    method: "GET",
+    headers: {
+      Authorization: `Bearer ${API_KEY}`,
+    },
+  });
+
+  if (!response.ok) {
+    const errorText = await response.text();
+    throw new TRPCError({
+      code: "INTERNAL_SERVER_ERROR",
+      message: `搜索文档失败: ${errorText}`,
+    });
+  }
+
+  const data = (await response.json()) as SearchDocsResponse;
+
+  if (data.retcode !== 0) {
+    throw new TRPCError({
+      code: "INTERNAL_SERVER_ERROR",
+      message: `搜索文档失败: ${data.retmsg}`,
+    });
+  }
+
+  const docs = data.data.docs || [];
+  const totalDocs = data.data.total || 0;
+
+  // ✅ 在本地进行分页（因为搜索接口可能不支持分页参数）
+  const totalPages = Math.ceil(totalDocs / pageSize);
+
+  if (page > totalPages && totalDocs > 0) {
+    throw new TRPCError({
+      code: "BAD_REQUEST",
+      message: `页码超出范围，总共 ${totalPages} 页`,
+    });
+  }
+
+  const startIndex = (page - 1) * pageSize;
+  const endIndex = startIndex + pageSize;
+  const paginatedDocs = docs.slice(startIndex, endIndex);
+
+  return {
+    status: "success",
+    data: paginatedDocs,
+    total: totalDocs,
+    page,
+    pageSize,
+    totalPages,
+    parsed: 0, // 搜索结果不返回解析进度
+    unparsed: 0,
+    parseProgress: 0,
+    isSearchResult: true, // ✅ 标记这是搜索结果
+    query, // ✅ 返回搜索关键词
+  };
+}
+
+// ✅ 新增：处理列表文档的函数
+async function handleListDocuments(
+  knowledgeBaseID: string,
+  userId: number,
+  page: number,
+  pageSize: number,
+  orderby: string,
+  desc: boolean,
+) {
+  // ✅ 先获取文档总数和解析进度
+  const countUrl = new URL(COUNT_STATUS_URL);
+  countUrl.searchParams.append("kb_id", knowledgeBaseID);
+
+  const countResponse = await fetch(countUrl.toString(), {
+    method: "GET",
+    headers: {
+      Authorization: `Bearer ${API_KEY}`,
+    },
+  });
+
+  if (!countResponse.ok) {
+    throw new TRPCError({
+      code: "INTERNAL_SERVER_ERROR",
+      message: "获取文档状态失败",
+    });
+  }
+
+  const countData = (await countResponse.json()) as CountStatusResponse;
+  const { parsed, unparsed } = countData.data;
+  const totalDocs = parsed + unparsed;
+
+  // ✅ 验证页码有效性
+  const totalPages = Math.ceil(totalDocs / pageSize);
+
+  if (page > totalPages && totalDocs > 0) {
+    throw new TRPCError({
+      code: "BAD_REQUEST",
+      message: `页码超出范围，总共 ${totalPages} 页`,
+    });
+  }
+
+  // ✅ 构建文档列表 API 请求 URL
+  const url = new URL(API_URL);
+  url.searchParams.append("kb_id", knowledgeBaseID);
+  url.searchParams.append("user_id", userId.toString());
+  url.searchParams.append("page", page.toString());
+  url.searchParams.append("page_size", pageSize.toString());
+  url.searchParams.append("orderby", mapSortField(orderby));
+  url.searchParams.append("desc", desc.toString());
+
+  const response = await fetch(url.toString(), {
+    method: "GET",
+    headers: {
+      Authorization: `Bearer ${API_KEY}`,
+    },
+  });
+
+  if (!response.ok) {
+    const errorText = await response.text();
+    throw new TRPCError({
+      code: "INTERNAL_SERVER_ERROR",
+      message: `远程请求失败: ${errorText}`,
+    });
+  }
+
+  const data = (await response.json()) as ApiResponse;
+
+  if (data.retcode !== 0) {
+    throw new TRPCError({
+      code: "INTERNAL_SERVER_ERROR",
+      message: `获取智能体文件列表失败: ${data.retmsg}`,
+    });
+  }
+
+  return {
+    status: "success",
+    data: data.data.docs,
+    total: totalDocs,
+    page,
+    pageSize,
+    totalPages,
+    parsed,
+    unparsed,
+    parseProgress: totalDocs > 0 ? Math.round((parsed / totalDocs) * 100) : 0,
+    orderby,
+    desc,
+    isSearchResult: false, // ✅ 标记这不是搜索结果
+  };
+}
