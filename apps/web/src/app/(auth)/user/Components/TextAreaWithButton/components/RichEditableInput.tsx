@@ -1,3 +1,4 @@
+// RichEditableInput.tsx
 import React, { useEffect, useRef } from "react";
 import styled from "styled-components";
 
@@ -10,8 +11,10 @@ const HighlightedInput = styled.div`
   line-height: 24px;
   width: 100%;
   color: #222;
-  border: 1px solid #f0f7ff;
+  border: none;  /* 改为 none，与 StyledTextArea 一致 */
   outline: none;
+  box-sizing: border-box;
+
   &:empty:before {
     content: attr(data-placeholder);
     color: #bbb;
@@ -52,7 +55,6 @@ export function RichEditableInput({
 }) {
   const editableRef = useRef<HTMLDivElement>(null);
 
-  // 选中整个span
   const selectSpan = (span: HTMLSpanElement) => {
     const selection = window.getSelection();
     if (!selection) return;
@@ -65,21 +67,21 @@ export function RichEditableInput({
   useEffect(() => {
     if (editableRef.current && editableRef.current.innerText.trim() === "") {
       editableRef.current.innerHTML = "";
-      DEFAULT_TEMPLATE.forEach((part, idx) => {
+      DEFAULT_TEMPLATE.forEach((part) => {
         if (typeof part === "string") {
           editableRef.current!.appendChild(document.createTextNode(part));
         } else if (part.highlight) {
           const span = document.createElement("span");
           span.className = "highlight";
           span.textContent = part.text;
-          span.onclick = (e) => selectSpan(span);
+          span.onclick = () => selectSpan(span);
           editableRef.current!.appendChild(span);
         } else if (part.placeholder) {
           const span = document.createElement("span");
           span.className = "placeholder";
           span.contentEditable = "true";
           span.textContent = part.placeholder;
-          span.onclick = (e) => selectSpan(span); // 关键：点击选中整个“输入主题”
+          span.onclick = () => selectSpan(span);
           editableRef.current!.appendChild(span);
         }
       });

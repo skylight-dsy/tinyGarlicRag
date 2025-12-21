@@ -5,8 +5,7 @@ import {
   Button, Checkbox, Image, Popconfirm,
   Progress, Switch, Table, Tooltip,
 } from "antd";
-import { useRouter, useSearchParams } from "next/navigation";
-import React, { useEffect, useState } from "react";
+import React from "react";
 import { FileData, GetKnowledgeBaseDocumentsResponse } from "src/types/Files";
 import { BOOK_PLACEHOLDER_BASE64 } from "src/utils/imgs";
 
@@ -70,11 +69,11 @@ export const FileTable: React.FC<FileTableProps> = ({
     };
   });
 
-  // ✅ 修改：从后端返回的数据中获取已解析和未解析的文件数
-  const parsedCount = data?.parsed || 0;
-  const unparsedCount = data?.unparsed || 0;
-  const totalCount = data?.total || 0;
-  const parseProgress = data?.parseProgress || 0; // 解析进度百分比
+  // 从后端返回的数据中获取已解析和未解析的文件数
+  const parsedCount = data?.parsed ?? 0;
+  const unparsedCount = data?.unparsed ?? 0;
+  const totalCount = data?.total ?? 0;
+  const parseProgress = data?.parseProgress ?? 0;
 
   const columns = [
     {
@@ -143,19 +142,27 @@ export const FileTable: React.FC<FileTableProps> = ({
     },
     {
       title: () => (
-        <Tooltip
-          title={(
-            <>
-              <div>已解析: {parsedCount}</div>
-              <div>未解析: {unparsedCount}</div>
-              <div>总计: {totalCount}</div>
-            </>
-          )}
-        >
-          <span style={{ cursor: "help" }}>
-            知识库解析进度 ({parsedCount}/{totalCount})
-          </span>
-        </Tooltip>
+        <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+          <span>文件解析进度</span>
+          <Tooltip
+            title={(
+              <>
+                <div>已解析: {parsedCount} 个</div>
+                <div>未解析: {unparsedCount} 个</div>
+                <div>总计: {totalCount} 个</div>
+                <div>整体进度: {parseProgress}%</div>
+              </>
+            )}
+          >
+            <Progress
+              percent={parseProgress}
+              size="small"
+              style={{ width: 80 }}
+              status={parseProgress === 100 ? "success" : "active"}
+              format={() => `${parsedCount}/${totalCount}`}
+            />
+          </Tooltip>
+        </div>
       ),
       dataIndex: "progress",
       render: (progress: number, record: any) => (
@@ -163,9 +170,9 @@ export const FileTable: React.FC<FileTableProps> = ({
           <Tooltip
             title={(
               <>
-                <div>流程开始于: {record.processBeginAt}</div>
-                <div>进程持续时间: {record.processDuration}</div>
-                <div>进度描述: {record.progressMsg}</div>
+                <div>流程开始于: {record.processBeginAt || "-"}</div>
+                <div>进程持续时间: {record.processDuration || "-"}</div>
+                <div>进度描述: {record.progressMsg || "-"}</div>
               </>
             )}
           >
@@ -188,7 +195,7 @@ export const FileTable: React.FC<FileTableProps> = ({
           </Tooltip>
         </div>
       ),
-      width: 200,
+      width: 220,
     },
     {
       title: "操作",

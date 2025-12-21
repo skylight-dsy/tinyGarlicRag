@@ -1,5 +1,5 @@
 import { ReloadOutlined, SearchOutlined, SmileOutlined } from "@ant-design/icons";
-import { Button, Input, message, Modal, Pagination, Switch } from "antd";
+import { Button, Input, message, Modal, Pagination, Progress, Switch } from "antd";
 import React, { useEffect, useMemo, useState } from "react";
 import { trpc } from "src/server/trpc/api";
 import { FileData } from "src/types/Files";
@@ -43,7 +43,6 @@ export const DatasetManagement: React.FC<DatasetManagementProps> = ({
   const renameDocumentMutation = trpc.docs.renameDocument.useMutation();
   const changeParserMethodMutation = trpc.docs.changeParserMethod.useMutation();
 
-  // ✅ 修改：搜索时也需要传递 page 参数给后端
   const { data, isLoading, refetch } = trpc.knowledge.getKnowledgeBaseDocuments.useQuery(
     {
       kbId: Number(id),
@@ -61,24 +60,13 @@ export const DatasetManagement: React.FC<DatasetManagementProps> = ({
     }
   }, [data?.total]);
 
-  // ✅ 修改：获取分页总数 - 直接使用后端返回的 totalPages
+  // 获取分页总数
   const paginationTotal = useMemo(() => {
     if (isLoading) {
       return lastTotal;
     }
     return data?.total || lastTotal;
   }, [isLoading, data?.total, lastTotal]);
-
-  // ✅ 修改：计算当前显示的数据
-  const displayData = useMemo(() => {
-    if (!data) return null;
-
-    // 无论是搜索还是列表，都直接使用后端返回的分页数据
-    return {
-      data: data.data || [],
-      total: data.total || 0,
-    };
-  }, [data]);
 
   // 自动刷新逻辑
   useEffect(() => {
@@ -109,7 +97,6 @@ export const DatasetManagement: React.FC<DatasetManagementProps> = ({
     }
   };
 
-  // ✅ 修改：统一的分页处理
   const handlePageChange = (page: number) => {
     setCurrentPage(page);
   };
@@ -119,10 +106,9 @@ export const DatasetManagement: React.FC<DatasetManagementProps> = ({
     setCurrentPage(1);
   };
 
-  // ✅ 修改：搜索处理
   const handleSearchChange = (value: string) => {
     setSearchTerm(value);
-    setCurrentPage(1); // 重置页码
+    setCurrentPage(1);
   };
 
   const handleDelete = async (id: string) => {
@@ -265,9 +251,9 @@ export const DatasetManagement: React.FC<DatasetManagementProps> = ({
       return;
     }
 
-    const selectedFiles = displayData?.data.filter((file) =>
+    const selectedFiles = (data?.data || []).filter((file) =>
       selectedRowKeys.includes(file.id),
-    ) || [];
+    );
 
     for (let i = 0; i < selectedFiles.length; i++) {
       const file = selectedFiles[i];
@@ -382,9 +368,9 @@ export const DatasetManagement: React.FC<DatasetManagementProps> = ({
       return;
     }
 
-    const selectedFiles = displayData?.data.filter((file) =>
+    const selectedFiles = (data?.data || []).filter((file) =>
       selectedRowKeys.includes(file.id),
-    ) || [];
+    );
 
     let successCount = 0;
     let failCount = 0;
@@ -492,10 +478,22 @@ export const DatasetManagement: React.FC<DatasetManagementProps> = ({
         </div>
       </div>
 
-      <div style={{ marginBottom: "16px", display: "flex", alignItems: "center" }}>
-        <SmileOutlined style={{ fontSize: "20px", marginRight: "8px", color: "#faad14" }} />
-        <span>解析成功之后才能问答哦</span>
-      </div>
+      {/* 解析进度显示 - 简洁样式 */}
+      {data && !data.isSearchResult && (
+        <div style={{ marginBottom: "16px", display: "flex", alignItems: "center" }}>
+          <SmileOutlined style={{ fontSize: "20px", marginRight: "8px", color: "#faad14" }} />
+          <span style={{ marginRight: "16px" }}>解析成功之后才能问答哦</span>
+          <span style={{ marginRight: "8px", color: "#666" }}>
+            已解析 {data.parsed} 个 / 未解析 {data.unparsed} 个
+          </span>
+          <Progress
+            percent={data.parseProgress}
+            size="small"
+            style={{ width: "200px" }}
+            status={data.parseProgress === 100 ? "success" : "active"}
+          />
+        </div>
+      )}
 
       <FileUploadSection
         remoteId={remoteId}
@@ -505,7 +503,7 @@ export const DatasetManagement: React.FC<DatasetManagementProps> = ({
 
       <BatchOperations
         selectedRowKeys={selectedRowKeys}
-        tableData={displayData?.data || []}
+        tableData={data?.data || []}
         onBatchPreview={handleBatchPreview}
         onBatchEnable={handleBatchEnable}
         onBatchDisable={handleBatchDisable}
@@ -515,7 +513,7 @@ export const DatasetManagement: React.FC<DatasetManagementProps> = ({
       />
 
       <FileTable
-        data={displayData as any}
+        data={data}
         isLoading={isLoading}
         selectedRowKeys={selectedRowKeys}
         onSelectChange={setSelectedRowKeys}
