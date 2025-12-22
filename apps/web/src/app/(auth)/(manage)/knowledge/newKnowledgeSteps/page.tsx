@@ -6,7 +6,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { useRef, useState } from "react";
 import styled from "styled-components";
 
-import Step1BasicInfo from "./Components/Step1BasicInfo";
+import Step1BasicInfo from "./Components/Step1BasicInfo/index";
 import Step2Dataset from "./Components/Step2Dataset";
 import Step3Permission from "./Components/Step3Permission";
 import Step4Publish from "./Components/Step4Publish";

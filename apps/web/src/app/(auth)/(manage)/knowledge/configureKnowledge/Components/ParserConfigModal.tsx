@@ -89,6 +89,30 @@ const parserOptions = [
     ),
     shortLabel: "Book",
   },
+  // ✅ 添加图片解析方法
+  {
+    value: "picture",
+    label: (
+      <div>
+        <div style={{ fontWeight: 500 }}>Picture</div>
+        <Tooltip
+          placement="right"
+          title="图片专用解析方法，使用视觉语言模型（VLM）进行智能识别，支持JPG、JPEG、PNG、GIF、BMP、WEBP格式。"
+        >
+          <div
+            style={{
+              color: "#888",
+              fontSize: 12,
+              cursor: "pointer",
+            }}
+          >
+            图片专用解析方法，使用视觉语言模型（VLM）进行智能识别。
+          </div>
+        </Tooltip>
+      </div>
+    ),
+    shortLabel: "Picture",
+  },
   // ✅ 添加合同解析方法
   {
     value: "contract",
@@ -170,6 +194,19 @@ const ParserConfigModal: React.FC<ParserConfigModalProps> = ({
         return "专用解析方法，专门用于解析流程图文件。";
       case "book":
         return "PDF专用解析方法，对于具备明显层次标题结构的文档解析质量较高，但速度较慢，且并不适配所有PDF，可以尝试。";
+      case "picture":
+        return (
+          <div style={{ lineHeight: "1.6" }}>
+            <p>支持的文件格式为 <b>JPG</b>、<b>JPEG</b>、<b>PNG</b>、<b>GIF</b>、<b>BMP</b>、<b>WEBP</b>。</p>
+            <p>此方法专门用于处理图片文档，使用视觉语言模型（VLM）进行智能识别。</p>
+            <ul style={{ marginLeft: "20px" }}>
+              <li>自动检测和识别图像中的文字、表格、图表等内容。</li>
+              <li>提取图片中的关键信息，生成结构化的文本描述。</li>
+              <li>将图片描述与原始图片绑定，实现图文一体化理解。</li>
+            </ul>
+            <p><i>特别适用于扫描件、截图、照片等图片类文档的智能解析。</i></p>
+          </div>
+        );
       case "contract":
         return (
           <div style={{ lineHeight: "1.6" }}>
