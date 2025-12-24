@@ -2,7 +2,7 @@
 
 import { Line } from "@ant-design/charts";
 import { ArrowLeftOutlined } from "@ant-design/icons";
-import { Button, Card, DatePicker, Divider, Input, message, Select, Steps, Switch, Upload } from "antd";
+import { Button, Card, DatePicker, Divider, Input, message, Modal, Select, Steps, Switch, Upload } from "antd";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect,useState } from "react";
 import { trpc } from "src/server/trpc/api";
@@ -118,18 +118,44 @@ export default function ConfigModelPage() {
   const handleModelStatusUpdate = async (action: "activate" | "deactivate" | "delete") => {
     if (!modelId) return;
 
-    try {
-      const result = await updateModelStatusMutation.mutateAsync({
-        id: Number(modelId),
-        action,
-      });
-      message.success(result.message);
-      if (action === "delete") {
-        router.push("/manage/admin/modelManagement");
-      }
-    } catch (error: any) {
-      message.error(error.message || "操作失败");
+    let title = "";
+    let content = "";
+
+    switch (action) {
+      case "activate":
+        title = "启用大模型";
+        content = "是否要启用该大模型？";
+        break;
+      case "deactivate":
+        title = "停用大模型";
+        content = "是否要停用该大模型？请确保无智能体正在调用该模型。";
+        break;
+      case "delete":
+        title = "删除大模型";
+        content = "是否要永久删除该大模型？此操作不可恢复。";
+        break;
     }
+
+    Modal.confirm({
+      title,
+      content,
+      okText: "确认",
+      cancelText: "取消",
+      onOk: async () => {
+        try {
+          const result = await updateModelStatusMutation.mutateAsync({
+            id: Number(modelId),
+            action,
+          });
+          message.success(result.message);
+          if (action === "delete") {
+            router.push("/manage/admin/modelManagement");
+          }
+        } catch (error: any) {
+          message.error(error.message || "操作失败");
+        }
+      },
+    });
   };
 
   const handleValidateModel = async () => {

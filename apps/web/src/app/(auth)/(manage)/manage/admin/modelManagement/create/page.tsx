@@ -90,8 +90,8 @@ export default function CreateModelPage() {
       setCurrentStep(0);
       return;
     }
-    if (modelName.length < 2 || modelName.length > 20) {
-      message.error("模型名称长度应为2-20个字符");
+    if (modelName.length < 2 || modelName.length > 100) {
+      message.error("模型名称长度应为2-100个字符");
       setCurrentStep(0);
       return;
     }
@@ -155,8 +155,8 @@ export default function CreateModelPage() {
             <FormItem>
               <Label required>模型名称</Label>
               <Input
-                placeholder="请输入大模型名称，长度2-20个字符"
-                maxLength={20}
+                placeholder="请输入大模型名称，长度2-100个字符"
+                maxLength={100}
                 value={modelName}
                 onChange={(e) => setModelName(e.target.value)}
               />

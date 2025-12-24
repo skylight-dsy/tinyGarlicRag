@@ -26,9 +26,9 @@ export const getUserModels = authProcedure
       return { models: []};
     }
 
-    // 查询用户创建的模型
+    // 查询所有激活的模型（不过滤用户）
     const models = await em.find(Model, {
-      user: foundUser,
+      // user: foundUser,  // 注释掉用户过滤
       activate: true,
       isDeleted: false,
     });
