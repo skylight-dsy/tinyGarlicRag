@@ -41,6 +41,9 @@ const ReportContentPanel: React.FC<ReportContentPanelProps> = ({
   const streamingRef = useRef(false);
   const isPageVisibleRef = useRef(true);
 
+  // 记录上一次的 fullReportContent，用于检测是否是新报告
+  const prevContentRef = useRef<string>("");
+
   // 同步 isPageVisible 到 ref
   useEffect(() => {
     isPageVisibleRef.current = isPageVisible;
@@ -53,7 +56,7 @@ const ReportContentPanel: React.FC<ReportContentPanelProps> = ({
       setIsPageVisible(isVisible);
 
       // 页面不可见时，直接显示剩余内容
-      if (!isVisible && targetContentRef.current.length > displayedContent.length) {
+      if (!isVisible && targetContentRef.current.length > streamIndexRef.current) {
         cancelRef.current = true;
         setDisplayedContent(targetContentRef.current);
         streamIndexRef.current = targetContentRef.current.length;
@@ -61,9 +64,8 @@ const ReportContentPanel: React.FC<ReportContentPanelProps> = ({
         setIsStreaming(false);
       }
       // 页面可见时，如果还有内容未显示且不在流式中，继续流式输出
-      else if (isVisible && !streamingRef.current && targetContentRef.current.length > displayedContent.length) {
+      else if (isVisible && !streamingRef.current && targetContentRef.current.length > streamIndexRef.current) {
         cancelRef.current = false;
-        streamIndexRef.current = displayedContent.length;
         streamTaskRef.current = streamContent();
       }
     };
@@ -72,100 +74,141 @@ const ReportContentPanel: React.FC<ReportContentPanelProps> = ({
     return () => {
       document.removeEventListener("visibilitychange", handleVisibilityChange);
     };
-  }, [displayedContent]);
+  }, []);
 
   // 基于流控的流式动画（async/await + setTimeout）
   const streamContent = useCallback(async () => {
+    // 防止重复启动
+    if (streamingRef.current) {
+      return;
+    }
+
     streamingRef.current = true;
     setIsStreaming(true);
-    let lastTime = Date.now();
-    let i = streamIndexRef.current;
-    const target = targetContentRef.current;
 
+    let lastTime = Date.now();
     cancelRef.current = false;
-    while (i < target.length && !cancelRef.current) {
+
+    while (streamIndexRef.current < targetContentRef.current.length && !cancelRef.current) {
       // 检查页面是否可见，不可见则直接显示剩余内容
       if (!isPageVisibleRef.current) {
-        setDisplayedContent(target);
-        streamIndexRef.current = target.length;
+        setDisplayedContent(targetContentRef.current);
+        streamIndexRef.current = targetContentRef.current.length;
         streamingRef.current = false;
         setIsStreaming(false);
         return;
       }
 
-      setDisplayedContent(target.slice(0, i + 1));
-      i++;
-      streamIndexRef.current = i;
+      streamIndexRef.current++;
+      setDisplayedContent(targetContentRef.current.slice(0, streamIndexRef.current));
 
-      if (Date.now() - lastTime < 100) {
-        lastTime = Date.now();
-        await new Promise((resolve) => setTimeout(resolve, 50));
-      } else {
-        lastTime += 50;
+      // 流控：每 50ms 输出一次
+      const now = Date.now();
+      const elapsed = now - lastTime;
+      if (elapsed < 50) {
+        await new Promise((resolve) => setTimeout(resolve, 50 - elapsed));
       }
+      lastTime = Date.now();
     }
 
     // 流式输出完成
-    if (i >= target.length) {
-      streamingRef.current = false;
-      setIsStreaming(false);
-    }
+    streamingRef.current = false;
+    setIsStreaming(false);
+  }, []);
+
+  // 检测是否是新报告开始（内容不是以之前内容为前缀）
+  const isNewReport = useCallback((newContent: string, prevContent: string): boolean => {
+    if (!prevContent || !newContent) return true;
+    // 如果新内容不是以之前显示内容为前缀，说明是新报告
+    return !newContent.startsWith(prevContent.slice(0, Math.min(prevContent.length, 100)));
   }, []);
 
   // 断点续播流式动画
   useEffect(() => {
+    // 内容为空时重置
     if (!fullReportContent) {
+      cancelRef.current = true;
       setDisplayedContent("");
       targetContentRef.current = "";
       streamIndexRef.current = 0;
       streamingRef.current = false;
       setIsStreaming(false);
+      prevContentRef.current = "";
       return;
     }
 
+    // 静态模式直接显示
     if (isStatic) {
+      cancelRef.current = true;
       setDisplayedContent(fullReportContent);
       targetContentRef.current = fullReportContent;
       streamIndexRef.current = fullReportContent.length;
       streamingRef.current = false;
       setIsStreaming(false);
+      prevContentRef.current = fullReportContent;
       return;
     }
 
-    if (fullReportContent.length < displayedContent.length) {
-      setDisplayedContent(fullReportContent);
+    // 检测是否是新报告开始生成
+    const currentDisplayed = targetContentRef.current;
+    const isNew = isNewReport(fullReportContent, currentDisplayed);
+
+    if (isNew) {
+      console.log("检测到新报告开始生成，重置状态");
+      // 取消当前流式任务
+      cancelRef.current = true;
+
+      // 重置所有状态
+      setDisplayedContent("");
       targetContentRef.current = fullReportContent;
-      streamIndexRef.current = fullReportContent.length;
+      streamIndexRef.current = 0;
       streamingRef.current = false;
       setIsStreaming(false);
+
+      // 页面不可见时直接显示
+      if (!isPageVisible) {
+        setDisplayedContent(fullReportContent);
+        streamIndexRef.current = fullReportContent.length;
+        prevContentRef.current = fullReportContent;
+        return;
+      }
+
+      // 延迟启动新的流式任务，确保取消操作完成
+      setTimeout(() => {
+        cancelRef.current = false;
+        streamTaskRef.current = streamContent();
+      }, 10);
+
+      prevContentRef.current = fullReportContent;
       return;
     }
 
     // 页面不可见时，直接显示所有内容
     if (!isPageVisible) {
+      cancelRef.current = true;
       setDisplayedContent(fullReportContent);
       targetContentRef.current = fullReportContent;
       streamIndexRef.current = fullReportContent.length;
       streamingRef.current = false;
       setIsStreaming(false);
+      prevContentRef.current = fullReportContent;
       return;
     }
 
-    // 页面可见时，进行流式输出
-    cancelRef.current = false; // 不取消，允许继续流式输出
+    // 更新目标内容
+    targetContentRef.current = fullReportContent;
+    prevContentRef.current = fullReportContent;
 
-    if (!streamingRef.current && fullReportContent.length > displayedContent.length) {
-      targetContentRef.current = fullReportContent;
-      streamIndexRef.current = displayedContent.length;
-      // 启动新流式任务
+    // 如果当前没有在流式输出，且还有内容未显示，启动流式任务
+    if (!streamingRef.current && fullReportContent.length > streamIndexRef.current) {
+      cancelRef.current = false;
       streamTaskRef.current = streamContent();
-    } else if (streamingRef.current && fullReportContent.length > targetContentRef.current.length) {
-      // 如果正在流式输出且有新内容，更新目标
-      targetContentRef.current = fullReportContent;
     }
+    // 如果正在流式输出，目标内容已经更新，流式任务会自动继续
 
-  }, [fullReportContent, isStatic, isPageVisible, streamContent]);
+  }, [fullReportContent, isStatic, isPageVisible, streamContent, isNewReport]);
 
+  // 组件卸载时取消流式任务
   useEffect(() => {
     return () => {
       cancelRef.current = true;
