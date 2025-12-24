@@ -44,6 +44,22 @@ const parserOptions: ParserOption[] = [
     description: "PDF专用解析方法，对于具备明显层次标题结构的文档解析质量较高，但速度较慢，且并不适配所有PDF，可以尝试。",
   },
   {
+    value: "picture",
+    label: "Picture",
+    description: (
+      <div style={{ lineHeight: "1.6" }}>
+        <p>支持的文件格式为 <b>JPG</b>、<b>JPEG</b>、<b>PNG</b>、<b>GIF</b>、<b>BMP</b>、<b>WEBP</b>。</p>
+        <p>此方法专门用于处理图片文档，使用视觉语言模型（VLM）进行智能识别。</p>
+        <ul style={{ marginLeft: "20px" }}>
+          <li>自动检测和识别图像中的文字、表格、图表等内容。</li>
+          <li>提取图片中的关键信息，生成结构化的文本描述。</li>
+          <li>将图片描述与原始图片绑定，实现图文一体化理解。</li>
+        </ul>
+        <p><i>特别适用于扫描件、截图、照片等图片类文档的智能解析。</i></p>
+      </div>
+    ),
+  },
+  {
     value: "contract",
     label: "Contract",
     description: (
@@ -113,16 +129,6 @@ const getAvailableEmbedModels = (
       description: "最先进的中文嵌入模型，能够有效捕捉文档的内生语义并用于语义检索",
     },
   ];
-
-  // 如果有其他嵌入模型配置，可以在这里添加
-  // 例如：
-  // if (envVariables.EMBED_MODEL_1) {
-  //   models.push({
-  //     value: envVariables.EMBED_MODEL_1,
-  //     label: "自定义模型1",
-  //     description: "自定义嵌入模型"
-  //   });
-  // }
 
   return models;
 };

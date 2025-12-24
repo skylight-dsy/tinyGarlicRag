@@ -12,7 +12,7 @@ export type GetKnowledgeBaseDocumentsResponse = RouterOutput["knowledge"]["getKn
 export type Document = GetKnowledgeBaseDocumentsResponse["data"][number];
 
 // FileData 是前端表格使用的转换后的类型
-export type ParserIdType = "naive" | "flow_chart" | "book" | "contract";
+export type ParserIdType = "naive" | "flow_chart" | "book" | "picture" | "contract";
 
 export interface FileData {
   key: string | number;

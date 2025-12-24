@@ -28,8 +28,8 @@ export interface FormValues {
   avatar: string;
   llmId: string;
   embedModel: string;
-  // 只有"book" | "naive" | "flow_chart" | "contract"四种值可选
-  parserId:("book" | "naive" | "flow_chart" | "contract");
+  // 只有"book" | "naive" | "flow_chart" | "contract" | "picture"四种值可选
+  parserId:("book" | "naive" | "flow_chart" | "contract" | "picture");
   useRaptor: boolean;
   prompt: string;
   maxToken?: number;
