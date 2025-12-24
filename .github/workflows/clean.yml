@@ -11,6 +11,16 @@ jobs:
     runs-on: ["self-hosted", "frontend"]
 
     steps:
+      - name: Check disk usage
+        run: |
+          echo "::group::Final Disk Usage Report"
+          echo "Disk usage after cleanup:"
+          df -h
+          echo ""
+          echo "Backup directory size:"
+          du -sh /opt/backup/ 2>/dev/null || echo "Backup directory not found"
+          echo "::endgroup::"
+                
       - name: Cleanup backup directories
         run: |
           set -euo pipefail
@@ -228,12 +238,4 @@ jobs:
 
           echo "::endgroup::"
 
-      - name: Check disk usage
-        run: |
-          echo "::group::Final Disk Usage Report"
-          echo "Disk usage after cleanup:"
-          df -h
-          echo ""
-          echo "Backup directory size:"
-          du -sh /opt/backup/ 2>/dev/null || echo "Backup directory not found"
-          echo "::endgroup::"
+
