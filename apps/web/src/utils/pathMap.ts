@@ -66,6 +66,8 @@ export const pathMap = new Map<string, string>([
   ["chat.generateChapterContent","生成报告单章下各小节的内容"],
   ["chat.updateReportOutlineItem","更新某条对话下指定index的大纲内容"],
   ["chat.getEssay","获取对话生成的文档"],
+  ["chat.addFavoriteConversation","收藏对话"],
+  ["chat.removeFavoriteConversation","取消收藏对话"],
   ["user.deleteUser","删除用户"],
   ["user.checkUserIdentityUnique","校验用户ID是否唯一"],
   ["user.scheduleKnowledge","请求推荐智能体知识库"],

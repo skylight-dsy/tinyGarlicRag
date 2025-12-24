@@ -106,6 +106,16 @@
           "primary": false,
           "nullable": true,
           "mappedType": "string"
+        },
+        "is_favorite": {
+          "name": "is_favorite",
+          "type": "tinyint(1)",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": false,
+          "default": "false",
+          "mappedType": "boolean"
         }
       },
       "name": "conversation_list",

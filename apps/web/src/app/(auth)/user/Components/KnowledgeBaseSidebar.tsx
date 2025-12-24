@@ -16,6 +16,7 @@ import { default_agent_jpg } from "src/utils/fetchUrls";
 import styled from "styled-components";
 
 import AgentDetailModal from "./AgentDetailModal";
+import HistoryModal from "./HistoryModal";
 import ConversationSidebar from "./KnowledgeConversationSiderBar";
 import KnowledgeBaseHeader from "./KnowledgeHeader";
 
@@ -31,8 +32,8 @@ interface KnowledgeBaseSidebarProps {
   onKnowledgeBaseChange: (id: number | null) => void;
   onConversationChange: (id: string | null) => void;
   onNewConversation: (knowledgeBaseId: number) => void;
-  onRenameConversation: (conversationId: string) => void;
-  onDeleteConversation: (conversationId: string) => void;
+  onRenameConversation: (conversationId: string, name: string) => void;
+  onDeleteConversation: (conversationId: string | string[], callback?: () => void) => void;
   isConversationSidebarVisible: boolean;
   setIsConversationSidebarVisible: (visible: boolean) => void;
   onChatWithAgent: () => void;
@@ -47,6 +48,7 @@ interface KnowledgeBaseSidebarProps {
   knowledgeBaseStatus: "loading" | "error" | "success";
   headerVisible: boolean;
   setHeaderVisible: (headerVisible: boolean) => void;
+  directModelConversationsRefetch: () => void;
 }
 
 interface KnowledgeBaseSidebarRef {
@@ -80,12 +82,13 @@ const KnowledgeBaseSidebar = forwardRef<KnowledgeBaseSidebarRef, KnowledgeBaseSi
     knowledgeBaseStatus,
     headerVisible,
     setHeaderVisible,
+    directModelConversationsRefetch,
   },
   ref,
 ) => {
-  const handleMenuClick = (key: string, conversationId: string) => {
+  const handleMenuClick = (key: string, conversationId: string, name: string) => {
     if (key === "rename") {
-      onRenameConversation(conversationId);
+      onRenameConversation(conversationId, name);
     } else if (key === "delete") {
       onDeleteConversation(conversationId);
     }
@@ -96,6 +99,7 @@ const KnowledgeBaseSidebar = forwardRef<KnowledgeBaseSidebarRef, KnowledgeBaseSi
   const [conversationLimit, setConversationLimit] = useState(5);
 
   const [modalVisible, setModalVisible] = useState(false);
+  const [historyModalVisible, setHistoryModalVisible] = useState(false);
 
   const [activeKnowledgeBaseId, setActiveKnowledgeBaseId] = useState<number | null>(null);
 
@@ -201,9 +205,9 @@ const KnowledgeBaseSidebar = forwardRef<KnowledgeBaseSidebarRef, KnowledgeBaseSi
     .filter((kb) => kb.name.toLowerCase().includes(searchValue.toLowerCase())); // 搜索智能体名称
 
 
-  const renderDropdownMenu = (conversationId: string) => (
+  const renderDropdownMenu = (conversationId: string, name: string) => (
     <Menu
-      onClick={({ key }) => handleMenuClick(key, conversationId)}
+      onClick={({ key }) => handleMenuClick(key, conversationId, name)}
       items={[
         {
           key: "rename",
@@ -242,6 +246,14 @@ const KnowledgeBaseSidebar = forwardRef<KnowledgeBaseSidebarRef, KnowledgeBaseSi
     });
 
   const displayKnowledgeBaseList = allDisplayKnowledgeBases.slice(0, knowledgeBaseLimit);
+
+  const handleDirectModelConversationClick = (id: string) => {
+    onConversationChange(id);
+    onKnowledgeBaseChange(null);
+    setIsConversationSidebarVisible(false);
+    setShowChatWithAgent(false);
+    setShowReport(false);
+  };
 
   return (
     <>
@@ -458,7 +470,7 @@ const KnowledgeBaseSidebar = forwardRef<KnowledgeBaseSidebarRef, KnowledgeBaseSi
                         </ConversationName>
                         <HiddenDropdown>
                           <Dropdown
-                            overlay={renderDropdownMenu(conv.id)}
+                            overlay={renderDropdownMenu(conv.id, conv.name)}
                             trigger={["click"]}
                             placement="bottomLeft"
                           >
@@ -519,19 +531,13 @@ const KnowledgeBaseSidebar = forwardRef<KnowledgeBaseSidebarRef, KnowledgeBaseSi
                         className={selectedConversationId === conv.id ? "selected" : ""}
                       >
                         <ConversationName
-                          onClick={() => {
-                            onConversationChange(conv.id);
-                            onKnowledgeBaseChange(null);
-                            setIsConversationSidebarVisible(false);
-                            setShowChatWithAgent(false);
-                            setShowReport(false);
-                          }}
+                          onClick={() => handleDirectModelConversationClick(conv.id)}
                         >
                           <SpanWithMask>{conv.name}</SpanWithMask>
                         </ConversationName>
                         <HiddenDropdown>
                           <Dropdown
-                            overlay={renderDropdownMenu(conv.id)}
+                            overlay={renderDropdownMenu(conv.id, conv.name)}
                             trigger={["click"]}
                             placement="bottomLeft"
                           >
@@ -544,7 +550,7 @@ const KnowledgeBaseSidebar = forwardRef<KnowledgeBaseSidebarRef, KnowledgeBaseSi
                     )}
                   />
                   {conversationLimit < directModelConversations.length && ( // 如果还有更多对话未显示，显示“更多历史对话”链接
-                    <MoreLink onClick={handleLoadMoreConversations}>更多历史对话</MoreLink>
+                    <MoreLink onClick={() => setHistoryModalVisible(true)}>更多历史对话</MoreLink>
                   )}
                 </Section>
 
@@ -637,6 +643,16 @@ const KnowledgeBaseSidebar = forwardRef<KnowledgeBaseSidebarRef, KnowledgeBaseSi
           onConversationChange(null);
           setModalVisible(false);
         }}
+      />
+
+      <HistoryModal
+        open={historyModalVisible}
+        onClose={() => setHistoryModalVisible(false)}
+        directModelConversations={directModelConversations}
+        directModelConversationsRefetch={directModelConversationsRefetch}
+        onRenameConversation={onRenameConversation}
+        onDeleteConversation={onDeleteConversation}
+        handleDirectModelConversationClick={handleDirectModelConversationClick}
       />
 
       {/* 右侧对话侧边栏 */}

@@ -9,6 +9,8 @@ export interface Conversation {
   isDirectModelConversation: boolean; // 是否直接与大模型对话
   createTime: Date;
   updateTime: Date;
+  isFavorite: boolean; // 是否被标记为收藏
+  count?: number // 对话消息数量
 }
 
 export type KnowledgeBase = KnowledgeBaseData & {

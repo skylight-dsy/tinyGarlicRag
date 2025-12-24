@@ -1,4 +1,5 @@
 import { router } from "../../def";
+import { addFavoriteConversation } from "./addFavoriteConversation";
 import { changeDialogSet } from "./changeDialogSet";
 import { changeConversationModel } from "./changeModelName";
 import { clearAllAgentConversations } from "./clearAllconversationsWithKnowledge";
@@ -30,6 +31,7 @@ import { getUserSatisfactionFeedback } from "./getUserFeedBack";
 import { getMentionedQuestionsStatistics } from "./getUserQuestion";
 import { createUnansweredQuestion } from "./putNoAnswerQuestion";
 import { createTokenSpeedEntry } from "./putSpeed";
+import { removeFavoriteConversation } from "./removeFavoriteConversation";
 import { renameConversation } from "./renameConversation";
 import { saveEssay } from "./saveEssay";
 import { saveReport } from "./saveReport";
@@ -71,4 +73,6 @@ export const chat = router({
   getFeedbackCount,
   getAllQuestionsMerged,
   getReportSectionReferences,
+  addFavoriteConversation,
+  removeFavoriteConversation,
 });

@@ -46,6 +46,7 @@ export const getUserConversationsInKnowledgeBase = authProcedure
             dialogId: conversation.dialogID,
             llmId: conversation.llmId || null,
             isDirectModelConversation: conversation.isDirectModelConversation,
+            isFavorite: conversation.isFavorite,
           }));
         return {
           knowledgeBaseId: kbId,

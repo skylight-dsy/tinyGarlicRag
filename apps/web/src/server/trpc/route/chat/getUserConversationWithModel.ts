@@ -4,6 +4,19 @@ import { authProcedure } from "src/server/trpc/procedure/base";
 import { forkEntityManager } from "src/utils/getOrm";
 import { z } from "zod";
 
+interface userDirectModelConversation {
+  id: string;
+  name: string;
+  apiKey: string;
+  dialogID: string | undefined;
+  llmId: string | null;
+  isDirectModelConversation: boolean;
+  createTime: Date;
+  updateTime: Date;
+  isFavorite: boolean;
+  count: number;
+}
+
 // 定义输入模式（无需额外参数）
 export const GetUserDirectModelConversationsSchema = z.object({});
 
@@ -40,10 +53,36 @@ export const getUserDirectModelConversations = authProcedure
         isDirectModelConversation: conversation.isDirectModelConversation, // 是否直接与大模型对话
         createTime: conversation.createTime ?? new Date(),
         updateTime: conversation.updateTime ?? new Date(),
+        isFavorite: conversation.isFavorite, // 是否被标记为收藏
       }));
+
+    let finalData: userDirectModelConversation[] = [];
+    // 仅在用户存在与大模型相关的对话时，查询消息数量
+    if (conversationData.length) {
+      const conversationIds = conversationData.map((data) => data.id);
+
+      const sql = `
+      SELECT conversation_id AS conversationId, COUNT(*) AS count
+      FROM user_conversations
+      WHERE conversation_id IN (${conversationIds.map(() => "?").join(",")})
+      GROUP BY conversation_id
+    `;
+
+      const rows = await em.getConnection().execute(sql, conversationIds);
+
+      // 转 Map 方便组合
+      const countsMap = new Map<string, number>();
+      rows.forEach((row: any) => countsMap.set(row.conversationId, row.count));
+
+      // 保证所有 conversationId 都有返回
+      finalData = conversationData.map((data) => ({
+        ...data,
+        count: countsMap.get(data.id) ?? 0,
+      }));
+    }
 
     return {
       status: "success",
-      data: conversationData,
+      data: finalData,
     };
   });

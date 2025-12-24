@@ -4,6 +4,7 @@ import { trpc } from "src/server/trpc/api";// Ensure this is the correct path to
 import { ChangeDialogSet } from "src/server/trpc/route/chat/changeDialogSet";
 import { Conversation, KnowledgeBase } from "src/types/knowledgeBase";
 import { CONVERSATION_SET } from "src/utils/constants";
+import styled from "styled-components";
 
 export const useConversationActions = ({
   selectedKnowledgeBase,
@@ -81,6 +82,7 @@ export const useConversationActions = ({
             llmId: response.llmId,
             createTime: response.createTime,
             updateTime: response.createTime,
+            isFavorite: false,
           },
           ...prev,
         ]);
@@ -134,6 +136,7 @@ export const useConversationActions = ({
                     llmId: response.llmId,
                     createTime: response.createTime,
                     updateTime: response.createTime,
+                    isFavorite: false,
                   },
                   ...kb.conversations,
                 ],
@@ -152,39 +155,51 @@ export const useConversationActions = ({
   };
 
   // 删除对话
-  const handleDeleteConversation = (conversationId: string) => {
+  const handleDeleteConversation = (conversationId: string | string[], callback?: () => void) => {
+    const conversationIds = Array.isArray(conversationId) ? conversationId : [conversationId];
     Modal.confirm({
-      title: "确认删除对话",
-      content: "您确定要删除此对话吗？该操作不可恢复。",
+      title: <ModalTitle>删除</ModalTitle>,
+      icon: null,
+      style: { top: "25%" },
+      content:
+        <div
+          style={{
+            paddingBottom: 10,
+            fontSize: 15,
+          }}
+        >
+          确定要删除选中的 {conversationIds.length} 条聊天记录吗？
+        </div>,
       okText: "删除",
       cancelText: "取消",
       onOk: async () => {
         try {
-          const response = await deleteConversation.mutateAsync({ conversationId });
+          const promises = conversationIds.map((conversationId) => deleteConversation.mutateAsync({ conversationId }));
+          await Promise.all(promises);
 
-          if (response.status === "success") {
-            antMessage.success("对话已删除");
+          antMessage.success("对话已删除");
 
-            // 更新知识库中的对话列表
-            setKnowledgeBases((prev) =>
-              prev.map((kb) => ({
-                ...kb,
-                conversations: kb.conversations.filter((conv) => conv.id !== conversationId),
-              })),
-            );
+          // 更新知识库中的对话列表
+          setKnowledgeBases((prev) =>
+            prev.map((kb) => ({
+              ...kb,
+              conversations: kb.conversations.filter((conv) => conv.id !== conversationId),
+            })),
+          );
 
-            // 更新直接与大模型对话的列表
-            setDirectModelConversations((prev) =>
-              prev.filter((conv) => conv.id !== conversationId),
-            );
+          // 更新直接与大模型对话的列表
+          setDirectModelConversations((prev) =>
+            prev.filter((conv) => conv.id !== conversationId),
+          );
 
-            // 如果当前选中的对话被删除，则重置选中状态
-            setSelectedConversationId((prev) => (prev === conversationId ? null : prev));
+          // 如果当前选中的对话被删除，则重置选中状态
+          setSelectedConversationId((prev) => (prev === conversationId ? null : prev));
 
-            // 重新获取对话数据
-            allConversationsRefetch();
-          } else {
-            antMessage.error("删除失败，请稍后再试");
+          // 重新获取对话数据
+          allConversationsRefetch();
+
+          if (callback) {
+            callback();
           }
         } catch (error: any) {
           antMessage.error(`删除操作发生错误：${error.message || error}`);
@@ -195,13 +210,16 @@ export const useConversationActions = ({
 
 
   // 重命名对话
-  const handleRenameConversation = (conversationId: string) => {
+  const handleRenameConversation = (conversationId: string, name: string) => {
     Modal.confirm({
-      title: "重命名对话",
+      title: <ModalTitle>重命名对话</ModalTitle>,
+      icon: null,
+      style: { top: "25%" },
       content: (
         <Input
           showCount
           maxLength={100}
+          defaultValue={name}
           onChange={(e) => {
             renameRef.current = e.target.value;
           }}
@@ -478,6 +496,7 @@ export const useConversationActions = ({
                     llmId: response.llmId,
                     createTime: response.createTime,
                     updateTime: response.createTime,
+                    isFavorite: false,
                   },
                   ...(kb.conversations || []),
                 ],
@@ -546,3 +565,9 @@ export const useConversationActions = ({
     handleGenerateChapterContent,
   };
 };
+
+const ModalTitle = styled.h3`
+  padding-bottom: 10px;
+  margin-bottom: 18px;
+  border-bottom: 1px solid #f0f0f0;
+`;

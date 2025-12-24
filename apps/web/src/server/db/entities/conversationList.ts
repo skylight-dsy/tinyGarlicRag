@@ -14,6 +14,7 @@ export class ConversationList {
   dialogID?: string; // 字段 dialogID，用于表示对话的唯一标识符
   isDirectModelConversation!: boolean; // 用于标记是否是直接与大模型对话
   llmId?: string; // 用于标记大模型的 ID，可选字段
+  isFavorite: boolean; // 用于标记对话是否被用户收藏
 
   // 构造函数，用于初始化对话列表实例
   constructor(init: {
@@ -27,6 +28,7 @@ export class ConversationList {
     dialogID?: string;
     isDirectModelConversation: boolean;
     llmId?: string;
+    isFavorite?: boolean;
   }) {
     this.knowledgeBaseId = init.knowledgeBaseId;
     this.conversationName = init.conversationName;
@@ -38,6 +40,7 @@ export class ConversationList {
     this.dialogID = init.dialogID;
     this.isDirectModelConversation = init.isDirectModelConversation;
     this.llmId = init.llmId;
+    this.isFavorite = init.isFavorite || false; // 默认值为 false
   }
 }
 
@@ -92,6 +95,12 @@ conversationListEntitySchema.addProperty("isDirectModelConversation", Boolean, {
 // 添加 llmId 字段，用于标记大模型的 ID，类型为 String
 conversationListEntitySchema.addProperty("llmId", String, {
   nullable: true, // 可为空
+});
+
+// 添加 isFavorite 字段，用于标记对话是否被用户收藏
+conversationListEntitySchema.addProperty("isFavorite", Boolean, {
+  default: false, // 默认值为 false
+  nullable: false, // 不可为空
 });
 
 

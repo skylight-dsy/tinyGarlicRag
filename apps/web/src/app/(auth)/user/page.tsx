@@ -310,6 +310,7 @@ export default function UserPage() {
                 llmId: conv.llmId,
                 createTime: conv.createTime ?? new Date(),
                 updateTime: conv.updateTime ?? new Date(),
+                isFavorite: conv.isFavorite,
               })),
             }
             : kb;
@@ -482,6 +483,7 @@ export default function UserPage() {
             knowledgeBaseStatus={knowledgeBaseStatus}
             headerVisible={headerVisible}
             setHeaderVisible={setHeaderVisible}
+            directModelConversationsRefetch={directModelConversationsRefetch}
           />
           { chatState.showChatWithAgent ? (
             <ChatWithAgentContainer

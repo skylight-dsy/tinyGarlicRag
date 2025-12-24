@@ -13,7 +13,7 @@ interface ConversationSidebarProps {
   selectedConversationId: string | null;
   onConversationChange: (conversationId: string) => void;
   onNewConversation: (knowledgeBaseId: number) => void;
-  onRenameConversation: (conversationId: string) => void;
+  onRenameConversation: (conversationId: string, name: string) => void;
   onDeleteConversation: (conversationId: string) => void;
   headerVisible: boolean;
 }
@@ -34,17 +34,17 @@ const ConversationSidebar: React.FC<ConversationSidebarProps> = ({
     (a, b) => new Date(b.updateTime).getTime() - new Date(a.updateTime).getTime(),
   );
 
-  const handleMenuClick = (key: string, conversationId: string) => {
+  const handleMenuClick = (key: string, conversationId: string, name: string) => {
     if (key === "rename") {
-      onRenameConversation(conversationId);
+      onRenameConversation(conversationId, name);
     } else if (key === "delete") {
       onDeleteConversation(conversationId);
     }
   };
 
-  const renderDropdownMenu = (conversationId: string) => (
+  const renderDropdownMenu = (conversationId: string, name: string) => (
     <Menu
-      onClick={({ key }) => handleMenuClick(key, conversationId)}
+      onClick={({ key }) => handleMenuClick(key, conversationId, name)}
       items={[
         {
           key: "rename",
@@ -104,7 +104,7 @@ const ConversationSidebar: React.FC<ConversationSidebarProps> = ({
               <SpanWithMask>{conv.name}</SpanWithMask>
             </ConversationName>
             <HiddenDropdown>
-              <Dropdown overlay={renderDropdownMenu(conv.id)} trigger={["click"]}>
+              <Dropdown overlay={renderDropdownMenu(conv.id, conv.name)} trigger={["click"]}>
                 <DotsButton>
                   <MoreIcon />
                 </DotsButton>
