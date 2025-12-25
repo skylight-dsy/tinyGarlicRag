@@ -1,5 +1,5 @@
 "use client";
-import { Button, Modal, Skeleton, Table, Tag } from "antd";
+import { Button, Empty, Modal, Skeleton, Table, Tag } from "antd";
 import { Typography } from "antd";
 import type { ColumnsType } from "antd/es/table";
 import React, { useState } from "react";
@@ -7,7 +7,6 @@ import styled from "styled-components";
 
 const { Text } = Typography;
 const PRIMARY_COLOR = "#2597fe";
-const LINK_COLOR = "#2597fe";
 const LINK_HOVER_COLOR = "#1765ad";
 
 const StyledTable = styled(Table)`
@@ -51,12 +50,10 @@ export default function QuestionTable({
   currentPage,
   pageSize,
 }) {
-  // 弹窗状态
   const [modalOpen, setModalOpen] = useState(false);
   const [modalText, setModalText] = useState("");
   const [modalTitle, setModalTitle] = useState("");
 
-  // 通用渲染函数
   const renderCellWithModal = (text, label) => {
     if (!text || text === "/") return <Text type="secondary">/</Text>;
     if (text.length <= 20) {
@@ -77,7 +74,6 @@ export default function QuestionTable({
         </Text>
       );
     }
-    // 超过20字，显示前20字+省略+点击查看详情
     return (
       <span
         style={{
@@ -196,7 +192,11 @@ export default function QuestionTable({
           onChange: handleRowSelect,
         }}
         locale={{
-          emptyText: loading ? <Skeleton active paragraph={{ rows: 3 }} /> : "暂无数据",
+          emptyText: loading ? (
+            <Skeleton active paragraph={{ rows: 3 }} />
+          ) : (
+            <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="暂无数据" />
+          ),
         }}
       />
       <Modal

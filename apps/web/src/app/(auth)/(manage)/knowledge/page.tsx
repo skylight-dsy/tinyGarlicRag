@@ -18,7 +18,6 @@ class KnowledgeBase {
   name!: string;
   description?: string;
   createTime?: Date;
-  // coverImage?: string | null; // 首屏不带图片
   updateTime?: Date;
   knowledgeBaseId?: string;
   creator?: {
@@ -34,13 +33,11 @@ function KnowledgeBasePage() {
   const router = useRouter();
   const [knowledgeBases, setKnowledgeBases] = useState<KnowledgeBase[]>([]);
   const [activeTab, setActiveTab] = useState("all");
-  const [imageMap, setImageMap] = useState<Record<number, string>>({}); // id->coverImage
-  const [loadingImages, setLoadingImages] = useState<Record<number, boolean>>({});
+  const [imageMap, setImageMap] = useState<Record<number, string>>({});
 
   const utils = trpc.useUtils();
-  // 获取智能体列表
   const { data, isLoading } = trpc.knowledge.getManageableKnowledgeBases.useQuery();
-  // 首屏加载基础信息
+
   useEffect(() => {
     if (data) {
       const processed = data.data.map((kb) => ({
@@ -51,7 +48,6 @@ function KnowledgeBasePage() {
         },
       }));
       setKnowledgeBases(processed);
-      // ...图片逻辑不变
       Promise.all(
         processed.map(async (kb) => {
           try {
@@ -70,7 +66,6 @@ function KnowledgeBasePage() {
       });
     }
   }, [data]);
-
 
   const handleCreateKnowledgeBase = () => {
     sessionStorage.removeItem("step");
@@ -136,10 +131,16 @@ function KnowledgeBasePage() {
   };
 
   const getFilteredKnowledgeBases = () => {
-    let filtered = activeTab === "published"
-      ? knowledgeBases.filter((kb) => kb.isPublished)
-      : knowledgeBases;
+    let filtered = knowledgeBases;
 
+    // 根据 Tab 筛选
+    if (activeTab === "published") {
+      filtered = knowledgeBases.filter((kb) => kb.isPublished);
+    } else if (activeTab === "unpublished") {
+      filtered = knowledgeBases.filter((kb) => !kb.isPublished);
+    }
+
+    // 搜索筛选
     if (searchValue) {
       filtered = filtered.filter((kb) =>
         kb.name.toLowerCase().includes(searchValue.toLowerCase()) ||
@@ -191,6 +192,11 @@ function KnowledgeBasePage() {
     }
   };
 
+  // 计算各 Tab 的数量
+  const allCount = knowledgeBases.length;
+  const publishedCount = knowledgeBases.filter((kb) => kb.isPublished).length;
+  const unpublishedCount = knowledgeBases.filter((kb) => !kb.isPublished).length;
+
   return (
     <PageContainer>
       <HeaderContainer>
@@ -210,8 +216,9 @@ function KnowledgeBasePage() {
             activeKey={activeTab}
             onChange={setActiveTab}
             items={[
-              { key: "all", label: "全部智能体列表" },
-              { key: "published", label: "已发布的智能体列表" },
+              { key: "all", label: `全部智能体 (${allCount})` },
+              { key: "published", label: `已发布 (${publishedCount})` },
+              { key: "unpublished", label: `未发布 (${unpublishedCount})` },
             ]}
             style={{ marginBottom: 0 }}
           />
@@ -237,7 +244,6 @@ function KnowledgeBasePage() {
           </SearchAndFilterContainer>
         </TabsAndSearchContainer>
 
-        {/* 骨架屏加载动画 */}
         {isLoading || !data ? (
           <Row gutter={[24, 24]}>
             {Array.from({ length: 8 }).map((_, idx) => (
@@ -330,7 +336,7 @@ function KnowledgeBasePage() {
                             </InfoColumn>
                             <InfoColumn>
                               <span>创建时间：{formatDate(kb.createTime)}</span>
-                              <span>修改时间：{formatDate(kb.createTime)}</span>
+                              <span>修改时间：{formatDate(kb.updateTime)}</span>
                             </InfoColumn>
                           </BottomSection>
                         </CardContent>
@@ -349,7 +355,6 @@ function KnowledgeBasePage() {
 
 export default KnowledgeBasePage;
 
-// Styled components 保持不变（你的原有样式即可）
 const CardGrid = styled(Row)`
   margin: 0 -12px;
 `;
@@ -508,7 +513,7 @@ const ContentContainer = styled.div`
 const GroupTitle = styled.h3`
   font-size: 18px;
   font-weight: 500;
-  color: #1F1F1F;
+  color: #1f1f1f;
   margin: 24px 0 16px;
   padding-left: 12px;
   border-left: 4px solid #1890ff;

@@ -1,12 +1,13 @@
 import { DeleteOutlined, PlusOutlined } from "@ant-design/icons";
 import { Button, Collapse, Input, Modal, Space, Typography } from "antd";
 import { message as antMessage } from "antd";
-import React, { useEffect, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import type { Report } from "src/models/message";
 import { trpc } from "src/server/trpc/api";
 
 import EditReferencesModal, { Reference } from "./Components/EditReferencesModal";
 import numberToChinese from "./utils/numberToChinese";
+
 const { Panel } = Collapse;
 const { Text } = Typography;
 
@@ -16,12 +17,6 @@ interface ReportOutlineCardProps {
   onKbChange?: (chapterIdx: number, kbId: string, checked: boolean) => void;
   fullReportLoading: boolean;
   onChange: (newReport: Report) => void;
-}
-
-interface ChapterReference {
-  outlineIndex: number;
-  sectionIndex: number;
-  references: Reference[];
 }
 
 const ReportOutlineCard: React.FC<ReportOutlineCardProps> = ({
@@ -51,7 +46,6 @@ const ReportOutlineCard: React.FC<ReportOutlineCardProps> = ({
 
   const [editingValue, setEditingValue] = useState<string>("");
 
-  // 删除弹窗相关
   const [deleteTarget, setDeleteTarget] = useState<{
     type: "chapter" | "section" | "subSection";
     chapterIdx: number;
@@ -59,20 +53,62 @@ const ReportOutlineCard: React.FC<ReportOutlineCardProps> = ({
     subIdx?: number;
   } | null>(null);
 
-  // 只在需要知识库列表时才加载
-  const { data: kbData, isLoading: kbLoading } = trpc.chat.getUserAccessibleKnowledgeBases.useQuery();
+  // 控制 Collapse 展开状态
+  const [activeChapterKeys, setActiveChapterKeys] = useState<string[]>([]);
+  const [activeSectionKeys, setActiveSectionKeys] = useState<Record<number, string[]>>({});
+  const [activeSubSectionKeys, setActiveSubSectionKeys] = useState<Record<string, string[]>>({});
 
-  // 保证外部数据变化时本地同步
+  // 用于跟踪是否是首次初始化
+  const isInitializedRef = useRef(false);
+  // 用于跟踪上一次的 propReport id，判断是否切换了报告
+  const lastReportIdRef = useRef<number | null>(null);
+
+  const { data: kbData } = trpc.chat.getUserAccessibleKnowledgeBases.useQuery();
+
+  const getSubSectionKey = (chapterIdx: number, sectionIdx: number) => `${chapterIdx}-${sectionIdx}`;
+
+  // 初始化展开状态的函数
+  const initializeCollapseKeys = useCallback((reportData: Report) => {
+    const chapterKeys = reportData.outline.slice(1).map((_, idx) => idx.toString());
+    setActiveChapterKeys(chapterKeys);
+
+    const sectionKeys: Record<number, string[]> = {};
+    const subSectionKeys: Record<string, string[]> = {};
+
+    reportData.outline.slice(1).forEach((chapter, idx) => {
+      const chapterIdx = idx + 1;
+      sectionKeys[chapterIdx] = chapter.sections.map((_, i) => i.toString());
+
+      chapter.sections.forEach((section, sectionIdx) => {
+        if (section.subSections && section.subSections.length > 0) {
+          const key = getSubSectionKey(chapterIdx, sectionIdx);
+          subSectionKeys[key] = section.subSections.map((_, i) => i.toString());
+        }
+      });
+    });
+
+    setActiveSectionKeys(sectionKeys);
+    setActiveSubSectionKeys(subSectionKeys);
+  }, []);
+
+  // 只在首次加载或切换报告时初始化展开状态
   useEffect(() => {
     setReport(propReport);
-  }, [propReport]);
 
-  // 生成 key 用于存储章节参考
+    // 判断是否需要重新初始化展开状态
+    const shouldInitialize = !isInitializedRef.current || lastReportIdRef.current !== id;
+
+    if (shouldInitialize) {
+      initializeCollapseKeys(propReport);
+      isInitializedRef.current = true;
+      lastReportIdRef.current = id;
+    }
+  }, [propReport, id, initializeCollapseKeys]);
+
   const getChapterRefKey = (outlineIndex: number, sectionIndex: number): string => {
     return `${outlineIndex}-${sectionIndex}`;
   };
 
-  // 打开弹窗
   const handleEditReferences = (outlineIndex: number, sectionIndex: number) => {
     setCurrentChapterRef({ outlineIndex, sectionIndex });
     setModalVisible(true);
@@ -81,7 +117,6 @@ const ReportOutlineCard: React.FC<ReportOutlineCardProps> = ({
     setChapterReferences((prev) => {
       if (!prev[key]) {
         const kbList = kbData?.data ?? [];
-        // 初始化时所有智能体都未选中
         return {
           ...prev,
           [key]: kbList.map((kb) => ({
@@ -107,13 +142,11 @@ const ReportOutlineCard: React.FC<ReportOutlineCardProps> = ({
     }
   };
 
-  // 开始编辑
-  const startEdit = (editInfo: typeof editing, value: string) => {
+  const startEdit = useCallback((editInfo: typeof editing, value: string) => {
     setEditing(editInfo);
     setEditingValue(value);
-  };
+  }, []);
 
-  // 结束编辑（保存）
   const saveEdit = async () => {
     if (!editing) return;
     const newReport = { ...report };
@@ -171,7 +204,7 @@ const ReportOutlineCard: React.FC<ReportOutlineCardProps> = ({
       newReport.outline[editing.chapterIdx] = chapter;
     }
     setReport(newReport);
-    onChange(newReport); // 同步到父组件
+    onChange(newReport);
     setEditing(null);
     setEditingValue("");
     try {
@@ -182,7 +215,6 @@ const ReportOutlineCard: React.FC<ReportOutlineCardProps> = ({
     }
   };
 
-  // 删除 Chapter
   const handleDeleteChapter = async (chapterIdx: number) => {
     const newReport = { ...report };
     newReport.outline = [...newReport.outline];
@@ -197,7 +229,6 @@ const ReportOutlineCard: React.FC<ReportOutlineCardProps> = ({
     }
   };
 
-  // 删除 Section
   const handleDeleteSection = async (chapterIdx: number, sectionIdx: number) => {
     const newReport = { ...report };
     newReport.outline = [...newReport.outline];
@@ -215,7 +246,6 @@ const ReportOutlineCard: React.FC<ReportOutlineCardProps> = ({
     }
   };
 
-  // 删除 SubSection
   const handleDeleteSubSection = async (chapterIdx: number, sectionIdx: number, subIdx: number) => {
     const newReport = { ...report };
     newReport.outline = [...newReport.outline];
@@ -236,13 +266,11 @@ const ReportOutlineCard: React.FC<ReportOutlineCardProps> = ({
     }
   };
 
-  // 取消编辑
   const cancelEdit = () => {
     setEditing(null);
     setEditingValue("");
   };
 
-  // 输入框处理
   const handleInputKeyDown = (e: React.KeyboardEvent) => {
     if (e.key === "Enter" && !e.shiftKey) {
       e.preventDefault();
@@ -253,7 +281,131 @@ const ReportOutlineCard: React.FC<ReportOutlineCardProps> = ({
     }
   };
 
-  // 确认删除弹窗
+  // 新增子章节（Section）- 同时展开父级章节
+  const handleAddSection = useCallback((chapterIdx: number) => {
+    const currentChapter = report.outline[chapterIdx];
+    const newSectionIdx = currentChapter?.sections?.length ?? 0;
+    const newSectionTitle = `新子章节${newSectionIdx + 1}`;
+
+    const newOutline = [...report.outline];
+    const chapter = { ...newOutline[chapterIdx] };
+    chapter.sections = [...chapter.sections, {
+      title: newSectionTitle,
+      content: "新子章节内容",
+    }];
+    newOutline[chapterIdx] = chapter;
+
+    const updatedReport = { ...report, outline: newOutline };
+    setReport(updatedReport);
+    onChange(updatedReport);
+
+    // 展开父级章节（如果未展开）
+    const chapterKey = (chapterIdx - 1).toString();
+    setActiveChapterKeys((prev) => {
+      if (!prev.includes(chapterKey)) {
+        return [...prev, chapterKey];
+      }
+      return prev;
+    });
+
+    // 展开新增的子章节
+    setActiveSectionKeys((prev) => ({
+      ...prev,
+      [chapterIdx]: [...(prev[chapterIdx] || []), newSectionIdx.toString()],
+    }));
+
+    setTimeout(() => {
+      startEdit(
+        { type: "sectionTitle", chapterIdx, sectionIdx: newSectionIdx },
+        newSectionTitle,
+      );
+    }, 50);
+  }, [report, onChange, startEdit]);
+
+  // 新增副标题（SubSection）- 同时展开父级章节和子章节
+  const handleAddSubSection = useCallback((chapterIdx: number, sectionIdx: number) => {
+    const currentSection = report.outline[chapterIdx]?.sections?.[sectionIdx];
+    const newSubIdx = currentSection?.subSections?.length ?? 0;
+    const newSubTitle = `新副标题${newSubIdx + 1}`;
+
+    const newOutline = [...report.outline];
+    const chapter = { ...newOutline[chapterIdx] };
+    const newSections = [...chapter.sections];
+    const section = { ...newSections[sectionIdx] };
+    section.subSections = [...(section.subSections || []), {
+      title: newSubTitle,
+      content: "双击编辑内容",
+    }];
+    newSections[sectionIdx] = section;
+    chapter.sections = newSections;
+    newOutline[chapterIdx] = chapter;
+
+    const updatedReport = { ...report, outline: newOutline };
+    setReport(updatedReport);
+    onChange(updatedReport);
+
+    // 展开父级章节（如果未展开）
+    const chapterKey = (chapterIdx - 1).toString();
+    setActiveChapterKeys((prev) => {
+      if (!prev.includes(chapterKey)) {
+        return [...prev, chapterKey];
+      }
+      return prev;
+    });
+
+    // 展开父级子章节（如果未展开）
+    setActiveSectionKeys((prev) => {
+      const currentKeys = prev[chapterIdx] || [];
+      const sectionKey = sectionIdx.toString();
+      if (!currentKeys.includes(sectionKey)) {
+        return {
+          ...prev,
+          [chapterIdx]: [...currentKeys, sectionKey],
+        };
+      }
+      return prev;
+    });
+
+    // 展开新增的副标题
+    const subSectionKey = getSubSectionKey(chapterIdx, sectionIdx);
+    setActiveSubSectionKeys((prev) => ({
+      ...prev,
+      [subSectionKey]: [...(prev[subSectionKey] || []), newSubIdx.toString()],
+    }));
+
+    setTimeout(() => {
+      startEdit(
+        { type: "subSectionTitle", chapterIdx, sectionIdx, subIdx: newSubIdx },
+        newSubTitle,
+      );
+    }, 50);
+  }, [report, onChange, startEdit]);
+
+  // 新增章节（Chapter）
+  const handleAddChapter = useCallback(() => {
+    const newChapterIdx = report.outline.length;
+    const newChapterTitle = `新章节${newChapterIdx}`;
+
+    const newOutline = [...report.outline, {
+      title: newChapterTitle,
+      sections: [],
+    }];
+
+    const updatedReport = { ...report, outline: newOutline };
+    setReport(updatedReport);
+    onChange(updatedReport);
+
+    // 展开新增的章节
+    setActiveChapterKeys((prev) => [...prev, (newChapterIdx - 1).toString()]);
+
+    setTimeout(() => {
+      startEdit(
+        { type: "chapterTitle", chapterIdx: newChapterIdx },
+        newChapterTitle,
+      );
+    }, 50);
+  }, [report, onChange, startEdit]);
+
   const renderDeleteModal = () => {
     if (!deleteTarget) return null;
     const { type, chapterIdx, sectionIdx, subIdx } = deleteTarget;
@@ -299,7 +451,9 @@ const ReportOutlineCard: React.FC<ReportOutlineCardProps> = ({
           alignItems: "center",
         }}
       >
-        <span style={{ color: "#888", marginRight: 8 }}>标题：{propReport.outline[0].sections[0].content}</span>
+        <span style={{ color: "#888", marginRight: 8 }}>
+          标题：{propReport.outline[0]?.sections[0]?.content}
+        </span>
         {editing?.type === "reportTitle" ? (
           <Input
             autoFocus
@@ -323,343 +477,340 @@ const ReportOutlineCard: React.FC<ReportOutlineCardProps> = ({
 
       {/* 章节折叠面板 */}
       <Collapse
-        defaultActiveKey={report.outline.slice(1).map((_, idx) => idx.toString())}
+        activeKey={activeChapterKeys}
+        onChange={(keys) => setActiveChapterKeys(keys as string[])}
         expandIconPosition="left"
         ghost
         style={{ background: "transparent" }}
       >
-        {report.outline.slice(1).map((item, idx) => (
-          <Panel
-            key={idx}
-            header={(
-              <div style={{ display: "flex", alignItems: "center" }}>
-                <span style={{ fontSize: 18, fontWeight: 600, marginRight: 6, color: "#444" }}>
-                  {numberToChinese(idx + 1)}、
-                </span>
-                {editing?.type === "chapterTitle" && editing.chapterIdx === idx + 1 ? (
-                  <Input
-                    autoFocus
-                    value={editingValue}
-                    onChange={(e) => setEditingValue(e.target.value)}
-                    onBlur={saveEdit}
-                    onKeyDown={handleInputKeyDown}
-                    style={{ fontSize: 17, fontWeight: 500, width: 240 }}
-                  />
-                ) : (
-                  <span
-                    style={{ fontSize: 17, fontWeight: 500, color: "#222", cursor: "pointer" }}
-                    onDoubleClick={(e) => {
-                      e.stopPropagation();
-                      startEdit({ type: "chapterTitle", chapterIdx: idx + 1 }, item.title);
-                    }}
-                    title="双击编辑"
-                  >
-                    {item.title}
+        {report.outline.slice(1).map((item, idx) => {
+          const chapterIdx = idx + 1;
+
+          return (
+            <Panel
+              key={idx.toString()}
+              header={(
+                <div style={{ display: "flex", alignItems: "center" }}>
+                  <span style={{ fontSize: 18, fontWeight: 600, marginRight: 6, color: "#444" }}>
+                    {numberToChinese(idx + 1)}、
                   </span>
-                )}
-                <Space size="small" style={{ marginLeft: "auto" }}>
-                  <Button
-                    type="text"
-                    icon={<PlusOutlined />}
-                    size="small"
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      setReport((prev) => {
-                        const newOutline = [...prev.outline];
-                        const newSections = [...newOutline[idx + 1].sections];
-                        newSections.push({
-                          title: `新子章节${newSections.length + 1}`,
-                          content: "新子章节内容",
-                        });
-                        newOutline[idx + 1] = { ...newOutline[idx + 1], sections: newSections };
-                        const updatedReport = { ...prev, outline: newOutline };
-                        onChange(updatedReport);
-                        return updatedReport;
-                      });
-                      startEdit(
-                        {
-                          type: "sectionTitle",
-                          chapterIdx: idx + 1,
-                          sectionIdx: report.outline[idx + 1].sections.length,
-                        },
-                        `新子章节${report.outline[idx + 1].sections.length + 1}`,
-                      );
-                    }}
-                  />
-                  <Text
-                    type="secondary"
-                    style={{ fontSize: 13, cursor: "pointer" }}
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      // 传递 outlineIndex 和 sectionIndex
-                      handleEditReferences(idx + 1, 0);
-                    }}
-                  >
-                    修改参考
-                  </Text>
-                  <Button
-                    type="text"
-                    icon={<DeleteOutlined />}
-                    size="small"
-                    danger
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      setDeleteTarget({ type: "chapter", chapterIdx: idx + 1 });
-                    }}
-                  />
-                </Space>
-              </div>
-            )}
-            style={{
-              background: "#fafbfc",
-              borderRadius: 8,
-              marginBottom: 20,
-              border: "none",
-              boxShadow: "0 1px 4px rgba(0,0,0,0.04)",
-            }}
-          >
-            <Collapse
-              defaultActiveKey={item.sections.map((_, i) => i.toString())}
-              ghost
-              expandIconPosition="left"
-              style={{ background: "transparent" }}
-            >
-              {item.sections.map((section, i) => (
-                <Panel
-                  key={i}
-                  header={(
-                    <div
-                      style={{
-                        display: "flex",
-                        alignItems: "center",
-                        justifyContent: "space-between",
-                        width: "100%",
-                      }}
-                    >
-                      <div style={{ display: "flex", alignItems: "center" }}>
-                        {editing?.type === "sectionTitle" &&
-                          editing.chapterIdx === idx + 1 &&
-                          editing.sectionIdx === i ? (
-                            <Input
-                              autoFocus
-                              value={editingValue}
-                              onChange={(e) => setEditingValue(e.target.value)}
-                              onBlur={saveEdit}
-                              onKeyDown={handleInputKeyDown}
-                              style={{ fontSize: 15, fontWeight: 500, width: 200 }}
-                            />
-                          ) : (
-                            <div
-                              style={{
-                                fontSize: 15,
-                                fontWeight: 500,
-                                color: "#333",
-                                cursor: "pointer",
-                              }}
-                              onDoubleClick={(e) => {
-                                e.stopPropagation();
-                                startEdit({ type: "sectionTitle", chapterIdx: idx + 1, sectionIdx: i }, section.title);
-                              }}
-                              title="双击编辑"
-                            >
-                              {/* Section编号：1.1、1.2、1.3... */}
-                              {idx + 1}.{i + 1} {section.title}
-                            </div>
-                          )}
-                      </div>
-                      <div style={{ display: "flex", alignItems: "center" }}>
-                        <Button
-                          type="text"
-                          icon={<PlusOutlined />}
-                          size="small"
-                          style={{ marginLeft: 8 }}
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            setReport((prev) => {
-                              const newOutline = [...prev.outline];
-                              const newSections = [...newOutline[idx + 1].sections];
-                              const curSection = { ...newSections[i] };
-                              const subSections = curSection.subSections ? [...curSection.subSections] : [];
-                              subSections.push({
-                                title: `新副标题${subSections.length + 1}`,
-                                content: "双击编辑内容",
-                              });
-                              curSection.subSections = subSections;
-                              newSections[i] = curSection;
-                              newOutline[idx + 1] = { ...newOutline[idx + 1], sections: newSections };
-                              const updatedReport = { ...prev, outline: newOutline };
-                              onChange(updatedReport);
-                              return updatedReport;
-                            });
-                            startEdit(
-                              {
-                                type: "subSectionTitle",
-                                chapterIdx: idx + 1,
-                                sectionIdx: i,
-                                subIdx: report.outline[idx + 1].sections[i].subSections?.length ?? 0,
-                              },
-                              `新副标题${(report.outline[idx + 1].sections[i].subSections?.length ?? 0) + 1}`,
-                            );
-                          }}
-                        />
-                        <Button
-                          type="text"
-                          icon={<DeleteOutlined />}
-                          size="small"
-                          style={{ marginLeft: 8 }}
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            setDeleteTarget({ type: "section", chapterIdx: idx + 1, sectionIdx: i });
-                          }}
-                        />
-                      </div>
-                    </div>
-                  )}
-                  style={{
-                    borderBottom: i === item.sections.length - 1 ? "none" : "1px dashed #f0f0f0",
-                    padding: "0px",
-                    background: "#fff",
-                  }}
-                >
-                  {editing?.type === "sectionContent" && editing.chapterIdx === idx + 1 && editing.sectionIdx === i ? (
-                    <Input.TextArea
+                  {editing?.type === "chapterTitle" && editing.chapterIdx === chapterIdx ? (
+                    <Input
                       autoFocus
                       value={editingValue}
                       onChange={(e) => setEditingValue(e.target.value)}
                       onBlur={saveEdit}
                       onKeyDown={handleInputKeyDown}
-                      style={{
-                        color: "#666", fontSize: 14, marginLeft: 16, lineHeight: 1.7,
-                        minHeight: 60,
-                      }}
-                      autoSize
+                      style={{ fontSize: 17, fontWeight: 500, width: 240 }}
+                      onClick={(e) => e.stopPropagation()}
                     />
                   ) : (
-                    <div
-                      style={{
-                        color: "#666", fontSize: 14, marginLeft: 16, lineHeight: 1.7, cursor: "pointer",
+                    <span
+                      style={{ fontSize: 17, fontWeight: 500, color: "#222", cursor: "pointer" }}
+                      onDoubleClick={(e) => {
+                        e.stopPropagation();
+                        startEdit({ type: "chapterTitle", chapterIdx }, item.title);
                       }}
-                      onDoubleClick={() =>
-                        startEdit(
-                          { type: "sectionContent", chapterIdx: idx + 1, sectionIdx: i },
-                          section.content,
-                        )
-                      }
                       title="双击编辑"
                     >
-                      {section.content}
-                    </div>
+                      {item.title}
+                    </span>
                   )}
-
-                  {/* 副标题折叠 */}
-                  {section.subSections && section.subSections.length > 0 && (
-                    <Collapse
-                      ghost
-                      expandIconPosition="left"
-                      style={{ background: "transparent", marginLeft: 24, marginTop: 8 }}
+                  <Space size="small" style={{ marginLeft: "auto" }}>
+                    <Button
+                      type="text"
+                      icon={<PlusOutlined />}
+                      size="small"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        handleAddSection(chapterIdx);
+                      }}
+                    />
+                    <Text
+                      type="secondary"
+                      style={{ fontSize: 13, cursor: "pointer" }}
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        handleEditReferences(chapterIdx, 0);
+                      }}
                     >
-                      {section.subSections.map((sub, subIdx) => (
-                        <Panel
-                          key={subIdx}
-                          header={(
-                            <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
-                              <div
-                                style={{
-                                  fontSize: 14,
-                                  fontWeight: 400,
-                                  color: "#444",
-                                  cursor: "pointer",
-                                }}
-                                onDoubleClick={(e) => {
-                                  e.stopPropagation();
-                                  startEdit(
-                                    { type: "subSectionTitle", chapterIdx: idx + 1, sectionIdx: i, subIdx },
-                                    sub.title,
-                                  );
-                                }}
-                                title="双击编辑"
-                              >
-                                {editing?.type === "subSectionTitle" &&
-                                editing.chapterIdx === idx + 1 &&
-                                editing.sectionIdx === i &&
-                                editing.subIdx === subIdx ? (
-                                    <Input
-                                      autoFocus
-                                      value={editingValue}
-                                      onChange={(e) => setEditingValue(e.target.value)}
-                                      onBlur={saveEdit}
-                                      onKeyDown={handleInputKeyDown}
-                                      style={{ fontSize: 14, fontWeight: 400, width: 180 }}
-                                    />
-                                  ) : (
-                                    <>
-                                      {idx + 1}.{i + 1}.{subIdx + 1} {sub.title}
-                                    </>
-                                  )}
-                              </div>
-                              <Button
-                                type="text"
-                                icon={<DeleteOutlined />}
-                                size="small"
-                                style={{ marginLeft: 8 }}
-                                onClick={(e) => {
-                                  e.stopPropagation();
-                                  setDeleteTarget({ type: "subSection", chapterIdx: idx + 1, sectionIdx: i, subIdx });
-                                }}
-                              />
-                            </div>
-                          )}
+                      修改参考
+                    </Text>
+                    <Button
+                      type="text"
+                      icon={<DeleteOutlined />}
+                      size="small"
+                      danger
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        setDeleteTarget({ type: "chapter", chapterIdx });
+                      }}
+                    />
+                  </Space>
+                </div>
+              )}
+              style={{
+                background: "#fafbfc",
+                borderRadius: 8,
+                marginBottom: 20,
+                border: "none",
+                boxShadow: "0 1px 4px rgba(0,0,0,0.04)",
+              }}
+            >
+              {/* 子章节折叠面板 */}
+              <Collapse
+                activeKey={activeSectionKeys[chapterIdx] || []}
+                onChange={(keys) => {
+                  setActiveSectionKeys((prev) => ({
+                    ...prev,
+                    [chapterIdx]: keys as string[],
+                  }));
+                }}
+                ghost
+                expandIconPosition="left"
+                style={{ background: "transparent" }}
+              >
+                {item.sections.map((section, sectionIdx) => {
+                  const subSectionKey = getSubSectionKey(chapterIdx, sectionIdx);
+
+                  return (
+                    <Panel
+                      key={sectionIdx.toString()}
+                      header={(
+                        <div
                           style={{
-                            borderBottom: subIdx === section.subSections!.length - 1 ? "none" : "1px dashed #f0f0f0",
-                            padding: "0px",
-                            background: "#f9f9f9",
+                            display: "flex",
+                            alignItems: "center",
+                            justifyContent: "space-between",
+                            width: "100%",
                           }}
                         >
-                          {editing?.type === "subSectionContent" &&
-                          editing.chapterIdx === idx + 1 &&
-                          editing.sectionIdx === i &&
-                          editing.subIdx === subIdx ? (
-                              <Input.TextArea
-                                autoFocus
-                                value={editingValue}
-                                onChange={(e) => setEditingValue(e.target.value)}
-                                onBlur={saveEdit}
-                                onKeyDown={handleInputKeyDown}
-                                style={{
-                                  color: "#666", fontSize: 13, marginLeft: 16, lineHeight: 1.7,
-                                  minHeight: 40,
-                                }}
-                                autoSize
-                              />
-                            ) : (
-                              <div
-                                style={{
-                                  color: "#666", fontSize: 13, marginLeft: 16, lineHeight: 1.7, cursor: "pointer",
-                                }}
-                                onDoubleClick={() =>
-                                  startEdit(
-                                    { type: "subSectionContent", chapterIdx: idx + 1, sectionIdx: i, subIdx },
-                                    sub.content,
-                                  )
-                                }
-                                title="双击编辑"
-                              >
-                                {(typeof sub.content === "string" && sub.content.trim() !== "")
-                                  ? sub.content
-                                  : <span style={{ color: "#bbb" }}>（双击编辑内容）</span>
-                                }
-                              </div>
-                            )}
-                        </Panel>
-                      ))}
-                    </Collapse>
-                  )}
-                </Panel>
-              ))}
-            </Collapse>
-          </Panel>
-        ))}
+                          <div style={{ display: "flex", alignItems: "center" }}>
+                            {editing?.type === "sectionTitle" &&
+                              editing.chapterIdx === chapterIdx &&
+                              editing.sectionIdx === sectionIdx ? (
+                                <Input
+                                  autoFocus
+                                  value={editingValue}
+                                  onChange={(e) => setEditingValue(e.target.value)}
+                                  onBlur={saveEdit}
+                                  onKeyDown={handleInputKeyDown}
+                                  style={{ fontSize: 15, fontWeight: 500, width: 200 }}
+                                  onClick={(e) => e.stopPropagation()}
+                                />
+                              ) : (
+                                <div
+                                  style={{
+                                    fontSize: 15,
+                                    fontWeight: 500,
+                                    color: "#333",
+                                    cursor: "pointer",
+                                  }}
+                                  onDoubleClick={(e) => {
+                                    e.stopPropagation();
+                                    startEdit({ type: "sectionTitle", chapterIdx, sectionIdx }, section.title);
+                                  }}
+                                  title="双击编辑"
+                                >
+                                  {idx + 1}.{sectionIdx + 1} {section.title}
+                                </div>
+                              )}
+                          </div>
+                          <div style={{ display: "flex", alignItems: "center" }}>
+                            <Button
+                              type="text"
+                              icon={<PlusOutlined />}
+                              size="small"
+                              style={{ marginLeft: 8 }}
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                handleAddSubSection(chapterIdx, sectionIdx);
+                              }}
+                            />
+                            <Button
+                              type="text"
+                              icon={<DeleteOutlined />}
+                              size="small"
+                              style={{ marginLeft: 8 }}
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                setDeleteTarget({ type: "section", chapterIdx, sectionIdx });
+                              }}
+                            />
+                          </div>
+                        </div>
+                      )}
+                      style={{
+                        borderBottom: sectionIdx === item.sections.length - 1 ? "none" : "1px dashed #f0f0f0",
+                        padding: "0px",
+                        background: "#fff",
+                      }}
+                    >
+                      {editing?.type === "sectionContent" &&
+                        editing.chapterIdx === chapterIdx &&
+                        editing.sectionIdx === sectionIdx ? (
+                          <Input.TextArea
+                            autoFocus
+                            value={editingValue}
+                            onChange={(e) => setEditingValue(e.target.value)}
+                            onBlur={saveEdit}
+                            onKeyDown={handleInputKeyDown}
+                            style={{
+                              color: "#666",
+                              fontSize: 14,
+                              marginLeft: 16,
+                              lineHeight: 1.7,
+                              minHeight: 60,
+                            }}
+                            autoSize
+                          />
+                        ) : (
+                          <div
+                            style={{
+                              color: "#666",
+                              fontSize: 14,
+                              marginLeft: 16,
+                              lineHeight: 1.7,
+                              cursor: "pointer",
+                            }}
+                            onDoubleClick={() =>
+                              startEdit({ type: "sectionContent", chapterIdx, sectionIdx }, section.content)
+                            }
+                            title="双击编辑"
+                          >
+                            {section.content}
+                          </div>
+                        )}
+
+                      {/* 副标题 */}
+                      {section.subSections && section.subSections.length > 0 && (
+                        <Collapse
+                          activeKey={activeSubSectionKeys[subSectionKey] || []}
+                          onChange={(keys) => {
+                            setActiveSubSectionKeys((prev) => ({
+                              ...prev,
+                              [subSectionKey]: keys as string[],
+                            }));
+                          }}
+                          ghost
+                          expandIconPosition="left"
+                          style={{ background: "transparent", marginLeft: 24, marginTop: 8 }}
+                        >
+                          {section.subSections.map((sub, subIdx) => (
+                            <Panel
+                              key={subIdx.toString()}
+                              header={(
+                                <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
+                                  <div
+                                    style={{
+                                      fontSize: 14,
+                                      fontWeight: 400,
+                                      color: "#444",
+                                      cursor: "pointer",
+                                    }}
+                                    onDoubleClick={(e) => {
+                                      e.stopPropagation();
+                                      startEdit(
+                                        { type: "subSectionTitle", chapterIdx, sectionIdx, subIdx },
+                                        sub.title,
+                                      );
+                                    }}
+                                    title="双击编辑"
+                                  >
+                                    {editing?.type === "subSectionTitle" &&
+                                      editing.chapterIdx === chapterIdx &&
+                                      editing.sectionIdx === sectionIdx &&
+                                      editing.subIdx === subIdx ? (
+                                        <Input
+                                          autoFocus
+                                          value={editingValue}
+                                          onChange={(e) => setEditingValue(e.target.value)}
+                                          onBlur={saveEdit}
+                                          onKeyDown={handleInputKeyDown}
+                                          style={{ fontSize: 14, fontWeight: 400, width: 180 }}
+                                          onClick={(e) => e.stopPropagation()}
+                                        />
+                                      ) : (
+                                        <>
+                                          {idx + 1}.{sectionIdx + 1}.{subIdx + 1} {sub.title}
+                                        </>
+                                      )}
+                                  </div>
+                                  <Button
+                                    type="text"
+                                    icon={<DeleteOutlined />}
+                                    size="small"
+                                    style={{ marginLeft: 8 }}
+                                    onClick={(e) => {
+                                      e.stopPropagation();
+                                      setDeleteTarget({ type: "subSection", chapterIdx, sectionIdx, subIdx });
+                                    }}
+                                  />
+                                </div>
+                              )}
+                              style={{
+                                borderBottom:
+                                  subIdx === section.subSections!.length - 1 ? "none" : "1px dashed #f0f0f0",
+                                padding: "0px",
+                                background: "#f9f9f9",
+                              }}
+                            >
+                              {editing?.type === "subSectionContent" &&
+                                editing.chapterIdx === chapterIdx &&
+                                editing.sectionIdx === sectionIdx &&
+                                editing.subIdx === subIdx ? (
+                                  <Input.TextArea
+                                    autoFocus
+                                    value={editingValue}
+                                    onChange={(e) => setEditingValue(e.target.value)}
+                                    onBlur={saveEdit}
+                                    onKeyDown={handleInputKeyDown}
+                                    style={{
+                                      color: "#666",
+                                      fontSize: 13,
+                                      marginLeft: 16,
+                                      lineHeight: 1.7,
+                                      minHeight: 40,
+                                    }}
+                                    autoSize
+                                  />
+                                ) : (
+                                  <div
+                                    style={{
+                                      color: "#666",
+                                      fontSize: 13,
+                                      marginLeft: 16,
+                                      lineHeight: 1.7,
+                                      cursor: "pointer",
+                                    }}
+                                    onDoubleClick={() =>
+                                      startEdit(
+                                        { type: "subSectionContent", chapterIdx, sectionIdx, subIdx },
+                                        sub.content,
+                                      )
+                                    }
+                                    title="双击编辑"
+                                  >
+                                    {typeof sub.content === "string" && sub.content.trim() !== "" ? (
+                                      sub.content
+                                    ) : (
+                                      <span style={{ color: "#bbb" }}>（双击编辑内容）</span>
+                                    )}
+                                  </div>
+                                )}
+                            </Panel>
+                          ))}
+                        </Collapse>
+                      )}
+                    </Panel>
+                  );
+                })}
+              </Collapse>
+            </Panel>
+          );
+        })}
       </Collapse>
+
       <div
         style={{
           background: "#fff",
@@ -677,24 +828,7 @@ const ReportOutlineCard: React.FC<ReportOutlineCardProps> = ({
         <Button
           type="link"
           icon={<PlusOutlined />}
-          onClick={() => {
-            setReport((prev) => {
-              const newOutline = [...prev.outline];
-              newOutline.push({
-                title: `新章节${newOutline.length}`,
-                sections: [],
-              });
-              const updatedReport = { ...prev, outline: newOutline };
-              onChange(updatedReport);
-              return updatedReport;
-            });
-            setTimeout(() => {
-              startEdit(
-                { type: "chapterTitle", chapterIdx: report.outline.length },
-                `新章节${report.outline.length}`,
-              );
-            }, 0);
-          }}
+          onClick={handleAddChapter}
           style={{
             fontSize: 15,
             color: "#1677ff",
@@ -704,12 +838,16 @@ const ReportOutlineCard: React.FC<ReportOutlineCardProps> = ({
           添加章节
         </Button>
       </div>
+
       {renderDeleteModal()}
+
       <EditReferencesModal
         visible={modalVisible}
-        references={currentChapterRef ?
-          chapterReferences[getChapterRefKey(currentChapterRef.outlineIndex,
-            currentChapterRef.sectionIndex)] || [] : []}
+        references={
+          currentChapterRef
+            ? chapterReferences[getChapterRefKey(currentChapterRef.outlineIndex, currentChapterRef.sectionIndex)] || []
+            : []
+        }
         onOk={handleModalOk}
         onCancel={handleModalCancel}
         chapterIdx={currentChapterRef?.outlineIndex ?? 1}
