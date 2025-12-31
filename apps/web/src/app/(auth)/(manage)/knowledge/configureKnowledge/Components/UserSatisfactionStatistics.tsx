@@ -1,6 +1,6 @@
 import { FrownOutlined, MessageOutlined, SmileOutlined } from "@ant-design/icons";
 import {
-  Button, Col, DatePicker, Drawer, Input, InputNumber, Layout, message, Modal,
+  Button, Col, DatePicker, Drawer, Input, Layout, message, Modal,
   Pagination, Radio, Row, Select, Space, Table, Tag, theme, Tooltip, Typography,
 } from "antd";
 import dayjs from "dayjs";
@@ -40,8 +40,8 @@ const UserSatisfactionStatistics: React.FC<UserSatisfactionStatisticsProps> = ({
   const [data, setData] = useState<FeedbackData[]>([]);
   const [filters, setFilters] = useState({
     questionSearch: "",
-    isSatisfied: true,
-    isProcessed: true,
+    isSatisfied: undefined as boolean | undefined,
+    isProcessed: undefined as boolean | undefined,
     startDate: undefined as Date | undefined,
     endDate: undefined as Date | undefined,
   });
@@ -50,7 +50,6 @@ const UserSatisfactionStatistics: React.FC<UserSatisfactionStatisticsProps> = ({
   const [currentAnswer, setCurrentAnswer] = useState<string>(""); // 当前显示的完整答案
   const [currentFeedback, setCurrentFeedback] = useState<FeedbackData | null>(null); // 当前修改的反馈
   const [newAnswer, setNewAnswer] = useState<string>(""); // 修改的答案
-  const [jumper, setJumper] = useState<number | null>(null); // 跳转页码
   const [selectedRowKeys, setSelectedRowKeys] = useState<React.Key[]>([]); // 选择的Key
   const [selectedQuestions, setSelectedQuestions] = useState<any[]>([]); // 选择的问题
 
@@ -348,6 +347,7 @@ const UserSatisfactionStatistics: React.FC<UserSatisfactionStatisticsProps> = ({
             options={[
               { label: "满意", value: true },
               { label: "不满意", value: false },
+              { label: "全部", value: undefined },
             ]}
             value={filters.isSatisfied}
             onChange={(e) => handleFilter({ isSatisfied: e.target.value })}
@@ -361,6 +361,7 @@ const UserSatisfactionStatistics: React.FC<UserSatisfactionStatisticsProps> = ({
             options={[
               { label: "已处理", value: true },
               { label: "未处理", value: false },
+              { label: "全部", value: undefined },
             ]}
             value={filters.isProcessed}
             onChange={(e) => handleFilter({ isProcessed: e.target.value })}
