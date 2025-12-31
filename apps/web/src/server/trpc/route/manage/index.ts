@@ -9,6 +9,7 @@ import { updateUserPasswordRouter } from "./changeUserPassWord";
 import { updateUserRoleRouter } from "./changeUserRole";
 import { createDepartment } from "./createDepartment";
 import { createModel } from "./createModel";
+import { deleteDepartment } from "./deleteDepartment";
 import { departmentTreeRouter } from "./departmentTreeRouter";
 import { userRouter } from "./getAllusers";
 import { getKnowledgeBaseMembers } from "./getAllusersByKnowledge";
@@ -55,4 +56,5 @@ export const manage = router({
   updateModelStatus,
   validateModel,
   getModelUsageHistory,
+  deleteDepartment,
 });

@@ -25,6 +25,7 @@ interface SidebarProps {
   handleCreateDepartment: () => void;
   handleChangeDepartment: (deptName: string, id: number, parentId: number | null) => void;
   handleAddDepartment: (parentId: number) => void;
+  handleDeleteDepartment: (id: number) => Promise<void>;
   findNodeById: (tree: DepartmentTreeNode[], id: string | number) => DepartmentTreeNode | undefined;
 }
 
@@ -78,14 +79,16 @@ const Sidebar: React.FC<SidebarProps> = ({
   handleCreateDepartment,
   handleChangeDepartment,
   handleAddDepartment,
+  handleDeleteDepartment,
   findNodeById,
 }) => {
   const processedTreeData = addUnassignedDepartmentNodes(deptTreeData);
+  const totalUserCount = deptTreeData.reduce((sum, node) => sum + (node.userCount || 0), 0);
 
   return (
     <SidebarWrapper>
       <SidebarHeader>
-        <span style={{ color: FONT_COLOR }}>组织架构</span>
+        <span style={{ color: FONT_COLOR }}>组织架构（{totalUserCount}人）</span>
         <Button
           onClick={handleCreateDepartment}
           type="primary"
@@ -170,7 +173,7 @@ const Sidebar: React.FC<SidebarProps> = ({
                     </span>
                   )}
                 </div>
-                {/* “未分配部门”节点不显示编辑/添加按钮 */}
+                {/* “未分配部门”节点不显示编辑/删除按钮 */}
                 {node.name !== "未分配部门" && (
                   <HiddenButtonGroup>
                     <Button
@@ -180,11 +183,14 @@ const Sidebar: React.FC<SidebarProps> = ({
                     >
                       编辑
                     </Button>
-                    {(isFirstLevel || isSecondLevel) && (
-                      <Button type="text" size="small" onClick={() => handleAddDepartment(node.id)}>
-                        添加
-                      </Button>
-                    )}
+                    <Button
+                      type="text"
+                      size="small"
+                      danger
+                      onClick={() => handleDeleteDepartment(node.id)}
+                    >
+                      删除
+                    </Button>
                   </HiddenButtonGroup>
                 )}
               </TreeItem>
@@ -228,7 +234,7 @@ const SidebarHeader = styled.div`
 const HiddenButtonGroup = styled.div`
   display: none;
   gap: 4px;
-  &&& .ant-btn {
+  &&& .ant-btn-text {
     font-size: 13px;
     color: #8C8C8C;
     background: #FFFFFF;

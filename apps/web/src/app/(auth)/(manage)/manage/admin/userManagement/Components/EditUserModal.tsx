@@ -1,9 +1,17 @@
-import { Button, Divider, Form, Input, message, Modal, Tag } from "antd";
+import { Button, Divider, Form, Input, message, Modal } from "antd";
 import CryptoJS from "crypto-js";
 import React, { useEffect } from "react";
 import { trpc } from "src/server/trpc/api";
 import type { QueryUser } from "src/server/trpc/route/manage/getAllusers";
 import styled from "styled-components";
+
+import DepartmentTab from "./DepartmentTab";
+import PermissionTab from "./PermissionTab";
+
+interface OrgOption {
+  id: number | string;
+  name: string;
+}
 
 const ENCRYPT_KEY = "xiaosuan";
 
@@ -28,12 +36,6 @@ function validatePasswordComplexity(_: any, value: string) {
   return Promise.resolve();
 }
 
-const roleLabelMap = {
-  USER: "用户",
-  ADMIN: "管理员",
-  LIBRARY_ADMIN: "智能体管理员",
-};
-
 interface EditUserModalProps {
   open: boolean;
   onFinish: (values: any) => void;
@@ -41,6 +43,20 @@ interface EditUserModalProps {
   userData: QueryUser[];
   selectedUserIds: number[];
   selectedUserRole: string | undefined;
+  companyOptions: OrgOption[];
+  departmentOptions: OrgOption[];
+  teamOptions: OrgOption[];
+  selectedCompanyId: string | number | undefined;
+  selectedDeptId: string | number | undefined;
+  selectedTeamId: string | number | undefined;
+  setSelectedCompanyId: (id: string | number) => void;
+  setSelectedDeptId: (id: string | number) => void;
+  setSelectedTeamId: (id: string | number) => void;
+  handleAddOrg: () => void;
+  handleAdjustOrg: () => void;
+  selectedRole: "USER" | "ADMIN" | "LIBRARY_ADMIN";
+  setSelectedRole: (role: "USER" | "ADMIN" | "LIBRARY_ADMIN") => void;
+  handleAssignRole: () => void;
 }
 
 const EditUserModal: React.FC<EditUserModalProps> = ({
@@ -50,9 +66,23 @@ const EditUserModal: React.FC<EditUserModalProps> = ({
   userData,
   selectedUserIds,
   selectedUserRole,
+  companyOptions,
+  departmentOptions,
+  teamOptions,
+  selectedCompanyId,
+  selectedDeptId,
+  selectedTeamId,
+  setSelectedCompanyId,
+  setSelectedDeptId,
+  setSelectedTeamId,
+  handleAddOrg,
+  handleAdjustOrg,
+  selectedRole,
+  setSelectedRole,
+  handleAssignRole,
 }) => {
   const [form] = Form.useForm();
-  const [tab, setTab] = React.useState<"info" | "password">("info");
+  const [tab, setTab] = React.useState<"info" | "department" | "permission" | "password">("info");
   const changePasswordMutation = trpc.user.updateUserPassword.useMutation();
 
   useEffect(() => {
@@ -79,6 +109,18 @@ const EditUserModal: React.FC<EditUserModalProps> = ({
             onClick={() => setTab("info")}
           >
             基本信息
+          </TabItem>
+          <TabItem
+            $active={tab === "department"}
+            onClick={() => setTab("department")}
+          >
+            修改组织
+          </TabItem>
+          <TabItem
+            $active={tab === "permission"}
+            onClick={() => setTab("permission")}
+          >
+            修改权限
           </TabItem>
           <TabItem
             $active={tab === "password"}
@@ -127,51 +169,6 @@ const EditUserModal: React.FC<EditUserModalProps> = ({
               <Input.TextArea placeholder="选填，用于记录特殊说明" rows={4} />
             </Form.Item>
             <Divider />
-            {/* ✅ 改进的组织和权限区域 */}
-            <VerticalItems>
-              <Form.Item
-                label="组织"
-                name="department"
-                layout="vertical"
-                style={{ marginBottom: "16px" }}
-              >
-                <Tag
-                  color="#e3efff"
-                  style={{
-                    marginBottom: 0,
-                    width: "100%",
-                    textAlign: "left",
-                    fontSize: 15,
-                    padding: "8px 12px",
-                    borderRadius: 8,
-                    color: "#222",
-                  }}
-                >
-                  {userData.find((u) => u.id === selectedUserIds[0])?.department || "未设置组织"}
-                </Tag>
-              </Form.Item>
-              <Form.Item
-                label="权限"
-                name="permission"
-                layout="vertical"
-                style={{ marginBottom: "0" }}
-              >
-                <Tag
-                  color="#e3efff"
-                  style={{
-                    marginBottom: 0,
-                    width: "100%",
-                    textAlign: "left",
-                    fontSize: 15,
-                    padding: "8px 12px",
-                    borderRadius: 8,
-                    color: "#222",
-                  }}
-                >
-                  {selectedUserRole ? roleLabelMap[selectedUserRole] : "/"}
-                </Tag>
-              </Form.Item>
-            </VerticalItems>
             {/* ✅ 改进的按钮容器 */}
             <FormButtons>
               <Button key="back" onClick={onCancel}>
@@ -202,6 +199,32 @@ const EditUserModal: React.FC<EditUserModalProps> = ({
               </Button>
             </FormButtons>
           </Form>
+        ) : tab === "department" ? (
+          <DepartmentTab
+            onCancel={onCancel}
+            userData={userData}
+            companyOptions={companyOptions}
+            departmentOptions={departmentOptions}
+            teamOptions={teamOptions}
+            selectedUserIds={selectedUserIds}
+            selectedCompanyId={selectedCompanyId}
+            selectedDeptId={selectedDeptId}
+            selectedTeamId={selectedTeamId}
+            setSelectedCompanyId={setSelectedCompanyId}
+            setSelectedDeptId={setSelectedDeptId}
+            setSelectedTeamId={setSelectedTeamId}
+            handleAddOrg={handleAddOrg}
+            handleAdjustOrg={handleAdjustOrg}
+          />
+        ) : tab === "permission" ? (
+          <PermissionTab
+            onCancel={onCancel}
+            selectedRole={selectedRole}
+            setSelectedRole={setSelectedRole}
+            selectedUserIds={selectedUserIds}
+            selectedUserRole={selectedUserRole}
+            handleAssignRole={handleAssignRole}
+          />
         ) : (
           <Form
             layout="vertical"
@@ -298,23 +321,6 @@ const TabItem = styled.div<{ $active?: boolean }>`
   cursor: pointer;
   border-bottom: 2px solid ${({ $active }) => ($active ? "#4A82EA" : "#eee")};
   transition: color 0.2s, border-bottom 0.2s;
-`;
-
-// ✅ 改进的 VerticalItems 样式
-const VerticalItems = styled.div`
-  && .ant-form-item-control {
-    flex: unset;
-  }
-  margin-bottom: 24px;
-
-  /* ✅ 为 Form.Item 添加间距 */
-  .ant-form-item {
-    margin-bottom: 16px;
-
-    &:last-child {
-      margin-bottom: 0;
-    }
-  }
 `;
 
 // ✅ 改进的基本信息按钮容器

@@ -59,7 +59,7 @@ const ChangeUserDeptModal: React.FC<ChangeUserDeptModalProps> = ({
             handleAddOrg();
             onCancel();
           }}
-          disabled={selectedUserIds.length === 0 || !selectedCompanyId || !selectedDeptId || !selectedTeamId}
+          disabled={selectedUserIds.length === 0 || !selectedCompanyId || !selectedDeptId}
         >
           保留
         </Button>,
@@ -69,7 +69,7 @@ const ChangeUserDeptModal: React.FC<ChangeUserDeptModalProps> = ({
             handleAdjustOrg();
             onCancel();
           }}
-          disabled={selectedUserIds.length === 0 || !selectedCompanyId || !selectedDeptId || !selectedTeamId}
+          disabled={selectedUserIds.length === 0 || !selectedCompanyId || !selectedDeptId}
         >
           不保留
         </Button>,

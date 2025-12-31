@@ -10,7 +10,7 @@ import {
   StopOutlined,
   UserOutlined,
 } from "@ant-design/icons";
-import { Button, Dropdown, Input, Menu, message, Modal, Radio, Tag, Tooltip } from "antd";
+import { Button, Checkbox, Dropdown, Input, Menu, message, Modal, Radio, Tag, Tooltip } from "antd";
 import React, { useMemo, useState } from "react";
 import { trpc } from "src/server/trpc/api";
 import styled from "styled-components";
@@ -89,6 +89,7 @@ const UserManagement: React.FC = () => {
   const appendUserDepartment = trpc.manage.appendUserDepartment.useMutation();
   const deleteUser = trpc.user.deleteUser.useMutation();
   const changeUserStatus = trpc.user.changeUserStatus.useMutation();
+  const deleteDepartment = trpc.manage.deleteDepartment.useMutation();
 
   // 获取公司列表（第一层级）
   const companyOptions = (deptTreeData as DepartmentTreeNode[] || []).map((c) => ({
@@ -151,10 +152,18 @@ const UserManagement: React.FC = () => {
   );
 
   function handleAddOrg() {
+    if (selectedUserIds.length === 0) {
+      message.warning("请选择成员");
+      return;
+    } else if (!selectedCompanyId || !selectedDeptId) {
+      message.warning("请选择组织与部门");
+      return;
+    }
+    const departmentId = selectedTeamId ? Number(selectedTeamId) : Number(selectedDeptId);
     appendUserDepartment.mutate(
       {
         userIds: selectedUserIds,
-        departmentId: Number(selectedTeamId),
+        departmentId,
       },
       {
         onSuccess(res) {
@@ -172,17 +181,18 @@ const UserManagement: React.FC = () => {
 
   // 组织调整确认
   function handleAdjustOrg() {
-    if (
-      selectedUserIds.length === 0 ||
-      !selectedTeamId
-    ) {
-      message.warning("请选择成员和目标组织");
+    if (selectedUserIds.length === 0) {
+      message.warning("请选择成员");
+      return;
+    } else if (!selectedCompanyId || !selectedDeptId) {
+      message.warning("请选择组织与部门");
       return;
     }
+    const departmentId = selectedTeamId ? Number(selectedTeamId) : Number(selectedDeptId);
     adjustUserDepartment.mutate(
       {
         userIds: selectedUserIds,
-        departmentId: Number(selectedTeamId),
+        departmentId,
       },
       {
         onSuccess(res) {
@@ -419,6 +429,24 @@ const UserManagement: React.FC = () => {
     }
   };
 
+  const handleDeleteDepartment = async (id: number) => {
+    Modal.confirm({
+      title: "确认删除",
+      content: "删除该组织将无法恢复，是否继续？",
+      okText: "确认",
+      cancelText: "取消",
+      onOk: async () => {
+        try {
+          await deleteDepartment.mutateAsync({ id });
+          await refetchDeptTree();
+          message.success("删除组织成功");
+        } catch (err: any) {
+          message.error("删除组织失败：" + (err.message ?? "未知错误"));
+        }
+      },
+    });
+  };
+
   return (
     <PageWrapper>
       <HeaderBar>
@@ -444,6 +472,7 @@ const UserManagement: React.FC = () => {
           handleCreateDepartment={handleCreateDepartment}
           handleChangeDepartment={handleChangeDepartment}
           handleAddDepartment={handleAddDepartment}
+          handleDeleteDepartment={handleDeleteDepartment}
           findNodeById={findNodeById}
         />
 
@@ -478,7 +507,13 @@ const UserManagement: React.FC = () => {
           <ActionBar>
             {/* 筛选 */}
             <FilterRadioGroup>
-              <Radio.Group value={searchRole} onChange={(e) => setSearchRole(e.target.value)}>
+              <Radio.Group
+                value={searchRole}
+                onChange={(e) => {
+                  setSearchRole(e.target.value);
+                  setSelectedUserIds([]);
+                }}
+              >
                 <StyledRadioButton value={null}>全部</StyledRadioButton>
                 <StyledRadioButton value={"ADMIN"}>管理员</StyledRadioButton>
                 <StyledRadioButton value={"LIBRARY_ADMIN"}>智能体管理员</StyledRadioButton>
@@ -487,13 +522,22 @@ const UserManagement: React.FC = () => {
             </FilterRadioGroup>
 
             {/* 操作按钮 */}
-            <div style={{ marginRight: 38 }}>
+            <BatchActionBar length={selectedUserIds.length}>
+              <StyledCheckbox
+                checked={selectedUserIds.length === userData?.data?.length && userData?.data?.length > 0}
+                indeterminate={selectedUserIds.length > 0 && selectedUserIds.length < (userData?.data?.length ?? 0)}
+                onChange={(e) => {
+                  setSelectedUserIds(e.target.checked ? userData!.data.map((item) => item.id) : []);
+                }}
+              >
+                {selectedUserIds.length === userData?.data?.length && userData?.data?.length > 0 ? "取消全选" : "全选"}
+              </StyledCheckbox>
               <Dropdown overlay={actionMenu} trigger={["click"]}>
                 <Button icon={<SettingOutlined />}>
                   批量操作
                 </Button>
               </Dropdown>
-            </div>
+            </BatchActionBar>
           </ActionBar>
           {/* 用户卡片 */}
           <UserGrid>
@@ -617,6 +661,20 @@ const UserManagement: React.FC = () => {
         userData={userData?.data || []}
         selectedUserIds={selectedUserIds}
         selectedUserRole={selectedUserRole}
+        companyOptions={companyOptions}
+        departmentOptions={departmentOptions}
+        teamOptions={teamOptions}
+        selectedCompanyId={selectedCompanyId}
+        selectedDeptId={selectedDeptId}
+        selectedTeamId={selectedTeamId}
+        setSelectedCompanyId={setSelectedCompanyId}
+        setSelectedDeptId={setSelectedDeptId}
+        setSelectedTeamId={setSelectedTeamId}
+        handleAddOrg={handleAddOrg}
+        handleAdjustOrg={handleAdjustOrg}
+        selectedRole={selectedRole}
+        setSelectedRole={setSelectedRole}
+        handleAssignRole={handleAssignRole}
       />
     </PageWrapper>
   );
@@ -767,6 +825,21 @@ const ActionBar = styled.div`
   display: flex;
   justify-content: space-between;
   margin-bottom: 16px;
+`;
+
+const BatchActionBar = styled.div<{ length: number }>`
+    display: ${({ length }) => length > 0 ? "flex" : "none"};
+    height: 32px;
+    gap: 16px;
+`;
+
+const StyledCheckbox = styled(Checkbox)`
+  &&& {
+    align-items: center;
+    border: 1px solid #d9d9d9;
+    border-radius: 8px;
+    padding: 0 2px 0 10px;
+  }
 `;
 
 const EllipsisSpan: React.FC<{ text: string }> = ({ text }) => {

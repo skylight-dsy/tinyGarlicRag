@@ -1,0 +1,135 @@
+import { Button, Select, Tag } from "antd";
+import React from "react";
+import type { QueryUser } from "src/server/trpc/route/manage/getAllusers";
+import styled from "styled-components";
+
+interface OrgOption {
+  id: number | string;
+  name: string;
+}
+
+interface DepartmentTabProps {
+  onCancel: () => void;
+  userData: QueryUser[];
+  companyOptions: OrgOption[];
+  departmentOptions: OrgOption[];
+  teamOptions: OrgOption[];
+  selectedUserIds: number[];
+  selectedCompanyId: string | number | undefined;
+  selectedDeptId: string | number | undefined;
+  selectedTeamId: string | number | undefined;
+  setSelectedCompanyId: (id: string | number) => void;
+  setSelectedDeptId: (id: string | number) => void;
+  setSelectedTeamId: (id: string | number) => void;
+  handleAddOrg: () => void;
+  handleAdjustOrg: () => void;
+}
+
+const DepartmentTab: React.FC<DepartmentTabProps> = ({
+  onCancel,
+  userData,
+  companyOptions,
+  departmentOptions,
+  teamOptions,
+  selectedUserIds,
+  selectedCompanyId,
+  selectedDeptId,
+  selectedTeamId,
+  setSelectedCompanyId,
+  setSelectedDeptId,
+  setSelectedTeamId,
+  handleAddOrg,
+  handleAdjustOrg,
+}) => {
+
+  return (
+    <div style={{ padding: "0 20px" }}>
+      <div style={{ marginBottom: 24 }}>
+        <SectionTitle>
+          组织
+        </SectionTitle>
+        <Tag
+          color="#e3efff"
+          style={{
+            marginBottom: 0,
+            width: "100%",
+            textAlign: "left",
+            fontSize: 15,
+            padding: "8px 12px",
+            borderRadius: 8,
+            color: "#222",
+          }}
+        >
+          {userData.find((u) => u.id === selectedUserIds[0])?.department || "未设置组织"}
+        </Tag>
+      </div>
+      <SectionTitle>调整目标组织</SectionTitle>
+      <div style={{ marginBottom: 18 }}>
+        <Select
+          style={{ width: "100%", marginBottom: 12 }}
+          placeholder="组织"
+          value={selectedCompanyId}
+          onChange={setSelectedCompanyId}
+          options={companyOptions.map((c) => ({ value: c.id, label: c.name }))}
+          allowClear
+        />
+        <Select
+          style={{ width: "100%", marginBottom: 12 }}
+          placeholder="请选择部门"
+          value={selectedDeptId}
+          onChange={setSelectedDeptId}
+          options={departmentOptions.map((d) => ({ value: d.id, label: d.name }))}
+          allowClear
+          disabled={!selectedCompanyId}
+        />
+        <Select
+          style={{ width: "100%", marginBottom: 12 }}
+          placeholder="请选择团队"
+          value={selectedTeamId}
+          onChange={setSelectedTeamId}
+          options={teamOptions.map((t) => ({ value: t.id, label: t.name }))}
+          allowClear
+          disabled={!selectedDeptId}
+        />
+      </div>
+
+      <Footer>
+        <Button key="back" onClick={onCancel}>
+          取消
+        </Button>
+        <Button
+          onClick={() => {
+            handleAddOrg();
+            onCancel();
+          }}
+          disabled={selectedUserIds.length === 0 || !selectedCompanyId || !selectedDeptId}
+        >
+          保留
+        </Button>
+        <Button
+          type="primary"
+          onClick={() => {
+            handleAdjustOrg();
+            onCancel();
+          }}
+          disabled={selectedUserIds.length === 0 || !selectedCompanyId || !selectedDeptId}
+        >
+          不保留
+        </Button>
+      </Footer>
+    </div>
+  );
+};
+
+export default DepartmentTab;
+
+const SectionTitle = styled.div`
+  color: #8c8c8c;
+  margin-bottom: 12px;
+`;
+
+const Footer = styled.div`
+  display: flex;
+  gap: 12px;
+  justify-content: flex-end;
+`;

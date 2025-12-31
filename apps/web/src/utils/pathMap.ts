@@ -12,6 +12,7 @@ export const pathMap = new Map<string, string>([
   ["manage.changeDepartment","修改组织名称"],
   ["manage.changeUserInfo","修改用户信息"],
   ["manage.appendUserDepartment","添加用户部门关系"],
+  ["manage.deleteDepartment","删除部门"],
   ["knowledge.createKnowledgeBase","创建智能体"],
   ["knowledge.deleteKnowledgeBase","删除智能体"],
   ["knowledge.getKnowledgeBases","获取现有智能体"],
