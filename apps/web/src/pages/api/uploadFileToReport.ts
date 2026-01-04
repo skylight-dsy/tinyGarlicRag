@@ -1,18 +1,15 @@
-import * as cookie from "cookie";
+// pages/api/report-upload.ts
+
 import FormData from "form-data";
 import formidable from "formidable";
 import fs from "fs";
-import jwt from "jsonwebtoken";
 import type { NextApiRequest, NextApiResponse } from "next";
 import fetch from "node-fetch";
-import { setCookie } from "nookies";
 import { OperationLog } from "src/server/db/entities/operationLog";
 import { ReportSectionFileReference } from "src/server/db/entities/reportSectionFileReference";
-import { User } from "src/server/db/entities/user";
 import { UserConversations } from "src/server/db/entities/userConversations";
-import { EXPIRE_TIME } from "src/server/trpc/middleware/verifyToken";
+import { requireAuth } from "src/utils/auth/verifyTokenApi";
 import { forkEntityManager } from "src/utils/getOrm";
-import redis from "src/utils/redis/redis";
 
 export const config = {
   api: {
@@ -44,35 +41,18 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
   const em = await forkEntityManager();
   const ip = req.headers["x-forwarded-for"] || req.socket.remoteAddress;
 
-  let user: User | null = null;
-  let userId: number | undefined;
-
   if (req.method !== "POST") {
     res.status(405).json({ error: "Method Not Allowed" });
     return;
   }
 
+  // 1. Token 验证（使用公共函数）
+  const auth = await requireAuth(req, res);
+  if (!auth) return;
+
+  const { user, userId } = auth;
+
   try {
-    // 1. Token 验证
-    const cookieHeader = req.headers.cookie || "";
-    const cookies = cookie.parse(cookieHeader);
-    const token = cookies.token;
-
-    if (!token) throw new Error("未提供身份验证 Token");
-
-    const decoded = jwt.verify(
-      token,
-      process.env.JWT_SECRET || "",
-    ) as { id: number; exp: number };
-
-    userId = decoded.id;
-    await redis.expire(`session:${userId}`, EXPIRE_TIME);
-    user = await em.findOne(User, { id: userId });
-    setCookie({ res }, "token", token, {
-      maxAge: EXPIRE_TIME,
-      path: "/",
-    });
-
     // 2. 解析 form-data
     const { fields, files } = await parseForm(req);
 
@@ -232,7 +212,10 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
       timestamp: new Date(),
     });
     await em.persistAndFlush(operationLog);
+
   } catch (error: any) {
+    console.error("上传处理异常：", error);
+
     // 操作日志（失败）
     const durationMs = Date.now() - start;
     const operationLog = new OperationLog({
@@ -246,7 +229,12 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
       operator: user,
       timestamp: new Date(),
     });
-    await em.persistAndFlush(operationLog);
+
+    try {
+      await em.persistAndFlush(operationLog);
+    } catch (logError) {
+      console.error("日志记录失败：", logError);
+    }
 
     res.status(500).json({ error: error.message || "服务器错误" });
   }

@@ -243,7 +243,7 @@ ${text}`
                 ? Number(((thinkEndTime - thinkStartTime) / 1000).toFixed(2))
                 : undefined;
 
-              const streamText = currentAnswer.replace(/<think>.*?<\/think>/s, "");
+              const streamText = currentAnswer.replace(/.*?<\/think>/s, "");
 
               if (streamText.length > finalStreamedText.length) {
                 const newChunk = streamText.slice(finalStreamedText.length);

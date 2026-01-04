@@ -1,15 +1,13 @@
+// pages/api/upload.ts
+
 import FormData from "form-data";
 import formidable from "formidable";
 import fs from "fs";
-import jwt from "jsonwebtoken";
 import type { NextApiRequest, NextApiResponse } from "next";
 import fetch from "node-fetch";
-import { parseCookies, setCookie } from "nookies";
 import { OperationLog } from "src/server/db/entities/operationLog";
-import { User } from "src/server/db/entities/user";
-import { EXPIRE_TIME } from "src/server/trpc/middleware/verifyToken";
+import { requireAuth } from "src/utils/auth/verifyTokenApi";
 import { forkEntityManager } from "src/utils/getOrm";
-import redis from "src/utils/redis/redis";
 
 export const config = {
   api: {
@@ -61,36 +59,15 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
     return;
   }
 
-  // 1. Token 鉴权
-  const cookies = parseCookies({ req });
-  const token = cookies.token;
+  // 1. Token 验证（使用公共函数）
+  const auth = await requireAuth(req, res);
+  if (!auth) return;
 
-  let user: User | null = null;
-  let userId: number | undefined;
+  const { user, userId } = auth;
+
   let files: formidable.Files = {};
 
   try {
-    if (!token) throw { status: 401, message: "未提供身份验证 Token" };
-
-    const decoded = jwt.verify(
-      token,
-      process.env.JWT_SECRET || "",
-    ) as { id: number; exp: number };
-
-    userId = decoded.id;
-
-    // Redis 校验 session
-    await redis.expire(`session:${userId}`, EXPIRE_TIME);
-
-    // 取用户对象
-    user = await em.findOne(User, { id: userId });
-
-    // 刷新 token
-    setCookie({ res }, "token", token, {
-      maxAge: EXPIRE_TIME,
-      path: "/",
-    });
-
     // 2. 解析 form-data
     const { fields, files: parsedFiles } = await parseForm(req);
     files = parsedFiles;
@@ -168,15 +145,12 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
   } catch (error: any) {
     // 记录失败日志
     const durationMs = Date.now() - start;
-    const status = error.status || (
-      error.name === "TokenExpiredError" || error.name === "JsonWebTokenError"
-        ? 401
-        : error.message?.includes("formidable")
-          ? 400
-          : error.message?.includes("aborted")
-            ? 504
-            : 500
-    );
+    const status = error.message?.includes("formidable")
+      ? 400
+      : error.message?.includes("aborted")
+        ? 504
+        : 500;
+
     const operationLog = new OperationLog({
       path: "智能体上传文件",
       type: "mutation",
@@ -188,8 +162,13 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
       operator: user,
       timestamp: new Date(),
     });
+
     try {
       await em.persistAndFlush(operationLog);
-    } catch { res.status(status).json({ error: error.message || "服务异常" }); }
+    } catch (logError) {
+      console.error("日志记录失败：", logError);
+    }
+
+    res.status(status).json({ error: error.message || "服务异常" });
   }
 }

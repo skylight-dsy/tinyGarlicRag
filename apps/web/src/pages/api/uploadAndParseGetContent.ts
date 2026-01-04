@@ -1,17 +1,14 @@
+// pages/api/upload-and-parse.ts
+
 import FormData from "form-data";
 import formidable from "formidable";
 import fs from "fs";
-// 日志/用户相关
-import jwt from "jsonwebtoken";
 import type { NextApiRequest, NextApiResponse } from "next";
 import fetch from "node-fetch";
-import { setCookie } from "nookies";
 import path from "path";
 import { OperationLog } from "src/server/db/entities/operationLog";
-import { User } from "src/server/db/entities/user";
-import { EXPIRE_TIME } from "src/server/trpc/middleware/verifyToken";
+import { requireAuth } from "src/utils/auth/verifyTokenApi";
 import { forkEntityManager } from "src/utils/getOrm";
-import redis from "src/utils/redis/redis";
 
 export const config = {
   api: {
@@ -44,35 +41,13 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
     return;
   }
 
-  let user: User | null = null;
-  let userId: number | undefined;
+  // 1. Token 验证（使用公共函数）
+  const auth = await requireAuth(req, res);
+  if (!auth) return;
+
+  const { user, userId } = auth;
 
   try {
-    // 1. Token 验证
-    const cookieHeader = req.headers.cookie || "";
-    const cookies = Object.fromEntries(
-      cookieHeader.split("; ").map((c) => {
-        const [key, ...value] = c.split("=");
-        return [key, value.join("=")];
-      }),
-    );
-    const token = cookies.token;
-
-    if (!token) throw new Error("未提供身份验证 Token");
-
-    const decoded = jwt.verify(
-      token,
-      process.env.JWT_SECRET || "",
-    ) as { id: number; exp: number };
-
-    userId = decoded.id;
-    await redis.expire(`session:${userId}`, EXPIRE_TIME);
-    user = await em.findOne(User, { id: userId });
-    setCookie({ res }, "token", token, {
-      maxAge: EXPIRE_TIME,
-      path: "/",
-    });
-
     // 2. 解析 form-data
     const { fields, files } = await parseForm(req);
 
@@ -187,7 +162,13 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
       operator: user,
       timestamp: new Date(),
     });
-    await em.persistAndFlush(operationLog);
-    res.status(401).json({ error: error.message || "鉴权失败" });
+
+    try {
+      await em.persistAndFlush(operationLog);
+    } catch (logError) {
+      console.error("日志记录失败：", logError);
+    }
+
+    res.status(500).json({ error: error.message || "文件解析失败" });
   }
 }

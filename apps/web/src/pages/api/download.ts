@@ -1,13 +1,9 @@
 import fs from "fs";
-import jwt from "jsonwebtoken";
 import type { NextApiRequest, NextApiResponse } from "next";
-import { parseCookies,setCookie } from "nookies";
 import path from "path";
 import { OperationLog } from "src/server/db/entities/operationLog";
-import { User } from "src/server/db/entities/user";
-import { EXPIRE_TIME } from "src/server/trpc/middleware/verifyToken";
+import { requireAuth } from "src/utils/auth/verifyTokenApi";
 import { forkEntityManager } from "src/utils/getOrm";
-import redis from "src/utils/redis/redis";
 
 export const config = {
   api: {
@@ -22,29 +18,13 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
   const em = await forkEntityManager();
   const ip = req.headers["x-forwarded-for"] || req.socket.remoteAddress;
 
-  let user: User | null = null;
-  let userId: number | undefined;
+  // 1. Token 验证（使用公共函数）
+  const auth = await requireAuth(req, res);
+  if (!auth) return; // 验证失败，已自动返回错误响应
+
+  const { user, userId } = auth;
 
   try {
-    // 1. Token 验证（使用 nookies）
-    const cookies = parseCookies({ req });
-    const token = cookies.token;
-
-    if (!token) throw new Error("未提供身份验证 Token");
-
-    const decoded = jwt.verify(
-      token,
-      process.env.JWT_SECRET || "",
-    ) as { id: number; exp: number };
-
-    userId = decoded.id;
-    await redis.expire(`session:${userId}`, EXPIRE_TIME);
-    user = await em.findOne(User, { id: userId });
-    setCookie({ res }, "token", token, {
-      maxAge: EXPIRE_TIME,
-      path: "/",
-    });
-
     // 2. 检查 GET
     if (req.method !== "GET") {
       res.status(405).json({ error: "Method Not Allowed" });
@@ -116,6 +96,6 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
       timestamp: new Date(),
     });
     await em.persistAndFlush(operationLog);
-    res.status(401).json({ error: error.message || "鉴权失败" });
+    res.status(500).json({ error: error.message || "下载失败" });
   }
 }
