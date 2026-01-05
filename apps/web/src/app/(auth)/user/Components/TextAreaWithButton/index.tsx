@@ -1,7 +1,6 @@
-// TextAreaWithButton/index.tsx
 import { PauseCircleOutlined } from "@ant-design/icons";
 import { message, Tooltip, Upload } from "antd";
-import React, { useEffect, useMemo, useRef, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { SendIcon, UploadIcon } from "src/icons/tinyGarlicIcon";
 import { useUserStore } from "src/store/userStore";
 import { uploadAndParseGetContentUrl } from "src/utils/fetchUrls";
@@ -53,7 +52,7 @@ const TextAreaWithButton: React.FC<TextAreaWithButtonProps> = ({
 
   const { envVariables } = useUserStore();
 
-  // ✅ 传入 modelName 到 hook
+  // 获取模型选项
   const { selectOptions, getDefaultModelValue } = useModelOptions({
     envVariables,
     selectedKnowledgeBase,
@@ -62,8 +61,8 @@ const TextAreaWithButton: React.FC<TextAreaWithButtonProps> = ({
 
   const { isImage, handleBeforeUpload } = useFileUpload(uploadedFiles, setUploadedFiles, modelName);
 
-  // 当前会话
-  const currentConversation = useMemo(() => {
+  // 当前会话对象
+  const currentConversation = React.useMemo(() => {
     if (!selectedConversationId) return null;
     for (const kb of knowledgeBases) {
       const found = kb.conversations.find((c) => c.id === selectedConversationId);
@@ -75,48 +74,16 @@ const TextAreaWithButton: React.FC<TextAreaWithButtonProps> = ({
     return null;
   }, [selectedConversationId, knowledgeBases, directModelConversations]);
 
-  // 模型选择值
-  const [unselectedModelValue, setUnselectedModelValue] = useState<string>(() => {
-    if (modelName && selectOptions.some((opt) => opt.value === modelName)) {
-      return modelName;
-    }
-    return getDefaultModelValue();
-  });
+  // 选择框的 value 联动逻辑
+  const selectValue = currentConversation?.llmId || modelName;
 
-  // ✅ 监听 modelName 变化，同步更新 unselectedModelValue
+  // 初始化时如果没有 modelName，设置默认值
   useEffect(() => {
-    if (!selectedKnowledgeBase && modelName) {
-      if (selectOptions.some((opt) => opt.value === modelName)) {
-        setUnselectedModelValue(modelName);
-      }
-    }
-  }, [modelName, selectedKnowledgeBase, selectOptions]);
-
-  // ✅ 初始化时，如果没有 modelName，设置默认值并通知父组件
-  useEffect(() => {
-    if (!selectedKnowledgeBase && !modelName && selectOptions.length > 0) {
+    if (!modelName && selectOptions.length > 0) {
       const defaultModel = getDefaultModelValue();
-      if (defaultModel) {
-        setUnselectedModelValue(defaultModel);
-        setModelName(defaultModel);
-      }
+      if (defaultModel) setModelName(defaultModel);
     }
-  }, [selectOptions, selectedKnowledgeBase]);
-
-  const selectValue = useMemo(() => {
-    let val: string;
-    if (!selectedKnowledgeBase) {
-      val = unselectedModelValue;
-    } else if (currentConversation?.llmId) {
-      val = currentConversation.llmId;
-    } else {
-      val = unselectedModelValue;
-    }
-    if (val && selectOptions.some((opt) => opt.value === val)) {
-      return val;
-    }
-    return selectOptions[0]?.value || "";
-  }, [selectedKnowledgeBase, currentConversation, unselectedModelValue, selectOptions]);
+  }, [selectOptions, modelName, setModelName, getDefaultModelValue]);
 
   useEffect(() => {
     if (showReport && !selectedConversationId) {
@@ -125,7 +92,7 @@ const TextAreaWithButton: React.FC<TextAreaWithButtonProps> = ({
     } else {
       setInternalValue(value);
     }
-  }, [value, richValue]);
+  }, [value, richValue, showReport, selectedConversationId, onChange]);
 
   const handleKeyDown = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
     if (e.key === "Enter" && e.ctrlKey) {
@@ -141,22 +108,20 @@ const TextAreaWithButton: React.FC<TextAreaWithButtonProps> = ({
     }
   };
 
+  // 切换模型时
   const handleModelChange = (value: string) => {
-    if (!selectedKnowledgeBase) {
-      setUnselectedModelValue(value);
-      setModelName(value);
-    } else {
-      setModelName(value);
-      if (selectedConversationId) {
-        handleChangeConversationModel({
-          modelName: value,
-          conversationId: selectedConversationId,
-        });
-      }
+    setModelName(value);
+    if (selectedConversationId) {
+      handleChangeConversationModel({
+        modelName: value,
+        conversationId: selectedConversationId,
+      });
     }
   };
 
   const isUploadDisabled = modelName === "MedSeek-o1-72B" || isKnowledgeSearch;
+
+  console.log("TextAreaWithButton modelName:", modelName, "selectValue:", selectValue);
 
   return (
     <Container isDarkMode={false}>

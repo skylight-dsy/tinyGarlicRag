@@ -118,8 +118,7 @@ export default function UserPage() {
         // 把推荐智能体置为false
         chatState.setIsKnowledgeSearch(false);
       }
-      chatState.setModelName(chatState.knowledgeBases.find((kb) => kb.id ===
-                   chatState.selectedKnowledgeBase)?.llmId ?? envVariables.LLM_V3 ?? "");
+      chatState.setModelName(envVariables.LLM_V3 ?? "");
       if (chatState.selectedConversationId) {
         chatState.setIsFaqVisible(false);
       } else { chatState.setIsFaqVisible(true); }
@@ -371,8 +370,8 @@ export default function UserPage() {
   };
 
   const handleKnowledgeBaseChange = (id: number | null) => {
-    if (id !== null) {
-      chatState.setModelName(chatState.knowledgeBases.find((kb) => kb.id === id)?.llmId ?? envVariables.LLM_V3 ?? "");
+    if (id !== null) { ;
+      chatState.setModelName(envVariables?.LLM_V3 ?? "");
       if (chatState.knowledgeBases.find((kb) => kb.id === id)?.name === "智慧报告") {
         chatState.setShowReport(true);
       } else {
@@ -462,8 +461,7 @@ export default function UserPage() {
               chatState.setSelectedConversationId(null);
               chatState.setFullReportVisible(false);
               if (chatState.selectedKnowledgeBase !== null) {
-                chatState.setModelName(chatState.knowledgeBases.find((kb) => kb.id ===
-                   chatState.selectedKnowledgeBase)?.llmId ?? envVariables.LLM_V3 ?? "");
+                chatState.setModelName(envVariables.LLM_V3 ?? "");
               } else {
                 chatState.setModelName(envVariables.MODEL_V3 ?? "");
               }
