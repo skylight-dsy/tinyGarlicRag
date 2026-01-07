@@ -13,7 +13,6 @@ function getDepartmentFullName(dept?: Department): string {
   if (!dept) return "";
   const names: string[] = [];
   let current: Department | undefined = dept;
-  // 递归到最顶级
   while (current) {
     names.unshift(current.name);
     current = current.parent;
@@ -40,42 +39,35 @@ export const getManageableKnowledgeBases = libraryAdminAuthProcedure
     });
     const favoriteKnowledgeBaseIds = new Set(favoriteRelations.map((rel) => rel.knowledgeBase.id));
 
-    // 定义返回结果格式化函数
-    const formatKnowledgeBase = async (kb: KnowledgeBase) => {
-      // 递归 populate parent，确保 parent 不为 undefined
-      const creator = await em.findOne(User, { id: kb.userId }, { populate: ["department.parent.parent.parent"]});
-      return {
-        id: kb.id,
-        name: kb.name,
-        description: kb.description || "无描述",
-        isPublished: kb.isPublished,
-        createTime: kb.createTime,
-        coverImage: null,
-        knowledgeBaseId: kb.knowledgeBaseId,
-        isFavorite: favoriteKnowledgeBaseIds.has(kb.id),
-        creator: {
-          name: creator?.name || "未知",
-          department: getDepartmentFullName(creator?.department) || "未知",
-        },
-        permission: kb.permission,
-      };
-    };
-
     // 如果提供了知识库 ID，查询单个
     if (input) {
       const knowledgeBase = await em.findOne(KnowledgeBase, { id: input });
       if (knowledgeBase) {
-        const result = await formatKnowledgeBase(knowledgeBase);
+        const creator = await em.findOne(
+          User,
+          { id: knowledgeBase.userId },
+          { populate: ["department.parent.parent.parent"]},
+        );
         return {
           status: "success",
-          data: [result],
-        };
-      } else {
-        return {
-          status: "success",
-          data: [],
+          data: [{
+            id: knowledgeBase.id,
+            name: knowledgeBase.name,
+            description: knowledgeBase.description || "无描述",
+            isPublished: knowledgeBase.isPublished,
+            createTime: knowledgeBase.createTime,
+            coverImage: null,
+            knowledgeBaseId: knowledgeBase.knowledgeBaseId,
+            isFavorite: favoriteKnowledgeBaseIds.has(knowledgeBase.id),
+            creator: {
+              name: creator?.name || "未知",
+              department: getDepartmentFullName(creator?.department) || "未知",
+            },
+            permission: knowledgeBase.permission,
+          }],
         };
       }
+      return { status: "success", data: []};
     }
 
     let manageableKnowledgeBases: KnowledgeBase[] = [];
@@ -94,7 +86,43 @@ export const getManageableKnowledgeBases = libraryAdminAuthProcedure
       manageableKnowledgeBases = adminRelations.map((rel) => rel.knowledgeBase);
     }
 
-    const result = await Promise.all(manageableKnowledgeBases.map(formatKnowledgeBase));
+    // ✅ 优化：批量获取所有相关的 creator
+    const userIds = [...new Set(manageableKnowledgeBases.map((kb) => kb.userId).filter(Boolean))];
+
+    // ✅ 一次查询获取所有 creator，预加载 department
+    const creators = userIds.length > 0
+      ? await em.find(
+        User,
+        { id: { $in: userIds } },
+        { populate: ["department.parent.parent.parent"]},
+      )
+      : [];
+
+    // ✅ 构建 userId -> creator 的映射
+    const creatorMap = new Map<number, User>();
+    creators.forEach((creator) => {
+      creatorMap.set(creator.id, creator);
+    });
+
+    // ✅ 格式化结果（不再需要异步查询）
+    const result = manageableKnowledgeBases.map((kb) => {
+      const creator = creatorMap.get(kb.userId);
+      return {
+        id: kb.id,
+        name: kb.name,
+        description: kb.description || "无描述",
+        isPublished: kb.isPublished,
+        createTime: kb.createTime,
+        coverImage: null,
+        knowledgeBaseId: kb.knowledgeBaseId,
+        isFavorite: favoriteKnowledgeBaseIds.has(kb.id),
+        creator: {
+          name: creator?.name || "未知",
+          department: getDepartmentFullName(creator?.department) || "未知",
+        },
+        permission: kb.permission,
+      };
+    });
 
     return {
       status: "success",

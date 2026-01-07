@@ -3,7 +3,7 @@
 import { PlusOutlined, SearchOutlined, StarOutlined } from "@ant-design/icons";
 import { Button, Card, Col, Input, message, Row, Select, Skeleton, Tabs } from "antd";
 import { useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { trpc } from "src/server/trpc/api";
 import { formatDate } from "src/utils/dayjs";
 import { default_agent_jpg } from "src/utils/fetchUrls";
@@ -34,37 +34,43 @@ function KnowledgeBasePage() {
   const [knowledgeBases, setKnowledgeBases] = useState<KnowledgeBase[]>([]);
   const [activeTab, setActiveTab] = useState("all");
   const [imageMap, setImageMap] = useState<Record<number, string>>({});
+  const hasFetchedImages = useRef(false);
 
   const utils = trpc.useUtils();
   const { data, isLoading } = trpc.knowledge.getManageableKnowledgeBases.useQuery();
 
   useEffect(() => {
-    if (data) {
-      const processed = data.data.map((kb) => ({
-        ...kb,
-        creator: {
-          ...kb.creator,
-          department: kb.creator?.department || "未知",
-        },
-      }));
-      setKnowledgeBases(processed);
-      Promise.all(
-        processed.map(async (kb) => {
-          try {
-            const res = await utils.knowledge.getKnowledgeBaseCoverImage.fetch({ id: kb.id });
-            return { id: kb.id, coverImage: res?.coverImage || "" };
-          } catch {
-            return { id: kb.id, coverImage: "" };
-          }
-        }),
-      ).then((list) => {
+    if (!data || hasFetchedImages.current) return;
+
+    const processed = data.data.map((kb) => ({
+      ...kb,
+      creator: {
+        ...kb.creator,
+        department: kb.creator?.department || "未知",
+      },
+    }));
+    setKnowledgeBases(processed);
+
+    const ids = processed.map((kb) => kb.id);
+    if (ids.length === 0) return;
+
+    hasFetchedImages.current = true;
+
+    utils.knowledge.getKnowledgeBaseCoverImages
+      .fetch({ ids })
+      .then((coverList) => {
         const imgMap: Record<number, string> = {};
-        list.forEach(({ id, coverImage }) => {
-          if (coverImage) imgMap[id] = coverImage;
+        coverList.forEach(({ id, coverImage }) => {
+          if (coverImage) {
+            imgMap[id] = coverImage;
+          }
         });
         setImageMap(imgMap);
+      })
+      .catch((error) => {
+        console.error("Failed to fetch cover images:", error);
+        hasFetchedImages.current = false;
       });
-    }
   }, [data]);
 
   const handleCreateKnowledgeBase = () => {
@@ -133,14 +139,12 @@ function KnowledgeBasePage() {
   const getFilteredKnowledgeBases = () => {
     let filtered = knowledgeBases;
 
-    // 根据 Tab 筛选
     if (activeTab === "published") {
       filtered = knowledgeBases.filter((kb) => kb.isPublished);
     } else if (activeTab === "unpublished") {
       filtered = knowledgeBases.filter((kb) => !kb.isPublished);
     }
 
-    // 搜索筛选
     if (searchValue) {
       filtered = filtered.filter((kb) =>
         kb.name.toLowerCase().includes(searchValue.toLowerCase()) ||
@@ -192,7 +196,6 @@ function KnowledgeBasePage() {
     }
   };
 
-  // 计算各 Tab 的数量
   const allCount = knowledgeBases.length;
   const publishedCount = knowledgeBases.filter((kb) => kb.isPublished).length;
   const unpublishedCount = knowledgeBases.filter((kb) => !kb.isPublished).length;
@@ -228,10 +231,7 @@ function KnowledgeBasePage() {
               options={sortOptions}
               value={sortBy}
               onChange={(value) => setSortBy(value)}
-              style={{
-                width: "260px",
-                borderRadius: "8px",
-              }}
+              style={{ width: "260px", borderRadius: "8px" }}
               className="styled-select"
             />
             <StyledSearch
@@ -309,9 +309,7 @@ function KnowledgeBasePage() {
                                   }}
                                 >
                                   <StarOutlined
-                                    style={{
-                                      color: kb.isFavorite ? "#FFD700" : "#8C8C8C",
-                                    }}
+                                    style={{ color: kb.isFavorite ? "#FFD700" : "#8C8C8C" }}
                                   />
                                   {kb.isFavorite ? "已收藏" : "收藏"}
                                 </CollectButton>
@@ -355,6 +353,7 @@ function KnowledgeBasePage() {
 
 export default KnowledgeBasePage;
 
+// Styled Components
 const CardGrid = styled(Row)`
   margin: 0 -12px;
 `;

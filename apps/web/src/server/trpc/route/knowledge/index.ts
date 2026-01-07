@@ -10,6 +10,7 @@ import { getManageableKnowledgeBases } from "./getAdminKnowledge";
 import { getParserIdByRemoteId } from "./getKbFileParserId";
 import { getKnowledgeBases } from "./getKnowledge";
 import { getKnowledgeBaseCoverImage } from "./getKnowledgeBaseCoverImage";
+import { getKnowledgeBaseCoverImages } from "./getKnowledgeBaseCoverImages";
 import { getKnowledgeBaseDocuments } from "./getKnowledgeBaseDocuments";
 import { getLLMSettings } from "./getKnowledgeLmmset";
 import { getKnowledgeBasePermission } from "./getKnowledgePression";
@@ -55,4 +56,5 @@ export const knowledge = router({
   getParserIdByRemoteId,
   getKnowledgeBaseCoverImage,
   checkReportAccess,
+  getKnowledgeBaseCoverImages,
 });
