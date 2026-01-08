@@ -31,8 +31,8 @@ export const adminMiddleware = middleware(async ({ ctx, next }) => {
 
     const userId = decoded.id as number;
 
-    // 从 Redis 中获取 session 信息
-    const session = await redis.get(`session:${userId}`);
+    // 关键：查的是 session:${userId}:${token}
+    const session = await redis.get(`session:${userId}:${token}`);
 
     if (!session) {
       throw new TRPCError({
@@ -43,14 +43,6 @@ export const adminMiddleware = middleware(async ({ ctx, next }) => {
 
     // 解析 Redis 中的 session 数据
     const sessionData = JSON.parse(session) as { token: string; role: Role };
-
-    // 验证 Redis 中的 token 是否匹配
-    if (sessionData.token !== token) {
-      throw new TRPCError({
-        code: "UNAUTHORIZED",
-        message: "Redis 中的 token 不匹配",
-      });
-    }
 
     // 检查用户角色是否为 ADMIN
     if (sessionData.role !== Role.ADMIN) {

@@ -1,9 +1,9 @@
 import { TRPCError } from "@trpc/server";
 import jwt from "jsonwebtoken";
-import { parseCookies } from "nookies"; // 用于解析 cookies
+import { parseCookies } from "nookies";
 import { Role } from "src/server/db/entities/user";
 import { middleware } from "src/server/trpc/def";
-import redis from "src/utils/redis/redis"; // 使用项目中的 Redis 客户端
+import redis from "src/utils/redis/redis";
 
 export const JWT_SECRET = process.env.JWT_SECRET || "";
 
@@ -11,7 +11,7 @@ export const JWT_SECRET = process.env.JWT_SECRET || "";
 export const libraryAdminMiddleware = middleware(async ({ ctx, next }) => {
   // 从请求头中获取 cookie
   const cookies = parseCookies({ req: ctx.req });
-  const token = cookies.token; // 获取名为 'token' 的 cookie
+  const token = cookies.token;
 
   if (!token) {
     throw new TRPCError({
@@ -31,8 +31,8 @@ export const libraryAdminMiddleware = middleware(async ({ ctx, next }) => {
 
     const userId = decoded.id as number;
 
-    // 从 Redis 中获取 session 信息
-    const session = await redis.get(`session:${userId}`);
+    // 多端支持：查 session:${userId}:${token}
+    const session = await redis.get(`session:${userId}:${token}`);
 
     if (!session) {
       throw new TRPCError({
@@ -41,16 +41,7 @@ export const libraryAdminMiddleware = middleware(async ({ ctx, next }) => {
       });
     }
 
-    // 解析 Redis 中的 session 数据
     const sessionData = JSON.parse(session) as { token: string; role: Role };
-
-    // 验证 Redis 中的 token 是否匹配
-    if (sessionData.token !== token) {
-      throw new TRPCError({
-        code: "UNAUTHORIZED",
-        message: "Redis 中的 token 不匹配",
-      });
-    }
 
     // 检查用户角色是否为 LIBRARY_ADMIN 或 ADMIN
     if (sessionData.role !== Role.LIBRARY_ADMIN && sessionData.role !== Role.ADMIN) {
@@ -60,13 +51,13 @@ export const libraryAdminMiddleware = middleware(async ({ ctx, next }) => {
       });
     }
 
-    // 如果用户具有 LIBRARY_ADMIN 或 ADMIN 权限，继续执行下一个中间件或 resolver
+    // 通过校验，继续
     return next({
       ctx: {
         ...ctx,
         user: {
           id: userId,
-          role: sessionData.role, // 确保 role 属性在这里被赋值
+          role: sessionData.role,
         },
       },
     });

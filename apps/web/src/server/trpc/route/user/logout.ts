@@ -32,8 +32,8 @@ export const logoutRouter = router({
       try {
         const { token } = input;
 
-        // 从 Redis 中删除存储的会话信息
-        const decoded = jwt.decode(token) as { id: string } | null;
+        // 只删除当前token的session
+        const decoded = jwt.decode(token) as { id: string | number } | null;
         if (!decoded?.id) {
           throw new TRPCError({
             code: "UNAUTHORIZED",
@@ -41,8 +41,7 @@ export const logoutRouter = router({
           });
         }
 
-        const sessionKey = `session:${decoded.id}`;
-
+        const sessionKey = `session:${decoded.id}:${token}`;
         const storedSession = await redis.get(sessionKey);
 
         if (!storedSession) {
@@ -52,7 +51,7 @@ export const logoutRouter = router({
           });
         }
 
-        // 删除 Redis 中的会话信息
+        // 删除 Redis 中的当前会话信息
         await redis.del(sessionKey);
 
         return { status: "success", message: "User logged out successfully" };

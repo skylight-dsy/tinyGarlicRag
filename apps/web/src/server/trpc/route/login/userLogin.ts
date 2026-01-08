@@ -217,9 +217,9 @@ export const authRouter = router({
           expiresIn: "1d",
         });
 
-        // 将用户信息存储在 Redis 中
+        // 将用户信息存储在 Redis 中（支持多端同时登录）
         await redis.set(
-          `session:${user.id}`,
+          `session:${user.id}:${token}`,
           JSON.stringify({ token, role: user.role }),
           "EX",
           36000,
