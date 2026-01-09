@@ -147,7 +147,7 @@ jobs:
           echo "NEXT_PUBLIC_ICON_COLOR_HOVER = rgba(201, 227, 255, 0.8)" >> .env.test
           echo "NEXT_PUBLIC_BACKGROUND_COLOR = rgba(230, 243, 255, 0.4)" >> .env.test
           echo "NEXT_PUBLIC_ALLOW_LOGON=1" >> .env.test
-          echo "NEXT_PUBLIC_SYSTEM_PROMPT=你是AI助手，专注于为用户提供教育和学习相关的支持" >> .env.test
+          echo "NEXT_PUBLIC_SYSTEM_PROMPT=你是AI助手, 专注于为用户提供教育和学习相关的支持" >> .env.test
           echo "NEXT_PUBLIC_DEEPSEEKV3=deepseek-v3" >> .env.test
           echo "NEXT_PUBLIC_LLM_V3=deepseek-v3-64k-local-preview" >> .env.test
           echo "CONVERSATION_API_KEY=123456" >> .env.test
@@ -170,9 +170,69 @@ jobs:
           echo "=== Test Environment ==="
           grep -vE '^(#|$|.*SECRET.*|.*PASSWORD.*|.*KEY.*)' .env.test || true
 
-      - name: Run application
+      - name: Ensure podman network exists
+        shell: bash
         run: |
-          podman rm -f garlic-test-app 2>/dev/null || true
+          # 确保 network 存在(没有就创建)
+          podman network inspect test-network >/dev/null 2>&1 || podman network create test-network
+          echo "2.Podman network 'test-network' is ready."
+
+      - name: Start MySQL
+        shell: bash
+        run: |
+          set -euo pipefail
+         
+          # 防御性清理, 并查看redis容器状态
+          podman rm -f ci-mysql 2>/dev/null || true
+          podman ps -a | grep -E "ci-mysql" || true
+
+          # 动态启动 mysql, data数据存放在tmpfs内存区, stop后自然丢失
+          podman run -d --rm --name ci-mysql \
+            --network test-network \
+            -e MYSQL_ROOT_PASSWORD=mysqlrootpassword \
+            -e MYSQL_LOG_CONSOLE=true \
+            -p 3306:3306 \
+            --memory 1g \
+            --tmpfs /var/lib/mysql:rw,size=1g,mode=0755 \
+            docker.io/library/mysql:8.0 \
+            --skip-log-bin
+
+          podman ps -a | grep -E "ci-mysql" || true
+          echo "4.MySQL start is ready"
+
+      - name: Start Redis
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          # 防御性清理, 并查看redis容器状态
+          podman rm -f ci-redis 2>/dev/null || true
+          podman ps -a | grep -E "ci-redis" || true
+
+          podman run -d --rm --name ci-redis \
+            --network test-network \
+            -p 6379:6379 \
+            docker.io/library/redis:8.2.2 \
+            redis-server
+
+          podman ps -a | grep -E "ci-redis" || true
+          echo "5.Redis start is ready"
+      
+      - name: Wait for MySQL ready and all things prepared
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          timeout 60s bash -c 'until podman exec \
+            ci-mysql mysqladmin ping -uroot -pmysqlrootpassword \
+            --silent >/dev/null 2>&1; do sleep 2; done'
+          podman ps -a
+          echo "6.All things is ready!"
+
+      - name: Start application container
+        shell: bash
+        run: |
+          set -euo pipefail
 
           # 启动容器
           podman run -d --rm \
@@ -183,18 +243,23 @@ jobs:
             $TEST_IMAGE
 
           # 检查容器状态
-          echo "=== Container status ==="
           podman ps -a | grep garlic-test-app
           podman inspect garlic-test-app | jq '.[0].State.Status, .[0].State.ExitCode'
+          echo "7.garlic-test-app is ready"
 
-          # 如果容器运行，设置日志捕获
+      - name: Setup log capture (background) and health check
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          # 如果容器运行, 设置日志捕获
           if podman inspect -f "{{.State.Status}}" garlic-test-app | grep -q "running"; then
             # 确保清空日志文件并插入时间戳
             rm -f service.log
             echo "=== Log started at: $(date '+%Y-%m-%d %H:%M:%S') ===" > service.log
             echo "Initial file size: $(stat -c%s service.log) bytes"
 
-            # 开始捕获日志（追加模式）
+            # 开始捕获日志(追加模式)
             podman logs -f garlic-test-app >> service.log 2>&1 &
             LOG_PID=$!
             echo "LOG_PID=$LOG_PID" >> $GITHUB_ENV
@@ -211,6 +276,68 @@ jobs:
             podman logs garlic-test-app
             exit 1
           fi
+
+          echo "8.Setup log capture and health check is ready"
+
+      - name: Register admin via tRPC (send only)
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          # 只发请求，不做任何校验（不解析、不判断成功失败）
+          # 用 set +e 避免 set -e 因 curl 非 0 直接中断 step
+          set +e
+          curl -sS --location --request POST 'http://localhost:8048/api/trpc/logon.register?batch=1' \
+            --header 'content-type: application/json' \
+            --data-raw '{
+                "0": {
+                    "json": {
+                        "name": "xuqilin",
+                        "identity": "xuqilin",
+                        "password": "U2FsdGVkX1/Dz3InoJua28YmqsynFkYs7UjdIHfgrXM=",
+                        "email": null,
+                        "role": "ADMIN",
+                        "phone": null,
+                        "departmentId": 3
+                    },
+                    "meta": {
+                        "values": {
+                            "email": [
+                                "undefined"
+                            ],
+                            "phone": [
+                                "undefined"
+                            ]
+                        }
+                    }
+                }
+            }'
+          set -e
+
+          echo "9.send register admin request done"
+
+      - name: insert test data into MySQL
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          # 在这里注入数据
+          echo "Inserting test data into MySQL..."
+          
+          podman exec ci-mysql mysql -uroot -pmysqlrootpassword garlic -e \
+            "INSERT INTO department (id, name, path, parent_id) VALUES \
+            (1,'Headquarters','/1',NULL),\
+            (2,'Marketing Department','/1/2',1),\
+            (3,'Technology Department','/1/3',1),\
+            (4,'Human Resources Department','/1/4',1),\
+            (5,'Finance Department','/1/5',1),\
+            (6,'R&D Group 1','/1/3/6',3),\
+            (7,'R&D Group 2','/1/3/7',3),\
+            (8,'Frontend Team','/1/3/8',3),\
+            (9,'Recruitment Team','/1/4/9',4),\
+            (10,'Audit Team','/1/5/10',5);"
+
+          echo "10.Test data inserted into MySQL"
 
       - name: Run API tests
         run: |
@@ -238,7 +365,7 @@ jobs:
                 --export-globals "$TMP_GLOBALS"
             done
 
-            # 遍历子目录（按字母顺序递归执行）
+            # 遍历子目录(按字母顺序递归执行)
             for subdir in $(find "$dir" -mindepth 1 -maxdepth 1 -type d | sort); do
               run_cases "$subdir"
             done
@@ -284,6 +411,11 @@ jobs:
           echo "Stopping test container..."
           podman stop garlic-test-app 2>/dev/null || true
           podman rm -f garlic-test-app 2>/dev/null || true
+          podman stop ci-mysql 2>/dev/null || true
+          podman stop ci-redis 2>/dev/null || true
+          podman rm -f ci-redis 2>/dev/null || true
+          podman rm -f ci-mysql 2>/dev/null || true
+
 
   release:
     name: Create Release
