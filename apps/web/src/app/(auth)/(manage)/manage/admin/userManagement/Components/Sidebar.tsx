@@ -208,7 +208,7 @@ export default Sidebar;
 const SidebarWrapper = styled.div`
   width: 320px;
   border-right: 1px solid #f0f0f0;
-  padding: 24px 16px 16px 24px;
+  padding: 24px 16px 16px 0px;
   min-width: 220px;
   background: #fff;
   &&&& {

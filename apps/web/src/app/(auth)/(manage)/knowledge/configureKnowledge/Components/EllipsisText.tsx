@@ -11,7 +11,13 @@ const EllipsisText = ({ text, length = 20, style = {}, ...props }) => {
   if (!text) return null;
   if (text.length <= length) return <span style={style} {...props}>{text}</span>;
   return (
-    <Tooltip title={text}>
+    <Tooltip
+      title={text}
+      color="rgba(234, 239, 243, 0.95)"
+      overlayInnerStyle={{
+        color: "#1f1f1f",
+      }}
+    >
       <span
         style={{
           maxWidth: 200,

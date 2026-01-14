@@ -35,6 +35,38 @@ export const QueryUsersResponseSchema = z.object({
   total: z.number(),
 });
 
+// 辅助函数：将用户对象转换为响应格式
+function formatUser(user: User): any {
+  return {
+    id: user.id,
+    identity: user.identity,
+    name: user.name,
+    role: user.role,
+    createTime: user.createTime,
+    updateTime: user.updateTime,
+    email: user.email,
+    phone: user.phone,
+    department: getDepartmentPath(user.department),
+    title: user.title,
+    remark: user.remark,
+    enabled: user.enabled,
+  };
+}
+
+// 辅助函数：检查用户是否匹配过滤条件
+function matchesFilters(user: User, name?: string, role?: string): boolean {
+  if (name) {
+    const nameMatch = user.name.includes(name) || user.identity.includes(name);
+    if (!nameMatch) return false;
+  }
+
+  if (role) {
+    if (user.role !== role) return false;
+  }
+
+  return true;
+}
+
 export const getAllUsersInDepartment = libraryAdminAuthProcedure
   .meta({
     openapi: {
@@ -50,109 +82,79 @@ export const getAllUsersInDepartment = libraryAdminAuthProcedure
     const em: EntityManager = await forkEntityManager();
     const { name, department, role, onlyUnassigned } = input;
 
-    const whereClause: any = {
-      delete: false, // ✅ 始终过滤已删除用户
-    };
-
-    if (name) {
-      whereClause.$or = [
-        { name: { $like: `%${name}%` } },
-        { identity: { $like: `%${name}%` } },
-      ];
-    }
-
-    if (role) {
-      whereClause.role = role;
-    }
-
     let users: any[] = [];
 
     // ✅ 情况0：没有选中部门，显示所有用户
     if (department === null || department === undefined) {
-      const allUsers = await em.find(User, whereClause);
+      const whereClause: any = { delete: false };
+
+      if (name) {
+        whereClause.$or = [
+          { name: { $like: `%${name}%` } },
+          { identity: { $like: `%${name}%` } },
+        ];
+      }
+
+      if (role) {
+        whereClause.role = role;
+      }
+
+      const allUsers = await em.find(User, whereClause, { populate: ["department"]});
 
       const userMap = new Map<number, any>();
       for (const user of allUsers) {
         if (!userMap.has(user.id)) {
-          userMap.set(user.id, {
-            id: user.id,
-            identity: user.identity,
-            name: user.name,
-            role: user.role,
-            createTime: user.createTime,
-            updateTime: user.updateTime,
-            email: user.email,
-            phone: user.phone,
-            department: getDepartmentPath(user.department),
-            title: user.title,
-            remark: user.remark,
-            enabled: user.enabled,
-          });
+          userMap.set(user.id, formatUser(user));
         }
       }
       users = Array.from(userMap.values());
 
     } else if (onlyUnassigned && typeof department === "number") {
-      // ✅ 情况1：只查该部门直属的用户（不包括其他部门的用户）
+      // ✅ 情况1：只查该部门直属的用户（包括主部门和附加部门）
+
+      const userMap = new Map<number, any>();
 
       // 1. 查询主部门为该部门的用户
       const directUsers = await em.find(
         User,
         {
           department: { id: department },
-          ...whereClause,
+          delete: false,
         },
+        { populate: ["department"]},
       );
 
-      // 2. 查询附加部门包含该部门的用户
-      const relationUsers = await em.find(
+      // 2. 查询附加部门包含该部门的用户 - 先获取用户ID，再单独查询用户
+      const relationRecords = await em.find(
         DepartmentUserRelation,
         {
           department: { id: department },
         },
-        { populate: ["user"]},
       );
 
-      const userMap = new Map<number, any>();
+      const userIds = relationRecords.map((rel) => rel.user.id);
+      const relationUsers = userIds.length > 0
+        ? await em.find(
+          User,
+          {
+            id: { $in: userIds },
+            delete: false,
+          },
+          { populate: ["department"]},
+        )
+        : [];
 
       // 添加来自 user.department 的用户
       directUsers.forEach((user) => {
-        if (!userMap.has(user.id)) {
-          userMap.set(user.id, {
-            id: user.id,
-            identity: user.identity,
-            name: user.name,
-            role: user.role,
-            createTime: user.createTime,
-            updateTime: user.updateTime,
-            email: user.email,
-            phone: user.phone,
-            department: getDepartmentPath(user.department),
-            title: user.title,
-            remark: user.remark,
-            enabled: user.enabled,
-          });
+        if (matchesFilters(user, name, role)) {
+          userMap.set(user.id, formatUser(user));
         }
       });
 
       // 添加来自 department_user_relation 的用户
-      relationUsers.forEach((rel) => {
-        const user = rel.user;
-        if (user && user.delete === false && !userMap.has(user.id)) {
-          userMap.set(user.id, {
-            id: user.id,
-            identity: user.identity,
-            name: user.name,
-            role: user.role,
-            createTime: user.createTime,
-            updateTime: user.updateTime,
-            email: user.email,
-            phone: user.phone,
-            department: getDepartmentPath(user.department),
-            title: user.title,
-            remark: user.remark,
-            enabled: user.enabled,
-          });
+      relationUsers.forEach((user) => {
+        if (matchesFilters(user, name, role)) {
+          userMap.set(user.id, formatUser(user));
         }
       });
 
@@ -164,64 +166,49 @@ export const getAllUsersInDepartment = libraryAdminAuthProcedure
       // 获取该部门及所有子部门的 ID
       const deptIds = await getAllSubDeptIds(em, department);
 
-      // 从 user.department 查询
+      const userMap = new Map<number, any>();
+
+      // 从 user.department 查询（主部门）
       const directUsers = await em.find(
         User,
         {
           department: { id: { $in: deptIds } },
-          ...whereClause,
+          delete: false,
         },
+        { populate: ["department"]},
       );
 
-      // 从 department_user_relation 查询
-      const relationUsers = await em.find(
+      // 从 department_user_relation 查询（附加部门）- 先获取用户ID，再单独查询用户
+      const relationRecords = await em.find(
         DepartmentUserRelation,
         {
           department: { id: { $in: deptIds } },
         },
-        { populate: ["user"]},
       );
 
-      const userMap = new Map<number, any>();
+      const userIds = relationRecords.map((rel) => rel.user.id);
+      const relationUsers = userIds.length > 0
+        ? await em.find(
+          User,
+          {
+            id: { $in: userIds },
+            delete: false,
+          },
+          { populate: ["department"]},
+        )
+        : [];
 
       // 添加来自 user.department 的用户
       directUsers.forEach((user) => {
-        if (!userMap.has(user.id)) {
-          userMap.set(user.id, {
-            id: user.id,
-            identity: user.identity,
-            name: user.name,
-            role: user.role,
-            createTime: user.createTime,
-            updateTime: user.updateTime,
-            email: user.email,
-            phone: user.phone,
-            department: getDepartmentPath(user.department),
-            title: user.title,
-            remark: user.remark,
-            enabled: user.enabled,
-          });
+        if (matchesFilters(user, name, role)) {
+          userMap.set(user.id, formatUser(user));
         }
       });
 
       // 添加来自 department_user_relation 的用户
-      relationUsers.forEach((rel) => {
-        const user = rel.user;
-        if (user && user.delete === false && !userMap.has(user.id)) {
-          userMap.set(user.id, {
-            id: user.id,
-            identity: user.identity,
-            name: user.name,
-            role: user.role,
-            createTime: user.createTime,
-            updateTime: user.updateTime,
-            email: user.email,
-            phone: user.phone,
-            department: getDepartmentPath(user.department),
-            title: user.title,
-            remark: user.remark,
-            enabled: user.enabled,
-          });
+      relationUsers.forEach((user) => {
+        if (matchesFilters(user, name, role)) {
+          userMap.set(user.id, formatUser(user));
         }
       });
 

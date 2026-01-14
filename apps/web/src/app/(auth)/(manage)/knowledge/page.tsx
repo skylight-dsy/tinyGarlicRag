@@ -1,9 +1,10 @@
 "use client";
 
 import { PlusOutlined, SearchOutlined, StarOutlined } from "@ant-design/icons";
-import { Button, Card, Col, Input, message, Row, Select, Skeleton, Tabs } from "antd";
+import { Card, Col, Input, message, Row, Select, Skeleton, Tabs } from "antd";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
+import PageWrapper from "src/app/(auth)/(manage)/manage/admin/Components/PageWrapper";
 import { trpc } from "src/server/trpc/api";
 import { formatDate } from "src/utils/dayjs";
 import { default_agent_jpg } from "src/utils/fetchUrls";
@@ -201,153 +202,147 @@ function KnowledgeBasePage() {
   const unpublishedCount = knowledgeBases.filter((kb) => !kb.isPublished).length;
 
   return (
-    <PageContainer>
-      <HeaderContainer>
-        <h2>智能体列表</h2>
-        <Button
-          type="primary"
-          icon={<PlusOutlined />}
-          onClick={handleCreateKnowledgeBase}
-        >
-          创建智能体
-        </Button>
-      </HeaderContainer>
-
-      <ContentContainer style={{ padding: "20px" }}>
-        <TabsAndSearchContainer>
-          <Tabs
-            activeKey={activeTab}
-            onChange={setActiveTab}
-            items={[
-              { key: "all", label: `全部智能体 (${allCount})` },
-              { key: "published", label: `已发布 (${publishedCount})` },
-              { key: "unpublished", label: `未发布 (${unpublishedCount})` },
-            ]}
-            style={{ marginBottom: 0 }}
+    <PageWrapper
+      title="智能体列表"
+      rightButton={{
+        content: "创建智能体",
+        icon: <PlusOutlined />,
+        onClick: handleCreateKnowledgeBase,
+      }}
+    >
+      <TabsAndSearchContainer>
+        <Tabs
+          activeKey={activeTab}
+          onChange={setActiveTab}
+          items={[
+            { key: "all", label: `全部智能体 (${allCount})` },
+            { key: "published", label: `已发布 (${publishedCount})` },
+            { key: "unpublished", label: `未发布 (${unpublishedCount})` },
+          ]}
+          style={{ marginBottom: 0 }}
+        />
+        <SearchAndFilterContainer>
+          <Select<SortType>
+            placeholder="选择排序方式"
+            options={sortOptions}
+            value={sortBy}
+            onChange={(value) => setSortBy(value)}
+            style={{ width: "260px", borderRadius: "8px" }}
+            className="styled-select"
           />
-          <SearchAndFilterContainer>
-            <Select<SortType>
-              placeholder="选择排序方式"
-              options={sortOptions}
-              value={sortBy}
-              onChange={(value) => setSortBy(value)}
-              style={{ width: "260px", borderRadius: "8px" }}
-              className="styled-select"
-            />
-            <StyledSearch
-              placeholder="搜索智能体"
-              prefix={<SearchOutlined style={{ color: "#595959" }} />}
-              value={searchValue}
-              onChange={(e) => setSearchValue(e.target.value)}
-              allowClear
-            />
-          </SearchAndFilterContainer>
-        </TabsAndSearchContainer>
+          <StyledSearch
+            placeholder="搜索智能体"
+            prefix={<SearchOutlined style={{ color: "#595959" }} />}
+            value={searchValue}
+            onChange={(e) => setSearchValue(e.target.value)}
+            allowClear
+          />
+        </SearchAndFilterContainer>
+      </TabsAndSearchContainer>
 
-        {isLoading || !data ? (
-          <Row gutter={[24, 24]}>
-            {Array.from({ length: 8 }).map((_, idx) => (
-              <Col key={idx} xs={24} sm={12} md={8} lg={6}>
-                <Card style={{ height: 220 }}>
-                  <div style={{ display: "flex", gap: 12 }}>
-                    <Skeleton.Avatar active size={80} shape="square" />
-                    <div style={{ flex: 1 }}>
-                      <Skeleton title={false} paragraph={{ rows: 2, width: ["60%", "80%"]}} active />
-                    </div>
+      {isLoading || !data ? (
+        <Row gutter={[24, 24]}>
+          {Array.from({ length: 8 }).map((_, idx) => (
+            <Col key={idx} xs={24} sm={12} md={8} lg={6}>
+              <Card style={{ height: 220 }}>
+                <div style={{ display: "flex", gap: 12 }}>
+                  <Skeleton.Avatar active size={80} shape="square" />
+                  <div style={{ flex: 1 }}>
+                    <Skeleton title={false} paragraph={{ rows: 2, width: ["60%", "80%"]}} active />
                   </div>
-                  <div style={{ marginTop: 16 }}>
-                    <Skeleton paragraph={{ rows: 1, width: "40%" }} title={false} active />
-                  </div>
-                </Card>
-              </Col>
-            ))}
-          </Row>
-        ) : (
-          Object.entries(getFilteredKnowledgeBases()).map(([permission, kbs]) => {
-            if (kbs.length === 0) return null;
-            const groupTitle = {
-              public: "公开智能体",
-              team: "团队智能体",
-              me: "个人智能体",
-            }[permission];
+                </div>
+                <div style={{ marginTop: 16 }}>
+                  <Skeleton paragraph={{ rows: 1, width: "40%" }} title={false} active />
+                </div>
+              </Card>
+            </Col>
+          ))}
+        </Row>
+      ) : (
+        Object.entries(getFilteredKnowledgeBases()).map(([permission, kbs]) => {
+          if (kbs.length === 0) return null;
+          const groupTitle = {
+            public: "公开智能体",
+            team: "团队智能体",
+            me: "个人智能体",
+          }[permission];
 
-            return (
-              <div key={permission}>
-                <GroupTitle>{groupTitle}</GroupTitle>
-                <CardGrid gutter={[24, 24]}>
-                  {kbs.map((kb) => (
-                    <CardCol key={kb.id}>
-                      <StyledCard
-                        bordered={false}
-                        onClick={() => {
-                          handleEdit(kb.id, kb.name, kb.knowledgeBaseId ?? "");
-                        }}
-                      >
-                        <CardContent>
-                          <TopSection>
-                            <ImageWrapper>
-                              <CardImage
-                                src={imageMap[kb.id] || default_agent_jpg}
-                                alt={kb.name}
-                                onError={(e) => {
-                                  const img = e.target as HTMLImageElement;
-                                  img.src = default_agent_jpg;
+          return (
+            <div key={permission}>
+              <GroupTitle>{groupTitle}</GroupTitle>
+              <CardGrid gutter={[24, 24]}>
+                {kbs.map((kb) => (
+                  <CardCol key={kb.id}>
+                    <StyledCard
+                      bordered={false}
+                      onClick={() => {
+                        handleEdit(kb.id, kb.name, kb.knowledgeBaseId ?? "");
+                      }}
+                    >
+                      <CardContent>
+                        <TopSection>
+                          <ImageWrapper>
+                            <CardImage
+                              src={imageMap[kb.id] || default_agent_jpg}
+                              alt={kb.name}
+                              onError={(e) => {
+                                const img = e.target as HTMLImageElement;
+                                img.src = default_agent_jpg;
+                              }}
+                            />
+                          </ImageWrapper>
+                          <ContentArea>
+                            <TitleRow>
+                              <Title>{kb.name}</Title>
+                              <CollectButton
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  if (kb.isFavorite) {
+                                    handleUnfavorite(kb.id);
+                                  } else {
+                                    handleFavorite(kb.id);
+                                  }
                                 }}
-                              />
-                            </ImageWrapper>
-                            <ContentArea>
-                              <TitleRow>
-                                <Title>{kb.name}</Title>
-                                <CollectButton
-                                  onClick={(e) => {
-                                    e.stopPropagation();
-                                    if (kb.isFavorite) {
-                                      handleUnfavorite(kb.id);
-                                    } else {
-                                      handleFavorite(kb.id);
-                                    }
-                                  }}
-                                >
-                                  <StarOutlined
-                                    style={{ color: kb.isFavorite ? "#FFD700" : "#8C8C8C" }}
-                                  />
-                                  {kb.isFavorite ? "已收藏" : "收藏"}
-                                </CollectButton>
-                              </TitleRow>
-                              <Description>
-                                <EllipsisText text={kb.description} length={20} />
-                              </Description>
-                            </ContentArea>
-                          </TopSection>
-                          <BottomSection>
-                            <InfoColumn>
-                              <EllipsisText text={"创建人：" + (kb.creator?.name || "未知")} length={7} />
-                              <span>
-                                权限：
-                                {kb.permission === "team"
-                                  ? "团队"
-                                  : kb.permission === "public"
-                                    ? "公开"
-                                    : "私有"}
-                              </span>
-                              <EllipsisText text={"部门：" + (kb.creator?.department || "未知")} length={7} />
-                            </InfoColumn>
-                            <InfoColumn>
-                              <span>创建时间：{formatDate(kb.createTime)}</span>
-                              <span>修改时间：{formatDate(kb.updateTime)}</span>
-                            </InfoColumn>
-                          </BottomSection>
-                        </CardContent>
-                      </StyledCard>
-                    </CardCol>
-                  ))}
-                </CardGrid>
-              </div>
-            );
-          })
-        )}
-      </ContentContainer>
-    </PageContainer>
+                              >
+                                <StarOutlined
+                                  style={{ color: kb.isFavorite ? "#FFD700" : "#8C8C8C" }}
+                                />
+                                {kb.isFavorite ? "已收藏" : "收藏"}
+                              </CollectButton>
+                            </TitleRow>
+                            <Description>
+                              <EllipsisText text={kb.description} length={20} />
+                            </Description>
+                          </ContentArea>
+                        </TopSection>
+                        <BottomSection>
+                          <InfoColumn>
+                            <EllipsisText text={"创建人：" + (kb.creator?.name || "未知")} length={7} />
+                            <span>
+                              权限：
+                              {kb.permission === "team"
+                                ? "团队"
+                                : kb.permission === "public"
+                                  ? "公开"
+                                  : "私有"}
+                            </span>
+                            <EllipsisText text={"部门：" + (kb.creator?.department || "未知")} length={7} />
+                          </InfoColumn>
+                          <InfoColumn>
+                            <span>创建时间：{formatDate(kb.createTime)}</span>
+                            <span>修改时间：{formatDate(kb.updateTime)}</span>
+                          </InfoColumn>
+                        </BottomSection>
+                      </CardContent>
+                    </StyledCard>
+                  </CardCol>
+                ))}
+              </CardGrid>
+            </div>
+          );
+        })
+      )}
+    </PageWrapper>
   );
 }
 
@@ -357,6 +352,7 @@ export default KnowledgeBasePage;
 const CardGrid = styled(Row)`
   margin: 0 -12px;
 `;
+
 const CardCol = styled(Col)`
   padding: 12px;
   @media (min-width: 1400px) {
@@ -376,6 +372,7 @@ const CardCol = styled(Col)`
     max-width: 100%;
   }
 `;
+
 const StyledCard = styled(Card)`
   border-radius: 12px;
   overflow: hidden;
@@ -389,17 +386,20 @@ const StyledCard = styled(Card)`
     box-shadow: 0 12px 24px rgba(0, 0, 0, 0.2);
   }
 `;
+
 const CardContent = styled.div`
   display: flex;
   flex-direction: column;
   gap: 16px;
   height: 100%;
 `;
+
 const TopSection = styled.div`
   display: flex;
   gap: 12px;
   flex: 1;
 `;
+
 const ImageWrapper = styled.div`
   width: 80px;
   height: 80px;
@@ -407,11 +407,13 @@ const ImageWrapper = styled.div`
   overflow: hidden;
   flex-shrink: 0;
 `;
+
 const CardImage = styled.img`
   width: 100%;
   height: 100%;
   object-fit: cover;
 `;
+
 const ContentArea = styled.div`
   flex: 1;
   display: flex;
@@ -419,10 +421,12 @@ const ContentArea = styled.div`
   gap: 8px;
   min-width: 0;
 `;
+
 const BottomSection = styled.div`
   display: flex;
   gap: 12px;
 `;
+
 const InfoColumn = styled.div`
   flex: 1;
   display: flex;
@@ -431,17 +435,20 @@ const InfoColumn = styled.div`
   font-size: 12px;
   color: #808080;
 `;
+
 const TitleRow = styled.div`
   display: flex;
   justify-content: space-between;
   align-items: center;
 `;
+
 const Title = styled.h3`
   font-size: 16px;
   font-weight: 500;
   margin: 0;
   color: #1f1f1f;
 `;
+
 const Description = styled.p`
   font-size: 14px;
   color: #595959;
@@ -453,6 +460,7 @@ const Description = styled.p`
   overflow: hidden;
   word-break: break-word;
 `;
+
 const CollectButton = styled.button`
   background: transparent;
   border: none;
@@ -467,17 +475,20 @@ const CollectButton = styled.button`
     background: #f5f5f5;
   }
 `;
+
 const TabsAndSearchContainer = styled.div`
   display: flex;
   justify-content: space-between;
   align-items: center;
   margin-bottom: 20px;
 `;
+
 const SearchAndFilterContainer = styled.div`
   display: flex;
   gap: 12px;
   align-items: center;
 `;
+
 const StyledSearch = styled(Input)`
   width: 240px;
   border-radius: 16px;
@@ -493,22 +504,7 @@ const StyledSearch = styled(Input)`
     }
   }
 `;
-const HeaderContainer = styled.div`
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  padding: 20px;
-  background: white;
-  border-bottom: 1px solid #f0f0f0;
-`;
-const PageContainer = styled.div`
-  background: white;
-  min-height: 100vh;
-`;
-const ContentContainer = styled.div`
-  padding: 20px;
-  background: white;
-`;
+
 const GroupTitle = styled.h3`
   font-size: 18px;
   font-weight: 500;

@@ -49,9 +49,9 @@ interface EditUserModalProps {
   selectedCompanyId: string | number | undefined;
   selectedDeptId: string | number | undefined;
   selectedTeamId: string | number | undefined;
-  setSelectedCompanyId: (id: string | number) => void;
-  setSelectedDeptId: (id: string | number) => void;
-  setSelectedTeamId: (id: string | number) => void;
+  setSelectedCompanyId: (id: string | number | undefined) => void;
+  setSelectedDeptId: (id: string | number | undefined) => void;
+  setSelectedTeamId: (id: string | number | undefined) => void;
   handleAddOrg: () => void;
   handleAdjustOrg: () => void;
   selectedRole: "USER" | "ADMIN" | "LIBRARY_ADMIN";
@@ -85,6 +85,28 @@ const EditUserModal: React.FC<EditUserModalProps> = ({
   const [tab, setTab] = React.useState<"info" | "department" | "permission" | "password">("info");
   const changePasswordMutation = trpc.user.updateUserPassword.useMutation();
 
+  // 清空部门 Tab 数据
+  const clearDepartmentData = () => {
+    setSelectedCompanyId(undefined);
+    setSelectedDeptId(undefined);
+    setSelectedTeamId(undefined);
+  };
+
+  // 统一的关闭处理函数（点击 X、遮罩、取消按钮都用这个）
+  const handleClose = () => {
+    clearDepartmentData();
+    setTab("info"); // 重置到默认 tab
+    onCancel();
+  };
+
+  // 切换 Tab 时，如果离开 department tab 就清空数据
+  const handleTabChange = (newTab: "info" | "department" | "permission" | "password") => {
+    if (tab === "department" && newTab !== "department") {
+      clearDepartmentData();
+    }
+    setTab(newTab);
+  };
+
   useEffect(() => {
     const selectedData = userData.find((u) => u.id === selectedUserIds[0]);
     if (selectedData) {
@@ -94,37 +116,46 @@ const EditUserModal: React.FC<EditUserModalProps> = ({
     }
   }, [selectedUserIds]);
 
+  // Modal 关闭时重置 tab 和清空数据
+  useEffect(() => {
+    if (!open) {
+      clearDepartmentData();
+      setTab("info");
+    }
+  }, [open]);
+
   return (
     <Modal
       open={open}
-      onCancel={onCancel}
+      onCancel={handleClose} // 改用 handleClose
       footer={null}
       style={{ top: 36 }}
       width={600}
+      destroyOnClose // 可选：关闭时销毁子组件
     >
       <Wrapper>
         <TabBar>
           <TabItem
             $active={tab === "info"}
-            onClick={() => setTab("info")}
+            onClick={() => handleTabChange("info")}
           >
             基本信息
           </TabItem>
           <TabItem
             $active={tab === "department"}
-            onClick={() => setTab("department")}
+            onClick={() => handleTabChange("department")}
           >
             修改组织
           </TabItem>
           <TabItem
             $active={tab === "permission"}
-            onClick={() => setTab("permission")}
+            onClick={() => handleTabChange("permission")}
           >
             修改权限
           </TabItem>
           <TabItem
             $active={tab === "password"}
-            onClick={() => setTab("password")}
+            onClick={() => handleTabChange("password")}
           >
             修改密码
           </TabItem>
@@ -169,9 +200,8 @@ const EditUserModal: React.FC<EditUserModalProps> = ({
               <Input.TextArea placeholder="选填，用于记录特殊说明" rows={4} />
             </Form.Item>
             <Divider />
-            {/* ✅ 改进的按钮容器 */}
             <FormButtons>
-              <Button key="back" onClick={onCancel}>
+              <Button key="back" onClick={handleClose}>
                 取消
               </Button>
               <Button
@@ -201,7 +231,7 @@ const EditUserModal: React.FC<EditUserModalProps> = ({
           </Form>
         ) : tab === "department" ? (
           <DepartmentTab
-            onCancel={onCancel}
+            onCancel={handleClose} // 改用 handleClose
             userData={userData}
             companyOptions={companyOptions}
             departmentOptions={departmentOptions}
@@ -218,7 +248,7 @@ const EditUserModal: React.FC<EditUserModalProps> = ({
           />
         ) : tab === "permission" ? (
           <PermissionTab
-            onCancel={onCancel}
+            onCancel={handleClose} // 改用 handleClose
             selectedRole={selectedRole}
             setSelectedRole={setSelectedRole}
             selectedUserIds={selectedUserIds}
@@ -242,7 +272,7 @@ const EditUserModal: React.FC<EditUserModalProps> = ({
               } catch (error: any) {
                 message.error(error?.message || "密码修改失败");
               } finally {
-                onCancel();
+                handleClose(); // 改用 handleClose
               }
             }}
           >
@@ -274,9 +304,8 @@ const EditUserModal: React.FC<EditUserModalProps> = ({
             >
               <Input.Password placeholder="请再次输入新密码" />
             </Form.Item>
-            {/* ✅ 改进的按钮容器 */}
             <PasswordFormButtons>
-              <Button onClick={onCancel}>取消修改</Button>
+              <Button onClick={handleClose}>取消修改</Button>
               <Button type="primary" htmlType="submit">
                 确认修改
               </Button>

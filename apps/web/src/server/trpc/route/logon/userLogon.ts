@@ -20,11 +20,33 @@ export const RegisterInput = z.object({
   identity: z.string().min(3, "用户ID至少3位"),
   name: z.string().min(1, "姓名必填"),
   password: z.string().min(6, "密码至少6位"),
-  departmentId: z.number({ required_error: "请选择部门/团队" }),
+  departmentId: z.preprocess(
+    (val) => {
+      // 处理 NaN、null、undefined、空字符串等情况
+      if (val === null || val === undefined || val === "") {
+        return undefined;
+      }
+      // 如果是 NaN
+      if (typeof val === "number" && isNaN(val)) {
+        return undefined;
+      }
+      // 如果是字符串，尝试转换为数字
+      if (typeof val === "string") {
+        const num = parseInt(val, 10);
+        return isNaN(num) ? undefined : num;
+      }
+      // 如果已经是有效数字，直接返回
+      if (typeof val === "number") {
+        return val;
+      }
+      return undefined;
+    },
+    z.number().optional(),
+  ),
   phone: z.string().optional(),
   email: z.string().optional(),
   title: z.string().optional(),
-  remark: z.string().optional(), // 新增备注
+  remark: z.string().optional(),
   role: z.enum(["USER", "ADMIN", "LIBRARY_ADMIN"]).optional(),
 });
 
@@ -36,7 +58,6 @@ function getIp(ctx: any): string {
   if (typeof ipHeader === "string") {
     return ipHeader;
   }
-  // 兼容老版本
   const connIp = ctx.req?.connection?.remoteAddress;
   if (typeof connIp === "string") {
     return connIp;
@@ -80,10 +101,13 @@ export const register = baseProcedure
       throw new TRPCError({ code: "CONFLICT", message: "用户ID已存在" });
     }
 
-    // 查找部门实体
-    const department = await em.findOne(Department, { id: departmentId });
-    if (!department) {
-      throw new TRPCError({ code: "BAD_REQUEST", message: "部门/团队不存在" });
+    // 查找部门实体（如果提供了 departmentId）
+    let department: Department | null = null;
+    if (departmentId !== undefined && departmentId !== null) {
+      department = await em.findOne(Department, { id: departmentId });
+      if (!department) {
+        throw new TRPCError({ code: "BAD_REQUEST", message: "部门/团队不存在" });
+      }
     }
 
     let decryptedPassword: string;
@@ -94,7 +118,6 @@ export const register = baseProcedure
       throw new TRPCError({ code: "BAD_REQUEST", message: "密码解密失败" });
     }
 
-
     const hashedPassword = await bcrypt.hash(decryptedPassword, 10);
 
     const newUser = new User({
@@ -104,9 +127,9 @@ export const register = baseProcedure
       phone,
       email,
       password: hashedPassword,
-      department,
+      department: department || undefined,
       title,
-      remark, // 新增备注
+      remark,
       delete: false,
       createTime: new Date(),
       updateTime: new Date(),
@@ -115,13 +138,15 @@ export const register = baseProcedure
 
     await em.persistAndFlush(newUser);
 
-    const newRel = new DepartmentUserRelation({
-      department,
-      user: newUser,
-      createTime: new Date(),
-    });
-
-    await em.persistAndFlush(newRel);
+    // 只有在有部门的情况下才创建关联关系
+    if (department) {
+      const newRel = new DepartmentUserRelation({
+        department,
+        user: newUser,
+        createTime: new Date(),
+      });
+      await em.persistAndFlush(newRel);
+    }
 
     // 公开知识库自动关联
     const publicKnowledgeBases = await em.find(KnowledgeBase, {

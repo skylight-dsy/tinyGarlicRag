@@ -116,7 +116,7 @@ export const authRouter = router({
         }
 
         // 用户已被停用
-        if (user.enabled === false) {
+        if (user.enabled == false) {
           const durationMs = Date.now() - start;
           const operationLog = new OperationLog({
             path: "用户登录",

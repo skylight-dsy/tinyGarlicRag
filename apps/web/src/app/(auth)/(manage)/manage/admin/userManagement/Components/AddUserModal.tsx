@@ -1,4 +1,4 @@
-import { Button, Col, Form, Input, message,Modal, Row, Select } from "antd";
+import { Button, Col, Form, Input, message, Modal, Row, Select } from "antd";
 import CryptoJS from "crypto-js";
 import React from "react";
 import { trpc } from "src/server/trpc/api";
@@ -6,6 +6,7 @@ import styled from "styled-components";
 
 const { Option } = Select;
 const ENCRYPT_KEY = "xiaosuan";
+
 interface DepartmentTreeNode {
   id: number;
   name: string;
@@ -39,7 +40,6 @@ function validatePasswordComplexity(_: any, value: string) {
   return Promise.resolve();
 }
 
-
 const AddUserModal: React.FC<AddUserModalProps> = ({
   open,
   onCancel,
@@ -49,10 +49,9 @@ const AddUserModal: React.FC<AddUserModalProps> = ({
   const [loading, setLoading] = React.useState(false);
 
   const handleCancel = () => {
-    form.resetFields(); // 清空表单
-    onCancel(); // 通知父组件关闭弹窗
+    form.resetFields();
+    onCancel();
   };
-
 
   // 拉取三层组织架构
   const { data: deptTree = [], isLoading: loadingDept } =
@@ -89,17 +88,33 @@ const AddUserModal: React.FC<AddUserModalProps> = ({
     return dept?.children ? dept.children : [];
   };
 
+  // 获取最底层的部门ID（优先级：团队 > 部门 > 公司）
+  const getLowestDepartmentId = (values: any): number | undefined => {
+    if (values.team) {
+      return Number(values.team);
+    }
+    if (values.department) {
+      return Number(values.department);
+    }
+    if (values.company) {
+      return Number(values.company);
+    }
+    return undefined;
+  };
+
   // 注册表单提交
   const handleFinish = async (values: any) => {
     setLoading(true);
     const encryptedPassword = CryptoJS.AES.encrypt(values.password, ENCRYPT_KEY).toString();
+
+    const departmentId = getLowestDepartmentId(values);
+
     try {
-      // 只传最底层团队id给后端
       const payload = {
         identity: values.identity,
         name: values.name,
         password: encryptedPassword,
-        departmentId: Number(values.team), // 只传团队id
+        departmentId,
         phone: values.phone,
         email: values.email,
         title: values.title,
@@ -111,6 +126,7 @@ const AddUserModal: React.FC<AddUserModalProps> = ({
       setLoading(false);
       form.resetFields();
       handleCancel();
+      // 调用父组件的 onSuccess 回调，用于刷新侧边栏和用户列表
       if (onSuccess) onSuccess();
     } catch (err: any) {
       setLoading(false);
@@ -154,7 +170,6 @@ const AddUserModal: React.FC<AddUserModalProps> = ({
             >
               <Input placeholder="请输入用户ID" autoComplete="off" />
             </Form.Item>
-
           </Col>
         </Row>
         <Form.Item
@@ -190,10 +205,9 @@ const AddUserModal: React.FC<AddUserModalProps> = ({
         <Form.Item
           label="所属公司"
           name="company"
-          rules={[{ required: true, message: "请选择公司" }]}
         >
           <Select
-            placeholder="请选择公司"
+            placeholder="请选择公司（选填）"
             loading={loadingDept}
             allowClear
             onChange={() => {
@@ -212,10 +226,9 @@ const AddUserModal: React.FC<AddUserModalProps> = ({
             <Form.Item
               label="所属部门"
               name="department"
-              rules={[{ required: true, message: "请选择部门" }]}
             >
               <Select
-                placeholder="请选择部门"
+                placeholder="请选择部门（选填）"
                 loading={loadingDept}
                 allowClear
                 disabled={!selectedCompanyId}
@@ -235,10 +248,9 @@ const AddUserModal: React.FC<AddUserModalProps> = ({
             <Form.Item
               label="所属团队"
               name="team"
-              rules={[{ required: true, message: "请选择团队" }]}
             >
               <Select
-                placeholder="请选择团队"
+                placeholder="请选择团队（选填）"
                 loading={loadingDept}
                 allowClear
                 disabled={!selectedDeptId}

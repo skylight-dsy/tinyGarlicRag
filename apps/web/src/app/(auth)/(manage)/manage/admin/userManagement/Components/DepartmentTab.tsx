@@ -18,9 +18,9 @@ interface DepartmentTabProps {
   selectedCompanyId: string | number | undefined;
   selectedDeptId: string | number | undefined;
   selectedTeamId: string | number | undefined;
-  setSelectedCompanyId: (id: string | number) => void;
-  setSelectedDeptId: (id: string | number) => void;
-  setSelectedTeamId: (id: string | number) => void;
+  setSelectedCompanyId: (id: string | number | undefined) => void;
+  setSelectedDeptId: (id: string | number | undefined) => void;
+  setSelectedTeamId: (id: string | number | undefined) => void;
   handleAddOrg: () => void;
   handleAdjustOrg: () => void;
 }
@@ -41,6 +41,37 @@ const DepartmentTab: React.FC<DepartmentTabProps> = ({
   handleAddOrg,
   handleAdjustOrg,
 }) => {
+
+  // 清除所有选中的数据
+  const clearData = () => {
+    setSelectedCompanyId(undefined);
+    setSelectedDeptId(undefined);
+    setSelectedTeamId(undefined);
+  };
+
+  // 处理取消 - 清除数据并关闭
+  const handleCancel = () => {
+    clearData();
+    onCancel();
+  };
+
+  // 一级组织变化时，清空二级和三级
+  const handleCompanyChange = (value: string | number | undefined) => {
+    setSelectedCompanyId(value);
+    setSelectedDeptId(undefined);
+    setSelectedTeamId(undefined);
+  };
+
+  // 二级组织变化时，清空三级
+  const handleDeptChange = (value: string | number | undefined) => {
+    setSelectedDeptId(value);
+    setSelectedTeamId(undefined);
+  };
+
+  // 三级组织变化
+  const handleTeamChange = (value: string | number | undefined) => {
+    setSelectedTeamId(value);
+  };
 
   return (
     <div style={{ padding: "0 20px" }}>
@@ -69,7 +100,7 @@ const DepartmentTab: React.FC<DepartmentTabProps> = ({
           style={{ width: "100%", marginBottom: 12 }}
           placeholder="组织"
           value={selectedCompanyId}
-          onChange={setSelectedCompanyId}
+          onChange={handleCompanyChange}
           options={companyOptions.map((c) => ({ value: c.id, label: c.name }))}
           allowClear
         />
@@ -77,7 +108,7 @@ const DepartmentTab: React.FC<DepartmentTabProps> = ({
           style={{ width: "100%", marginBottom: 12 }}
           placeholder="请选择部门"
           value={selectedDeptId}
-          onChange={setSelectedDeptId}
+          onChange={handleDeptChange}
           options={departmentOptions.map((d) => ({ value: d.id, label: d.name }))}
           allowClear
           disabled={!selectedCompanyId}
@@ -86,7 +117,7 @@ const DepartmentTab: React.FC<DepartmentTabProps> = ({
           style={{ width: "100%", marginBottom: 12 }}
           placeholder="请选择团队"
           value={selectedTeamId}
-          onChange={setSelectedTeamId}
+          onChange={handleTeamChange}
           options={teamOptions.map((t) => ({ value: t.id, label: t.name }))}
           allowClear
           disabled={!selectedDeptId}
@@ -94,12 +125,13 @@ const DepartmentTab: React.FC<DepartmentTabProps> = ({
       </div>
 
       <Footer>
-        <Button key="back" onClick={onCancel}>
+        <Button key="back" onClick={handleCancel}>
           取消
         </Button>
         <Button
           onClick={() => {
             handleAddOrg();
+            clearData();
             onCancel();
           }}
           disabled={selectedUserIds.length === 0 || !selectedCompanyId || !selectedDeptId}
@@ -110,6 +142,7 @@ const DepartmentTab: React.FC<DepartmentTabProps> = ({
           type="primary"
           onClick={() => {
             handleAdjustOrg();
+            clearData();
             onCancel();
           }}
           disabled={selectedUserIds.length === 0 || !selectedCompanyId || !selectedDeptId}
