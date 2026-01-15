@@ -21,6 +21,7 @@ interface DepartmentModalProps {
   onCancel: () => void;
   onSuccess?: () => void;
   deptTreeData?: DepartmentTreeNode[];
+  switchDepartment: (key: string) => void;
 }
 
 const DepartmentModal: React.FC<DepartmentModalProps> = ({
@@ -32,6 +33,7 @@ const DepartmentModal: React.FC<DepartmentModalProps> = ({
   onCancel,
   onSuccess,
   deptTreeData = [],
+  switchDepartment,
 }) => {
   const [form] = Form.useForm();
 
@@ -59,10 +61,11 @@ const DepartmentModal: React.FC<DepartmentModalProps> = ({
     try {
       const values = await form.validateFields();
       if (action === "create") {
-        await createDepartment.mutateAsync({
+        const { id: newDepartmentId } = await createDepartment.mutateAsync({
           name: values.name,
           parentId: values.parentId === undefined ? null : Number(values.parentId),
         });
+        switchDepartment(String(newDepartmentId));
       }
       else if (action === "change") {
         await changeDepartment.mutateAsync({

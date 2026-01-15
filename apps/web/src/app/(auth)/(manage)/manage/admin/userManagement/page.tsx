@@ -111,11 +111,15 @@ const UserManagement: React.FC = () => {
       ? (userData?.data || []).find((u) => u.id === selectedUserIds[0])?.role
       : undefined;
 
-  // 事件处理函数
-  const handleDeptSelect = (selectedKeys: React.Key[]) => {
-    const key = String(selectedKeys[0]);
+  const switchDepartment = (key: string) => {
     setSelectedDeptKey(key);
     setSelectedUserIds([]);
+  };
+
+  // 事件处理函数
+  const handleDeptSelect = (selectedKeys: React.Key[]) => {
+    const key = selectedKeys[0] ? String(selectedKeys[0]) : ALL_MEMBERS_KEY;
+    switchDepartment(key);
   };
 
   const handleUserCheck = (userId: number) => {
@@ -250,6 +254,7 @@ const UserManagement: React.FC = () => {
         onCancel={() => setOpenModal(null)}
         onSuccess={() => refetchDeptTree()}
         deptTreeData={deptTreeData}
+        switchDepartment={switchDepartment}
       />
       <PermissionModal
         open={openModal === "permission"}

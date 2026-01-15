@@ -179,7 +179,10 @@ const Sidebar: React.FC<SidebarProps> = ({
                     <Button
                       type="text"
                       size="small"
-                      onClick={() => handleChangeDepartment(node.name, node.id, node.parentId)}
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        handleChangeDepartment(node.name, node.id, node.parentId);
+                      }}
                     >
                       编辑
                     </Button>
@@ -187,7 +190,10 @@ const Sidebar: React.FC<SidebarProps> = ({
                       type="text"
                       size="small"
                       danger
-                      onClick={() => handleDeleteDepartment(node.id)}
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        handleDeleteDepartment(node.id);
+                      }}
                     >
                       删除
                     </Button>
