@@ -1,5 +1,7 @@
 import { Conversation, KnowledgeBase } from "src/types/knowledgeBase";
 
+import { TemplatePart } from "./components/RichEditableInput";
+
 export interface OptionType {
   value: string;
   label: React.ReactNode;
@@ -45,4 +47,5 @@ export interface TextAreaWithButtonProps {
   directModelConversations: Conversation[];
   modelName: string;
   showReport: boolean;
+  richTemplate?: TemplatePart[];
 }

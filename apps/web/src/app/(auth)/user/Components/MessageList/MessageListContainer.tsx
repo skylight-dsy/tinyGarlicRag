@@ -70,7 +70,6 @@ const MessageListContainer: React.FC<MessageListContainerProps> = ({
   updateMessages,
   selectedConversationId,
 }) => {
-
   // 当前编辑框index
   const [editIndex, setEditIndex] = useState<number | null>(null);
   // 编辑框Refs
@@ -80,6 +79,9 @@ const MessageListContainer: React.FC<MessageListContainerProps> = ({
 
   const [expandedStates, setExpandedStates] = useState<Record<number, boolean>>({});
   const [hoveredMessageIndex, setHoveredMessageIndex] = useState<number | null>(null);
+
+  // 使用 ref 记录上一次的 messages 长度，避免不必要的更新
+  const prevMessagesLengthRef = useRef(0);
 
   const debouncedSend = useCallback(
     debounce((index: number) => {
@@ -91,6 +93,7 @@ const MessageListContainer: React.FC<MessageListContainerProps> = ({
     }, 500),
     [handleSendEdited, handleEdit],
   );
+
   // 自动聚焦
   useEffect(() => {
     if (editIndex !== null) {
@@ -101,21 +104,20 @@ const MessageListContainer: React.FC<MessageListContainerProps> = ({
 
   const [expandedDocs, setExpandedDocs] = useState<Record<string, boolean>>({});
   const [expandedDocsState, setExpandedDocsState] = useState<Record<number, boolean>>({});
-  const toggleDocItem = (docIndex: number) => {
+
+  const toggleDocItem = useCallback((docIndex: number) => {
     setExpandedDocsState((prevState) => ({
       ...prevState,
       [docIndex]: !prevState[docIndex],
     }));
-  };
+  }, []);
 
   // 判断消息列表底部元素是否出现
   useEffect(() => {
     const messagesEnd = messagesEndRef.current;
-    const observer = new IntersectionObserver(
-      ([entry]) => {
-        isAtBottomRef.current = entry.isIntersecting;
-      },
-    );
+    const observer = new IntersectionObserver(([entry]) => {
+      isAtBottomRef.current = entry.isIntersecting;
+    });
 
     if (messagesEnd) {
       observer.observe(messagesEnd);
@@ -126,40 +128,51 @@ const MessageListContainer: React.FC<MessageListContainerProps> = ({
         observer.unobserve(messagesEnd);
       }
     };
-  }, []);
+  }, [messagesEndRef]);
 
-  // 自动滚动
+  // 自动滚动 - 只依赖 messages.length
+  const messagesLength = messages.length;
   useEffect(() => {
     const messagesEnd = messagesEndRef.current;
     if (messagesEnd && isAtBottomRef.current) {
       messagesEnd.scrollIntoView({ behavior: "smooth" });
     }
-  }, [messages]);
+  }, [messagesLength, messagesEndRef]);
 
   // 切换单个出处展开状态
-  const toggleDocExpansion = (messageIndex: number, docIndex: number) => {
+  const toggleDocExpansion = useCallback((messageIndex: number, docIndex: number) => {
     const key = `${messageIndex}-${docIndex}`;
     setExpandedDocs((prev) => ({
       ...prev,
       [key]: !prev[key],
     }));
-  };
+  }, []);
 
-  // 监听 messages 变化，确保默认展开
+  // 修复：只在 messages 长度变化时更新 expandedStates
   useEffect(() => {
-    const initialStates: Record<number, boolean> = {};
-    messages.forEach((_, index) => {
-      initialStates[index] = true;
-    });
-    setExpandedStates(initialStates);
-  }, [messages]);
+    const currentLength = messages.length;
+    if (currentLength !== prevMessagesLengthRef.current) {
+      // 只为新增的消息设置展开状态
+      setExpandedStates((prev) => {
+        const newStates = { ...prev };
+        for (let i = prevMessagesLengthRef.current; i < currentLength; i++) {
+          if (newStates[i] === undefined) {
+            newStates[i] = true;
+          }
+        }
+        return newStates;
+      });
+      prevMessagesLengthRef.current = currentLength;
+    }
+  }, [messages.length]);
 
-  const toggleExpand = (index: number) => {
+  const toggleExpand = useCallback((index: number) => {
     setExpandedStates((prev) => ({
       ...prev,
       [index]: prev[index] !== undefined ? !prev[index] : false,
     }));
-  };
+  }, []);
+
   const [reportMessageId, setReportMessageId] = useState<number | null>(null);
   const [reportTitle, setReportTitle] = useState<string>("报告");
 
@@ -168,12 +181,12 @@ const MessageListContainer: React.FC<MessageListContainerProps> = ({
     { enabled: reportMessageId !== null },
   );
 
-  const handleShowFullReport = (title: string, messageId: number) => {
+  const handleShowFullReport = useCallback((title: string, messageId: number) => {
     setReportTitle(title);
     setReportMessageId(messageId);
     setFullReportVisible(true);
     setFullReportLoading(true);
-  };
+  }, [setFullReportVisible, setFullReportLoading]);
 
   useEffect(() => {
     if (data) {
@@ -184,8 +197,128 @@ const MessageListContainer: React.FC<MessageListContainerProps> = ({
       setFullReportContent("获取报告全文失败");
       setFullReportLoading(false);
     }
-  }, [data, error]);
+  }, [data, error, setFullReportContent, setFullReportLoading]);
 
+  // 使用 useCallback 包装 onChange
+  const handleReportChange = useCallback(
+    (index: number, newReport: any) => {
+      const newMsgs = messages.map((msg, i) =>
+        i === index ? { ...msg, report: newReport } : msg,
+      );
+      updateMessages(selectedConversationId || "", newMsgs);
+    },
+    [messages, updateMessages, selectedConversationId],
+  );
+
+  // 渲染消息项的函数
+  const renderMessageItem = useCallback(
+    (message: Message, index: number) => {
+      let isReportFile = false;
+      if (
+        index > 0 &&
+        messages[index - 1].sender === "user" &&
+        messages[index - 1].text === "基于大纲生成文档"
+      ) {
+        isReportFile = true;
+      }
+
+      if (message.report) {
+        return (
+          <div key={`report-${index}`}>
+            <ReportOutlineCard
+              report={message.report}
+              id={message.id ?? 0}
+              onKbChange={onKbChange}
+              fullReportLoading={fullReportLoading}
+              onChange={(newReport) => handleReportChange(index, newReport)}
+            />
+          </div>
+        );
+      }
+
+      return (
+        <div
+          key={`message-${selectedConversationId}-${index}`}
+          onMouseEnter={() => setHoveredMessageIndex(index)}
+          onMouseLeave={() => setHoveredMessageIndex(null)}
+        >
+          <ListItem
+            style={{
+              justifyContent: message.sender === "user" ? "flex-end" : "flex-start",
+              alignItems: "flex-start",
+              display: "flex",
+              border: "none",
+            }}
+          >
+            {message.sender !== "user" && (
+              <AssistantMessageCard
+                message={message}
+                index={index}
+                textColor={textColor}
+                copyIcons={copyIcons}
+                handleCopyCode={handleCopyCode}
+                handleLike={handleLike}
+                handleDislike={handleDislike}
+                handleRetry={handleRetry}
+                expandedStates={expandedStates}
+                toggleExpand={toggleExpand}
+                expandedDocs={expandedDocs}
+                expandedDocsState={expandedDocsState}
+                toggleDocExpansion={toggleDocExpansion}
+                toggleDocItem={toggleDocItem}
+                isReportFile={isReportFile}
+                setFullReportVisible={setFullReportVisible}
+                handleShowFullReport={handleShowFullReport}
+                setReportTitle={setReportTitle}
+              />
+            )}
+
+            {message.sender === "user" && (
+              <UserMessageCardContainer
+                message={message}
+                index={index}
+                isSending={isSending}
+                hoveredMessageIndex={hoveredMessageIndex}
+                copyIcons={copyIcons}
+                handleCopyCode={handleCopyCode}
+                handleEdit={handleEdit}
+                setEditIndex={setEditIndex}
+                textAreaRef={(el) => {
+                  textAreaRefs.current[index] = el;
+                }}
+                debouncedSend={debouncedSend}
+              />
+            )}
+          </ListItem>
+        </div>
+      );
+    },
+    [
+      messages,
+      selectedConversationId,
+      textColor,
+      copyIcons,
+      handleCopyCode,
+      handleLike,
+      handleDislike,
+      handleRetry,
+      expandedStates,
+      toggleExpand,
+      expandedDocs,
+      expandedDocsState,
+      toggleDocExpansion,
+      toggleDocItem,
+      setFullReportVisible,
+      handleShowFullReport,
+      isSending,
+      hoveredMessageIndex,
+      handleEdit,
+      debouncedSend,
+      onKbChange,
+      fullReportLoading,
+      handleReportChange,
+    ],
+  );
 
   // 分栏显示
   if (fullReportVisible) {
@@ -196,91 +329,7 @@ const MessageListContainer: React.FC<MessageListContainerProps> = ({
             <List
               locale={{ emptyText: " " }}
               dataSource={messages}
-              renderItem={(message: Message, index: number) => {
-                let isReportFile = false;
-                if (
-                  index > 0 &&
-      messages[index - 1].sender === "user" &&
-      messages[index - 1].text === "基于大纲生成文档"
-                ) {
-                  isReportFile = true;
-                }
-
-                if ((message).report) {
-                  return (
-                    <div key={`report-${index}`}>
-                      <ReportOutlineCard
-                        report={(message).report}
-                        id={message.id ?? 0}
-                        onKbChange={onKbChange}
-                        fullReportLoading={fullReportLoading}
-                        onChange={(newReport) => {
-                          // 用 updateMessages 替换 setMessages
-                          const newMsgs = messages.map((msg, i) =>
-                            i === index ? { ...msg, report: newReport } : msg,
-                          );
-                          updateMessages(selectedConversationId || "", newMsgs);
-                        }}
-                      />
-                    </div>
-                  );
-                }
-                return (
-                  <div
-                    key={`message-${selectedConversationId}-${index}`} // {message.text}
-                    onMouseEnter={() => setHoveredMessageIndex(index)}
-                    onMouseLeave={() => setHoveredMessageIndex(null)}
-                  >
-                    <ListItem
-                      style={{
-                        justifyContent:
-                          message.sender === "user" ? "flex-end" : "flex-start",
-                        alignItems: "flex-start",
-                        display: "flex",
-                        border: "none",
-                      }}
-                    >
-                      {message.sender !== "user" && (
-                        <AssistantMessageCard
-                          message={message}
-                          index={index}
-                          textColor={textColor}
-                          copyIcons={copyIcons}
-                          handleCopyCode={handleCopyCode}
-                          handleLike={handleLike}
-                          handleDislike={handleDislike}
-                          handleRetry={handleRetry}
-                          expandedStates={expandedStates}
-                          toggleExpand={toggleExpand}
-                          expandedDocs={expandedDocs}
-                          expandedDocsState={expandedDocsState}
-                          toggleDocExpansion={toggleDocExpansion}
-                          toggleDocItem={toggleDocItem}
-                          isReportFile={isReportFile}
-                          setFullReportVisible={setFullReportVisible} // 传递给 AssistantMessageCard
-                          handleShowFullReport={handleShowFullReport} // 传递给 AssistantMessageCard
-                          setReportTitle={setReportTitle}
-                        />
-                      )}
-
-                      {message.sender === "user" && (
-                        <UserMessageCardContainer
-                          message={message}
-                          index={index}
-                          isSending={isSending}
-                          hoveredMessageIndex={hoveredMessageIndex}
-                          copyIcons={copyIcons}
-                          handleCopyCode={handleCopyCode}
-                          handleEdit={handleEdit}
-                          setEditIndex={setEditIndex}
-                          textAreaRef={(el) => { textAreaRefs.current[index] = el; }}
-                          debouncedSend={debouncedSend}
-                        />
-                      )}
-                    </ListItem>
-                  </div>
-                );
-              }}
+              renderItem={renderMessageItem}
             />
             <div ref={messagesEndRef} />
           </MessageContainer>
@@ -289,7 +338,7 @@ const MessageListContainer: React.FC<MessageListContainerProps> = ({
           reportTitle={reportTitle}
           fullReportContent={fullReportContent}
           onCloseReportContent={onCloseReportContent}
-          fullReportLoading={fullReportLoading} // 是否加载全量报告
+          fullReportLoading={fullReportLoading}
           isStatic={!!reportMessageId}
         />
       </SplitLayout>
@@ -302,96 +351,12 @@ const MessageListContainer: React.FC<MessageListContainerProps> = ({
       <List
         locale={{ emptyText: " " }}
         dataSource={messages}
-        renderItem={(message: Message, index: number) => {
-          let isReportFile = false;
-          if (
-            index > 0 &&
-      messages[index - 1].sender === "user" &&
-      messages[index - 1].text === "基于大纲生成文档"
-          ) {
-            isReportFile = true;
-          }
-          if ((message).report) {
-            return (
-              <div key={`report-${index}`}>
-                <ReportOutlineCard
-                  report={(message).report}
-                  id={message.id ?? 0}
-                  onKbChange={onKbChange}
-                  fullReportLoading={fullReportLoading} // 是否加载全量报告
-                  onChange={(newReport) => {
-                    // 用 updateMessages 替换 setMessages
-                    const newMsgs = messages.map((msg, i) =>
-                      i === index ? { ...msg, report: newReport } : msg,
-                    );
-                    updateMessages(selectedConversationId || "", newMsgs);
-                  }}
-                />
-              </div>
-            );
-          }
-          return (
-            <div
-              key={`message-${selectedConversationId}-${index}`} // {message.text}
-              onMouseEnter={() => setHoveredMessageIndex(index)}
-              onMouseLeave={() => setHoveredMessageIndex(null)}
-            >
-              <ListItem
-                style={{
-                  justifyContent:
-                    message.sender === "user" ? "flex-end" : "flex-start",
-                  alignItems: "flex-start",
-                  display: "flex",
-                  border: "none",
-                }}
-              >
-                {message.sender !== "user" && (
-                  <AssistantMessageCard
-                    message={message}
-                    index={index}
-                    textColor={textColor}
-                    copyIcons={copyIcons}
-                    handleCopyCode={handleCopyCode}
-                    handleLike={handleLike}
-                    handleDislike={handleDislike}
-                    handleRetry={handleRetry}
-                    expandedStates={expandedStates}
-                    toggleExpand={toggleExpand}
-                    expandedDocs={expandedDocs}
-                    expandedDocsState={expandedDocsState}
-                    toggleDocExpansion={toggleDocExpansion}
-                    toggleDocItem={toggleDocItem}
-                    isReportFile={isReportFile}
-                    setFullReportVisible={setFullReportVisible} // 传递给 AssistantMessageCard
-                    handleShowFullReport={handleShowFullReport} // 传递给 AssistantMessageCard
-                    setReportTitle={setReportTitle}
-                  />
-                )}
-
-                {message.sender === "user" && (
-                  <UserMessageCardContainer
-                    message={message}
-                    index={index}
-                    isSending={isSending}
-                    hoveredMessageIndex={hoveredMessageIndex}
-                    copyIcons={copyIcons}
-                    handleCopyCode={handleCopyCode}
-                    handleEdit={handleEdit}
-                    setEditIndex={setEditIndex}
-                    textAreaRef={(el) => { textAreaRefs.current[index] = el; }}
-                    debouncedSend={debouncedSend}
-                  />
-                )}
-              </ListItem>
-            </div>
-          );
-        }}
+        renderItem={renderMessageItem}
       />
       <div ref={messagesEndRef} />
     </MessageContainer>
   );
 };
-
 
 const SplitLayout = styled.div<{ fullReportVisible: boolean }>`
   display: flex;

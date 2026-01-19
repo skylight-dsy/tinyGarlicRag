@@ -1,13 +1,13 @@
 import { PauseCircleOutlined } from "@ant-design/icons";
 import { message, Tooltip, Upload } from "antd";
-import React, { useEffect, useRef, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import { SendIcon, UploadIcon } from "src/icons/tinyGarlicIcon";
 import { useUserStore } from "src/store/userStore";
 import { uploadAndParseGetContentUrl } from "src/utils/fetchUrls";
 
 import { FileUploadList } from "./components/FileUploadList";
 import { ModelSelector } from "./components/ModelSelector";
-import { RichEditableInput } from "./components/RichEditableInput";
+import { RichEditableInput, RichEditableInputRef } from "./components/RichEditableInput";
 import { useFileUpload } from "./hooks/useFileUpload";
 import { useModelOptions } from "./hooks/useModelOptions";
 import {
@@ -44,15 +44,19 @@ const TextAreaWithButton: React.FC<TextAreaWithButtonProps> = ({
   directModelConversations,
   modelName,
   showReport,
+  richTemplate,
 }) => {
   const [internalValue, setInternalValue] = useState(value);
   const [richValue, setRichValue] = useState("");
   const textAreaRef = useRef<HTMLTextAreaElement>(null);
+  const richEditableRef = useRef<RichEditableInputRef>(null);
   const isComposingRef = useRef(false);
+
+  const prevValueRef = useRef(value);
+  const prevRichValueRef = useRef("");
 
   const { envVariables } = useUserStore();
 
-  // 获取模型选项
   const { selectOptions, getDefaultModelValue } = useModelOptions({
     envVariables,
     selectedKnowledgeBase,
@@ -61,8 +65,7 @@ const TextAreaWithButton: React.FC<TextAreaWithButtonProps> = ({
 
   const { isImage, handleBeforeUpload } = useFileUpload(uploadedFiles, setUploadedFiles, modelName);
 
-  // 当前会话对象
-  const currentConversation = React.useMemo(() => {
+  const currentConversation = useMemo(() => {
     if (!selectedConversationId) return null;
     for (const kb of knowledgeBases) {
       const found = kb.conversations.find((c) => c.id === selectedConversationId);
@@ -74,10 +77,8 @@ const TextAreaWithButton: React.FC<TextAreaWithButtonProps> = ({
     return null;
   }, [selectedConversationId, knowledgeBases, directModelConversations]);
 
-  // 选择框的 value 联动逻辑
   const selectValue = currentConversation?.llmId || modelName;
 
-  // 初始化时如果没有 modelName，设置默认值
   useEffect(() => {
     if (!modelName && selectOptions.length > 0) {
       const defaultModel = getDefaultModelValue();
@@ -85,14 +86,66 @@ const TextAreaWithButton: React.FC<TextAreaWithButtonProps> = ({
     }
   }, [selectOptions, modelName, setModelName, getDefaultModelValue]);
 
+  // 同步外部 value 到 internalValue
+  useEffect(() => {
+    if (!showReport || selectedConversationId) {
+      if (value !== prevValueRef.current) {
+        prevValueRef.current = value;
+        setInternalValue(value);
+      }
+    }
+  }, [value, showReport, selectedConversationId]);
+
+  // 监听外部 value 变为空时，清空 RichEditableInput
   useEffect(() => {
     if (showReport && !selectedConversationId) {
-      onChange(richValue);
-      setInternalValue(richValue);
-    } else {
-      setInternalValue(value);
+      // 当外部 value 被清空时
+      if (value === "" && prevValueRef.current !== "") {
+        richEditableRef.current?.clear();
+        setRichValue("");
+        setInternalValue("");
+      }
+      prevValueRef.current = value;
     }
-  }, [value, richValue, showReport, selectedConversationId, onChange]);
+  }, [value, showReport, selectedConversationId]);
+
+  const handleRichValueChange = (newValue: string) => {
+    setRichValue(newValue);
+    setInternalValue(newValue);
+    if (newValue !== prevRichValueRef.current) {
+      prevRichValueRef.current = newValue;
+      onChange(newValue);
+    }
+  };
+
+  // 处理发送按钮点击
+  const handleSendClick = () => {
+    if (isSending) {
+      onPause();
+    } else {
+      // 发送前先保存当前值，然后清空
+      if (showReport && !selectedConversationId) {
+        // 清空 RichEditableInput
+        richEditableRef.current?.clear();
+        setRichValue("");
+        setInternalValue("");
+        prevRichValueRef.current = "";
+      }
+      onButtonClick();
+    }
+  };
+
+  // 处理回车发送
+  const handlePressEnter = () => {
+    if (showReport && !selectedConversationId) {
+      // 清空 RichEditableInput
+      richEditableRef.current?.clear();
+      setRichValue("");
+      setInternalValue("");
+      prevRichValueRef.current = "";
+    }
+    onPressEnter();
+  };
 
   const handleKeyDown = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
     if (e.key === "Enter" && e.ctrlKey) {
@@ -104,16 +157,15 @@ const TextAreaWithButton: React.FC<TextAreaWithButtonProps> = ({
     } else if (e.key === "Enter" && !e.shiftKey && !e.ctrlKey && !isComposingRef.current) {
       if (e.keyCode === 229) return;
       e.preventDefault();
-      onPressEnter();
+      handlePressEnter();
     }
   };
 
-  // 切换模型时
-  const handleModelChange = (value: string) => {
-    setModelName(value);
+  const handleModelChange = (newModelValue: string) => {
+    setModelName(newModelValue);
     if (selectedConversationId) {
       handleChangeConversationModel({
-        modelName: value,
+        modelName: newModelValue,
         conversationId: selectedConversationId,
       });
     }
@@ -121,14 +173,17 @@ const TextAreaWithButton: React.FC<TextAreaWithButtonProps> = ({
 
   const isUploadDisabled = modelName === "MedSeek-o1-72B" || isKnowledgeSearch;
 
-  console.log("TextAreaWithButton modelName:", modelName, "selectValue:", selectValue);
-
   return (
     <Container isDarkMode={false}>
       <FileUploadList files={uploadedFiles} onDelete={handleDeleteFile} />
 
       {showReport && !selectedConversationId ? (
-        <RichEditableInput setValue={setRichValue} placeholder="请输入内容" />
+        <RichEditableInput
+          ref={richEditableRef}
+          setValue={handleRichValueChange}
+          placeholder="请输入内容"
+          template={richTemplate}
+        />
       ) : (
         <StyledTextArea
           autoSize={{ minRows: 3, maxRows: 10 }}
@@ -137,8 +192,9 @@ const TextAreaWithButton: React.FC<TextAreaWithButtonProps> = ({
           placeholder={showReport ? "" : "开始问小蒜问题吧"}
           isDarkMode={false}
           onChange={(e) => {
-            setInternalValue(e.target.value);
-            onChange(e.target.value);
+            const newVal = e.target.value;
+            setInternalValue(newVal);
+            onChange(newVal);
           }}
           onKeyDown={handleKeyDown}
           disabled={isLoadingRecommend}
@@ -209,7 +265,7 @@ const TextAreaWithButton: React.FC<TextAreaWithButtonProps> = ({
             </Tooltip>
           )}
           <SendButton
-            onClick={isSending ? onPause : onButtonClick}
+            onClick={handleSendClick}
             disabled={!(isSending && !isPaused) && internalValue === ""}
           >
             {isSending && !isPaused ? <PauseCircleOutlined /> : <SendIcon />}

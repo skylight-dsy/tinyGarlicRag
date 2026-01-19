@@ -10,11 +10,13 @@ import { trpc } from "src/server/trpc/api";
 import { SanitizedKnowledgeBase } from "src/server/trpc/route/user/getRecommendKnowledge";
 import { Conversation, KnowledgeBase } from "src/types/knowledgeBase";
 import { categories } from "src/utils/chat/categories";
-import { handleDislike,handleLike } from "src/utils/chat/feedBackHandler";
+import { handleDislike, handleLike } from "src/utils/chat/feedBackHandler";
 import { getMessages } from "src/utils/chat/findChat";
 import styled from "styled-components";
 
 import KnowledgeBaseList from "./KnowledgeRecommendList";
+import ReportTypeButtons from "./ReportTypeButtons/index";
+import { TemplatePart } from "./TextAreaWithButton/components/RichEditableInput";
 
 type HandleFeedbackType = (query: string, answer: string, feedback: number) => void;
 
@@ -26,6 +28,7 @@ export interface UIProps {
   buttonColor: string;
   showReport: boolean;
 }
+
 export interface StateProps {
   isFaqVisible: boolean;
   isKnowledgeSearch: boolean;
@@ -47,9 +50,10 @@ export interface StateProps {
   directModelConversations: Conversation[];
   modelName: string;
   fullReportContent: string;
-  fullReportVisible: boolean
+  fullReportVisible: boolean;
   canGenerateReport: boolean;
 }
+
 export interface Callbacks {
   handleViewDetails: (id: number) => void;
   handleSendEdited: (text: string) => void;
@@ -60,10 +64,14 @@ export interface Callbacks {
   handleSendMessage: (text: string, temp: number, conversationId: string | null) => void;
   handlePauseResume: () => void;
   handleNewConversation: () => void;
-  handleSetUploadResult: (text: string,index: number) => void;
+  handleSetUploadResult: (text: string, index: number) => void;
   handleDeleteFile: (index: number) => void;
-  handleChangeConversationModel: (params: { modelName: string; conversationId: string }) => Promise<void>;
-  handleGenerateChapterContent: (params: { parentDialogId: string;
+  handleChangeConversationModel: (params: {
+    modelName: string;
+    conversationId: string;
+  }) => Promise<void>;
+  handleGenerateChapterContent: (params: {
+    parentDialogId: string;
     promptContent: {
       paperTitle: string;
       chapterTitle: string;
@@ -77,7 +85,9 @@ export interface Callbacks {
     knowledgeBaseIdList: string[];
   }) => Promise<{ title: string; content: string }[] | null>;
   togglePanel: (key: string) => void;
-  setRecommendedKnowledgeBases: React.Dispatch<React.SetStateAction<SanitizedKnowledgeBase[] | null>>;
+  setRecommendedKnowledgeBases: React.Dispatch<
+    React.SetStateAction<SanitizedKnowledgeBase[] | null>
+  >;
   setSelectedConversationId: React.Dispatch<React.SetStateAction<string | null>>;
   setSelectedKnowledgeBase: React.Dispatch<React.SetStateAction<number | null>>;
   setIsKnowledgeSearch: (isSearch: boolean) => void;
@@ -119,7 +129,7 @@ const MainChatArea: React.FC<MainChatAreaProps> = ({
   knowledgeBases,
   updateMessages,
 }) => {
-  // 结构 props
+  // 解构 props
   const {
     isFaqVisible,
     isConversationSidebarVisible,
@@ -145,14 +155,7 @@ const MainChatArea: React.FC<MainChatAreaProps> = ({
     canGenerateReport,
   } = state;
 
-  const {
-    titleColor,
-    fontColor,
-    textColor,
-    iconColor,
-    buttonColor,
-    showReport,
-  } = ui;
+  const { titleColor, fontColor, textColor, iconColor, buttonColor, showReport } = ui;
 
   const {
     handleViewDetails,
@@ -191,8 +194,8 @@ const MainChatArea: React.FC<MainChatAreaProps> = ({
   const [fullReportLoading, setFullReportLoading] = useState(false);
   const [selectedKbIdMap, setSelectedKbIdMap] = useState<Record<number, Set<string>>>({});
   const fullReportTaskIdRef = useRef(0);
-  // 存储对话记录
   const putQuestion = trpc.knowledge.saveUserConversation.useMutation();
+  const [richTemplate, setRichTemplate] = useState<TemplatePart[] | undefined>(undefined);
 
   const handleFeedback: HandleFeedbackType = (query, answer, feedback) => {
     if (!selectedKnowledgeBase) {
@@ -222,51 +225,39 @@ const MainChatArea: React.FC<MainChatAreaProps> = ({
       } else {
         prevSet.delete(kbId);
       }
-      // 明确返回类型
       return { ...prev, [chapterIdx]: prevSet } as Record<number, Set<string>>;
     });
   };
 
-  const updateMessageFeedback = async (
-    text: string,
-    feedbackGiven: boolean,
-    disliked?: number,
-  ) => {
+  const updateMessageFeedback = async (text: string, feedbackGiven: boolean, disliked?: number) => {
     if (!selectedConversationId) {
       console.warn("未选中会话，无法更新反馈状态");
       return;
     }
-    // 获取当前会话的消息
     const currentMessages = getMessages(selectedConversationId, messages);
-
-    // 找到目标消息
     const targetMessage = currentMessages.find((msg) => msg.text === text);
 
-    // 如果未找到目标消息，直接返回
     if (!targetMessage) {
       antMessage.warning(" ");
       return;
     }
 
-    // 提交更新到后端
     await updateUserConversation.mutateAsync({
       id: targetMessage.id ?? 0,
       disliked: feedbackGiven ? disliked : undefined,
     });
 
-    // 更新本地状态
     const updatedMessages = currentMessages.map((msg) =>
       msg.text === text ? { ...msg, feedbackGiven, disliked } : msg,
     );
 
-    // 更新 Map 中的消息
     setMessages((prev) => {
       const updatedMap = new Map(prev);
       updatedMap.set(
         selectedConversationId,
         updatedMessages.map((msg) => ({
           ...msg,
-          disliked:  msg.disliked ,
+          disliked: msg.disliked,
         })),
       );
       return updatedMap;
@@ -289,16 +280,82 @@ const MainChatArea: React.FC<MainChatAreaProps> = ({
     });
   };
 
-
   return (
     <ChatContainer>
-      {isFaqVisible && (
+      {/* 智慧报告欢迎页面 - 使用 Flex 布局 */}
+      {showReport && isFaqVisible && (
+        <ReportWelcomeContainer
+          isSidebarCollapsed={isSidebarCollapsed}
+          isConversationSidebarVisible={isConversationSidebarVisible}
+        >
+          <ReportWelcomeContent>
+            {/* 标题区域 */}
+            <FaqWrapper>
+              <FaqSection
+                categories={categories}
+                titleColor={titleColor}
+                fontColor={fontColor}
+                selectedKnowledgeBase={selectedKnowledgeBase}
+                showReport={showReport}
+              />
+            </FaqWrapper>
+
+            {/* 输入框 */}
+            <InputWrapper>
+              <TextAreaWithButton
+                hasKnowledgeBase={knowledgeBases.length > 0}
+                isKnowledgeSearch={isKnowledgeSearch}
+                setIsKnowledgeSearch={setIsKnowledgeSearch}
+                value={inputValue}
+                onChange={(value) => setInputValue(value)}
+                onPressEnter={() => handleSendMessage(inputValue, 0, selectedConversationId)}
+                onButtonClick={() => handleSendMessage(inputValue, 0, selectedConversationId)}
+                onPause={handlePauseResume}
+                isLoading={isLoading}
+                isProcessing={isProcessing}
+                isSending={!isPaused && isProcessing}
+                isPaused={isPaused}
+                buttonColor={buttonColor}
+                isSettingDisPlay={isSettingDisPlay}
+                isLoadingRecommend={isLoadingRecommend}
+                selectedKnowledgeBase={selectedKnowledgeBase}
+                knowledgeBases={knowledgeBases}
+                selectedConversationId={selectedConversationId}
+                uploadedFiles={uploadedFiles}
+                setUploadedFiles={setUploadedFiles}
+                handleNewConversation={handleNewConversation}
+                handleSetUploadResult={handleSetUploadResult}
+                handleDeleteFile={handleDeleteFile}
+                setModelName={setModelName}
+                handleChangeConversationModel={handleChangeConversationModel}
+                directModelConversations={directModelConversations}
+                modelName={modelName}
+                showReport={showReport}
+                richTemplate={richTemplate}
+              />
+            </InputWrapper>
+
+            {/* 报告类型按钮 */}
+            <ReportTypeButtons
+              onSelect={(prompt, template) => {
+                setInputValue(prompt);
+                setRichTemplate(template);
+              }}
+            />
+          </ReportWelcomeContent>
+        </ReportWelcomeContainer>
+      )}
+
+      {/* 非智慧报告欢迎页面的 FaqSection */}
+      {isFaqVisible && !showReport && (
         <div
           style={{
             position: "absolute",
             top: "50%",
             left: isConversationSidebarVisible ? "calc(50% + 125px)" : "50%",
-            transform: isConversationSidebarVisible ? "translate(-50%,-100%)" : "translate(-50%,-140%)",
+            transform: isConversationSidebarVisible
+              ? "translate(-50%,-100%)"
+              : "translate(-50%,-140%)",
           }}
         >
           <FaqSection
@@ -311,11 +368,14 @@ const MainChatArea: React.FC<MainChatAreaProps> = ({
         </div>
       )}
 
-      <div style={{
-        marginLeft: isConversationSidebarVisible ? "250px" : "0px",
-        height: fullReportVisible ? "97%" : "79%",
-        overflow:  "auto",
-      }}
+      {/* 消息列表区域 */}
+      <div
+        style={{
+          marginLeft: isConversationSidebarVisible ? "250px" : "0px",
+          height: fullReportVisible ? "97%" : "79%",
+          overflow: "auto",
+          display: showReport && isFaqVisible ? "none" : "block",
+        }}
       >
         {!isFaqVisible && !showReport && (recommendedKnowledgeBases || isLoadingRecommend) ? (
           <KnowledgeBaseList
@@ -326,7 +386,7 @@ const MainChatArea: React.FC<MainChatAreaProps> = ({
             handleKnowledgeBaseClick={(id: number) => {
               sidebarRef.current?.handleKnowledgeBaseClick(id);
               setRecommendedKnowledgeBases(null);
-              setSelectedConversationId(null); // 清除选中的对话
+              setSelectedConversationId(null);
             }}
             onConversationChange={(id) => {
               setSelectedKnowledgeBase(id);
@@ -358,10 +418,15 @@ const MainChatArea: React.FC<MainChatAreaProps> = ({
               )
             }
             handleDislike={(message, index) =>
-              handleDislike(message, index, messages.get(selectedConversationId || "")
-                 || [], updateMessageFeedback,
-              putDislikeQuestion, deleteDislikeQuestion,
-              selectedKnowledgeBase ?? 0)
+              handleDislike(
+                message,
+                index,
+                messages.get(selectedConversationId || "") || [],
+                updateMessageFeedback,
+                putDislikeQuestion,
+                deleteDislikeQuestion,
+                selectedKnowledgeBase ?? 0,
+              )
             }
             setHoveredCodeBlock={setHoveredCodeBlock}
             assName={assName}
@@ -373,7 +438,10 @@ const MainChatArea: React.FC<MainChatAreaProps> = ({
             fullReportContent={fullReportContent}
             fullReportLoading={fullReportLoading}
             fullReportVisible={fullReportVisible}
-            onCloseReportContent={() => { setFullReportVisible(false); setCanGenerateReport(true); }}
+            onCloseReportContent={() => {
+              setFullReportVisible(false);
+              setCanGenerateReport(true);
+            }}
             onKbChange={handleKbChange}
             setFullReportVisible={setFullReportVisible}
             setFullReportLoading={setFullReportLoading}
@@ -383,17 +451,23 @@ const MainChatArea: React.FC<MainChatAreaProps> = ({
           />
         )}
       </div>
-      {showReport && !(isProcessing && !isPaused) && selectedConversationId && canGenerateReport && (
-        <div style={{
-          width: "100%",
-          display: "flex",
-          justifyContent: "center",
-          position: "fixed",
-          left: "120px",
-          bottom: "160px",
-          marginBottom: "8px",
-          zIndex: 20,
-        }}
+
+      {/* 生成报告按钮 */}
+      {showReport &&
+      !(isProcessing && !isPaused) &&
+      selectedConversationId &&
+      canGenerateReport && (
+        <div
+          style={{
+            width: "100%",
+            display: "flex",
+            justifyContent: "center",
+            position: "fixed",
+            left: "120px",
+            bottom: "160px",
+            marginBottom: "8px",
+            zIndex: 20,
+          }}
         >
           <button
             style={{
@@ -432,45 +506,52 @@ const MainChatArea: React.FC<MainChatAreaProps> = ({
           </button>
         </div>
       )}
-      <StickyInputContainer
-        isSidebarCollapsed={isSidebarCollapsed}
-        isFaqVisible={isFaqVisible}
-        isConversationSidebarVisible={isConversationSidebarVisible}
-        isLoadingRecommend={isLoadingRecommend}
-      >
-        {!fullReportVisible && (
-          <TextAreaWithButton
-            hasKnowledgeBase={knowledgeBases.length > 0}
-            isKnowledgeSearch={isKnowledgeSearch}
-            setIsKnowledgeSearch={setIsKnowledgeSearch}
-            value={inputValue}
-            onChange={(value) => setInputValue(value)}
-            onPressEnter={() => handleSendMessage(inputValue, 0, selectedConversationId)}
-            onButtonClick={() => handleSendMessage(inputValue, 0, selectedConversationId)}
-            onPause={handlePauseResume}
-            isLoading={isLoading}
-            isProcessing={isProcessing}
-            isSending={!isPaused && isProcessing}
-            isPaused={isPaused}
-            buttonColor={buttonColor}
-            isSettingDisPlay={isSettingDisPlay}
-            isLoadingRecommend={isLoadingRecommend}
-            selectedKnowledgeBase={selectedKnowledgeBase}
-            knowledgeBases={knowledgeBases}
-            selectedConversationId={selectedConversationId}
-            uploadedFiles={uploadedFiles}
-            setUploadedFiles={setUploadedFiles}
-            handleNewConversation={handleNewConversation}
-            handleSetUploadResult={handleSetUploadResult}
-            handleDeleteFile={handleDeleteFile}
-            setModelName={setModelName}
-            handleChangeConversationModel={handleChangeConversationModel}
-            directModelConversations={directModelConversations}
-            modelName={modelName}
-            showReport={showReport}
-          />
-        )}
-      </StickyInputContainer>
+
+      {/* 非智慧报告模式的输入框 */}
+      {!(showReport && isFaqVisible) && (
+        <StickyInputContainer
+          isSidebarCollapsed={isSidebarCollapsed}
+          isFaqVisible={isFaqVisible}
+          isConversationSidebarVisible={isConversationSidebarVisible}
+          isLoadingRecommend={isLoadingRecommend}
+        >
+          {!fullReportVisible && (
+            <TextAreaWithButton
+              hasKnowledgeBase={knowledgeBases.length > 0}
+              isKnowledgeSearch={isKnowledgeSearch}
+              setIsKnowledgeSearch={setIsKnowledgeSearch}
+              value={inputValue}
+              onChange={(value) => setInputValue(value)}
+              onPressEnter={() => handleSendMessage(inputValue, 0, selectedConversationId)}
+              onButtonClick={() => handleSendMessage(inputValue, 0, selectedConversationId)}
+              onPause={handlePauseResume}
+              isLoading={isLoading}
+              isProcessing={isProcessing}
+              isSending={!isPaused && isProcessing}
+              isPaused={isPaused}
+              buttonColor={buttonColor}
+              isSettingDisPlay={isSettingDisPlay}
+              isLoadingRecommend={isLoadingRecommend}
+              selectedKnowledgeBase={selectedKnowledgeBase}
+              knowledgeBases={knowledgeBases}
+              selectedConversationId={selectedConversationId}
+              uploadedFiles={uploadedFiles}
+              setUploadedFiles={setUploadedFiles}
+              handleNewConversation={handleNewConversation}
+              handleSetUploadResult={handleSetUploadResult}
+              handleDeleteFile={handleDeleteFile}
+              setModelName={setModelName}
+              handleChangeConversationModel={handleChangeConversationModel}
+              directModelConversations={directModelConversations}
+              modelName={modelName}
+              showReport={showReport}
+              richTemplate={richTemplate}
+            />
+          )}
+        </StickyInputContainer>
+      )}
+
+      {/* 底部提示 */}
       <StickyDisclaimerContainer
         isSidebarCollapsed={isSidebarCollapsed}
         isConversationSidebarVisible={isConversationSidebarVisible}
@@ -479,7 +560,10 @@ const MainChatArea: React.FC<MainChatAreaProps> = ({
       </StickyDisclaimerContainer>
     </ChatContainer>
   );
+
 };
+
+// ============ 样式组件 ============
 
 const ChatContainer = styled.div`
   display: flex;
@@ -489,11 +573,58 @@ const ChatContainer = styled.div`
   height: 100%;
   transition: height 0.3s ease;
   margin: 0 auto;
+
   @media (max-width: 768px) {
     width: auto;
   }
 `;
 
+// 智慧报告欢迎页面的整体容器
+const ReportWelcomeContainer = styled.div<{
+  isSidebarCollapsed: boolean;
+  isConversationSidebarVisible: boolean;
+}>`
+  position: fixed;
+  top: 64px;
+  bottom: 40px;
+  left: calc(
+    ${({ isSidebarCollapsed }) => (isSidebarCollapsed ? "80px" : "250px")} +
+    ${({ isConversationSidebarVisible }) => (isConversationSidebarVisible ? "250px" : "0px")}
+  );
+  right: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  overflow-y: auto;
+  transition: left 0.3s ease;
+`;
+
+const ReportWelcomeContent = styled.div`
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 100%;
+  max-width: 800px;
+  gap: 16px;
+`;
+
+// FaqSection 包装器 - 不再使用绝对定位
+const FaqWrapper = styled.div`
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  margin-bottom: 16px;
+`;
+
+// 输入框容器 - 不再使用固定定位（在智慧报告模式下）
+const InputWrapper = styled.div`
+  width: 100%;
+  max-width: 800px;
+`;
+
+// 原有的 StickyInputContainer 用于非智慧报告模式
 const StickyInputContainer = styled.div<{
   isSidebarCollapsed: boolean;
   isFaqVisible: boolean;
@@ -514,36 +645,61 @@ const StickyInputContainer = styled.div<{
   align-items: end;
   border-radius: 15px;
   width: 55%;
-  left: calc(50% + ${({ isSidebarCollapsed, isConversationSidebarVisible }) =>
+  left: calc(
+    50% +
+      ${({ isSidebarCollapsed, isConversationSidebarVisible }) =>
     isSidebarCollapsed
       ? isConversationSidebarVisible
         ? "160px"
         : "30px"
       : isConversationSidebarVisible
         ? "250px"
-        : "125px"});
-  transition: left 0.3s ease;
-  @media (max-width: 768px) {
-    width: 95%;
-  }
+        : "125px"}
+  );
+  transition: left 0.3s ease, bottom 0.3s ease;
+  z-index: 10;
   max-width: 800px;
+
+  @media (max-width: 768px) {
+    width: 90%;
+  }
+
+  @media (max-width: 480px) {
+    width: 95%;
+    left: 50%;
+  }
 `;
 
-
-const StickyDisclaimerContainer = styled.div<{ isSidebarCollapsed: boolean;isConversationSidebarVisible: boolean }>`
+// 底部提示
+const StickyDisclaimerContainer = styled.div<{
+  isSidebarCollapsed: boolean;
+  isConversationSidebarVisible: boolean;
+}>`
   position: fixed;
-  bottom: -10px;
-  color: #8C8C8C;
+  bottom: 5px;
+  color: #8c8c8c;
   font-weight: lighter;
-  font-size: 1em;
-  margin: 0 auto;
+  font-size: 0.9em;
   text-align: center;
-  left: calc(50% + ${(props) => (props.isSidebarCollapsed ? props.isConversationSidebarVisible ? "160px" : "30px"
-    : props.isConversationSidebarVisible ? "250px" : "125px")});
+  left: calc(
+    50% +
+      ${(props) =>
+    props.isSidebarCollapsed
+      ? props.isConversationSidebarVisible
+        ? "160px"
+        : "30px"
+      : props.isConversationSidebarVisible
+        ? "250px"
+        : "125px"}
+  );
   transform: translateX(-50%);
   transition: left 0.3s ease;
-  padding: 10px 20px;
-  border-radius: 8px;
-  width: 60%;
+  z-index: 5;
+
+  @media (max-width: 768px) {
+    left: 50%;
+  }
 `;
+
+
 export default MainChatArea;
