@@ -310,6 +310,7 @@ export default function UserPage() {
                 createTime: conv.createTime ?? new Date(),
                 updateTime: conv.updateTime ?? new Date(),
                 isFavorite: conv.isFavorite,
+                count: conv.count,
               })),
             }
             : kb;

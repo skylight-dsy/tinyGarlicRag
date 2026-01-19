@@ -34,20 +34,35 @@ export const getUserConversationsInKnowledgeBase = authProcedure
           knowledgeBaseId: kbId,
           userId: user.id,
         });
-        const conversationData = conversations
-          .filter((conversation) => conversation.remoteConversationId
-           !== undefined && conversation.apiKey !== undefined)
-          .map((conversation) => ({
-            id: conversation.remoteConversationId!,
-            name: conversation.conversationName,
-            createTime: conversation.createTime,
-            updateTime: conversation.updateTime,
-            apiKey: conversation.apiKey!,
-            dialogId: conversation.dialogID,
-            llmId: conversation.llmId || null,
-            isDirectModelConversation: conversation.isDirectModelConversation,
-            isFavorite: conversation.isFavorite,
-          }));
+
+        const conversationData = await Promise.all(
+          conversations
+            .filter((conversation) =>
+              conversation.remoteConversationId !== undefined && conversation.apiKey !== undefined)
+            .map(async (conversation) => {
+              const sql = `
+                SELECT COUNT(*) AS count
+                FROM user_conversations
+                WHERE conversation_id = ?
+              `;
+              const rows = await em.getConnection().execute(sql, [conversation.remoteConversationId]);
+              const messageCount = rows[0]?.count || 0;
+
+              return {
+                id: conversation.remoteConversationId!,
+                name: conversation.conversationName,
+                createTime: conversation.createTime,
+                updateTime: conversation.updateTime,
+                apiKey: conversation.apiKey!,
+                dialogId: conversation.dialogID,
+                llmId: conversation.llmId || null,
+                isDirectModelConversation: conversation.isDirectModelConversation,
+                isFavorite: conversation.isFavorite,
+                count: messageCount, // 添加消息数量
+              };
+            }),
+        );
+
         return {
           knowledgeBaseId: kbId,
           data: conversationData,

@@ -68,3 +68,31 @@ export function formatDateWithSeconds(date: Date | string | null | undefined): s
 
   return `${year}-${month}-${day} ${hours}:${minutes}:${seconds}`;
 }
+
+export function formatDateRelative(date: Date): string {
+  const period = Date.now() - date.getTime();
+  if (period < 60 * 1000) {
+    return "刚刚";
+  }
+  if (period < 60 * 60 * 1000) {
+    const minutes = Math.floor(period / (60 * 1000));
+    return `${minutes} 分钟前`;
+  }
+  if (period < 24 * 60 * 60 * 1000) {
+    const hours = Math.floor(period / (60 * 60 * 1000));
+    return `${hours} 小时前`;
+  }
+  if (period < 7 * 24 * 60 * 60 * 1000) {
+    const days = Math.floor(period / (24 * 60 * 60 * 1000));
+    return `${days} 天前`;
+  }
+  return new Date(date).toLocaleString("zh-CN", {
+    timeZone: "Asia/Shanghai",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+    hour: "2-digit",
+    minute: "2-digit",
+    second: "2-digit",
+  }).replaceAll("/", "-");
+};

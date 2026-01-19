@@ -16,9 +16,10 @@ import { default_agent_jpg } from "src/utils/fetchUrls";
 import styled from "styled-components";
 
 import AgentDetailModal from "./AgentDetailModal";
-import HistoryModal from "./HistoryModal";
+import AgentHistoryModal from "./AgentHistoryModal";
 import ConversationSidebar from "./KnowledgeConversationSiderBar";
 import KnowledgeBaseHeader from "./KnowledgeHeader";
+import LLMHistoryModal from "./LLMHistoryModal";
 
 const { Sider } = Layout;
 
@@ -40,7 +41,7 @@ interface KnowledgeBaseSidebarProps {
   setShowChatWithAgent: (show: boolean) => void;
   handleClearAllDirectModelConversations: () => void;
   handleClearAllAgentConversations: () => void;
-  handleDeleteUserConversationsInKnowledgeBase: (knowledgeBaseId: number) => void;
+  handleDeleteUserConversationsInKnowledgeBase: (knowledgeBaseId: number | number[]) => void;
   handleWithReport: () => void;
   setShowReport: (show: boolean) => void;
   setFullReportVisible: (visible: boolean) => void;
@@ -54,6 +55,10 @@ interface KnowledgeBaseSidebarProps {
 interface KnowledgeBaseSidebarRef {
   handleKnowledgeBaseClick: (id: number) => void;
 }
+
+// 当前显示的对话列表长度
+const CONVERSATION_LIMIT = 5;
+const AGENT_LIMIT = 5;
 
 const KnowledgeBaseSidebar = forwardRef<KnowledgeBaseSidebarRef, KnowledgeBaseSidebarProps>((
   {
@@ -95,18 +100,13 @@ const KnowledgeBaseSidebar = forwardRef<KnowledgeBaseSidebarRef, KnowledgeBaseSi
   };
   // 搜索框的状态
   const [searchValue, setSearchValue] = useState("");
-  // 当前显示的对话列表长度
-  const [conversationLimit, setConversationLimit] = useState(5);
 
-  const [modalVisible, setModalVisible] = useState(false);
-  const [historyModalVisible, setHistoryModalVisible] = useState(false);
+  const [modalVisible, setModalVisible] = useState<"agentDetail" | "llmHistory" | "agentHistory" | null>(null);
 
   const [activeKnowledgeBaseId, setActiveKnowledgeBaseId] = useState<number | null>(null);
 
   const selectedKnowledgeBaseData = knowledgeBases.find((kb) => kb.id === selectedKnowledgeBase) || null;
   const conversationCount = selectedKnowledgeBaseData?.conversations.length ?? 0;
-
-  const [knowledgeBaseLimit, setKnowledgeBaseLimit] = useState(5); // 默认显示5个智能体
 
   // 添加获取智能体详情的 query
   const { data: knowledgeBaseDetail } = trpc.knowledge.getKnowledgeBases.useQuery(
@@ -121,7 +121,7 @@ const KnowledgeBaseSidebar = forwardRef<KnowledgeBaseSidebarRef, KnowledgeBaseSi
   const handleListItemClick = (kb: { id: number }) => {
     handleKnowledgeBaseClick(kb.id);
     onConversationChange(null);
-    setModalVisible(false);
+    setModalVisible(null);
     onCollapse(true);
     const kb_side = knowledgeBases.find((kb_from_page) => kb_from_page.id === kb.id);
     if (kb_side && kb_side.name === "智慧报告") {
@@ -135,7 +135,7 @@ const KnowledgeBaseSidebar = forwardRef<KnowledgeBaseSidebarRef, KnowledgeBaseSi
 
   const openDetailModal = (kbId: number) => {
     setActiveKnowledgeBaseId(kbId);
-    setModalVisible(true);
+    setModalVisible("agentDetail");
   };
 
   const handleViewDetails = (kb: { id: number }) => {
@@ -158,11 +158,7 @@ const KnowledgeBaseSidebar = forwardRef<KnowledgeBaseSidebarRef, KnowledgeBaseSi
   // 当前显示的对话列表
   const displayedConversations = [...directModelConversations]
     .sort((a, b) => new Date(b.updateTime).getTime() - new Date(a.updateTime).getTime()) // 根据 updateTime 降序排序
-    .slice(0, conversationLimit); // 显示前 conversationLimit 个对话
-  // 点击“更多历史对话”加载更多
-  const handleLoadMoreConversations = () => {
-    setConversationLimit((prevLimit) => prevLimit + 5);
-  };
+    .slice(0, CONVERSATION_LIMIT); // 显示前 conversationLimit 个对话
 
   // 处理搜索框输入变化
   const handleSearchChange = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -223,10 +219,6 @@ const KnowledgeBaseSidebar = forwardRef<KnowledgeBaseSidebarRef, KnowledgeBaseSi
     />
   );
 
-  const handleLoadMoreKnowledgeBases = () => {
-    setKnowledgeBaseLimit((prevLimit) => prevLimit + 5); // 每次加载5个智能体
-  };
-
   const handleChatWithKB = () => {
     onChatWithAgent();
     setIsConversationSidebarVisible(false);
@@ -245,7 +237,7 @@ const KnowledgeBaseSidebar = forwardRef<KnowledgeBaseSidebarRef, KnowledgeBaseSi
       return bLatest - aLatest;
     });
 
-  const displayKnowledgeBaseList = allDisplayKnowledgeBases.slice(0, knowledgeBaseLimit);
+  const displayKnowledgeBaseList = allDisplayKnowledgeBases.slice(0, AGENT_LIMIT);
 
   const handleDirectModelConversationClick = (id: string) => {
     onConversationChange(id);
@@ -253,6 +245,11 @@ const KnowledgeBaseSidebar = forwardRef<KnowledgeBaseSidebarRef, KnowledgeBaseSi
     setIsConversationSidebarVisible(false);
     setShowChatWithAgent(false);
     setShowReport(false);
+  };
+
+  const handleAgentConversationClick = (kbId: number, convId: string) => {
+    handleListItemClick({ id: kbId });
+    onConversationChange(convId);
   };
 
   return (
@@ -549,8 +546,8 @@ const KnowledgeBaseSidebar = forwardRef<KnowledgeBaseSidebarRef, KnowledgeBaseSi
                       </StyledListItem>
                     )}
                   />
-                  {conversationLimit < directModelConversations.length && ( // 如果还有更多对话未显示，显示“更多历史对话”链接
-                    <MoreLink onClick={() => setHistoryModalVisible(true)}>更多历史对话</MoreLink>
+                  {CONVERSATION_LIMIT < directModelConversations.length && ( // 如果还有更多对话未显示，显示“更多历史对话”链接
+                    <MoreLink onClick={() => setModalVisible("llmHistory")}>更多历史对话</MoreLink>
                   )}
                 </Section>
 
@@ -599,8 +596,8 @@ const KnowledgeBaseSidebar = forwardRef<KnowledgeBaseSidebarRef, KnowledgeBaseSi
                       </StyledListItem>
                     )}
                   />
-                  {knowledgeBaseLimit < allDisplayKnowledgeBases.length && (
-                    <MoreLink onClick={handleLoadMoreKnowledgeBases}>更多智能体对话</MoreLink>
+                  {AGENT_LIMIT < allDisplayKnowledgeBases.length && (
+                    <MoreLink onClick={() => setModalVisible("agentHistory")}>更多智能体对话</MoreLink>
                   )}
                 </Section>
 
@@ -619,7 +616,7 @@ const KnowledgeBaseSidebar = forwardRef<KnowledgeBaseSidebarRef, KnowledgeBaseSi
       )}
       {/* 添加 AgentDetailModal */}
       <AgentDetailModal
-        visible={modalVisible}
+        visible={modalVisible === "agentDetail"}
         agent={knowledgeBaseDetail?.data?.[0] ? {
           id: knowledgeBaseDetail.data[0].id,
           name: knowledgeBaseDetail.data[0].name,
@@ -635,24 +632,35 @@ const KnowledgeBaseSidebar = forwardRef<KnowledgeBaseSidebarRef, KnowledgeBaseSi
         } : null}
         conversationCount={conversationCount}
         onClose={() => {
-          setModalVisible(false);
+          setModalVisible(null);
           setActiveKnowledgeBaseId(null);
         }}
         onStartChat={(id) => {
           handleKnowledgeBaseClick(id);
           onConversationChange(null);
-          setModalVisible(false);
+          setModalVisible(null);
         }}
       />
 
-      <HistoryModal
-        open={historyModalVisible}
-        onClose={() => setHistoryModalVisible(false)}
+      <LLMHistoryModal
+        open={modalVisible === "llmHistory"}
+        onClose={() => setModalVisible(null)}
         directModelConversations={directModelConversations}
         directModelConversationsRefetch={directModelConversationsRefetch}
         onRenameConversation={onRenameConversation}
         onDeleteConversation={onDeleteConversation}
         handleDirectModelConversationClick={handleDirectModelConversationClick}
+      />
+
+      <AgentHistoryModal
+        open={modalVisible === "agentHistory"}
+        onCancel={() => setModalVisible(null)}
+        allDisplayKnowledgeBases={allDisplayKnowledgeBases}
+        handleListItemClick={handleListItemClick}
+        handleAgentConversationClick={handleAgentConversationClick}
+        handleDeleteUserConversationsInKnowledgeBase={handleDeleteUserConversationsInKnowledgeBase}
+        onRenameConversation={onRenameConversation}
+        onDeleteConversation={onDeleteConversation}
       />
 
       {/* 右侧对话侧边栏 */}
