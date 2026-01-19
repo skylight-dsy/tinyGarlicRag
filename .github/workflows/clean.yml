@@ -1,8 +1,8 @@
 name: Daily System Cleanup
 
 on:
-  # schedule:
-  #   - cron: '0 21 * * *'  # 每天北京凌晨5点执行
+  schedule:
+    - cron: '0 21 * * *'  # 每天北京凌晨5点执行
   workflow_dispatch:      # 支持手动触发
 
 jobs:
@@ -45,7 +45,7 @@ jobs:
           echo "Delete items older than: $DELETE_DAYS days"
           echo "Current timestamp: $(date -Iseconds)"
 
-          # 第一步：压缩超过7天的目录
+          # 第一步: 压缩超过7天的目录
           for item in "$BACKUP_ROOT"/*; do
             [ -d "$item" ] || continue
 
@@ -113,7 +113,7 @@ jobs:
             fi
           done
 
-          # 第二步：删除所有超过30天的项目
+          # 第二步: 删除所有超过30天的项目
           for item in "$BACKUP_ROOT"/*; do
             [ -e "$item" ] || continue
 
@@ -142,7 +142,7 @@ jobs:
               fi
             fi
 
-            # 如果无法从文件名解析时间戳，使用文件修改时间
+            # 如果无法从文件名解析时间戳, 使用文件修改时间
             if [ "$should_delete" = false ]; then
               file_time=$(stat -c %Y "$item")
               age_days=$(( (NOW - file_time) / 86400 ))
@@ -178,63 +178,144 @@ jobs:
 
       - name: Cleanup Podman resources
         run: |
-          echo "::group::Podman System Cleanup"
+
           echo "Starting Podman system cleanup..."
+
+          set -u -o pipefail
 
           # 切换到 runner 用户执行清理
           sudo -u runner bash << 'EOF'
 
-          # 记录清理前状态
-          echo "=== Before cleanup ==="
-          podman system df -v
-          echo "=== Current images ==="
-          podman images --format "table {{.Repository}}\t{{.Tag}}\t{{.CreatedSince}}\t{{.Size}}"
+          DAY_OF_WEEK=$(date +%u)  # 获取当前星期几 (1=Monday, 7=Sunday)
+          if [[ "$DAY_OF_WEEK" -eq 3 || "$DAY_OF_WEEK" -eq 6 ]]; then
 
-          # 分层清理策略
-          echo "=== Executing tiered cleanup ==="
+            echo "=== Before cleanup ==="
+            podman system df -v
+            echo "=== Current images ==="
+            podman images --format "table {{.Repository}}\t{{.Tag}}\t{{.CreatedSince}}\t{{.Size}}"
 
-          # 1. 清理所有停止的容器
-          echo "1. Cleaning stopped containers..."
-          podman container prune -f
+            # 分层清理策略
+            echo "=== Executing tiered cleanup ==="
 
-          # 2. 清理构建缓存（总是清理，变化频繁）
-          echo "2. Cleaning build cache..."
-          podman builder prune -a -f
+            # 这个地方我加了删除external容器的命令, 以防有些external容器占用镜像无法删除
+            podman rm -f $(podman ps -aq --external) 2>/dev/null || true
 
-          # 3. 清理悬空镜像（包括中间层）
-          # 这个地方我加了删除external容器的命令，以防有些external容器占用镜像无法删除
-          echo "3. Cleaning dangling images (including intermediate layers)..."
-          echo "del external containers"
-          podman rm -f $(podman ps -aq --external) 2>/dev/null || true
-          podman image prune -f
+            # 查看external是否删除成功
+            podman ps -a --external
 
-          # 4. 清理超过3天的开发版本镜像
-          echo "4. Cleaning dev images older than 3 days..."
-          podman images --filter "reference=*/tiny-garlic-rag/web:dev-*" --format "{{.CreatedAt}} {{.Repository}}:{{.Tag}}" | \
-          while read created image; do
-            if [[ $(date -d "$created" +%s 2>/dev/null) -lt $(date -d "3 days ago" +%s) ]]; then
-              echo "Removing old image: $image"
-              podman rmi "$image" 2>/dev/null || true
-            fi
-          done
+            # 黑名单 (只检查 REPOSITORY)
+            blacklist_repo_substrings=(
+              "<none>"            
+              "tiny-garlic-rag"   
+            )
 
-          # 5. 保留5天内的其他镜像，清理更早的
-          echo "5. Cleaning other images older than 5 days..."
-          podman image prune --filter "until=120h" -f
+            max_retries=10        # 最多重试次数
+            sleep_seconds=10      # 每次重试间隔 (秒)
 
-          # 6. 清理未使用的卷
-          echo "6. Cleaning unused volumes..."
-          podman volume prune -f
+            # 函数：判断 repo 是否命中黑名单
+            is_blacklisted_repo() {
+              local repo="$1"
+              local pat
+              for pat in "${blacklist_repo_substrings[@]}"; do
+                # 子串匹配：只要包含 blacklist_repo_substrings (任意位置)就命中
+                [[ "$repo" == *"$pat"* ]] && return 0
+              done
+              return 1
+            }
 
-          # 7. 系统级清理（保留最近使用的资源）
-          echo "7. System-level pruning..."
-          podman system prune --filter "until=72h" -f
+            for ((attempt=1; attempt<=max_retries; attempt++)); do
+              echo "===== Attempt  ====="
 
-          # 记录清理后状态
-          echo "=== After cleanup ==="
-          podman system df -v
-          echo "=== Kept images ==="
-          podman images --format "table {{.Repository}}\t{{.Tag}}\t{{.CreatedSince}}\t{{.Size}}"
+              mapfile -t rows < <(podman images --format '{{.Repository}}\t{{.Tag}}\t{{.ID}}' 2>/dev/null | sort -u)
+
+              # 本轮待删除目标列表：元素格式 "repo:tag|id"
+              targets=()
+
+              # 遍历每一行镜像信息
+              for row in "${rows[@]}"; do
+                IFS=$'\t' read -r repo tag id <<< "$row"
+
+                # 只检查 REPOSITORY 是否命中黑名单
+                if is_blacklisted_repo "$repo"; then
+                  # 用 repo:tag 删除更精准；同时保留 id 作为兜底
+                  targets+=("${repo}:${tag}|${id}")
+                fi
+              done
+
+              # 如果没有命中黑名单的镜像，结束
+              if [ ${#targets[@]} -eq 0 ]; then
+                echo "No blacklisted repositories found. Done."
+                break
+              fi
+
+              # 记录本轮删除失败的目标 (用于重试)
+              failed=()
+
+              # 删除逻辑：
+              # 1) 优先按 ref=repo:tag 删除 (更精确：只删这个 tag)
+              # 2) 如果 ref 删除失败，再按 id 删除 (兜底)
+              for item in "${targets[@]}"; do
+                ref="${item%%|*}"   # repo:tag
+                id="${item##*|}"    # image id
+
+                echo "Deleting (repo hit blacklist): ref='$ref' id='$id'"
+
+                # 先按 repo:tag 删除
+                if ! podman rmi -f "$ref"; then
+                  echo "Delete by ref failed: ref='$ref' -> fallback to id='$id'"
+
+                  # 兜底按 image id 删除
+                  if ! podman rmi -f "$id"; then
+                    echo "Delete by id also failed: id='$id' (ref='$ref')"
+                    failed+=("$ref|$id")
+                  else
+                    echo "Deleted by id: id='$id'"
+                  fi
+                else
+                  echo "Deleted by ref: ref='$ref'"
+                fi
+              done
+
+              # 如果本轮没有失败项，说明清理完成
+              if [ ${#failed[@]} -eq 0 ]; then
+                echo "All blacklisted repositories deleted successfully."
+                break
+              fi
+
+              # 输出失败项
+              echo "Failed deletions in attempt "
+              for x in "${failed[@]}"; do
+                echo "  - $x"
+              done
+
+              # 到达最大重试次数仍有失败项，退出
+              if [ $attempt -eq $max_retries ]; then
+                echo "Reached maximum retry attempts. Some images could not be deleted."
+                break
+              fi
+
+              # 等待后重试 (常见原因：镜像还被容器占用、并发操作等)
+              echo "Retrying after ${sleep_seconds}s..."
+              sleep "$sleep_seconds"
+            done
+
+
+            # 6. 清理未使用的卷
+            echo "6. Cleaning unused volumes..."
+            podman volume prune -f
+
+            # 7. 系统级清理 (保留最近使用的资源)
+            echo "7. System-level pruning..."
+            podman system prune --filter "until=72h" -f
+
+            # 记录清理后状态
+            echo "=== After cleanup ==="
+            podman system df -v
+            echo "=== Kept images ==="
+            podman images --format "table {{.Repository}}\t{{.Tag}}\t{{.CreatedSince}}\t{{.Size}}"
+          else
+            echo "Not Wednesday or Saturday, skipping cleanup"
+          fi
 
           echo "Podman cleanup completed"
           EOF
