@@ -215,7 +215,7 @@ const ReportContentPanel: React.FC<ReportContentPanelProps> = ({
     };
   }, []);
 
-  // 其它函数不变
+  // 复制内容
   const handleCopy = async () => {
     if (fullReportContent) {
       try {
@@ -234,41 +234,24 @@ const ReportContentPanel: React.FC<ReportContentPanelProps> = ({
     }
   };
 
+  // 文件名清理函数
+  function sanitizeFilename(filename: string) {
+    return filename.replace(/[\\/:*?"<>|]/g, "_");
+  }
+
+  // 下载 Markdown 文件
   const downloadMarkdown = () => {
     if (fullReportContent) {
+      // ✅ 在内容前添加标题作为一级标题
+      const contentWithTitle = `# ${reportTitle}\n\n${fullReportContent}`;
       const filename = sanitizeFilename(reportTitle || "报告");
-      const blob = new Blob([fullReportContent], { type: "text/markdown;charset=utf-8" });
+      const blob = new Blob([contentWithTitle], { type: "text/markdown;charset=utf-8" });
       saveAs(blob, `${filename}.md`);
       message.success("Markdown 文件下载成功");
     }
   };
 
-  const handleDownload = (format: "markdown" | "pdf" | "docx") => {
-    switch (format) {
-      case "markdown":
-        downloadMarkdown();
-        break;
-      case "docx":
-        downloadDOCX();
-        break;
-      default:
-        downloadMarkdown();
-    }
-  };
-
-  const downloadMenuItems: MenuProps["items"] = [
-    {
-      key: "markdown",
-      label: "Markdown (.md)",
-      onClick: () => handleDownload("markdown"),
-    },
-    {
-      key: "docx",
-      label: "Word (.docx)",
-      onClick: () => handleDownload("docx"),
-    },
-  ];
-
+  // Markdown 转 DOCX 的解析函数
   const parseMarkdownToDocx = (markdown: string): Paragraph[] => {
     const lines = markdown.split("\n");
     const paragraphs: Paragraph[] = [];
@@ -318,15 +301,14 @@ const ReportContentPanel: React.FC<ReportContentPanelProps> = ({
     return paragraphs;
   };
 
-  function sanitizeFilename(filename: string) {
-    return filename.replace(/[\\/:*?"<>|]/g, "_");
-  }
-
+  // 下载 DOCX 文件
   const downloadDOCX = async () => {
     if (!fullReportContent) return;
     try {
       message.loading("正在生成 DOCX 文件...", 0);
-      const paragraphs = parseMarkdownToDocx(fullReportContent);
+      // ✅ 在内容前添加标题作为一级标题
+      const contentWithTitle = `# ${reportTitle}\n\n${fullReportContent}`;
+      const paragraphs = parseMarkdownToDocx(contentWithTitle);
       const doc = new Document({
         sections: [{
           properties: {},
@@ -347,6 +329,33 @@ const ReportContentPanel: React.FC<ReportContentPanelProps> = ({
       console.error("DOCX generation error:", error);
     }
   };
+
+  // 处理下载
+  const handleDownload = (format: "markdown" | "pdf" | "docx") => {
+    switch (format) {
+      case "markdown":
+        downloadMarkdown();
+        break;
+      case "docx":
+        downloadDOCX();
+        break;
+      default:
+        downloadMarkdown();
+    }
+  };
+
+  const downloadMenuItems: MenuProps["items"] = [
+    {
+      key: "markdown",
+      label: "Markdown (.md)",
+      onClick: () => handleDownload("markdown"),
+    },
+    {
+      key: "docx",
+      label: "Word (.docx)",
+      onClick: () => handleDownload("docx"),
+    },
+  ];
 
   return (
     <RightPanel>
@@ -382,7 +391,7 @@ const ReportContentPanel: React.FC<ReportContentPanelProps> = ({
 
 export default ReportContentPanel;
 
-// 样式同前
+// 样式组件
 const RightPanel = styled.div`
   flex: 1 1 0;
   min-width: 0;
