@@ -12,6 +12,7 @@ export const GetModelsResponseSchema = z.object({
   data: z.array(
     z.object({
       id: z.number(),
+      name: z.string(),
       modelName: z.string(),
       maxContext: z.number(),
       desc: z.string().nullable(),
@@ -79,6 +80,7 @@ export const getModels = libraryAdminAuthProcedure
 
         return {
           id: model.id,
+          name: model.name,
           modelName: model.modelName,
           maxContext: model.maxContext,
           desc: model.desc || null,

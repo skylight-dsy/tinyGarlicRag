@@ -1,10 +1,11 @@
 "use client";
 
 import { PlusOutlined } from "@ant-design/icons";
-import { Button, Card, Col, Input, Modal,Row, Select, Statistic } from "antd";
+import { Button, Card, Col, Input, Row, Select, Statistic, Tooltip } from "antd";
 import { useRouter } from "next/navigation";
 import React, { useState } from "react";
 import { trpc } from "src/server/trpc/api";
+import { formatDate } from "src/utils/dayjs";
 import styled from "styled-components";
 
 const PRIMARY_COLOR = "#2597fe";
@@ -14,28 +15,22 @@ const ModelManagement: React.FC = () => {
   const [searchKeyword, setSearchKeyword] = useState("");
   const [statusFilter, setStatusFilter] = useState<string | null>(null);
   const [sortBy, setSortBy] = useState<"usage" | "name">("usage");
-  const [selectedModel, setSelectedModel] = useState<any>(null);
-  const [modalVisible, setModalVisible] = useState(false);
 
   // 获取模型数据
   const { data: modelsData, isLoading, refetch } = trpc.manage.getModels.useQuery();
   const models = modelsData?.data || [];
-
-  const handleModelClick = (model: any) => {
-    setSelectedModel(model);
-    setModalVisible(true);
-  };
-
-  const handleModalClose = () => {
-    setModalVisible(false);
-    setSelectedModel(null);
-  };
 
   // 统计数据
   const totalUsage = models.reduce((sum, model) => sum + model.tokenUsage, 0);
   const activeModels = models.filter((model) => model.status === "使用中").length;
   const errorModels = models.filter((model) => model.status === "异常").length;
   const totalModels = models.length;
+
+  // 添加标签筛选状态
+  const [selectedTags, setSelectedTags] = useState<string[]>([]);
+
+  // 获取所有标签
+  const allTags = Array.from(new Set(models.flatMap((model) => model.tags?.map((tag) => tag.tagName) || [])));
 
   // 过滤和排序模型
   const filteredModels = models
@@ -46,7 +41,9 @@ const ModelManagement: React.FC = () => {
       const matchesStatus = !statusFilter ||
                            (statusFilter === "全部") ||
                            model.status === statusFilter;
-      return matchesSearch && matchesStatus;
+      const matchesTags = selectedTags.length === 0 ||
+                         selectedTags.some((tag) => model.tags?.some((modelTag) => modelTag.tagName === tag));
+      return matchesSearch && matchesStatus && matchesTags;
     })
     .sort((a, b) => {
       if (sortBy === "usage") {
@@ -63,10 +60,6 @@ const ModelManagement: React.FC = () => {
       case "停用": return "#d9d9d9";
       default: return "#1890ff";
     }
-  };
-
-  const formatDate = (date: Date) => {
-    return new Date(date).toLocaleDateString("zh-CN");
   };
 
   const calculateUsedTime = (createTime: Date) => {
@@ -98,7 +91,7 @@ const ModelManagement: React.FC = () => {
             <StatsCard>
               <Statistic
                 title="总用量"
-                value={Math.round(totalUsage / 10000)}
+                value={(totalUsage / 10000).toFixed(1)}
                 suffix="万tokens"
                 valueStyle={{ color: PRIMARY_COLOR, fontSize: 24, fontWeight: 400 }}
               />
@@ -140,25 +133,25 @@ const ModelManagement: React.FC = () => {
               $active={statusFilter === null}
               onClick={() => setStatusFilter(null)}
             >
-              全部
+              全部 ({totalModels})
             </FilterTab>
             <FilterTab
               $active={statusFilter === "使用中"}
               onClick={() => setStatusFilter("使用中")}
             >
-              使用中
+              使用中 ({activeModels})
             </FilterTab>
             <FilterTab
               $active={statusFilter === "异常"}
               onClick={() => setStatusFilter("异常")}
             >
-              异常
+              异常 ({errorModels})
             </FilterTab>
             <FilterTab
               $active={statusFilter === "停用"}
               onClick={() => setStatusFilter("停用")}
             >
-              停用
+              停用 ({models.filter((m) => m.status === "停用").length})
             </FilterTab>
           </FilterTabs>
           <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
@@ -181,6 +174,39 @@ const ModelManagement: React.FC = () => {
           </div>
         </div>
 
+        {/* 标签筛选区域 */}
+        {allTags.length > 0 && (
+          <div style={{ marginBottom: 24 }}>
+            <div style={{ display: "flex", alignItems: "center", gap: 12, flexWrap: "wrap" }}>
+              <span style={{ color: "#666", fontSize: 14 }}>标签筛选：</span>
+              {allTags.map((tag) => (
+                <TagFilterButton
+                  key={tag}
+                  $active={selectedTags.includes(tag)}
+                  onClick={() => {
+                    setSelectedTags((prev) =>
+                      prev.includes(tag)
+                        ? prev.filter((t) => t !== tag)
+                        : [...prev, tag],
+                    );
+                  }}
+                >
+                  {tag}
+                </TagFilterButton>
+              ))}
+              {selectedTags.length > 0 && (
+                <Button
+                  size="small"
+                  onClick={() => setSelectedTags([])}
+                  style={{ marginLeft: 8 }}
+                >
+                  清除
+                </Button>
+              )}
+            </div>
+          </div>
+        )}
+
         {/* 模型卡片展示 */}
         <ModelGrid>
           {isLoading && <div style={{ color: "#bbb", textAlign: "center", width: "100%" }}>加载中...</div>}
@@ -188,16 +214,39 @@ const ModelManagement: React.FC = () => {
             <div style={{ color: "#bbb", textAlign: "center", width: "100%" }}>暂无模型数据</div>
           )}
           {filteredModels.map((model) => (
-            <ModelCard key={model.id} onClick={() => handleModelClick(model)}>
+            // eslint-disable-next-line @stylistic/max-len
+            <ModelCard key={model.id} onClick={() => router.push(`/manage/admin/modelManagement/config?id=${model.id}`)}>
               <div
                 style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", marginBottom: 12 }}
               >
-                <ModelName>{model.modelName}</ModelName>
+                <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+                  <ModelCardIcon $hasIcon={!!model.coverImage}>
+                    {/* eslint-disable-next-line @stylistic/max-len */}
+                    {model.coverImage && <img src={model.coverImage} alt={model.name} style={{ width: "100%", height: "100%", objectFit: "cover", borderRadius: 8 }} />}
+                  </ModelCardIcon>
+                  <ModelName>{model.name}</ModelName>
+                </div>
                 <StatusTag $color={getStatusColor(model.status)}>
                   {model.status}
                 </StatusTag>
               </div>
-              <ModelDescription>{model.desc || "暂无描述"}</ModelDescription>
+              <Tooltip title={model.desc || "暂无描述"} placement="top">
+                <ModelDescription>{model.desc || "暂无描述"}</ModelDescription>
+              </Tooltip>
+
+              {/* 标签显示 */}
+              <div style={{ margin: "12px 0", display: "flex", flexWrap: "wrap", gap: 6 }}>
+                {model.tags && model.tags.length > 0 ? (
+                  model.tags.map((tag) => (
+                    <ModelTagChip key={tag.id}>
+                      {tag.tagName}
+                    </ModelTagChip>
+                  ))
+                ) : (
+                  <NoTagChip>暂无标签</NoTagChip>
+                )}
+              </div>
+
               <div style={{ marginTop: 16, fontSize: 12, color: "#999", lineHeight: 1.6 }}>
                 <div style={{ display: "flex", justifyContent: "space-between", paddingRight: "20px" }}>
                   <div>
@@ -205,7 +254,7 @@ const ModelManagement: React.FC = () => {
                     <div>创建时间: {formatDate(model.createTime)}</div>
                   </div>
                   <div>
-                    <div style={{ marginBottom: 4 }}>已使用tokens: {Math.round(model.tokenUsage / 10000)}万</div>
+                    <div style={{ marginBottom: 4 }}>已使用tokens: {(model.tokenUsage / 10000).toFixed(1)}万</div>
                     <div>已用时间: {calculateUsedTime(model.createTime)}</div>
                   </div>
                 </div>
@@ -213,65 +262,6 @@ const ModelManagement: React.FC = () => {
             </ModelCard>
           ))}
         </ModelGrid>
-
-        <Modal
-          title="模型详情"
-          open={modalVisible}
-          onCancel={handleModalClose}
-          footer={[
-            <Button 
-              key="detail" 
-              onClick={() => {
-                handleModalClose();
-                router.push(`/manage/admin/modelManagement/config?id=${selectedModel?.id}`);
-              }}
-            >
-              查看详情
-            </Button>,
-            <Button key="confirm" type="primary" onClick={handleModalClose}>
-              确定
-            </Button>,
-          ]}
-          width={600}
-        >
-          {selectedModel && (
-            <ModelDetailContent>
-              <ModelIconSection>
-                <ModelIcon $hasImage={!!selectedModel.coverImage}>
-                  {selectedModel.coverImage ? (
-                    <img src={selectedModel.coverImage} alt="模型图标" />
-                  ) : (
-                    <div style={{ color: "#fff", fontSize: "24px" }}>
-                      {selectedModel.modelName.charAt(0)}
-                    </div>
-                  )}
-                </ModelIcon>
-                <ModelInfo>
-                  <ModelDetailName>{selectedModel.modelName}</ModelDetailName>
-                  <ModelSupplier>供应商：{selectedModel.modelSupply.name}</ModelSupplier>
-                </ModelInfo>
-              </ModelIconSection>
-
-              <DetailItem>
-                <DetailLabel>描述：</DetailLabel>
-                <DetailValue>{selectedModel.desc || "暂无描述"}</DetailValue>
-              </DetailItem>
-
-              <DetailItem>
-                <DetailLabel>能力标签：</DetailLabel>
-                <TagsContainer>
-                  {selectedModel.tags?.length > 0 ? (
-                    selectedModel.tags.map((tag: any) => (
-                      <DetailTag key={tag.id}>{tag.tagName}</DetailTag>
-                    ))
-                  ) : (
-                    <span style={{ color: "#999" }}>暂无标签</span>
-                  )}
-                </TagsContainer>
-              </DetailItem>
-            </ModelDetailContent>
-          )}
-        </Modal>
       </Content>
     </PageWrapper>
   );
@@ -373,6 +363,9 @@ const ModelDescription = styled.div`
   color: #595959;
   line-height: 1.5;
   margin: 12px 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 `;
 
 const StatusTag = styled.span<{ $color: string }>`
@@ -460,4 +453,46 @@ const DetailTag = styled.span`
   border-radius: 16px;
   font-size: 12px;
   color: #595959;
+`;
+
+const ModelCardIcon = styled.div<{ $hasIcon?: boolean }>`
+  width: 48px;
+  height: 48px;
+  border-radius: 8px;
+  background: ${({ $hasIcon }) => $hasIcon ? "transparent" : "#e6f4ff"};
+  flex-shrink: 0;
+`;
+
+const ModelTagChip = styled.span`
+  padding: 2px 8px;
+  background: #f0f8ff;
+  border: 1px solid #1890ff;
+  border-radius: 12px;
+  font-size: 11px;
+  color: #1890ff;
+`;
+
+const NoTagChip = styled.span`
+  padding: 2px 8px;
+  background: #f5f5f5;
+  border: 1px solid #d9d9d9;
+  border-radius: 12px;
+  font-size: 11px;
+  color: #999;
+`;
+
+const TagFilterButton = styled.button<{ $active: boolean }>`
+  padding: 4px 12px;
+  border: 1px solid ${(props) => props.$active ? PRIMARY_COLOR : "#d9d9d9"};
+  border-radius: 16px;
+  background: ${(props) => props.$active ? PRIMARY_COLOR : "#fff"};
+  color: ${(props) => props.$active ? "#fff" : "#666"};
+  font-size: 12px;
+  cursor: pointer;
+  transition: all 0.2s;
+
+  &:hover {
+    border-color: ${PRIMARY_COLOR};
+    color: ${(props) => props.$active ? "#fff" : PRIMARY_COLOR};
+  }
 `;

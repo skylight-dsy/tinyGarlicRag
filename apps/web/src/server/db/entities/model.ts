@@ -6,7 +6,8 @@ import { User } from "./user";
 
 export class Model {
   id!: number;
-  modelName: string;
+  name: string; // 别名，用于显示，不超过10个字符
+  modelName: string; // 真实模型名，用于验证和调用
   maxContext: number;
   coverImage?: string;
   desc?: string;
@@ -24,6 +25,7 @@ export class Model {
   user!: User;
 
   constructor(init: {
+    name: string;
     modelName: string;
     maxContext: number;
     coverImage?: string;
@@ -41,6 +43,7 @@ export class Model {
     modelSupply: ModelSupply;
     user: User;
   }) {
+    this.name = init.name;
     this.modelName = init.modelName;
     this.maxContext = init.maxContext;
     this.coverImage = init.coverImage;
@@ -67,6 +70,7 @@ export const modelEntitySchema = new EntitySchema({
 });
 
 modelEntitySchema.addPrimaryKey("id", Number);
+modelEntitySchema.addProperty("name", String, { length: 10 });
 modelEntitySchema.addProperty("modelName", String);
 modelEntitySchema.addProperty("maxContext", Number);
 modelEntitySchema.addProperty("coverImage", "longtext", { nullable: true, columnType: "longtext" });

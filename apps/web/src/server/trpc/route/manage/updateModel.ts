@@ -12,15 +12,17 @@ import { z } from "zod";
 
 export const UpdateModelSchema = z.object({
   id: z.number().min(1, "模型 ID 不能为空"),
+  name: z.string().max(10, "名称不能超过10个字符").optional(),
   modelName: z.string().optional(),
   maxContext: z.number().optional(),
+  icon: z.string().optional(),
   desc: z.string().optional(),
   permissionLLM: z.boolean().optional(),
   permissionAgent: z.boolean().optional(),
   permissionReport: z.boolean().optional(),
   apiUrl: z.string().optional(),
   apiKey: z.string().optional(),
-  modelSupplyId: z.number().optional(),
+  modelSupplyName: z.string().optional(),
   tagNames: z.array(z.string()).optional(),
 });
 
@@ -56,8 +58,17 @@ export const updateModel = libraryAdminAuthProcedure
 
     try {
       // 更新基本字段
+      if (input.name !== undefined) {
+        // 检查名称是否与其他模型重复
+        const existingModel = await em.findOne(Model, { name: input.name });
+        if (existingModel && existingModel.id !== model.id) {
+          throw new TRPCError({ code: "CONFLICT", message: "名称已存在" });
+        }
+        model.name = input.name;
+      }
       if (input.modelName !== undefined) model.modelName = input.modelName;
       if (input.maxContext !== undefined) model.maxContext = input.maxContext;
+      if (input.icon !== undefined) model.coverImage = input.icon;
       if (input.desc !== undefined) model.desc = input.desc;
       if (input.permissionLLM !== undefined) model.permissionLLM = input.permissionLLM;
       if (input.permissionAgent !== undefined) model.permissionAgent = input.permissionAgent;
@@ -66,8 +77,8 @@ export const updateModel = libraryAdminAuthProcedure
       if (input.apiKey !== undefined && input.apiKey !== "******") {
         model.apiKey = encryptApiKey(input.apiKey);
       }
-      if (input.modelSupplyId !== undefined) {
-        const modelSupply = await em.findOne(ModelSupply, { id: input.modelSupplyId });
+      if (input.modelSupplyName !== undefined) {
+        const modelSupply = await em.findOne(ModelSupply, { name: input.modelSupplyName });
         if (modelSupply) {
           model.modelSupply = modelSupply;
         }

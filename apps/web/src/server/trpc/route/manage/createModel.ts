@@ -14,16 +14,17 @@ import { clearValidatedApiKey,getValidatedApiKey } from "./validateModel";
 
 // 输入模式
 export const CreateModelInput = z.object({
-  modelName: z.string().min(2, "模型名称至少2个字符").max(100, "模型名称最多100个字符"),
+  name: z.string().min(1, "名称不能为空").max(10, "名称不能超过10个字符"),
+  modelName: z.string().min(1, "模型名称不能为空"),
   maxContext: z.number().min(1, "最大上下文必须大于0"),
-  coverImage: z.string().optional(),
+  icon: z.string().optional(),
   desc: z.string().max(200, "模型简介最多200字").optional(),
   permissionLLM: z.boolean(),
   permissionAgent: z.boolean(),
   permissionReport: z.boolean(),
   apiKey: z.string().min(1, "API Key不能为空"),
   apiUrl: z.string().min(1, "API地址不能为空"),
-  modelSupplyId: z.number().min(1, "请选择模型供应商"),
+  modelSupplyName: z.string().min(1, "请选择模型供应商"),
   tagNames: z.array(z.string()).optional(),
 });
 
@@ -60,28 +61,29 @@ export const createModel = libraryAdminAuthProcedure
     console.log("创建模型 - 找到的用户:", foundUser.id, foundUser.name);
 
     const {
+      name,
       modelName,
       maxContext,
-      coverImage,
+      icon,
       desc,
       permissionLLM,
       permissionAgent,
       permissionReport,
       apiKey,
       apiUrl,
-      modelSupplyId,
+      modelSupplyName,
       tagNames = [],
     } = input;
 
     try {
-      // 检查模型名称是否已存在
-      const existingModel = await em.findOne(Model, { modelName });
+      // 检查名称是否已存在
+      const existingModel = await em.findOne(Model, { name });
       if (existingModel) {
-        throw new TRPCError({ code: "CONFLICT", message: "模型名称已存在" });
+        throw new TRPCError({ code: "CONFLICT", message: "名称已存在" });
       }
 
       // 查找模型供应商
-      const modelSupply = await em.findOne(ModelSupply, { id: modelSupplyId });
+      const modelSupply = await em.findOne(ModelSupply, { name: modelSupplyName });
       if (!modelSupply) {
         throw new TRPCError({ code: "BAD_REQUEST", message: "模型供应商不存在" });
       }
@@ -107,9 +109,10 @@ export const createModel = libraryAdminAuthProcedure
 
       // 创建模型
       const newModel = new Model({
+        name,
         modelName,
         maxContext,
-        coverImage,
+        coverImage: icon,
         desc,
         permissionLLM,
         permissionAgent,

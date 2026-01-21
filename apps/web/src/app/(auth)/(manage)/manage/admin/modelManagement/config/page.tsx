@@ -3,10 +3,13 @@
 import { Line } from "@ant-design/charts";
 import { ArrowLeftOutlined } from "@ant-design/icons";
 import { Button, Card, DatePicker, Divider, Input, message, Modal, Select, Steps, Switch, Upload } from "antd";
+import dayjs from "dayjs";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect,useState } from "react";
 import { trpc } from "src/server/trpc/api";
 import styled from "styled-components";
+
+import ModelIconUpload from "../components/ModelIconUpload";
 
 const { TextArea } = Input;
 const PRIMARY_COLOR = "#2597fe";
@@ -25,14 +28,19 @@ export default function ConfigModelPage() {
   const [permissionReport, setPermissionReport] = useState(false);
 
   // 载入信息状态
-  const [modelName, setModelName] = useState("");
+  const [name, setName] = useState(""); // 别名
+  const [modelName, setModelName] = useState(""); // 真实模型名
   const [maxContext, setMaxContext] = useState("");
   const [modelDesc, setModelDesc] = useState("");
-  const [selectedSupply, setSelectedSupply] = useState<number | undefined>();
+  const [selectedSupply, setSelectedSupply] = useState<string | undefined>();
   const [apiUrl, setApiUrl] = useState("");
   const [apiKey, setApiKey] = useState("");
   const [isApiKeyEncrypted, setIsApiKeyEncrypted] = useState(false);
   const [validatedApiKey, setValidatedApiKey] = useState(""); // 保存验证成功的原始API key
+
+  // 图标上传状态
+  const [fileList, setFileList] = useState<any[]>([]);
+  const [modelIcon, setModelIcon] = useState("");
 
   // 使用统计相关状态
   const [dateRange, setDateRange] = useState<[string, string] | null>(null);
@@ -58,10 +66,10 @@ export default function ConfigModelPage() {
 
   // 固定的模型供应商选项
   const modelSupplyOptions = [
-    { label: "OpenAI-API-Compatible", value: 1 },
-    { label: "Gemini", value: 2 },
-    { label: "Ollama", value: 3 },
-    { label: "Anthropic", value: 4 },
+    { label: "OpenAI-API-Compatible", value: "OpenAI-API-Compatible" },
+    { label: "Gemini", value: "Gemini" },
+    { label: "Ollama", value: "Ollama" },
+    { label: "Anthropic", value: "Anthropic" },
   ];
 
   // 更新模型状态 mutation
@@ -77,10 +85,11 @@ export default function ConfigModelPage() {
   useEffect(() => {
     if (modelData?.data) {
       const model = modelData.data;
+      setName(model.name || "");
       setModelName(model.modelName);
       setMaxContext(model.maxContext?.toString() || "");
       setModelDesc(model.desc || "");
-      setSelectedSupply(model.modelSupplyId);
+      setSelectedSupply(model.modelSupply?.name);
       setApiUrl(model.apiUrl || "");
 
       // 检查API Key是否已加密（包含冒号表示已加密）
@@ -97,6 +106,19 @@ export default function ConfigModelPage() {
       setPermissionAgent(model.permissionAgent || false);
       setPermissionReport(model.permissionReport || false);
       setSelectedTags(model.tags?.map((tag: any) => tag.tagName) || []);
+
+      // 加载图标
+      if (model.icon) {
+        setModelIcon(model.icon);
+        setFileList([
+          {
+            uid: "-1",
+            name: "模型图标",
+            status: "done",
+            thumbUrl: model.icon,
+          },
+        ]);
+      }
     }
   }, [modelData]);
 
@@ -113,6 +135,10 @@ export default function ConfigModelPage() {
         ? prev.filter((name) => name !== tagName)
         : [...prev, tagName],
     );
+  };
+
+  const handleIconCropOk = (croppedUrl: string) => {
+    setModelIcon(croppedUrl);
   };
 
   const handleModelStatusUpdate = async (action: "activate" | "deactivate" | "delete") => {
@@ -197,10 +223,10 @@ export default function ConfigModelPage() {
         case 0: // 基本信息
           updateData = {
             ...updateData,
-            modelName: modelName.trim(),
-            maxContext: Number(maxContext) || undefined,
+            name: name.trim(),
             desc: modelDesc.trim(),
             tagNames: selectedTags,
+            icon: modelIcon || undefined,
           };
           break;
         case 1: // 应用信息
@@ -214,8 +240,10 @@ export default function ConfigModelPage() {
         case 2: // 载入信息
           updateData = {
             ...updateData,
+            modelName: modelName.trim(),
+            maxContext: Number(maxContext) || undefined,
             apiUrl: apiUrl.trim(),
-            modelSupplyId: selectedSupply,
+            modelSupplyName: selectedSupply,
           };
           // 如果有验证成功的API Key，使用它；否则只有当API Key不是掩码时才更新
           if (validatedApiKey) {
@@ -256,30 +284,26 @@ export default function ConfigModelPage() {
             <SectionTitle>模型基本信息</SectionTitle>
 
             <FormItem>
-              <Label required>模型名称</Label>
+              <Label required>名称</Label>
               <Input
-                placeholder="请输入大模型名称，长度2-20个字符"
-                maxLength={20}
-                value={modelName}
-                onChange={(e) => setModelName(e.target.value)}
+                placeholder="请输入名称，不超过10个字符"
+                maxLength={10}
+                value={name}
+                onChange={(e) => setName(e.target.value)}
               />
             </FormItem>
 
             <FormItem>
               <Label>模型图标</Label>
-              <Upload
-                listType="picture-card"
-                showUploadList={false}
-                beforeUpload={() => false}
-              >
-                <UploadButton>
-                  <div style={{ marginTop: 8 }}>上传图标</div>
-                </UploadButton>
-              </Upload>
+              <ModelIconUpload
+                fileList={fileList}
+                setFileList={setFileList}
+                onCropOk={handleIconCropOk}
+              />
             </FormItem>
 
             <FormItem>
-              <Label>能力标签（可多选）</Label>
+              <Label required>能力标签（至少选择一个）</Label>
               <TagContainer>
                 {modelTags?.data?.map((tag) => (
                   <TagButton
@@ -291,18 +315,6 @@ export default function ConfigModelPage() {
                   </TagButton>
                 ))}
               </TagContainer>
-            </FormItem>
-
-            <FormItem>
-              <Label>最大上下文</Label>
-              <InputWithUnit>
-                <Input
-                  placeholder="请输入"
-                  value={maxContext}
-                  onChange={(e) => setMaxContext(e.target.value)}
-                />
-                <Unit>tokens</Unit>
-              </InputWithUnit>
             </FormItem>
 
             <FormItem>
@@ -373,6 +385,27 @@ export default function ConfigModelPage() {
           <ContentArea>
             <SectionTitle>模型载入信息</SectionTitle>
             <SubTitle>API接口调用</SubTitle>
+
+            <FormItem>
+              <Label required>模型名称</Label>
+              <Input
+                placeholder="请输入用于验证的模型名称"
+                value={modelName}
+                onChange={(e) => setModelName(e.target.value)}
+              />
+            </FormItem>
+
+            <FormItem>
+              <Label required>最大上下文</Label>
+              <InputWithUnit>
+                <Input
+                  placeholder="请输入"
+                  value={maxContext}
+                  onChange={(e) => setMaxContext(e.target.value)}
+                />
+                <Unit>tokens</Unit>
+              </InputWithUnit>
+            </FormItem>
 
             <FormItem>
               <Label required>模型供应商</Label>
@@ -457,6 +490,29 @@ export default function ConfigModelPage() {
                 placeholder={["开始日期", "结束日期"]}
                 format="YYYY-MM-DD"
                 style={{ width: 300 }}
+                presets={[
+                  {
+                    label: "最近7天",
+                    value: [
+                      dayjs().subtract(7, "day"),
+                      dayjs(),
+                    ],
+                  },
+                  {
+                    label: "最近1个月",
+                    value: [
+                      dayjs().subtract(1, "month"),
+                      dayjs(),
+                    ],
+                  },
+                  {
+                    label: "最近1年",
+                    value: [
+                      dayjs().subtract(1, "year"),
+                      dayjs(),
+                    ],
+                  },
+                ]}
                 onChange={(dates) => {
                   if (dates?.[0] && dates[1]) {
                     setDateRange([

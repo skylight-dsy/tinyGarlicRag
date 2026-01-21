@@ -7,6 +7,8 @@ import { useState } from "react";
 import { trpc } from "src/server/trpc/api";
 import styled from "styled-components";
 
+import ModelIconUpload from "../components/ModelIconUpload";
+
 const { TextArea } = Input;
 const PRIMARY_COLOR = "#2597fe";
 
@@ -21,29 +23,34 @@ export default function CreateModelPage() {
   const [permissionReport, setPermissionReport] = useState(false);
 
   // 载入信息状态
-  const [modelName, setModelName] = useState("");
+  const [name, setName] = useState(""); // 别名
+  const [modelName, setModelName] = useState(""); // 真实模型名
   const [maxContext, setMaxContext] = useState("");
   const [modelDesc, setModelDesc] = useState("");
-  const [selectedSupply, setSelectedSupply] = useState<number | undefined>();
+  const [selectedSupply, setSelectedSupply] = useState<string | undefined>();
   const [apiUrl, setApiUrl] = useState("");
   const [apiKey, setApiKey] = useState("");
   const [isApiKeyEncrypted, setIsApiKeyEncrypted] = useState(false);
   const [validatedApiKey, setValidatedApiKey] = useState(""); // 保存验证成功的原始API key
+
+  // 图标上传状态
+  const [fileList, setFileList] = useState<any[]>([]);
+  const [modelIcon, setModelIcon] = useState("");
 
   // 获取模型标签
   const { data: modelTags, isLoading: tagsLoading } = trpc.manage.getModelTags.useQuery();
 
   // 固定的模型供应商选项
   const modelSupplyOptions = [
-    { label: "OpenAI-API-Compatible", value: 1 },
-    { label: "Gemini", value: 2 },
-    { label: "Ollama", value: 3 },
-    { label: "Anthropic", value: 4 },
+    { label: "OpenAI-API-Compatible", value: "OpenAI-API-Compatible" },
+    { label: "Gemini", value: "Gemini" },
+    { label: "Ollama", value: "Ollama" },
+    { label: "Anthropic", value: "Anthropic" },
   ];
 
   // 创建模型mutation
   const createModelMutation = trpc.manage.createModel.useMutation();
-  
+
   // 验证模型 mutation
   const validateModelMutation = trpc.manage.validateModel.useMutation();
 
@@ -53,6 +60,10 @@ export default function CreateModelPage() {
         ? prev.filter((name) => name !== tagName)
         : [...prev, tagName],
     );
+  };
+
+  const handleIconCropOk = (croppedUrl: string) => {
+    setModelIcon(croppedUrl);
   };
 
   const handleValidateModel = async () => {
@@ -67,7 +78,7 @@ export default function CreateModelPage() {
         apiUrl: apiUrl.trim(),
         apiKey: apiKey.trim(),
       });
-      
+
       if (result.status === "success") {
         message.success(result.message);
         // 保存验证成功的原始API key
@@ -85,23 +96,33 @@ export default function CreateModelPage() {
 
   const validateAndSave = async () => {
     // 基本信息校验
-    if (!modelName.trim()) {
-      message.error("请输入模型名称");
+    if (!name.trim()) {
+      message.error("请输入名称");
       setCurrentStep(0);
       return;
     }
-    if (modelName.length < 2 || modelName.length > 100) {
-      message.error("模型名称长度应为2-100个字符");
+    if (name.length > 10) {
+      message.error("名称不能超过10个字符");
       setCurrentStep(0);
       return;
     }
-    if (!maxContext.trim() || isNaN(Number(maxContext))) {
-      message.error("请输入有效的最大上下文数值");
+    if (selectedTags.length === 0) {
+      message.error("请至少选择一个能力标签");
       setCurrentStep(0);
       return;
     }
 
     // 载入信息校验
+    if (!modelName.trim()) {
+      message.error("请输入模型名称");
+      setCurrentStep(2);
+      return;
+    }
+    if (!maxContext.trim() || isNaN(Number(maxContext))) {
+      message.error("请输入有效的最大上下文数值");
+      setCurrentStep(2);
+      return;
+    }
     if (!selectedSupply) {
       message.error("请选择模型供应商");
       setCurrentStep(2);
@@ -120,6 +141,7 @@ export default function CreateModelPage() {
 
     try {
       const result = await createModelMutation.mutateAsync({
+        name: name.trim(),
         modelName: modelName.trim(),
         maxContext: Number(maxContext),
         desc: modelDesc.trim() || "暂无描述",
@@ -128,8 +150,9 @@ export default function CreateModelPage() {
         permissionReport,
         apiKey: validatedApiKey || apiKey.trim(), // 使用验证成功的API key
         apiUrl: apiUrl.trim(),
-        modelSupplyId: selectedSupply,
+        modelSupplyName: selectedSupply,
         tagNames: selectedTags,
+        icon: modelIcon || undefined,
       });
 
       message.success(result.message);
@@ -153,31 +176,26 @@ export default function CreateModelPage() {
             <SectionTitle>模型基本信息</SectionTitle>
 
             <FormItem>
-              <Label required>模型名称</Label>
+              <Label required>名称</Label>
               <Input
-                placeholder="请输入大模型名称，长度2-100个字符"
-                maxLength={100}
-                value={modelName}
-                onChange={(e) => setModelName(e.target.value)}
+                placeholder="请输入名称，不超过10个字符"
+                maxLength={10}
+                value={name}
+                onChange={(e) => setName(e.target.value)}
               />
             </FormItem>
 
             <FormItem>
               <Label>模型图标</Label>
-              <Upload
-                listType="picture-card"
-                showUploadList={false}
-                beforeUpload={() => false}
-              >
-                <UploadButton>
-                  <PlusOutlined />
-                  <div style={{ marginTop: 8 }}>上传图标</div>
-                </UploadButton>
-              </Upload>
+              <ModelIconUpload
+                fileList={fileList}
+                setFileList={setFileList}
+                onCropOk={handleIconCropOk}
+              />
             </FormItem>
 
             <FormItem>
-              <Label>能力标签（可多选）</Label>
+              <Label required>能力标签（至少选择一个）</Label>
               <TagContainer>
                 {tagsLoading ? (
                   <div>加载中...</div>
@@ -193,18 +211,6 @@ export default function CreateModelPage() {
                   ))
                 )}
               </TagContainer>
-            </FormItem>
-
-            <FormItem>
-              <Label>最大上下文</Label>
-              <InputWithUnit>
-                <Input
-                  placeholder="请输入"
-                  value={maxContext}
-                  onChange={(e) => setMaxContext(e.target.value)}
-                />
-                <Unit>tokens</Unit>
-              </InputWithUnit>
             </FormItem>
 
             <FormItem>
@@ -272,6 +278,27 @@ export default function CreateModelPage() {
             <SubTitle>API接口调用</SubTitle>
 
             <FormItem>
+              <Label required>模型名称</Label>
+              <Input
+                placeholder="请输入用于验证的模型名称"
+                value={modelName}
+                onChange={(e) => setModelName(e.target.value)}
+              />
+            </FormItem>
+
+            <FormItem>
+              <Label required>最大上下文</Label>
+              <InputWithUnit>
+                <Input
+                  placeholder="请输入"
+                  value={maxContext}
+                  onChange={(e) => setMaxContext(e.target.value)}
+                />
+                <Unit>tokens</Unit>
+              </InputWithUnit>
+            </FormItem>
+
+            <FormItem>
               <Label required>模型供应商</Label>
               <Select
                 placeholder="请选择模型供应商"
@@ -307,8 +334,8 @@ export default function CreateModelPage() {
             </FormItem>
 
             <FormItem>
-              <Button 
-                type="primary" 
+              <Button
+                type="primary"
                 onClick={handleValidateModel}
                 loading={validateModelMutation.isLoading}
               >

@@ -11,10 +11,11 @@ import { z } from "zod";
 export const GetModelByIdResponseSchema = z.object({
   data: z.object({
     id: z.number(),
+    name: z.string(),
     modelName: z.string(),
     maxContext: z.number(),
     desc: z.string().nullable(),
-    coverImage: z.string().nullable().optional(),
+    icon: z.string().nullable().optional(),
     permissionLLM: z.boolean(),
     permissionAgent: z.boolean(),
     permissionReport: z.boolean(),
@@ -83,10 +84,11 @@ export const getModelById = libraryAdminAuthProcedure
 
       const formattedModel = {
         id: model.id,
+        name: model.name,
         modelName: model.modelName,
         maxContext: model.maxContext,
         desc: model.desc || null,
-        coverImage: model.coverImage,
+        icon: model.coverImage,
         permissionLLM: model.permissionLLM,
         permissionAgent: model.permissionAgent,
         permissionReport: model.permissionReport,
