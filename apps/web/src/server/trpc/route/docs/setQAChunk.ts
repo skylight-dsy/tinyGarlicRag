@@ -22,6 +22,7 @@ export const SubmitAnswerSchema = z.object({
   kbName: z.string().min(1, "智能体名称不能为空"),
   source: z.string().optional(),
 });
+
 export const SubmitAnswerResponseSchema = z.object({
   status: z.string(),
   message: z.string(),
@@ -29,7 +30,7 @@ export const SubmitAnswerResponseSchema = z.object({
 });
 
 // 文件名生成
-const getBeijingTimeFileName = (question) => {
+const getBeijingTimeFileName = (question: string): string => {
   const utcDate = new Date();
   const beijingDate = new Date(utcDate.getTime() + 8 * 60 * 60 * 1000);
   const timeString = beijingDate.toISOString().replace(/[:-]|\.\d{3}|[TZ]/g, "");
@@ -38,6 +39,80 @@ const getBeijingTimeFileName = (question) => {
   shortQuestion = shortQuestion.replace(/[\\/:*?"<>|]/g, "");
   const hash = crypto.createHash("md5").update(question).digest("hex").slice(0, 8);
   return `${shortQuestion}-${hash}-${timeString}.txt`;
+};
+
+// 更新问题处理状态的辅助函数
+const updateQuestionStatus = async (
+  em: EntityManager,
+  questionId: number,
+  source: string,
+  knowledgeBase: KnowledgeBase,
+  newAnswer: string,
+): Promise<void> => {
+  switch (source) {
+    case "noAnswer": {
+      const unansweredQuestion = await em.findOne(UnansweredQuestion, {
+        id: questionId,
+        knowledgeBase: knowledgeBase,
+      });
+
+      if (unansweredQuestion) {
+        unansweredQuestion.isProcessed = true;
+        unansweredQuestion.createdAt = new Date();
+        unansweredQuestion.expertAnswer = newAnswer;
+        await em.persistAndFlush(unansweredQuestion);
+      }
+      break;
+    }
+
+    case "mentionedQuestion": {
+      const userConversation = await em.findOne(UserConversations, {
+        id: questionId,
+        knowledgeBase: knowledgeBase,
+      });
+
+      if (userConversation) {
+        userConversation.isProcessed = true;
+        userConversation.createTime = new Date();
+        userConversation.answer = newAnswer;
+        userConversation.expertAnswer = newAnswer;
+        await em.persistAndFlush(userConversation);
+      }
+      break;
+    }
+
+    case "userSatisfaction": {
+      const satisfactoryQuestion = await em.findOne(SatisfactoryQuestion, {
+        id: questionId,
+        knowledgeBase: knowledgeBase,
+      });
+
+      if (satisfactoryQuestion) {
+        satisfactoryQuestion.isProcessed = true;
+        satisfactoryQuestion.feedbackTime = new Date();
+        satisfactoryQuestion.satisfactoryAnswer = newAnswer;
+        satisfactoryQuestion.expertAnswer = newAnswer;
+        await em.persistAndFlush(satisfactoryQuestion);
+      }
+      break;
+    }
+
+    case "userDissatisfaction": {
+      const unsatisfactoryAnswer = await em.findOne(UnsatisfactoryAnswer, {
+        id: questionId,
+        knowledgeBase: knowledgeBase,
+      });
+
+      if (unsatisfactoryAnswer) {
+        unsatisfactoryAnswer.isProcessed = true;
+        unsatisfactoryAnswer.feedbackTime = new Date();
+        unsatisfactoryAnswer.unsatisfactoryAnswer = newAnswer;
+        unsatisfactoryAnswer.expertAnswer = newAnswer;
+        await em.persistAndFlush(unsatisfactoryAnswer);
+      }
+      break;
+    }
+  }
 };
 
 export const submitAnswerMethod = libraryAdminAuthProcedure
@@ -54,6 +129,16 @@ export const submitAnswerMethod = libraryAdminAuthProcedure
   .mutation(async ({ input }) => {
     const em: EntityManager = await forkEntityManager();
 
+    // 查找智能体
+    const knowledgeBase = await em.findOne(KnowledgeBase, { name: input.kbName });
+
+    if (!knowledgeBase) {
+      throw new TRPCError({
+        code: "NOT_FOUND",
+        message: "未找到对应的智能体",
+      });
+    }
+
     // 生成 .txt 文件
     const answerFileName = getBeijingTimeFileName(input.question);
     const answerFilePath = path.join("/tmp", answerFileName);
@@ -68,123 +153,72 @@ export const submitAnswerMethod = libraryAdminAuthProcedure
       });
     }
 
-    const fileBuffer = fs.readFileSync(answerFilePath);
-    const knowledgeBase = await em.findOne(KnowledgeBase, { name: input.kbName });
-
-    const formData = new FormData();
-    formData.append("file", fileBuffer, answerFileName);
-    formData.append("kb_id", knowledgeBase?.knowledgeBaseId);
-    formData.append("run", 1);
-
-    const headers = {
-      Authorization: "Bearer ragflow-NlYWJiYzk2YzY4NDExZWY4NjNhMDA1MD",
-      ...formData.getHeaders(),
-    };
-
-    const remoteResponse = await fetch(process.env.REMOTE_URL + "/v1/api/document/upload", {
-      method: "POST",
-      headers: headers,
-      body: formData,
-    });
-
-    const uploadData = (await remoteResponse.json()) as {
+    let uploadData: {
       data: { id: string; location: string };
       retcode: number;
       retmsg: string;
     };
 
-    if (uploadData.retcode !== 0) {
-      throw new TRPCError({
-        code: "INTERNAL_SERVER_ERROR",
-        message: `文件上传失败: ${uploadData.retmsg}`,
+    try {
+      const fileBuffer = fs.readFileSync(answerFilePath);
+
+      const formData = new FormData();
+      formData.append("file", fileBuffer, answerFileName);
+      formData.append("kb_id", knowledgeBase.knowledgeBaseId);
+      formData.append("run", 1);
+
+      const headers = {
+        Authorization: "Bearer ragflow-NlYWJiYzk2YzY4NDExZWY4NjNhMDA1MD",
+        ...formData.getHeaders(),
+      };
+
+      const remoteResponse = await fetch(process.env.REMOTE_URL + "/v1/api/document/upload", {
+        method: "POST",
+        headers: headers,
+        body: formData,
       });
+
+      uploadData = (await remoteResponse.json()) as {
+        data: { id: string; location: string };
+        retcode: number;
+        retmsg: string;
+      };
+
+      if (uploadData.retcode !== 0) {
+        throw new TRPCError({
+          code: "INTERNAL_SERVER_ERROR",
+          message: `文件上传失败: ${uploadData.retmsg}`,
+        });
+      }
+    } finally {
+      // 清理临时文件
+      try {
+        if (fs.existsSync(answerFilePath)) {
+          fs.unlinkSync(answerFilePath);
+        }
+      } catch {
+        // 忽略清理错误
+      }
     }
 
-    // 只更新 expertAnswer 字段（不再更新 answer 字段）
-    if (
-      input.questionId && (
-        input.source === "noAnswer" ||
-        input.source === "mentionedQuestion" ||
-        input.source === "userSatisfaction" ||
-        input.source === "userDissatisfaction"
-      )
-    ) {
-      (async () => {
-        try {
-          const knowledgeBase = await em.findOne(KnowledgeBase, { name: input.kbName });
-          if (!knowledgeBase) {
-            console.warn("未找到对应的智能体，无法更新状态");
-            return;
-          }
+    // 更新问题处理状态
+    const validSources = ["noAnswer", "mentionedQuestion", "userSatisfaction", "userDissatisfaction"];
 
-          if (input.source === "noAnswer") {
-            const unansweredQuestion = await em.findOne(UnansweredQuestion, {
-              id: input.questionId,
-              knowledgeBase: knowledgeBase,
-            });
-
-            if (unansweredQuestion) {
-              unansweredQuestion.isProcessed = true;
-              unansweredQuestion.createdAt = new Date();
-              unansweredQuestion.expertAnswer = input.answer; // 只更新专家答案
-              await em.persistAndFlush(unansweredQuestion);
-            } else {
-              console.warn("未找到匹配的未处理问题记录");
-            }
-          }
-
-          if (input.source === "mentionedQuestion") {
-            const userConversation = await em.findOne(UserConversations, {
-              id: input.questionId,
-              knowledgeBase: knowledgeBase,
-            });
-
-            if (userConversation) {
-              userConversation.isProcessed = true;
-              userConversation.createTime = new Date();
-              userConversation.expertAnswer = input.answer; // 只更新专家答案
-              await em.persistAndFlush(userConversation);
-              console.log("成功更新 UserConversations 的 isProcessed 状态及专家答案");
-            } else {
-              console.warn("未找到匹配的 UserConversations 记录");
-            }
-          }
-
-          if (input.source === "userSatisfaction") {
-            const satisfactoryQuestion = await em.findOne(SatisfactoryQuestion, {
-              id: input.questionId,
-              knowledgeBase: knowledgeBase,
-            });
-
-            if (satisfactoryQuestion) {
-              satisfactoryQuestion.isProcessed = true;
-              satisfactoryQuestion.feedbackTime = new Date();
-              satisfactoryQuestion.expertAnswer = input.answer; // 只更新专家答案
-              await em.persistAndFlush(satisfactoryQuestion);
-            } else {
-              console.warn("未找到匹配的未处理满意问题记录");
-            }
-          }
-
-          if (input.source === "userDissatisfaction") {
-            const unsatisfactoryAnswer = await em.findOne(UnsatisfactoryAnswer, {
-              id: input.questionId,
-              knowledgeBase: knowledgeBase,
-            });
-
-            if (unsatisfactoryAnswer) {
-              unsatisfactoryAnswer.isProcessed = true;
-              unsatisfactoryAnswer.feedbackTime = new Date();
-              unsatisfactoryAnswer.expertAnswer = input.answer; // 只更新专家答案
-              await em.persistAndFlush(unsatisfactoryAnswer);
-            } else {
-              console.warn("未找到匹配的未处理不满意问题记录");
-            }
-          }
-        } catch (err) {
-          console.error("更新问题状态时出错:", err);
-        }
-      })();
+    if (input.questionId && input.source && validSources.includes(input.source)) {
+      try {
+        await updateQuestionStatus(
+          em,
+          input.questionId,
+          input.source,
+          knowledgeBase,
+          input.answer,
+        );
+      } catch (err) {
+        throw new TRPCError({
+          code: "INTERNAL_SERVER_ERROR",
+          message: `更新问题状态失败: ${(err as Error).message}`,
+        });
+      }
     }
 
     return {

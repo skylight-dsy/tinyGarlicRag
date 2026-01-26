@@ -7,7 +7,7 @@ import dayjs from "dayjs";
 import { useState } from "react";
 import ReactMarkdown from "react-markdown";
 import useResponsiveTable from "src/hooks/useResponsiveTable";
-import { trpc } from "src/server/trpc/api"; // 请确保路径正确
+import { trpc } from "src/server/trpc/api";
 
 const { Content } = Layout;
 const { Title, Text } = Typography;
@@ -45,13 +45,13 @@ const UserSatisfactionStatistics: React.FC<UserSatisfactionStatisticsProps> = ({
     startDate: undefined as Date | undefined,
     endDate: undefined as Date | undefined,
   });
-  const [drawerVisible, setDrawerVisible] = useState(false); // 控制答案详情的显示
-  const [modalVisible, setModalVisible] = useState(false); // 控制 Modal 显示
-  const [currentAnswer, setCurrentAnswer] = useState<string>(""); // 当前显示的完整答案
-  const [currentFeedback, setCurrentFeedback] = useState<FeedbackData | null>(null); // 当前修改的反馈
-  const [newAnswer, setNewAnswer] = useState<string>(""); // 修改的答案
-  const [selectedRowKeys, setSelectedRowKeys] = useState<React.Key[]>([]); // 选择的Key
-  const [selectedQuestions, setSelectedQuestions] = useState<any[]>([]); // 选择的问题
+  const [drawerVisible, setDrawerVisible] = useState(false);
+  const [modalVisible, setModalVisible] = useState(false);
+  const [currentAnswer, setCurrentAnswer] = useState<string>("");
+  const [currentFeedback, setCurrentFeedback] = useState<FeedbackData | null>(null);
+  const [newAnswer, setNewAnswer] = useState<string>("");
+  const [selectedRowKeys, setSelectedRowKeys] = useState<React.Key[]>([]);
+  const [selectedQuestions, setSelectedQuestions] = useState<any[]>([]);
 
   const GlobalStyle = useResponsiveTable(setPageSize);
 
@@ -69,7 +69,6 @@ const UserSatisfactionStatistics: React.FC<UserSatisfactionStatisticsProps> = ({
     },
   );
 
-  // 使用 useQuery 来获取数据
   const { refetch } = trpc.chat.getUserSatisfactionFeedback.useQuery(
     {
       knowledgeBase: knowledgeBaseName,
@@ -82,7 +81,7 @@ const UserSatisfactionStatistics: React.FC<UserSatisfactionStatisticsProps> = ({
       pageSize: pageSize,
     },
     {
-      enabled: !!knowledgeBaseName, // 智能体名称非空时加载
+      enabled: !!knowledgeBaseName,
       onSuccess: (responseData) => {
         if (responseData) {
           const { data: items, pagination } = responseData;
@@ -96,7 +95,7 @@ const UserSatisfactionStatistics: React.FC<UserSatisfactionStatisticsProps> = ({
               date: item.date,
               feedback: item.feedback,
               status: item.status,
-              answer: item.answer, // 将答案包含到数据中
+              answer: item.answer,
             })),
           );
           setTotalPagination(pagination.total);
@@ -108,7 +107,6 @@ const UserSatisfactionStatistics: React.FC<UserSatisfactionStatisticsProps> = ({
     },
   );
 
-  // 处理分页变化
   const handlePageChange = (page: number, pageSize: number) => {
     setCurrentPage(page);
     setPageSize(pageSize);
@@ -121,34 +119,30 @@ const UserSatisfactionStatistics: React.FC<UserSatisfactionStatisticsProps> = ({
     });
   };
 
-  // 处理筛选
   const handleFilter = (newFilters: Partial<typeof filters>) => {
     setFilters({ ...filters, ...newFilters });
     setCurrentPage(1);
   };
 
-  // 打开 Drawer 查看答案详情
   const showFullAnswer = (answer: string) => {
     setCurrentAnswer(answer);
     setDrawerVisible(true);
   };
 
-  // 关闭答案详情 Drawer
   const closeDrawer = () => {
     setDrawerVisible(false);
     setCurrentAnswer("");
   };
 
-  // 打开 Modal 修改答案
   const openEditModal = (record: FeedbackData) => {
     setCurrentFeedback(record);
-    setNewAnswer(record.answer); // 设置初始值为当前答案
+    setNewAnswer(record.answer);
     setModalVisible(true);
   };
 
   const submitAnswerMethod = trpc.docs.submitAnswerMethod.useMutation();
 
-  // 提交修改答案
+  // ✅ 修复：添加 questionId 参数
   const submitNewAnswer = async () => {
     if (!currentFeedback) return;
 
@@ -156,8 +150,26 @@ const UserSatisfactionStatistics: React.FC<UserSatisfactionStatisticsProps> = ({
       ? "userSatisfaction"
       : "userDissatisfaction";
 
+    // 从 currentFeedback.key 获取 questionId
+    const questionId = Number(currentFeedback.key);
+
+    // 调试日志
+    console.log("提交答案参数:", {
+      questionId,
+      question: currentFeedback.question,
+      answer: newAnswer,
+      kbName: knowledgeBaseName,
+      source,
+    });
+
+    if (!questionId || isNaN(questionId)) {
+      message.error("无效的问题 ID");
+      return;
+    }
+
     try {
       await submitAnswerMethod.mutateAsync({
+        questionId, // ✅ 添加 questionId
         question: currentFeedback.question,
         answer: newAnswer,
         kbName: knowledgeBaseName,
@@ -165,11 +177,12 @@ const UserSatisfactionStatistics: React.FC<UserSatisfactionStatisticsProps> = ({
       });
 
       message.success("答案修改成功");
-      setModalVisible(false); // 关闭 Modal
-      setNewAnswer(""); // 清空输入框
+      setModalVisible(false);
+      setNewAnswer("");
+      setCurrentFeedback(null);
 
-      // 重新加载数据
       await refetch();
+      await feedbackCountQuery.refetch();
     } catch (error: any) {
       message.error(`修改答案失败: ${error.message}`);
     }
@@ -188,7 +201,6 @@ const UserSatisfactionStatistics: React.FC<UserSatisfactionStatisticsProps> = ({
 
       message.success("修改问题状态成功");
 
-      // 更新当前问题的状态
       await refetch();
       await feedbackCountQuery.refetch();
 
@@ -249,7 +261,7 @@ const UserSatisfactionStatistics: React.FC<UserSatisfactionStatisticsProps> = ({
             { label: <Tag color="red">未处理</Tag>, value: "未处理" },
           ]}
           onChange={(value) => {
-            handleProcess(value, record.key);
+            handleProcess(value, Number(record.key)); // ✅ 确保转换为数字
           }}
         >
           {status}
@@ -375,19 +387,19 @@ const UserSatisfactionStatistics: React.FC<UserSatisfactionStatisticsProps> = ({
         <Space style={{ marginBottom: "20px" }}>
           <Button
             onClick={() => {
-              handleProcess("已处理", selectedQuestions.map((q) => q.key as number));
+              handleProcess("已处理", selectedQuestions.map((q) => Number(q.key)));
               handleRowSelect([], []);
             }}
           >
-            批量设为“已处理”
+            批量设为"已处理"
           </Button>
           <Button
             onClick={() => {
-              handleProcess("未处理", selectedQuestions.map((q) => q.key as number));
+              handleProcess("未处理", selectedQuestions.map((q) => Number(q.key)));
               handleRowSelect([], []);
             }}
           >
-            批量设为“未处理”
+            批量设为"未处理"
           </Button>
         </Space>
       )}
@@ -415,25 +427,28 @@ const UserSatisfactionStatistics: React.FC<UserSatisfactionStatisticsProps> = ({
         />
       </div>
 
-      {/* 答案详情 Drawer */}
       <Drawer
         title="答案详情"
         placement="right"
         width={600}
         onClose={closeDrawer}
-        visible={drawerVisible}
+        open={drawerVisible} // ✅ 修复：visible -> open (antd v5)
       >
         <ReactMarkdown>{currentAnswer}</ReactMarkdown>
       </Drawer>
 
-      {/* 修改答案 Modal */}
       <Modal
         title="修改答案"
-        visible={modalVisible}
-        onCancel={() => setModalVisible(false)}
+        open={modalVisible} // ✅ 修复：visible -> open (antd v5)
+        onCancel={() => {
+          setModalVisible(false);
+          setCurrentFeedback(null);
+          setNewAnswer("");
+        }}
         onOk={submitNewAnswer}
         okText="提交"
         cancelText="取消"
+        confirmLoading={submitAnswerMethod.isLoading} // ✅ 添加加载状态
       >
         <Text strong>问题：</Text>
         <Text>{currentFeedback?.question}</Text>
