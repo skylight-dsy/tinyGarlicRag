@@ -171,7 +171,7 @@ export async function handleGenerateReportClick({
           essay: partialContent,
         });
       } catch (e) {
-        antMessage.error("自动保存失败");
+        console.error(e);
       }
     },
   });

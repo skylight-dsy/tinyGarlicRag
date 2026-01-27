@@ -1,6 +1,6 @@
 import "katex/dist/katex.min.css";
 
-import { List } from "antd";
+import { List, message } from "antd";
 import type { TextAreaRef } from "antd/es/input/TextArea";
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { Message } from "src/models/message";
@@ -12,7 +12,6 @@ import AssistantMessageCard from "./AssistantMessageCard";
 import ReportContentPanel from "./Components/ReportContentPanel";
 import ReportOutlineCard from "./ReportOutlineCard";
 import UserMessageCardContainer from "./UserMessageCardContainer";
-
 
 interface MessageListContainerProps {
   isSending: boolean;
@@ -173,31 +172,92 @@ const MessageListContainer: React.FC<MessageListContainerProps> = ({
     }));
   }, []);
 
+  // 报告相关状态
   const [reportMessageId, setReportMessageId] = useState<number | null>(null);
   const [reportTitle, setReportTitle] = useState<string>("报告");
+  const [loadError, setLoadError] = useState<string>("");
 
-  const { data, isLoading, error } = trpc.chat.getEssay.useQuery(
+  // 查询报告内容
+  const { data, isLoading, error, refetch } = trpc.chat.getEssay.useQuery(
     { messageId: reportMessageId! },
-    { enabled: reportMessageId !== null },
+    {
+      enabled: reportMessageId !== null && fullReportVisible === true,
+      retry: 1, // 只重试一次
+      retryDelay: 1000,
+    },
   );
 
+  // 处理显示完整报告
   const handleShowFullReport = useCallback((title: string, messageId: number) => {
     setReportTitle(title);
     setReportMessageId(messageId);
+    setLoadError(""); // 清除之前的错误
+    setFullReportContent(""); // 清除之前的内容
     setFullReportVisible(true);
     setFullReportLoading(true);
-  }, [setFullReportVisible, setFullReportLoading]);
+  }, [setFullReportVisible, setFullReportLoading, setFullReportContent]);
 
+  // 处理关闭报告面板
+  const handleCloseReport = useCallback(() => {
+    setReportMessageId(null);
+    setLoadError("");
+    setFullReportContent("");
+    setFullReportLoading(false);
+    onCloseReportContent?.();
+  }, [onCloseReportContent, setFullReportContent, setFullReportLoading]);
+
+  // 处理重试
+  const handleRetryLoad = useCallback(() => {
+    if (reportMessageId) {
+      setLoadError("");
+      setFullReportLoading(true);
+      refetch();
+    }
+  }, [reportMessageId, refetch, setFullReportLoading]);
+
+  // 处理查询结果
   useEffect(() => {
-    if (data) {
-      setFullReportContent(data.essay ?? "报告内容为空");
-      setFullReportLoading(false);
+    if (!fullReportVisible) {
+      return;
     }
+
+    if (isLoading) {
+      setFullReportLoading(true);
+      return;
+    }
+
     if (error) {
-      setFullReportContent("获取报告全文失败");
+      const errorMessage = error.message || "获取报告失败";
+      // 判断是否是报告还在生成中
+      if (errorMessage.includes("生成中") || errorMessage.includes("not found")) {
+        setLoadError("报告正在生成中，请稍后再试");
+      } else {
+        setLoadError(errorMessage);
+      }
+      setFullReportContent("");
+      setFullReportLoading(false);
+      return;
+    }
+
+    if (data) {
+      if (data.essay) {
+        setFullReportContent(data.essay);
+        setLoadError("");
+      } else {
+        setLoadError("报告内容为空，可能还在生成中");
+        setFullReportContent("");
+      }
       setFullReportLoading(false);
     }
-  }, [data, error, setFullReportContent, setFullReportLoading]);
+  }, [data, error, isLoading, fullReportVisible, setFullReportContent, setFullReportLoading]);
+
+  // 当面板关闭时，重置状态
+  useEffect(() => {
+    if (!fullReportVisible) {
+      setReportMessageId(null);
+      setLoadError("");
+    }
+  }, [fullReportVisible]);
 
   // 使用 useCallback 包装 onChange
   const handleReportChange = useCallback(
@@ -337,9 +397,11 @@ const MessageListContainer: React.FC<MessageListContainerProps> = ({
         <ReportContentPanel
           reportTitle={reportTitle}
           fullReportContent={fullReportContent}
-          onCloseReportContent={onCloseReportContent}
+          onCloseReportContent={handleCloseReport}
           fullReportLoading={fullReportLoading}
-          isStatic={!!reportMessageId}
+          isStatic={!!reportMessageId && !!data?.essay}
+          loadError={loadError}
+          onRetry={handleRetryLoad}
         />
       </SplitLayout>
     );
@@ -361,7 +423,6 @@ const MessageListContainer: React.FC<MessageListContainerProps> = ({
 const SplitLayout = styled.div<{ fullReportVisible: boolean }>`
   display: flex;
   height: ${({ fullReportVisible }) => (fullReportVisible ? "100%" : "80vh")};
-  // min-height: 600px;
 `;
 
 const LeftPanel = styled.div`
@@ -373,11 +434,11 @@ const LeftPanel = styled.div`
   position: relative;
 `;
 
-
-const MessageContainer = styled.div<{ fullReportVisible?: boolean, showReport?: boolean }>`
+const MessageContainer = styled.div<{ fullReportVisible?: boolean; showReport?: boolean }>`
   position: relative;
   flex-grow: 1;
-  padding-bottom: ${({ fullReportVisible, showReport }) => fullReportVisible ? "0" : showReport ? "50px" : "20px"};
+  padding-bottom: ${({ fullReportVisible, showReport }) =>
+    fullReportVisible ? "0" : showReport ? "50px" : "20px"};
   width: 95%;
   max-width: 800px;
   margin: 0 auto;
@@ -386,7 +447,6 @@ const MessageContainer = styled.div<{ fullReportVisible?: boolean, showReport?: 
   transition: height 0.5s ease;
   overflow: auto;
 
-  // 隐藏滚动条
   ${({ fullReportVisible }) =>
     fullReportVisible &&
     `
@@ -397,7 +457,6 @@ const MessageContainer = styled.div<{ fullReportVisible?: boolean, showReport?: 
     }
   `}
 `;
-
 
 const ListItem = styled(List.Item)`
   & > .ant-list-item {
