@@ -99,7 +99,7 @@ export const getAllUsersInDepartment = libraryAdminAuthProcedure
         whereClause.role = role;
       }
 
-      const allUsers = await em.find(User, whereClause, { populate: ["department"]});
+      const allUsers = await em.find(User, whereClause, { populate: ["department.parent.parent"]});
 
       const userMap = new Map<number, any>();
       for (const user of allUsers) {
