@@ -42,7 +42,8 @@ export async function handleSendReportMessage({
       question: string;
       knowledgeBaseName: string;
       conversationId: string;
-      report?: Report; // 新增
+      report?: Report;
+      modelName?: string; // 新增：用于Token统计
       [key: string]: any;
     }) => Promise<any>;
   };
@@ -122,6 +123,7 @@ export async function handleSendReportMessage({
       knowledgeBaseName: "智慧报告",
       conversationId,
       report: reportRes,
+      modelName: model, // 传递模型名用于Token统计
     });
     let id: number | undefined = undefined;
     if (putRes?.id) {

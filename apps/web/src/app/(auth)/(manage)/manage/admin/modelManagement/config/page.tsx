@@ -469,14 +469,51 @@ export default function ConfigModelPage() {
       { const usageHistory = usageHistoryData?.data || [];
         const totalTokenUsage = usageHistory.reduce((sum, item) => sum + item.tokenUsage, 0);
         const totalInvokeTimes = usageHistory.reduce((sum, item) => sum + item.invokeTimes, 0);
-        const avgTokenUsage = usageHistory.length > 0 ? Math.round(totalTokenUsage / usageHistory.length) : 0;
-        const avgInvokeTimes = usageHistory.length > 0 ? Math.round(totalInvokeTimes / usageHistory.length) : 0;
 
-        // 准备图表数据
-        const chartData = usageHistory.map((item) => ({
-          date: item.date,
-          value: item.tokenUsage,
-        }));
+        // 计算天数
+        let dayCount = 1;
+        if (dateRange?.[0] && dateRange[1]) {
+          const startDate = new Date(dateRange[0]);
+          const endDate = new Date(dateRange[1]);
+          dayCount = Math.ceil((endDate.getTime() - startDate.getTime()) / (1000 * 60 * 60 * 24)) + 1;
+        } else {
+          dayCount = usageHistory.length > 0 ? usageHistory.length : 1;
+        }
+
+        // 计算日均数据，保留一位小数
+        const avgTokenUsage = dayCount > 0 ? (totalTokenUsage / dayCount).toFixed(1) : "0.0";
+        const avgInvokeTimes = dayCount > 0 ? (totalInvokeTimes / dayCount).toFixed(1) : "0.0";
+
+        // 准备图表数据，确保0值也显示
+        let chartData = [];
+        if (dateRange?.[0] && dateRange[1]) {
+          // 如果选择了日期范围，生成完整的日期序列
+          const startDate = new Date(dateRange[0]);
+          const endDate = new Date(dateRange[1]);
+          const dateMap = new Map();
+
+          // 将现有数据放入Map中
+          usageHistory.forEach((item) => {
+            dateMap.set(item.date, item.tokenUsage || 0);
+          });
+
+          // 生成完整的日期序列
+          for (let d = new Date(startDate); d <= endDate; d.setDate(d.getDate() + 1)) {
+            const dateStr = d.toISOString().split("T")[0];
+            // @ts-ignore
+            chartData.push({
+              date: dateStr,
+              value: dateMap.get(dateStr) || 0,
+            });
+          }
+        } else {
+          // 如果没有选择日期范围，使用原有数据
+          // @ts-ignore
+          chartData = usageHistory.map((item) => ({
+            date: item.date,
+            value: item.tokenUsage || 0,
+          }));
+        }
 
         console.log("图表数据:", chartData);
 
@@ -544,7 +581,7 @@ export default function ConfigModelPage() {
                 <StatsIcon />
                 <StatsContent>
                   <StatsLabel>日均用量</StatsLabel>
-                  <StatsValue>{avgTokenUsage.toLocaleString()} Tokens</StatsValue>
+                  <StatsValue>{parseFloat(avgTokenUsage).toLocaleString()} Tokens</StatsValue>
                 </StatsContent>
               </StatsCard>
             </StatsRow>
@@ -588,7 +625,7 @@ export default function ConfigModelPage() {
                 <StatsIcon />
                 <StatsContent>
                   <StatsLabel>日均调用次数</StatsLabel>
-                  <StatsValue>{avgInvokeTimes.toLocaleString()}</StatsValue>
+                  <StatsValue>{avgInvokeTimes}</StatsValue>
                 </StatsContent>
               </StatsCard>
             </StatsRow>

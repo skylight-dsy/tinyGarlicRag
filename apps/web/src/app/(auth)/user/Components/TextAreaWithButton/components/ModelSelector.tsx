@@ -25,8 +25,6 @@ export const ModelSelector: React.FC<ModelSelectorProps> = ({
   hasKnowledgeBase,
   showReport,
 }) => {
-  if (showReport) return null;
-
   return (
     <ConfigProvider
       theme={{
@@ -48,19 +46,21 @@ export const ModelSelector: React.FC<ModelSelectorProps> = ({
             optionLabelProp="label"
           />
         )}
-        <Tooltip title={hasKnowledgeBase ? "" : "当前系统没有分配给您智能体"}>
-          <SearchButton
-            type="text"
-            onClick={() => setIsKnowledgeSearch(!isKnowledgeSearch)}
-            icon={<AdminIcon />}
-            pressed={isKnowledgeSearch}
-            isDarkMode={false}
-            isMobile={false}
-            disabled={!hasKnowledgeBase}
-          >
-            搜索智能体
-          </SearchButton>
-        </Tooltip>
+        {!showReport && (
+          <Tooltip title={hasKnowledgeBase ? "" : "当前系统没有分配给您智能体"}>
+            <SearchButton
+              type="text"
+              onClick={() => setIsKnowledgeSearch(!isKnowledgeSearch)}
+              icon={<AdminIcon />}
+              pressed={isKnowledgeSearch}
+              isDarkMode={false}
+              isMobile={false}
+              disabled={!hasKnowledgeBase}
+            >
+              搜索智能体
+            </SearchButton>
+          </Tooltip>
+        )}
       </LeftButtonGroup>
     </ConfigProvider>
   );
