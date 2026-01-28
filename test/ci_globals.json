@@ -52,6 +52,26 @@
     {
       "key": "remoteIdForKBPermission",
       "value": ""
+    },
+    {
+      "key": "answer_response",
+      "value": "-1",
+      "type": "default"
+    },
+    {
+      "key": "answer_response_1",
+      "value": "-1",
+      "type": "default"
+    },
+    {
+      "key": "answer_response_2",
+      "value": "-1",
+      "type": "default"
+    },
+    {
+      "key": "new_name",
+      "value": "我是new_name",
+      "type": "default"
     }
   ],
   "_postman_variable_scope": "globals",

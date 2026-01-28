@@ -1,0 +1,507 @@
+{
+	"info": {
+		"_postman_id": "d93ccd4f-eb92-4b5c-8bfd-ca9917cdac31",
+		"name": "case_query_answer_formula",
+		"schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+	},
+	"item": [
+		{
+			"name": "create_Conversation_With_Model",
+			"event": [
+				{
+					"listen": "prerequest",
+					"script": {
+						"exec": [
+							""
+						],
+						"type": "text/javascript"
+					}
+				},
+				{
+					"listen": "test",
+					"script": {
+						"exec": [
+							"var response = pm.response.json();\r",
+							"\r",
+							"var conversationId = response[0].result.data.json.conversationId;\r",
+							"pm.globals.set(\"conversationId\", conversationId);\r",
+							"\r",
+							"console.log(\"conversationId:\", conversationId);\r",
+							"\r",
+							"pm.test(\"Status code is 200\", function () {\r",
+							"    pm.response.to.have.status(200);\r",
+							"});\r",
+							"\r",
+							"pm.test(\"status is 'success'\", function () {\r",
+							"    pm.expect(response[0].result.data.json.status).to.equal(\"success\");\r",
+							"});\r",
+							"\r",
+							"pm.test(\"message is '会话创建成功'\", function () {\r",
+							"    pm.expect(response[0].result.data.json.message).to.equal(\"会话创建成功\");\r",
+							"});\r",
+							"\r",
+							"pm.test(`conversationId: ${conversationId}`, function () {\r",
+							"    pm.expect(conversationId).to.be.a('string');\r",
+							"});\r",
+							"\r",
+							"// 3. 计算响应时间 & TTFB（这里用 Postman 内置 responseTime）\r",
+							"const responseTimeMs = pm.response.responseTime; // 整个请求耗时 (ms)\r",
+							"\r",
+							"// 格式化：显示 “x分 y.yy秒”（不足1分钟则“0分 y.yy秒”）\r",
+							"function formatMinSec(ms) {\r",
+							"    const totalSeconds = ms / 1000;\r",
+							"    const minutes = Math.floor(totalSeconds / 60);\r",
+							"    const seconds = totalSeconds - minutes * 60; // 保留小数\r",
+							"    return `${minutes}分 ${seconds.toFixed(2)}秒`;\r",
+							"}\r",
+							"\r",
+							"// 断言 + 展示\r",
+							"pm.test(`响应总时间: ${formatMinSec(responseTimeMs)}（${responseTimeMs} ms）`, function () {\r",
+							"    pm.expect(responseTimeMs).to.be.a(\"number\");\r",
+							"    pm.expect(responseTimeMs).to.be.above(0);\r",
+							"});"
+						],
+						"type": "text/javascript"
+					}
+				}
+			],
+			"request": {
+				"method": "POST",
+				"header": [
+					{
+						"key": "Accept",
+						"value": "*/*",
+						"type": "text"
+					},
+					{
+						"key": "Accept-Language",
+						"value": "zh-CN,zh;q=0.9",
+						"type": "text"
+					},
+					{
+						"key": "Connection",
+						"value": "keep-alive",
+						"type": "text"
+					},
+					{
+						"key": "Origin",
+						"value": "http://{{frontIp}}:{{frontPort}}",
+						"type": "text"
+					},
+					{
+						"key": "Referer",
+						"value": "http://{{frontIp}}:{{frontPort}}/login",
+						"type": "text"
+					},
+					{
+						"key": "User-Agent",
+						"value": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/134.0.0.0 Safari/537.36",
+						"type": "text"
+					},
+					{
+						"key": "content-type",
+						"value": "application/json",
+						"type": "text"
+					},
+					{
+						"key": "Cookie",
+						"value": "token={{token}}",
+						"type": "text"
+					}
+				],
+				"body": {
+					"mode": "raw",
+					"raw": "{\r\n    \"0\": {\r\n        \"json\": {\r\n            \"conversationName\": \"你好，请帮我总结下以下内容\",\r\n            \"llmId\": \"deepseek-v3\"\r\n        }\r\n    }\r\n}",
+					"options": {
+						"raw": {
+							"language": "json"
+						}
+					}
+				},
+				"url": {
+					"raw": "http://{{frontIp}}:{{frontPort}}/api/trpc/chat.createConversationWithModel?batch=1",
+					"protocol": "http",
+					"host": [
+						"{{frontIp}}"
+					],
+					"port": "{{frontPort}}",
+					"path": [
+						"api",
+						"trpc",
+						"chat.createConversationWithModel"
+					],
+					"query": [
+						{
+							"key": "batch",
+							"value": "1"
+						}
+					]
+				}
+			},
+			"response": []
+		},
+		{
+			"name": "send_first_query_to_module",
+			"event": [
+				{
+					"listen": "test",
+					"script": {
+						"exec": [
+							"// 1. 校验状态码\r",
+							"pm.test(\"Status code is 200\", function () {\r",
+							"    pm.response.to.have.status(200);\r",
+							"});\r",
+							"\r",
+							"// 2. 打印常用集合变量\r",
+							"console.log(\"conversationId:\", pm.globals.get(\"conversationId\"));\r",
+							"\r",
+							"// 3. 计算响应时间 & TTFB（这里用 Postman 内置 responseTime）\r",
+							"const responseTimeMs = pm.response.responseTime; // 整个请求耗时 (ms)\r",
+							"\r",
+							"// 格式化：显示 “x分 y.yy秒”（不足1分钟则“0分 y.yy秒”）\r",
+							"function formatMinSec(ms) {\r",
+							"    const totalSeconds = ms / 1000;\r",
+							"    const minutes = Math.floor(totalSeconds / 60);\r",
+							"    const seconds = totalSeconds - minutes * 60; // 保留小数\r",
+							"    return `${minutes}分 ${seconds.toFixed(2)}秒`;\r",
+							"}\r",
+							"\r",
+							"// 断言 + 展示\r",
+							"pm.test(`响应总时间: ${formatMinSec(responseTimeMs)}（${responseTimeMs} ms）`, function () {\r",
+							"    pm.expect(responseTimeMs).to.be.a(\"number\");\r",
+							"    pm.expect(responseTimeMs).to.be.above(0);\r",
+							"});\r",
+							"\r",
+							"// 解析 SSE 响应并拼接 content\r",
+							"let raw = pm.response.text();\r",
+							"let lines = raw.split(\"\\n\");\r",
+							"let fullContent = \"\";\r",
+							"\r",
+							"lines.forEach(line => {\r",
+							"    if (line.startsWith(\"data: \")) {\r",
+							"        let jsonStr = line.replace(\"data: \", \"\").trim();\r",
+							"        try {\r",
+							"            let obj = JSON.parse(jsonStr);\r",
+							"            if (obj.choices && obj.choices[0].delta && obj.choices[0].delta.content) {\r",
+							"                // 将真实换行替换为 \\n，保留文本内容\r",
+							"                fullContent += obj.choices[0].delta.content.replace(/\\n/g, \"\\\\n\");\r",
+							"            }\r",
+							"        } catch (e) {\r",
+							"            // 忽略非 JSON 行\r",
+							"        }\r",
+							"    }\r",
+							"});\r",
+							"\r",
+							"// 判断是否需要替换双引号\r",
+							"let modified = false;\r",
+							"if (fullContent.includes('\"')) {\r",
+							"    fullContent = fullContent.replace(/\"/g, \"'\");\r",
+							"    modified = true;\r",
+							"}\r",
+							"\r",
+							"// 保存结果\r",
+							"pm.globals.set(\"answer_response\", fullContent);\r",
+							"\r",
+							"// 打印调试\r",
+							"console.log(\"提取后的内容:\", fullContent);\r",
+							"console.log(\"是否替换过双引号:\", modified);\r",
+							"\r",
+							"// 测试与提示\r",
+							"pm.test(\"响应中包含 content 字段\", function () {\r",
+							"    pm.expect(fullContent.length).to.be.above(0);\r",
+							"\r",
+							"    if (pm.variables.get(\"answer_modified\") === true) {\r",
+							"        console.log(\"已将回答中双引号替换为单引号！\");\r",
+							"    } else {\r",
+							"        console.log(\"回答无需修改格式！\");\r",
+							"    }\r",
+							"});\r",
+							"\r",
+							"// 4. 大模型问答异常检测：只检测第一句话（开头）\r",
+							"pm.test(\"大模型问答异常检测（仅首句）\", function () {\r",
+							"    // 兜底：防止 fullContent 不是 string\r",
+							"    fullContent = (fullContent === undefined || fullContent === null) ? \"\" : String(fullContent);\r",
+							"\r",
+							"    // 1) 空内容直接判异常\r",
+							"    if (fullContent.trim().length === 0) {\r",
+							"        pm.expect.fail(\"大模型问答异常：fullContent 为空（未提取到任何 content）\");\r",
+							"    }\r",
+							"\r",
+							"    // 2) 取第一句话/第一行\r",
+							"    // 你上游把换行替换成了 \"\\\\n\"，所以这里用 \"\\\\n\" 切\r",
+							"    const firstLine = fullContent.split(/\\\\n/)[0] || \"\";\r",
+							"    // 再按中英文句末标点切第一句（可选）\r",
+							"    const firstSentence = (firstLine.split(/[。！？.!?]/)[0] || \"\").trim();\r",
+							"\r",
+							"    // 3) 只检测“开头”，^\\s* 表示允许开头有空格，\\b 保证是词边界，避免匹配到 \"terror\" 这种\r",
+							"    const reHead = /^\\s*(fail|failed|failure|error|exception|traceback|stack\\s*trace)\\b/i;\r",
+							"\r",
+							"    if (reHead.test(firstSentence)) {\r",
+							"        // 返回首句片段（别太长）\r",
+							"        const snippet = firstSentence.slice(0, 200);\r",
+							"        pm.expect.fail(`大模型问答异常：首句开头命中异常关键词；首句：${snippet}`);\r",
+							"    }\r",
+							"});\r",
+							"\r",
+							"// 5. 校验答案必须包含：\\sqrt{\\frac{1}{2}  且（包含 0.7071... 或 \\frac{\\sqrt{2}}{2} 任一）\r",
+							"pm.test(\"答案校验（包含 sqrt(1/2) 且 0.7071... 或 sqrt2/2 任一）\", function () {\r",
+							"    // 0) 兜底：fullContent 可能为空/非字符串\r",
+							"    const text = (fullContent === undefined || fullContent === null) ? \"\" : String(fullContent);\r",
+							"\r",
+							"    // 1) 归一化：折叠空白，便于匹配含空格/换行的 LaTeX\r",
+							"    const norm = text.replace(/\\s+/g, \" \").trim();\r",
+							"\r",
+							"    const reSqrtHalfLatex = /\\\\sqrt\\{\\\\frac\\{1\\}\\{2\\}\\}/;\r",
+							"\r",
+							"    const reDecimal = /(?<!\\d)0\\.7071\\d*(?!\\d)/;\r",
+							"\r",
+							"    const reSqrt2Over2Latex = /\\\\frac\\{\\\\sqrt\\{2\\}\\}\\{2\\}/;\r",
+							"\r",
+							"    // 5) 判定逻辑：必须包含 sqrt(1/2) 且（包含小数 或 sqrt2/2）\r",
+							"    const hasSqrtHalf = reSqrtHalfLatex.test(norm);\r",
+							"    const hasDecimal = reDecimal.test(norm);\r",
+							"    const hasSqrt2Over2 = reSqrt2Over2Latex.test(norm);\r",
+							"\r",
+							"    const hit = hasSqrtHalf && (hasDecimal || hasSqrt2Over2);\r",
+							"\r",
+							"    if (!hit) {\r",
+							"        const snippet = norm.slice(0, 300);\r",
+							"        pm.expect.fail(\r",
+							"            \"答案校验失败：要求同时满足：\\n\" +\r",
+							"            \"1) 出现 \\\\\\\\sqrt{\\\\\\\\frac{1}{2}}（允许空格）\\n\" +\r",
+							"            \"2) 且出现 0.7071... 或 \\\\\\\\frac{\\\\\\\\sqrt{2}}{2} 任一\\n\" +\r",
+							"            `命中情况：sqrtHalf=${hasSqrtHalf}, decimal=${hasDecimal}, sqrt2/2=${hasSqrt2Over2}\\n` +\r",
+							"            `content片段：${snippet}`\r",
+							"        );\r",
+							"    }\r",
+							"});\r",
+							"console.log(\"RAW:\", JSON.stringify(fullContent).slice(0, 300));\r",
+							"\r",
+							""
+						],
+						"type": "text/javascript"
+					}
+				},
+				{
+					"listen": "prerequest",
+					"script": {
+						"exec": [
+							""
+						],
+						"type": "text/javascript"
+					}
+				}
+			],
+			"request": {
+				"method": "POST",
+				"header": [
+					{
+						"key": "Accept",
+						"value": "*/*",
+						"type": "text"
+					},
+					{
+						"key": "Accept-Language",
+						"value": "zh-CN,zh;q=0.9",
+						"type": "text"
+					},
+					{
+						"key": "Connection",
+						"value": "keep-alive",
+						"type": "text"
+					},
+					{
+						"key": "Origin",
+						"value": "http://{{frontIp}}:{{frontPort}}",
+						"type": "text"
+					},
+					{
+						"key": "Referer",
+						"value": "http://{{frontIp}}:{{frontPort}}/login",
+						"type": "text"
+					},
+					{
+						"key": "User-Agent",
+						"value": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/134.0.0.0 Safari/537.36",
+						"type": "text"
+					},
+					{
+						"key": "content-type",
+						"value": "application/json",
+						"type": "text"
+					},
+					{
+						"key": "Cookie",
+						"value": "token={{token}}",
+						"type": "text"
+					}
+				],
+				"body": {
+					"mode": "raw",
+					"raw": "{\r\n    \"conversation_id\": \"{{conversationId}}\",\r\n    \"api_key\": \"123456\",\r\n    \"messages\": [\r\n        {\r\n            \"role\": \"system\",\r\n            \"content\": \"你是AI助手,为用户提供帮助\"\r\n        },\r\n        {\r\n            \"role\": \"user\",\r\n            \"content\": \"我想知道根号1/2约等于多少，用latex完整表达出来\"\r\n        }\r\n    ],\r\n    \"model\": \"deepseek-v3\",\r\n    \"uploadResult\": [],\r\n    \"uploadedFiles\": []\r\n}",
+					"options": {
+						"raw": {
+							"language": "json"
+						}
+					}
+				},
+				"url": {
+					"raw": "http://{{frontIp}}:{{frontPort}}/api/sendQueryToModel",
+					"protocol": "http",
+					"host": [
+						"{{frontIp}}"
+					],
+					"port": "{{frontPort}}",
+					"path": [
+						"api",
+						"sendQueryToModel"
+					]
+				}
+			},
+			"response": []
+		},
+		{
+			"name": "delete_conversation",
+			"event": [
+				{
+					"listen": "prerequest",
+					"script": {
+						"exec": [
+							""
+						],
+						"type": "text/javascript"
+					}
+				},
+				{
+					"listen": "test",
+					"script": {
+						"exec": [
+							"// 1. 校验状态码\r",
+							"pm.test(\"Status code is 200\", function () {\r",
+							"    pm.response.to.have.status(200);\r",
+							"});\r",
+							"\r",
+							"// 3. 计算响应时间 & TTFB（这里用 Postman 内置 responseTime）\r",
+							"const responseTimeMs = pm.response.responseTime; // 整个请求耗时 (ms)\r",
+							"\r",
+							"// 格式化：显示 “x分 y.yy秒”（不足1分钟则“0分 y.yy秒”）\r",
+							"function formatMinSec(ms) {\r",
+							"    const totalSeconds = ms / 1000;\r",
+							"    const minutes = Math.floor(totalSeconds / 60);\r",
+							"    const seconds = totalSeconds - minutes * 60; // 保留小数\r",
+							"    return `${minutes}分 ${seconds.toFixed(2)}秒`;\r",
+							"}\r",
+							"\r",
+							"// 断言 + 展示\r",
+							"pm.test(`响应总时间: ${formatMinSec(responseTimeMs)}（${responseTimeMs} ms）`, function () {\r",
+							"    pm.expect(responseTimeMs).to.be.a(\"number\");\r",
+							"    pm.expect(responseTimeMs).to.be.above(0);\r",
+							"});\r",
+							"\r",
+							"//判断返回内容中，status为success,message为对话删除成功\r",
+							"// 4. 校验返回内容：status = success 且 message = 对话删除成功\r",
+							"pm.test(\"返回内容校验：status=success, message=对话删除成功\", function () {\r",
+							"    let body;\r",
+							"    try {\r",
+							"        body = pm.response.json();\r",
+							"    } catch (e) {\r",
+							"        pm.expect.fail(\"响应不是合法 JSON，无法解析\");\r",
+							"    }\r",
+							"\r",
+							"    // 兼容：你现在是数组包了一层 [{ result: { data: { json: ... }}}]\r",
+							"    const first = Array.isArray(body) ? body[0] : body;\r",
+							"\r",
+							"    // 取出真正的 json 节点（兼容不同包裹层级）\r",
+							"    const payload = first?.result?.data?.json ?? first?.data?.json ?? first;\r",
+							"\r",
+							"    pm.expect(payload, \"未找到 result.data.json 节点\").to.be.an(\"object\");\r",
+							"    pm.expect(payload.status, \"status 不匹配\").to.eql(\"success\");\r",
+							"    pm.expect(payload.message, \"message 不匹配\").to.eql(\"对话删除成功\");\r",
+							"});\r",
+							""
+						],
+						"type": "text/javascript"
+					}
+				}
+			],
+			"request": {
+				"method": "POST",
+				"header": [
+					{
+						"key": "Accept",
+						"value": "*/*"
+					},
+					{
+						"key": "Accept-Language",
+						"value": "zh-CN,zh;q=0.9"
+					},
+					{
+						"key": "Authorization",
+						"value": "Bearer 123456"
+					},
+					{
+						"key": "Cache-Control",
+						"value": "no-cache"
+					},
+					{
+						"key": "Connection",
+						"value": "keep-alive"
+					},
+					{
+						"key": "Content-Type",
+						"value": "application/json"
+					},
+					{
+						"key": "Origin",
+						"value": "http://115.27.162.65:8048"
+					},
+					{
+						"key": "Pragma",
+						"value": "no-cache"
+					},
+					{
+						"key": "Referer",
+						"value": "http://115.27.162.65:8028/user"
+					},
+					{
+						"key": "User-Agent",
+						"value": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/137.0.0.0 Safari/537.36"
+					},
+					{
+						"key": "Cookie",
+						"value": "token={{token}}"
+					}
+				],
+				"body": {
+					"mode": "raw",
+					"raw": "{\r\n\t\"0\": {\r\n\t\t\"json\": {\r\n\t\t\t\"conversationId\": \"{{conversationId}}\"\r\n\t\t}\r\n\t}\r\n}",
+					"options": {
+						"raw": {
+							"language": "json"
+						}
+					}
+				},
+				"url": {
+					"raw": "http://{{frontIp}}:{{frontPort}}/api/trpc/chat.deleteConversation?batch=1",
+					"protocol": "http",
+					"host": [
+						"{{frontIp}}"
+					],
+					"port": "{{frontPort}}",
+					"path": [
+						"api",
+						"trpc",
+						"chat.deleteConversation"
+					],
+					"query": [
+						{
+							"key": "batch",
+							"value": "1"
+						}
+					]
+				}
+			},
+			"response": []
+		}
+	]
+}
