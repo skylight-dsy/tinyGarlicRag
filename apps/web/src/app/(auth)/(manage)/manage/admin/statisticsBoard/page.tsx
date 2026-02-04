@@ -475,58 +475,29 @@ const DashboardPage = () => {
       </div>
 
       {/* 统计图表 */}
-      <Row gutter={[16, 16]}>
-        <Col sm={12} xs={24}>
-          <Chart title="新增用户">
-            <ReactECharts
-              option={lineChartConfig(userCountData)}
-              showLoading={isLoadingNewUserData}
-              style={{ height: 300 }}
-            />
-          </Chart>
-        </Col>
-        <Col sm={12} xs={24}>
-          <Chart title="活跃用户">
-            <ReactECharts
-              option={lineChartConfig(activeUserData)}
-              showLoading={isLoadingActiveUsersDataByDay}
-              style={{ height: 300 }}
-            />
-          </Chart>
-        </Col>
-      </Row>
-
       <Row gutter={[16, 16]} style={{ marginTop: "20px" }}>
         <Col sm={12} xs={24}>
-          <Chart title="用户留存率">
+          <Chart title="智能体每日问答统计">
             <ReactECharts
-              option={lineChartConfig(retentionRateDataByDay)}
-              showLoading={isLoadingRetentionRateByDayData}
+              option={knowledgeBarChartConfig}
+              showLoading={isLoadingDailyQuestionStats}
               style={{ height: 300 }}
             />
           </Chart>
         </Col>
         <Col sm={12} xs={24}>
-          <Chart title="提问用户TOP10">
-            {topUserQuestionsData.length === 0 ? (
-              <div
-                style={{
-                  height: 300,
-                  display: "flex",
-                  alignItems: "center",
-                  justifyContent: "center",
-                  color: "#999",
-                }}
-              >
-                这段时间内暂时没有用户提问
-              </div>
-            ) : (
+          <Chart title="智能体问答统计">
+            <div style={{ position: "relative" }}>
               <ReactECharts
-                option={barChartConfig(topUserQuestionsData, "user", "questions")}
-                showLoading={isLoadingTopUsersData}
+                option={pieChartConfig}
+                showLoading={isLoadingDailyQuestionStats}
                 style={{ height: 300 }}
+                onEvents={{
+                  click: handlePieClick,
+                }}
               />
-            )}
+              {!isLoadingQuestionsData && <DoughnutChartLabel series={pieSeries} dataIndex={pieDataIndex} />}
+            </div>
           </Chart>
         </Col>
       </Row>
@@ -580,29 +551,58 @@ const DashboardPage = () => {
         </Col>
       </Row>
 
-      <Row gutter={[16, 16]} style={{ marginTop: "20px" }}>
+      <Row gutter={[16, 16]}>
         <Col sm={12} xs={24}>
-          <Chart title="智能体每日问答统计">
+          <Chart title="新增用户">
             <ReactECharts
-              option={knowledgeBarChartConfig}
-              showLoading={isLoadingDailyQuestionStats}
+              option={lineChartConfig(userCountData)}
+              showLoading={isLoadingNewUserData}
               style={{ height: 300 }}
             />
           </Chart>
         </Col>
         <Col sm={12} xs={24}>
-          <Chart title="智能体问答统计">
-            <div style={{ position: "relative" }}>
-              <ReactECharts
-                option={pieChartConfig}
-                showLoading={isLoadingDailyQuestionStats}
-                style={{ height: 300 }}
-                onEvents={{
-                  click: handlePieClick,
+          <Chart title="活跃用户">
+            <ReactECharts
+              option={lineChartConfig(activeUserData)}
+              showLoading={isLoadingActiveUsersDataByDay}
+              style={{ height: 300 }}
+            />
+          </Chart>
+        </Col>
+      </Row>
+
+      <Row gutter={[16, 16]} style={{ marginTop: "20px" }}>
+        <Col sm={12} xs={24}>
+          <Chart title="用户留存率">
+            <ReactECharts
+              option={lineChartConfig(retentionRateDataByDay)}
+              showLoading={isLoadingRetentionRateByDayData}
+              style={{ height: 300 }}
+            />
+          </Chart>
+        </Col>
+        <Col sm={12} xs={24}>
+          <Chart title="提问用户TOP10">
+            {topUserQuestionsData.length === 0 ? (
+              <div
+                style={{
+                  height: 300,
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "center",
+                  color: "#999",
                 }}
+              >
+                这段时间内暂时没有用户提问
+              </div>
+            ) : (
+              <ReactECharts
+                option={barChartConfig(topUserQuestionsData, "user", "questions")}
+                showLoading={isLoadingTopUsersData}
+                style={{ height: 300 }}
               />
-              { !isLoadingQuestionsData && <DoughnutChartLabel series={pieSeries} dataIndex={pieDataIndex} />}
-            </div>
+            )}
           </Chart>
         </Col>
       </Row>
