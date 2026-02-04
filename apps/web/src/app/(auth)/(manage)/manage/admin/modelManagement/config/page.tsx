@@ -214,13 +214,23 @@ export default function ConfigModelPage() {
   };
 
   const autoSaveModel = async (step: number) => {
-    if (!modelId) return;
+    if (!modelId) return false;
 
     try {
       let updateData: any = { id: Number(modelId) };
 
       switch (step) {
         case 0: // 基本信息
+          // 验证名称
+          if (!name.trim()) {
+            message.error("请输入名称");
+            return false;
+          }
+          if (name.length > 10) {
+            message.error("名称不能超过10个字符");
+            return false;
+          }
+
           updateData = {
             ...updateData,
             name: name.trim(),
@@ -257,14 +267,32 @@ export default function ConfigModelPage() {
       await updateModelMutation.mutateAsync(updateData);
       // 保存成功后刷新数据
       await refetchModel();
-    } catch (error) {
-      // 静默处理错误，不显示错误消息
+      return true;
+    } catch (error: any) {
+      let errorMessage = "保存失败";
+
+      // 解析TRPC验证错误
+      if (error.message) {
+        try {
+          const parsedError = JSON.parse(error.message);
+          if (Array.isArray(parsedError) && parsedError.length > 0 && parsedError[0].message) {
+            errorMessage = parsedError[0].message;
+          }
+        } catch {
+          errorMessage = error.message;
+        }
+      }
+
+      message.error(errorMessage);
+      return false;
     }
   };
 
   const handleSaveModel = async () => {
-    await autoSaveModel(currentStep);
-    message.success("保存成功！");
+    const success = await autoSaveModel(currentStep);
+    if (success) {
+      message.success("保存成功！");
+    }
   };
 
   const menuItems = [
@@ -637,12 +665,20 @@ export default function ConfigModelPage() {
             <SectionTitle>启用大模型</SectionTitle>
 
             <ActionButtonsContainer>
-              <ActionButton $type="enable" onClick={() => handleModelStatusUpdate("activate")}>
+              <ActionButton
+                $type="enable"
+                $isActive={modelData?.data?.activate === true}
+                onClick={() => handleModelStatusUpdate("activate")}
+              >
                 <ActionButtonTitle>启用</ActionButtonTitle>
                 <ActionButtonDesc>平台所有智能体可调用该大模型</ActionButtonDesc>
               </ActionButton>
 
-              <ActionButton $type="disable" onClick={() => handleModelStatusUpdate("deactivate")}>
+              <ActionButton
+                $type="disable"
+                $isActive={modelData?.data?.activate === false}
+                onClick={() => handleModelStatusUpdate("deactivate")}
+              >
                 <ActionButtonTitle>停用</ActionButtonTitle>
                 <ActionButtonDesc>请确保无智能体正在调用该模型</ActionButtonDesc>
               </ActionButton>
@@ -1083,10 +1119,12 @@ const ActionButtonsContainer = styled.div`
   gap: 16px;
 `;
 
-const ActionButton = styled.div<{ $type: "enable" | "disable" }>`
+const ActionButton = styled.div<{ $type: "enable" | "disable"; $isActive?: boolean }>`
   width: 100%;
   padding: 20px;
-  border: 1px solid #f0f0f0;
+  border: 1px solid ${(props) =>
+    props.$isActive ? PRIMARY_COLOR : "#f0f0f0"
+};
   border-radius: 8px;
   background: #fff;
   cursor: pointer;

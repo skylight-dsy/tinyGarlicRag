@@ -12,6 +12,7 @@ export const getUserModels = authProcedure
   .output(z.object({
     models: z.array(z.object({
       id: z.number(),
+      name: z.string(),
       modelName: z.string(),
       permissionLLM: z.boolean(),
       permissionAgent: z.boolean(),
@@ -44,6 +45,7 @@ export const getUserModels = authProcedure
     return {
       models: filteredModels.map((model) => ({
         id: model.id,
+        name: model.name,
         modelName: model.modelName,
         permissionLLM: model.permissionLLM,
         permissionAgent: model.permissionAgent,

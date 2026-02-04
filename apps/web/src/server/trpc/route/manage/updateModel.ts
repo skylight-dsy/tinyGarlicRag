@@ -12,7 +12,7 @@ import { z } from "zod";
 
 export const UpdateModelSchema = z.object({
   id: z.number().min(1, "模型 ID 不能为空"),
-  name: z.string().max(10, "名称不能超过10个字符").optional(),
+  name: z.string().min(1, "名称不能为空").max(10, "名称不能超过10个字符").optional(),
   modelName: z.string().optional(),
   maxContext: z.number().optional(),
   icon: z.string().optional(),
@@ -23,7 +23,7 @@ export const UpdateModelSchema = z.object({
   apiUrl: z.string().optional(),
   apiKey: z.string().optional(),
   modelSupplyName: z.string().optional(),
-  tagNames: z.array(z.string()).optional(),
+  tagNames: z.array(z.string()).min(1, "请至少选择一个能力标签").optional(),
 });
 
 export const UpdateModelResponseSchema = z.object({

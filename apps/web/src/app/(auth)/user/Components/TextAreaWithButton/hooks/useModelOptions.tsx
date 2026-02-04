@@ -97,8 +97,8 @@ export function useModelOptions({
     return userLLMModels.models.map((model) => ({
       value: model.modelName,
       label: (
-        <Tooltip title={`${model.modelName} (自定义)`}>
-          {formatModelLabel(model.modelName)}
+        <Tooltip title={`${model.name} (自定义)`}>
+          {formatModelLabel(model.name)}
         </Tooltip>
       ),
     }));
@@ -111,8 +111,8 @@ export function useModelOptions({
     return userAgentModels.models.map((model) => ({
       value: model.modelName,
       label: (
-        <Tooltip title={`${model.modelName} (自定义)`}>
-          {formatModelLabel(model.modelName)}
+        <Tooltip title={`${model.name} (自定义)`}>
+          {formatModelLabel(model.name)}
         </Tooltip>
       ),
     }));
@@ -136,11 +136,18 @@ export function useModelOptions({
       return acc;
     }, []);
 
-    // 添加 Tooltip
-    return uniqueOptions.map((opt) => ({
-      value: opt.value,
-      label: <Tooltip title={opt.value}>{formatModelLabel(opt.value)}</Tooltip>,
-    }));
+    // 只为没有自定义label的选项添加 Tooltip
+    return uniqueOptions.map((opt) => {
+      // 如果已经有自定义的label（用户模型），保持不变
+      if (React.isValidElement(opt.label)) {
+        return opt;
+      }
+      // 否则添加默认的Tooltip
+      return {
+        value: opt.value,
+        label: <Tooltip title={opt.value}>{formatModelLabel(opt.value)}</Tooltip>,
+      };
+    });
   }, [
     selectedKnowledgeBase,
     llmOptions,

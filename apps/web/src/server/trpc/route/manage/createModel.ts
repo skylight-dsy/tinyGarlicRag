@@ -25,7 +25,7 @@ export const CreateModelInput = z.object({
   apiKey: z.string().min(1, "API Key不能为空"),
   apiUrl: z.string().min(1, "API地址不能为空"),
   modelSupplyName: z.string().min(1, "请选择模型供应商"),
-  tagNames: z.array(z.string()).optional(),
+  tagNames: z.array(z.string()).min(1, "请至少选择一个能力标签").optional(),
 });
 
 // 输出模式
