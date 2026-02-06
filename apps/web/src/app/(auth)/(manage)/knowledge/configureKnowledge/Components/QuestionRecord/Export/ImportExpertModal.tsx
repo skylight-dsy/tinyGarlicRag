@@ -2,7 +2,6 @@
 import { InboxOutlined } from "@ant-design/icons";
 import { Button, message, Modal, Upload } from "antd";
 import React, { useState } from "react";
-import { trpc } from "src/server/trpc/api";
 import styled from "styled-components";
 import * as XLSX from "xlsx";
 const StyledModal = styled(Modal)`
@@ -213,6 +212,7 @@ const ImportExpertModal: React.FC<ImportExpertModalProps> = ({
         width={600}
         centered
         destroyOnClose
+        zIndex={100}
       >
         {!file ? (
           <StyledDragger
@@ -282,6 +282,7 @@ const ImportExpertModal: React.FC<ImportExpertModalProps> = ({
         centered
         okText="确定"
         cancelText="返回"
+        zIndex={200}
       >
         <div style={{ fontSize: 15 }}>
           取消后已上传的文件及预览内容将被清除，是否继续？
