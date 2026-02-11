@@ -31,16 +31,17 @@ const AgentHistoryModal: React.FC<AgentHistoryModalProps> = ({
   const [currentAgentId, setCurrentAgentId] = useState<number | null>(null);
   const [selectedAgentIds, setSelectedAgentIds] = useState<number[]>([]);
   const [selectedConvIds, setSelectedConvIds] = useState<string[]>([]);
-  const [searchTerm, setSearchTerm] = useState("");
+  const [searchTextAgent, setSearchTextAgent] = useState("");
+  const [searchTextConv, setSearchTextConv] = useState("");
 
   const filteredAgents = allDisplayKnowledgeBases.filter((agent) =>
-    agent.name.toLowerCase().includes(searchTerm.toLowerCase()),
+    agent.name.toLowerCase().includes(searchTextAgent.trim().toLowerCase()),
   );
 
   const currentAgent = allDisplayKnowledgeBases.find((agent) => agent.id === currentAgentId);
-  const sortedConversations = currentAgent?.conversations.sort(
-    (a, b) => new Date(b.updateTime).getTime() - new Date(a.updateTime).getTime(),
-  );
+  const sortedConversations = currentAgent?.conversations
+    .filter((item) => item.name.toLowerCase().includes(searchTextConv.trim().toLowerCase()))
+    .sort((a, b) => new Date(b.updateTime).getTime() - new Date(a.updateTime).getTime());
 
   // 左侧全选状态计算
   const isAllAgentsSelected =
@@ -128,9 +129,9 @@ const AgentHistoryModal: React.FC<AgentHistoryModalProps> = ({
             <Input
               prefix={<SearchOutlined style={{ color: "#bfbfbf" }} />}
               placeholder="搜索智能体"
-              value={searchTerm}
+              value={searchTextAgent}
               allowClear
-              onChange={(e) => setSearchTerm(e.target.value)}
+              onChange={(e) => setSearchTextAgent(e.target.value)}
             />
           </SearchWrapper>
         ) : (
@@ -155,7 +156,10 @@ const AgentHistoryModal: React.FC<AgentHistoryModalProps> = ({
             <AgentItem
               key={agent.id}
               active={currentAgentId === agent.id}
-              onClick={() => setCurrentAgentId(agent.id)}
+              onClick={() => {
+                setSearchTextConv("");
+                setCurrentAgentId(agent.id);
+              }}
             >
               <Checkbox
                 checked={selectedAgentIds.includes(agent.id)}
@@ -191,43 +195,54 @@ const AgentHistoryModal: React.FC<AgentHistoryModalProps> = ({
       </Sidebar>
 
       <MainContent>
-        {selectedConvIds.length === 0 ? (
-          <Header>
-            <div className="agent-info">
-              <Avatar
-                size={48}
-                shape="square"
-                src={currentAgent?.coverImage || default_agent_jpg}
-              />
-              <div className="text">
-                <h2>{currentAgent?.name}</h2>
-                <p>{currentAgent?.description}</p>
-              </div>
+        <Header>
+          <div className="agent-info">
+            <Avatar
+              size={48}
+              shape="square"
+              src={currentAgent?.coverImage || default_agent_jpg}
+            />
+            <div className="text">
+              <h2>{currentAgent?.name}</h2>
+              <p>{currentAgent?.description}</p>
             </div>
-            <Button type="primary" onClick={() => handleListItemClick({ id: currentAgentId! })}>
-              查看详情
-            </Button>
-          </Header>
-        ) : (
-          <Toolbar>
-            <Space>
-              <Checkbox
-                indeterminate={isConvsIndeterminate}
-                checked={isAllConvsSelected}
-                onChange={(e) => handleSelectAllConvs(e.target.checked)}
-              />
-              已选择 {selectedConvIds.length} 条对话
-            </Space>
-            <Space className="batch-actions">
-              <Button danger icon={<DeleteOutlined />} onClick={handleBatchDeleteConversations}>
-                删除选中
-              </Button>
-              <Button onClick={() => setSelectedConvIds([])}>
-                取消
-              </Button>
-            </Space>
-          </Toolbar>
-        )}
+          </div>
+          <Button type="primary" onClick={() => handleListItemClick({ id: currentAgentId! })}>
+            查看详情
+          </Button>
+        </Header>
+
+        <Toolbar>
+          {selectedConvIds.length === 0 ? (
+            <Input
+              prefix={<SearchOutlined style={{ color: "#bfbfbf" }} />}
+              placeholder="搜索对话记录..."
+              style={{ borderRadius: "8px", margin: "0 24px", width: "calc(100% - 48px)" }}
+              allowClear
+              value={searchTextConv}
+              onChange={(e) => setSearchTextConv(e.target.value)}
+            />
+          ) : (
+            <>
+              <Space>
+                <Checkbox
+                  indeterminate={isConvsIndeterminate}
+                  checked={isAllConvsSelected}
+                  onChange={(e) => handleSelectAllConvs(e.target.checked)}
+                />
+                已选择 {selectedConvIds.length} 条对话
+              </Space>
+              <Space className="batch-actions">
+                <Button danger icon={<DeleteOutlined />} onClick={handleBatchDeleteConversations}>
+                  删除选中
+                </Button>
+                <Button onClick={() => setSelectedConvIds([])}>
+                  取消
+                </Button>
+              </Space>
+            </>
+          )}
+        </Toolbar>
 
         <ConversationList>
           {sortedConversations?.map((conversation) => (
@@ -400,7 +415,7 @@ const Header = styled.div`
 `;
 
 const Toolbar = styled.div`
-  height: 87px;
+  height: 60px;
   display: flex;
   align-items: center;
   justify-content: space-between;

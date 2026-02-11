@@ -32,7 +32,8 @@ const LLMHistoryModal = ({
   const addFavoriteConversation = trpc.chat.addFavoriteConversation.useMutation();
   const removeFavoriteConversation = trpc.chat.removeFavoriteConversation.useMutation();
 
-  const filteredItems = directModelConversations.filter((item) => item.name.includes(searchText))
+  const filteredItems = directModelConversations
+    .filter((item) => item.name.toLowerCase().includes(searchText.trim().toLowerCase()))
     .sort((a, b) => b.updateTime.getTime() - a.updateTime.getTime());
 
   const onCancle = () => {
@@ -112,6 +113,7 @@ const LLMHistoryModal = ({
               prefix={<SearchOutlined style={{ color: "#bfbfbf" }} />}
               placeholder="搜索对话记录..."
               style={{ borderRadius: "8px", margin: "0 24px", width: "calc(100% - 48px)" }}
+              allowClear
               value={searchText}
               onChange={(e) => setSearchText(e.target.value)}
             />
@@ -146,12 +148,12 @@ const LLMHistoryModal = ({
           renderItem={(item) => (
             <List.Item onClick={() => handleItemClick(item.id)}>
               <div className="content-left">
-                <Checkbox
-                  checked={selectedIds.includes(item.id)}
-                  style={{ marginRight: 12 }}
-                  onClick={(e) => e.stopPropagation()}
-                  onChange={() => handleSelect(item.id)}
-                />
+                <div onClick={(e) => e.stopPropagation()}>
+                  <Checkbox
+                    checked={selectedIds.includes(item.id)}
+                    onChange={() => handleSelect(item.id)}
+                  />
+                </div>
                 <MessageOutlined />
                 <span className="title">{item.name}</span>
               </div>
@@ -224,12 +226,11 @@ const StyledList = styled(List) <ListProps<Conversation>>`
   .ant-list-items {
     display: flex;
     flex-direction: column;
-    gap: 16px;
     border-top: 1px solid #f0f0f0;
   }
 
   &&& .ant-list-item {
-    padding: 12px 24px;
+    padding: 0 24px;
     cursor: pointer;
     background-color: #ffffff;
 
@@ -245,12 +246,29 @@ const StyledList = styled(List) <ListProps<Conversation>>`
       align-items: center;
       gap: 12px;
       flex: 1;
+      min-width: 0;
+
+      .ant-checkbox-wrapper {
+        margin-right: -8px;
+        padding: 14px 16px;
+        border-radius: 12px;
+        &:hover {
+          background-color: #f2f2f2;
+        }
+      }
+
+      .title {
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
     }
 
     .content-right {
       display: flex;
       align-items: center;
-      gap: 40px;
+      gap: 30px;
+      margin-left: 20px;
 
       .desc {
         font-size: 12px;
