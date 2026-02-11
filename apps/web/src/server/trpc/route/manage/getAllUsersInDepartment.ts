@@ -121,7 +121,7 @@ export const getAllUsersInDepartment = libraryAdminAuthProcedure
           department: { id: department },
           delete: false,
         },
-        { populate: ["department"]},
+        { populate: ["department.parent.parent"]},
       );
 
       // 2. 查询附加部门包含该部门的用户 - 先获取用户ID，再单独查询用户
@@ -140,7 +140,7 @@ export const getAllUsersInDepartment = libraryAdminAuthProcedure
             id: { $in: userIds },
             delete: false,
           },
-          { populate: ["department"]},
+          { populate: ["department.parent.parent"]},
         )
         : [];
 
