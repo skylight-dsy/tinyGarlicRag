@@ -73,10 +73,18 @@ export const getModels = libraryAdminAuthProcedure
           populate: ["tag"],
         });
 
-        const tags = modelHaveTags.map((relation) => ({
-          id: relation.tag.id,
-          tagName: relation.tag.tagName,
-        }));
+        // 标签去重：根据tagName去重
+        const uniqueTags = modelHaveTags.reduce<{ id: number; tagName: string }[]>((acc, relation) => {
+          const tagName = relation.tag.tagName;
+          // 检查是否已存在相同tagName
+          if (!acc.some((tag) => tag.tagName === tagName)) {
+            acc.push({
+              id: relation.tag.id,
+              tagName: tagName,
+            });
+          }
+          return acc;
+        }, []);
 
         return {
           id: model.id,
@@ -94,7 +102,7 @@ export const getModels = libraryAdminAuthProcedure
             id: model.modelSupply.id,
             name: model.modelSupply.name,
           },
-          tags,
+          tags: uniqueTags,
           status,
         };
       }));

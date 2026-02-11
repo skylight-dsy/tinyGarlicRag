@@ -1,6 +1,8 @@
 import { ReloadOutlined, SearchOutlined, SmileOutlined } from "@ant-design/icons";
 import { Button, Input, message, Modal, Pagination, Progress, Switch } from "antd";
+import mammoth from "mammoth";
 import React, { useEffect, useMemo, useState } from "react";
+import ReactMarkdown from "react-markdown";
 import { trpc } from "src/server/trpc/api";
 import { FileData } from "src/types/Files";
 import { downloadFileUrl } from "src/utils/fetchUrls";
@@ -36,6 +38,15 @@ export const DatasetManagement: React.FC<DatasetManagementProps> = ({
   const [currentPage, setCurrentPage] = useState(1);
   const [pageSize, setPageSize] = useState(15);
   const [lastTotal, setLastTotal] = useState(0);
+  const [txtPreviewVisible, setTxtPreviewVisible] = useState(false);
+  const [txtContent, setTxtContent] = useState("");
+  const [txtFileName, setTxtFileName] = useState("");
+  const [mdPreviewVisible, setMdPreviewVisible] = useState(false);
+  const [mdContent, setMdContent] = useState("");
+  const [mdFileName, setMdFileName] = useState("");
+  const [docxPreviewVisible, setDocxPreviewVisible] = useState(false);
+  const [docxHtml, setDocxHtml] = useState("");
+  const [docxFileName, setDocxFileName] = useState("");
 
   const deleteDocumentMutation = trpc.knowledge.deleteKnowledgeBaseDocument.useMutation();
   const changeDocumentStatusMutation = trpc.knowledge.changeDocumentStatus.useMutation();
@@ -137,6 +148,7 @@ export const DatasetManagement: React.FC<DatasetManagementProps> = ({
 
   const handleDownload = async (docId: string, docName: string) => {
     try {
+      console.log(`${downloadFileUrl}?doc_id=${docId}&doc_name=${docName}`);
       const response = await fetch(`${downloadFileUrl}?doc_id=${docId}&doc_name=${docName}`);
       if (!response.ok) throw new Error(`无法下载文件: ${await response.text()}`);
 
@@ -172,7 +184,48 @@ export const DatasetManagement: React.FC<DatasetManagementProps> = ({
       } catch (e) {
         message.error("PDF 预览失败");
       }
-    } else if (/\.docx?$/i.test(name)) {
+    } else if (/\.txt$/i.test(name)) {
+      try {
+        const response = await fetch(
+          `${downloadFileUrl}?doc_id=${id}&doc_name=${encodeURIComponent(name)}`,
+        );
+        if (!response.ok) throw new Error("文件获取失败");
+        const text = await response.text();
+        setTxtContent(text);
+        setTxtFileName(name);
+        setTxtPreviewVisible(true);
+      } catch (e) {
+        message.error("TXT 预览失败");
+      }
+    } else if (/\.md$/i.test(name)) {
+      try {
+        const response = await fetch(
+          `${downloadFileUrl}?doc_id=${id}&doc_name=${encodeURIComponent(name)}`,
+        );
+        if (!response.ok) throw new Error("文件获取失败");
+        const text = await response.text();
+        setMdContent(text);
+        setMdFileName(name);
+        setMdPreviewVisible(true);
+      } catch (e) {
+        message.error("Markdown 预览失败");
+      }
+    } else if (/\.docx$/i.test(name)) {
+      try {
+        const response = await fetch(
+          `${downloadFileUrl}?doc_id=${id}&doc_name=${encodeURIComponent(name)}`,
+        );
+        if (!response.ok) throw new Error("文件获取失败");
+        const arrayBuffer = await response.arrayBuffer();
+        const result = await mammoth.convertToHtml({ arrayBuffer });
+        setDocxHtml(result.value);
+        setDocxFileName(name);
+        setDocxPreviewVisible(true);
+      } catch (e) {
+        message.error("Word 文档预览失败");
+      }
+    } else if (/\.doc$/i.test(name)) {
+      message.info("旧版 .doc 格式不支持预览，请下载后查看");
       handleDownload(id, name);
     } else {
       message.info("暂不支持该文件类型的预览");
@@ -564,6 +617,219 @@ export const DatasetManagement: React.FC<DatasetManagementProps> = ({
             : undefined
         }
       />
+
+      <Modal
+        title={txtFileName}
+        open={txtPreviewVisible}
+        onCancel={() => setTxtPreviewVisible(false)}
+        footer={[
+          <Button key="close" onClick={() => setTxtPreviewVisible(false)}>
+            关闭
+          </Button>,
+        ]}
+        width={800}
+        style={{ top: 20 }}
+      >
+        <div
+          style={{
+            maxHeight: "70vh",
+            overflow: "auto",
+            padding: "16px",
+            backgroundColor: "#f5f5f5",
+            borderRadius: "4px",
+            fontFamily: "monospace",
+            fontSize: "14px",
+            lineHeight: "1.6",
+            whiteSpace: "pre-wrap",
+            wordBreak: "break-word",
+          }}
+        >
+          {txtContent}
+        </div>
+      </Modal>
+
+      <Modal
+        title={mdFileName}
+        open={mdPreviewVisible}
+        onCancel={() => setMdPreviewVisible(false)}
+        footer={[
+          <Button key="close" onClick={() => setMdPreviewVisible(false)}>
+            关闭
+          </Button>,
+        ]}
+        width={900}
+        style={{ top: 20 }}
+      >
+        <div
+          style={{
+            maxHeight: "70vh",
+            overflow: "auto",
+            padding: "24px",
+            backgroundColor: "#fff",
+            borderRadius: "4px",
+          }}
+        >
+          <style>{`
+            .markdown-preview h1 {
+              font-size: 2em;
+              font-weight: 600;
+              margin-top: 24px;
+              margin-bottom: 16px;
+              padding-bottom: 8px;
+              border-bottom: 1px solid #eaecef;
+            }
+            .markdown-preview h2 {
+              font-size: 1.5em;
+              font-weight: 600;
+              margin-top: 24px;
+              margin-bottom: 16px;
+              padding-bottom: 8px;
+              border-bottom: 1px solid #eaecef;
+            }
+            .markdown-preview h3 {
+              font-size: 1.25em;
+              font-weight: 600;
+              margin-top: 24px;
+              margin-bottom: 16px;
+            }
+            .markdown-preview h4, .markdown-preview h5, .markdown-preview h6 {
+              font-weight: 600;
+              margin-top: 24px;
+              margin-bottom: 16px;
+            }
+            .markdown-preview p {
+              margin-bottom: 16px;
+              line-height: 1.6;
+            }
+            .markdown-preview code {
+              background-color: #f6f8fa;
+              padding: 2px 6px;
+              border-radius: 3px;
+              font-family: monospace;
+              font-size: 0.9em;
+            }
+            .markdown-preview pre {
+              background-color: #f6f8fa;
+              padding: 16px;
+              border-radius: 6px;
+              overflow-x: auto;
+              margin-bottom: 16px;
+            }
+            .markdown-preview pre code {
+              background-color: transparent;
+              padding: 0;
+            }
+            .markdown-preview ul, .markdown-preview ol {
+              margin-bottom: 16px;
+              padding-left: 2em;
+            }
+            .markdown-preview li {
+              margin-bottom: 4px;
+            }
+            .markdown-preview blockquote {
+              border-left: 4px solid #dfe2e5;
+              padding-left: 16px;
+              margin-left: 0;
+              margin-bottom: 16px;
+              color: #6a737d;
+            }
+            .markdown-preview table {
+              border-collapse: collapse;
+              width: 100%;
+              margin-bottom: 16px;
+            }
+            .markdown-preview table th,
+            .markdown-preview table td {
+              border: 1px solid #dfe2e5;
+              padding: 8px 12px;
+            }
+            .markdown-preview table th {
+              background-color: #f6f8fa;
+              font-weight: 600;
+            }
+            .markdown-preview a {
+              color: #0366d6;
+              text-decoration: none;
+            }
+            .markdown-preview a:hover {
+              text-decoration: underline;
+            }
+            .markdown-preview img {
+              max-width: 100%;
+              height: auto;
+            }
+            .markdown-preview hr {
+              border: none;
+              border-top: 1px solid #eaecef;
+              margin: 24px 0;
+            }
+          `}</style>
+          <div className="markdown-preview">
+            <ReactMarkdown>{mdContent}</ReactMarkdown>
+          </div>
+        </div>
+      </Modal>
+
+      <Modal
+        title={docxFileName}
+        open={docxPreviewVisible}
+        onCancel={() => setDocxPreviewVisible(false)}
+        footer={[
+          <Button key="close" onClick={() => setDocxPreviewVisible(false)}>
+            关闭
+          </Button>,
+        ]}
+        width={900}
+        style={{ top: 20 }}
+      >
+        <div
+          style={{
+            maxHeight: "70vh",
+            overflow: "auto",
+            padding: "24px",
+            backgroundColor: "#fff",
+            borderRadius: "4px",
+          }}
+        >
+          <style>{`
+            .docx-preview {
+              font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+              line-height: 1.6;
+              color: #333;
+            }
+            .docx-preview p {
+              margin-bottom: 12px;
+            }
+            .docx-preview h1, .docx-preview h2, .docx-preview h3,
+            .docx-preview h4, .docx-preview h5, .docx-preview h6 {
+              margin-top: 20px;
+              margin-bottom: 12px;
+              font-weight: 600;
+            }
+            .docx-preview ul, .docx-preview ol {
+              margin-bottom: 12px;
+              padding-left: 2em;
+            }
+            .docx-preview table {
+              border-collapse: collapse;
+              width: 100%;
+              margin-bottom: 16px;
+            }
+            .docx-preview table td, .docx-preview table th {
+              border: 1px solid #ddd;
+              padding: 8px;
+            }
+            .docx-preview img {
+              max-width: 100%;
+              height: auto;
+            }
+          `}</style>
+          <div
+            className="docx-preview"
+            dangerouslySetInnerHTML={{ __html: docxHtml }}
+          />
+        </div>
+      </Modal>
     </div>
   );
 };
