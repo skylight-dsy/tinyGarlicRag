@@ -126,7 +126,7 @@ const KnowledgeBaseEditPage: React.FC = () => {
         style={{
           flex: 1,
           overflow: "auto",
-          background: "#f0f2f5",
+          background: "#ffffff",
         }}
       >
         <HeaderSection

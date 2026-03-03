@@ -1,11 +1,10 @@
 import { Layout, message, Radio, Space, Typography } from "antd";
 import { DEFAULT_PRIMARY_COLOR } from "src/app/clientLayout";
-import { PublishedButtonIcon, PublishedIcon, UnpublishedButtonIcon, UnpublishedIcon } from "src/icons/tinyGarlicIcon";
 import { trpc } from "src/server/trpc/api";
 import styled from "styled-components";
 
 const { Content } = Layout;
-const { Title, Link } = Typography;
+const { Link } = Typography;
 
 const Container = styled.div`
   display: flex;
@@ -13,21 +12,6 @@ const Container = styled.div`
   height: 80px;
   width: 500px;
   gap: 16px;
-`;
-
-const RadioButton = styled(Radio.Button)`
-  &&& {
-    height: 100%;
-    &.ant-radio-button-wrapper-checked {
-      border: 1px dashed ${DEFAULT_PRIMARY_COLOR};
-      background-color: #e0f0fd;
-    }
-  }
-`;
-
-const IconWrapper = styled.div <{ checked: boolean | undefined }>`
-  color: ${(props) => props.checked ? "#aaaaaa" : DEFAULT_PRIMARY_COLOR};
-  line-height: 1;
 `;
 
 const InfoContainer = styled.div`
@@ -77,39 +61,32 @@ const PublishKnowledge: React.FC<PublishKnowledgeProps> = ({ knowledgeBaseId, se
   };
 
   return (
-    <Layout style={{ minHeight: "60vh", padding: "32px" }}>
-      <Title level={2}>发布</Title>
+    <Layout style={{ maxWidth: "900px", margin: "0 auto", background: "transparent" }}>
+      <h2 style={{ marginBottom: 24 }}>发布</h2>
       <Content>
-        <Radio.Group value={data?.isPublished} onChange={handleTogglePublish}>
-          <Space direction="vertical" size="large">
-            <RadioButton value={false}>
+        <Radio.Group style={{ width: "100%" }} value={data?.isPublished} onChange={handleTogglePublish}>
+          <Space style={{ width: "100%" }} direction="vertical" size="large">
+            <Radio.Button style={{ width: "100%", height: "100%" }} value={false}>
               <Container>
-                <IconWrapper checked={data?.isPublished}>
-                  <UnpublishedButtonIcon />
-                </IconWrapper>
                 <span style={{ fontSize: "16px" }}>
                   <strong style={{ color: "#323232" }}>未发布</strong>
                   <p style={{ fontSize: "14px", color: "#32383b" }}>（用户无法使用智能体）</p>
                 </span>
               </Container>
-            </RadioButton>
-            <RadioButton value={true}>
+            </Radio.Button>
+            <Radio.Button style={{ width: "100%", height: "100%" }} value={true}>
               <Container>
-                <IconWrapper checked={!data?.isPublished}>
-                  <PublishedButtonIcon />
-                </IconWrapper>
                 <div style={{ fontSize: "16px" }}>
                   <strong style={{ color: "#323232" }}>已发布</strong>
                   <p style={{ fontSize: "14px", color: "#32383b" }}>（平台上具有访问权限的用户将可以使用该智能体）</p>
                 </div>
               </Container>
-            </RadioButton>
+            </Radio.Button>
           </Space>
         </Radio.Group>
 
         <InfoContainer>
           <strong style={{ width: "100%" }}>{data?.isPublished ? "使用权限调整" : "智能体处于未发布状态"}</strong>
-          {data?.isPublished ? <PublishedIcon /> : <UnpublishedIcon />}
           <div>
             <p>
               {data?.isPublished

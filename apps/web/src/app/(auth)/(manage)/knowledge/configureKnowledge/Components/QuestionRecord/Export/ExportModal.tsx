@@ -1,8 +1,10 @@
 "use client";
+import { CheckCircleOutlined } from "@ant-design/icons";
 import { Button, Checkbox, Modal, Progress, Radio } from "antd";
 import ExcelJS from "exceljs";
 import { saveAs } from "file-saver";
-import React, { useState } from "react";
+import { useSearchParams } from "next/navigation";
+import React, { useEffect, useState } from "react";
 import styled from "styled-components";
 
 import { QuestionTableItem } from "../QuestionRecord";
@@ -13,7 +15,6 @@ interface ExportConfirmModalProps {
   loading: boolean;
   fetchAllData?: () => Promise<QuestionTableItem[]>;
   fetchFilteredData: () => Promise<QuestionTableItem[]>;
-  kbName?: string;
 }
 
 const EXCEL_PASSWORD = "admin123";
@@ -64,10 +65,10 @@ const BtnRow = styled.div`
 `;
 
 // 生成文件名
-function getExportFileName(kbName = "智能体问题导出") {
+function getExportFileName(kbName) {
   const now = new Date();
   const pad = (n: number) => n.toString().padStart(2, "0");
-  return `${kbName}_${now.getFullYear()}${pad(now.getMonth() + 1)}
+  return `${kbName}智能体问题导出_${now.getFullYear()}${pad(now.getMonth() + 1)}
   ${pad(now.getDate())}_${pad(now.getHours())}${pad(now.getMinutes())}.xlsx`;
 }
 
@@ -114,7 +115,6 @@ const ExportConfirmModal: React.FC<ExportConfirmModalProps> = ({
   onCancel,
   loading,
   fetchAllData,
-  kbName = "智能体问题导出",
   fetchFilteredData,
 }) => {
   const [range, setRange] = useState<"current" | "all">("current");
@@ -130,6 +130,10 @@ const ExportConfirmModal: React.FC<ExportConfirmModalProps> = ({
   const [fileName, setFileName] = useState("");
   const [fileSize, setFileSize] = useState("");
   const [fileBlob, setFileBlob] = useState<Blob | null>(null);
+  const [exportData, setExportData] = useState<QuestionTableItem[]>([]);
+
+  const searchParams = useSearchParams();
+  const kbName = searchParams?.get("name") ?? "Unknown";
 
   // 假进度条
   const startFakeProgress = () => {
@@ -146,40 +150,42 @@ const ExportConfirmModal: React.FC<ExportConfirmModalProps> = ({
     return interval;
   };
 
+  useEffect(() => {
+    (async () => {
+      let data;
+      if (range === "all" && fetchAllData) {
+        const interval = startFakeProgress();
+        try {
+          data = await fetchAllData();
+          if (onlyExpertEmpty) {
+            data = data.filter(
+              (item) => !item.expertAnswer || item.expertAnswer === "/",
+            );
+          }
+          clearInterval(interval);
+        } catch (err) {
+          clearInterval(interval);
+          setExporting(false);
+          setDone(false);
+          return;
+        }
+      } else {
+        data = await fetchFilteredData();
+        if (onlyExpertEmpty) {
+          data = data.filter(
+            (item) => !item.expertAnswer || item.expertAnswer === "/",
+          );
+        }
+      }
+      setExportData(data);
+    })();
+  }, [range, onlyExpertEmpty, fetchAllData, fetchFilteredData]);
+
   // 导出流程
   const handleExport = async () => {
     setExporting(true);
     setDone(false);
     setProgress(0);
-
-    let exportData;
-    if (range === "all" && fetchAllData) {
-      const interval = startFakeProgress();
-      try {
-        exportData = await fetchAllData();
-        if (onlyExpertEmpty) {
-          exportData = exportData.filter(
-            (item) => !item.expertAnswer || item.expertAnswer === "/",
-          );
-        }
-        setProgress(100);
-        clearInterval(interval);
-      } catch (err) {
-        clearInterval(interval);
-        setExporting(false);
-        setDone(false);
-        setProgress(0);
-        return;
-      }
-    } else {
-      exportData = await fetchFilteredData();
-      if (onlyExpertEmpty) {
-        exportData = exportData.filter(
-          (item) => !item.expertAnswer || item.expertAnswer === "/",
-        );
-      }
-      setProgress(100);
-    }
 
     // 生成excel文件
     const fname = getExportFileName(kbName);
@@ -190,6 +196,7 @@ const ExportConfirmModal: React.FC<ExportConfirmModalProps> = ({
       ? `约${(size / (1024 * 1024)).toFixed(1)}Mb`
       : `${(size / 1024).toFixed(1)}Kb`);
     setFileBlob(blob);
+    setProgress(100);
 
     setTimeout(() => {
       setExporting(false);
@@ -237,8 +244,10 @@ const ExportConfirmModal: React.FC<ExportConfirmModalProps> = ({
           ? "导出中"
           : done
             ? (
-              <span style={{ color: "#52c41a" }}>
-                <span style={{ fontSize: 18, verticalAlign: "middle" }}>✔</span> 导出完成</span>
+              <div style={{ color: "#52c41a", display: "flex", alignItems: "center", gap: 8 }}>
+                <span style={{ fontSize: 28 }}><CheckCircleOutlined /></span>
+                导出完成
+              </div>
             )
             : "批量导出确认"
       }
@@ -261,6 +270,13 @@ const ExportConfirmModal: React.FC<ExportConfirmModalProps> = ({
         </div>
       ) : done ? (
         <div style={{ padding: "24px 0 0" }}>
+          <Progress
+            percent={progress}
+            showInfo
+            status="active"
+            strokeColor="#5ad262"
+            style={{ width: "90%", margin: "0 auto 24px auto", display: "block" }}
+          />
           <div style={{ color: "#52c41a", fontWeight: 500, marginBottom: 16 }}>
             成功导出{successCount}个问题
           </div>
@@ -270,7 +286,7 @@ const ExportConfirmModal: React.FC<ExportConfirmModalProps> = ({
           </div>
           <div style={{ marginBottom: 18 }}>
             <span style={{ color: "#222" }}>文件大小</span>
-            <span style={{ marginLeft: 16, color: "#666" }}>{fileSize}</span>
+            <span style={{ marginLeft: 16, color: "#666" }}>约{fileSize}</span>
           </div>
           <BtnRow>
             <Button onClick={handleRetry} style={{ width: 120 }}>
@@ -296,6 +312,10 @@ const ExportConfirmModal: React.FC<ExportConfirmModalProps> = ({
               <StyledRadio value="current">当前筛选结果</StyledRadio>
               <StyledRadio value="all">全部问题</StyledRadio>
             </Radio.Group>
+          </Row>
+          <Row>
+            <Label>问题数量</Label>
+            <Value>{exportData.length}</Value>
           </Row>
           <Row style={{ alignItems: "flex-start" }}>
             <Label>导出内容</Label>

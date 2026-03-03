@@ -9,7 +9,6 @@ const StyledModal = styled(Modal)`
     border-radius: 12px;
     padding: 32px 32px 24px 32px;
     min-width: 440px;
-    max-width: 600px;
     max-height: 680px;
     overflow-y: auto;
   }
@@ -79,8 +78,6 @@ interface ImportExpertModalProps {
 
 type ImportPreviewRow = Record<string, any>;
 
-const MAX_ERROR_LINES = 5;
-
 const ImportExpertModal: React.FC<ImportExpertModalProps> = ({
   open,
   onCancel,
@@ -123,15 +120,14 @@ const ImportExpertModal: React.FC<ImportExpertModalProps> = ({
       // 简单校验：专家回复为空、问题ID不存在等（可自定义）
       const errors: string[] = [];
       json.forEach((row, idx) => {
-        // 假定表头为 questionId / expertAnswer
-        if ("expertAnswer" in row && !row.expertAnswer) {
+        if ("专家回复" in row && !row["专家回复"]) {
           errors.push(`第${idx + 2}行: 专家回复为空`);
         }
-        if ("questionId" in row && !row.questionId) {
+        if ("问题ID" in row && !row["问题ID"]) {
           errors.push(`第${idx + 2}行: 问题ID不存在`);
         }
       });
-      setErrorRows(errors.slice(0, MAX_ERROR_LINES));
+      setErrorRows(errors);
     } catch (err: any) {
       message.error("文件解析失败，请检查文件格式" + err.message);
       setPreviewData([]);
@@ -209,7 +205,7 @@ const ImportExpertModal: React.FC<ImportExpertModalProps> = ({
         title="导入预览"
         onCancel={handleCancel}
         footer={null}
-        width={600}
+        width={700}
         centered
         destroyOnClose
         zIndex={100}
@@ -236,23 +232,22 @@ const ImportExpertModal: React.FC<ImportExpertModalProps> = ({
             </p>
           </StyledDragger>
         ) : (
-          <>
-            <div style={{ marginBottom: 12, fontWeight: 500 }}>文件：{fileName}</div>
-            <div style={{ marginBottom: 8, fontSize: 15 }}>总行数：{rowCount}</div>
-            <div style={{ marginBottom: 8, fontWeight: 500 }}>导入预览</div>
+          <div style={{ display: "grid", gridTemplateColumns: "1fr 9fr", gap: "10px" }}>
+            <span style={{ fontWeight: 700 }}>文件：</span> <span>{fileName}</span>
+            <span style={{ fontWeight: 700 }}>总行数：</span> <span>{rowCount}</span>
+            <span style={{ fontWeight: 700 }}>导入预览</span>
             {renderPreviewTable()}
             {errorRows.length > 0 && (
-              <ErrorBlock>
+              <>
                 <ErrorTitle>异常</ErrorTitle>
-                {errorRows.map((err, idx) => (
-                  <div key={idx}>{err}</div>
-                ))}
-                {errorRows.length === MAX_ERROR_LINES && (
-                  <div style={{ color: "#999", fontSize: 13 }}>仅显示前{MAX_ERROR_LINES}条异常</div>
-                )}
-              </ErrorBlock>
+                <ErrorBlock>
+                  {errorRows.map((err, idx) => (
+                    <div key={idx}>{err}</div>
+                  ))}
+                </ErrorBlock>
+              </>
             )}
-          </>
+          </div>
         )}
         <div style={{ display: "flex", justifyContent: "center", gap: 16, marginTop: 32 }}>
           <Button onClick={handleCancel} style={{ width: 120 }}>

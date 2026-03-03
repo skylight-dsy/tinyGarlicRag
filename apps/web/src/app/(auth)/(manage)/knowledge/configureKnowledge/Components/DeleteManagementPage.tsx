@@ -1,20 +1,19 @@
-import { DeleteOutlined, ExclamationCircleOutlined, WarningFilled } from "@ant-design/icons";
-import { Button, Layout, message, Modal, Typography } from "antd";
+import { WarningFilled } from "@ant-design/icons";
+import { Button, Layout, message, Modal } from "antd";
 import { useRouter } from "next/navigation";
 import { trpc } from "src/server/trpc/api";
 import styled from "styled-components";
 
 const { Content } = Layout;
-const { Title } = Typography;
 
 const WarningBox = styled.div`
   display: flex;
   gap: 15px;
   padding: 15px;
-  border: 1px solid #ffa39e;
+  border: 1px solid #f63e47;
   background: #fff1f0;
   border-radius: 8px;
-  margin-bottom: 36px;
+  margin-bottom: 60px;
 `;
 
 const IconWrapper = styled.div`
@@ -38,11 +37,13 @@ const MaterialButton = styled(Button)`
 `;
 
 const DeleteMaterialButton = styled(MaterialButton)`
-  background: #a60014 !important;
+  display: block;
+  margin: 0 auto;
+  background: #f5222d !important;
   color: #fff !important;
   font-size: 14px !important;
   &:hover, &:focus {
-    background: #a10013 !important;
+    background: #f5222d !important;
     color: #fff !important;
   }
 `;
@@ -73,7 +74,6 @@ const DeleteManagementPage: React.FC<DeleteManagementPageProps> = ({ knowledgeBa
   const showDeleteConfirm = () => {
     Modal.confirm({
       title: "警告：确认删除智能体？",
-      icon: <ExclamationCircleOutlined style={{ color: "red" }} />,
       content: "如果确认删除该智能体，则该智能体相关的文件、数据统计、配置都会被永久删除",
       okText: "删除",
       okType: "danger",
@@ -85,8 +85,8 @@ const DeleteManagementPage: React.FC<DeleteManagementPageProps> = ({ knowledgeBa
   };
 
   return (
-    <Layout style={{ minHeight: "60vh", padding: "32px" }}>
-      <Title level={2}>删除</Title>
+    <Layout style={{ maxWidth: "900px", margin: "0 auto", background: "transparent" }}>
+      <h2 style={{ marginBottom: 24 }}>删除</h2>
       <Content>
         <WarningBox>
           <IconWrapper>
@@ -94,14 +94,12 @@ const DeleteManagementPage: React.FC<DeleteManagementPageProps> = ({ knowledgeBa
           </IconWrapper>
           <div>
             <p style={{ fontSize: 16, color: "#e65566" }}>警告</p>
-            <p style={{ color: "#928a89" }}>如果确认删除该智能体，则该智能体相关的文件、数据统计、配置都会被永久删除</p>
-            <p style={{ color: "#928a89" }}>删除前请谨慎操作</p>
+            <p style={{ color: "#928a89" }}>如果确认删除该智能体，则该智能体相关的文件、数据统计、配置都会被永久删除，删除前请谨慎操作</p>
           </div>
         </WarningBox>
         <DeleteMaterialButton
           type="primary"
           size="large"
-          icon={<DeleteOutlined />}
           danger
           loading={deleteKnowledgeBaseMutation.isLoading}
           onClick={() => showDeleteConfirm()}
