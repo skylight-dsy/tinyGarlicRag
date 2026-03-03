@@ -5,6 +5,8 @@ import type { ColumnsType } from "antd/es/table";
 import React, { useState } from "react";
 import styled from "styled-components";
 
+import EllipsisTableCell from "./EllipsisTableCell";
+
 const { Text } = Typography;
 const PRIMARY_COLOR = "#2597fe";
 const LINK_HOVER_COLOR = "#1765ad";
@@ -54,49 +56,17 @@ export default function QuestionTable({
   const [modalText, setModalText] = useState("");
   const [modalTitle, setModalTitle] = useState("");
 
-  const renderCellWithModal = (text, label) => {
+  const renderCellWithModal = (text: string, label: string) => {
     if (!text || text === "/") return <Text type="secondary">/</Text>;
-    if (text.length <= 20) {
-      return (
-        <Text
-          style={{
-            borderRadius: 8,
-            padding: "8px 12px",
-            fontSize: 14,
-            lineHeight: 1.7,
-            wordBreak: "break-all",
-            whiteSpace: "pre-wrap",
-            display: "inline-block",
-            maxWidth: 220,
-          }}
-        >
-          {text}
-        </Text>
-      );
-    }
     return (
-      <span
-        style={{
-          borderRadius: 8,
-          padding: "8px 12px",
-          fontSize: 14,
-          lineHeight: 1.7,
-          cursor: "pointer",
-          color: PRIMARY_COLOR,
-          display: "inline-block",
-          maxWidth: 220,
-        }}
+      <EllipsisTableCell
+        text={text}
         onClick={() => {
           setModalText(text);
           setModalTitle(label + "详情");
           setModalOpen(true);
         }}
-      >
-        超过20字
-        <span style={{ color: PRIMARY_COLOR, marginLeft: 6, fontSize: 13 }}>
-          点击查看详情...
-        </span>
-      </span>
+      />
     );
   };
 
@@ -111,18 +81,19 @@ export default function QuestionTable({
     {
       title: "问题",
       dataIndex: "question",
-      ellipsis: true,
+      width: 175,
       render: (text) => renderCellWithModal(text, "问题"),
     },
     {
       title: "答案",
       dataIndex: "answer",
-      ellipsis: true,
+      width: 315,
       render: (text) => renderCellWithModal(text, "答案"),
     },
     {
       title: "专家答复",
       dataIndex: "expertAnswer",
+      width: 315,
       render: (text) => renderCellWithModal(text, "专家答复"),
     },
     {

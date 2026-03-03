@@ -2,6 +2,7 @@
 import { CheckCircleOutlined } from "@ant-design/icons";
 import { Button, Input, Modal, Typography } from "antd";
 import React, { useRef, useState } from "react";
+import { DEFAULT_PRIMARY_COLOR } from "src/app/clientLayout";
 import styled from "styled-components";
 
 import { QuestionTableItem } from "./QuestionRecord";
@@ -9,16 +10,25 @@ import { QuestionTableItem } from "./QuestionRecord";
 const { Text } = Typography;
 
 const StyledModal = styled(Modal)`
-  .ant-modal-content {
-    width: 600px;
-    min-height: 350px;
-    max-height: 420px;
-    padding: 32px 32px 24px 32px;
-    border-radius: 12px;
+  &&& {
+    .ant-modal-content {
+      padding: 0;
+    }
+    .ant-modal-header {
+      margin: 0;
+      padding: 16px 24px;
+      border-bottom: 1px solid #F0F0F0;
+    }
+    .ant-modal-body {
+      padding: 16px 24px;
+    }
   }
 `;
 
 const QuestionBox = styled.div`
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
   margin-bottom: 16px;
   font-size: 16px;
 `;
@@ -31,26 +41,32 @@ const AnswerLabel = styled(Text)`
 
 const AnswerView = styled.div`
   background: #f7f8fa;
-  border-radius: 8px;
-  padding: 16px;
-  font-size: 15px;
-  color: #222;
-  min-height: 110px;
-  max-height: 120px;
+  border-radius: 12px;
+  padding: 12px;
+  font-size: 14px;
+  color: #8C8C8C;
+  height: 130px;
+  border: 1px solid transparent;
   overflow-y: auto;
   line-height: 1.7;
 `;
 
+const TextAreaWrapper = styled.div`
+  border: 1px solid ${DEFAULT_PRIMARY_COLOR};
+  border-radius: 12px;
+  overflow: hidden;
+  height: 130px;
+`;
+
 const StyledTextArea = styled(Input.TextArea)`
-  background: #f7f8fa !important;
-  border-radius: 8px;
-  padding: 12px !important;
-  font-size: 15px;
-  color: #222 !important;
-  min-height: 110px !important;
-  max-height: 120px !important;
-  resize: none;
-  line-height: 1.7;
+  &&& {
+    border-radius: 12px;
+    padding: 12px;
+    color: #222;
+    height: 100%;
+    resize: none;
+    border: none;
+  }
 `;
 
 const BtnRow = styled.div`
@@ -72,12 +88,9 @@ const SuccessTitle = styled.div`
   color: #21c36b;
   font-size: 22px;
   font-weight: 500;
-  margin-top: 16px;
-  margin-bottom: 24px;
   display: flex;
   align-items: center;
-  justify-content: center;
-  gap: 8px;
+  gap: 14px;
 `;
 
 const SuccessDesc = styled.div`
@@ -169,38 +182,40 @@ const EditAnswerModal: React.FC<EditAnswerModalProps> = ({
 
   return (
     <StyledModal
-      title={success ? null : "答案"}
+      title={success ? (
+        <SuccessTitle>
+          <CheckCircleOutlined style={{ fontSize: 28, color: "#21c36b" }} />
+          答案修改成功
+        </SuccessTitle>
+      ) : "答案"}
       open={visible}
       onCancel={onCancel}
       footer={null}
-      width={600}
+      width={700}
+      height={400}
       centered
       destroyOnClose
     >
       {success ? (
         <SuccessBox>
-          <SuccessTitle>
-            <CheckCircleOutlined style={{ fontSize: 28, color: "#21c36b" }} />
-            答案修改成功
-          </SuccessTitle>
           <SuccessDesc>你的答案修改成功！</SuccessDesc>
           <CountdownText>弹窗将在{count}s后自动关闭</CountdownText>
         </SuccessBox>
       ) : (
         <>
           <QuestionBox>
-            <Text strong>问题：</Text>
-            <Text>{currentQuestion?.question || ""}</Text>
+            <Text>问题</Text>
+            <Text type="secondary">{currentQuestion?.question || ""}</Text>
           </QuestionBox>
-          <AnswerLabel strong>答案：</AnswerLabel>
+          <AnswerLabel>答案</AnswerLabel>
           {editable ? (
-            <StyledTextArea
-              value={answer}
-              onChange={(e) => setAnswer(e.target.value)}
-              rows={5}
-              autoSize={{ minRows: 5, maxRows: 5 }}
-              placeholder="请输入答案"
-            />
+            <TextAreaWrapper>
+              <StyledTextArea
+                value={answer}
+                onChange={(e) => setAnswer(e.target.value)}
+                placeholder="请输入答案"
+              />
+            </TextAreaWrapper>
           ) : (
             <AnswerView>
               {answer}

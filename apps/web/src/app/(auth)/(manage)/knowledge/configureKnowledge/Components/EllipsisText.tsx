@@ -5,11 +5,14 @@ import React from "react";
  * 超长文本自动省略，hover 显示完整内容
  * @param {string} text - 显示内容
  * @param {number} length - 省略长度，默认 20
+ * @param {number} line - 省略行数，默认 1
  * @param {object} style - 额外样式
  */
-const EllipsisText = ({ text, length = 20, style = {}, ...props }) => {
+const EllipsisText = ({ text, length = 20, line = 1, style = {}, ...props }) => {
   if (!text) return null;
-  if (text.length <= length) return <span style={style} {...props}>{text}</span>;
+  if (line === 1 && text.length <= length) {
+    return <span style={style} {...props}>{text}</span>;
+  }
   return (
     <Tooltip
       title={text}
@@ -20,11 +23,10 @@ const EllipsisText = ({ text, length = 20, style = {}, ...props }) => {
     >
       <span
         style={{
-          maxWidth: 200,
-          display: "inline-block",
-          whiteSpace: "nowrap",
+          display: "-webkit-box",
+          WebkitLineClamp: line,
+          WebkitBoxOrient: "vertical",
           overflow: "hidden",
-          textOverflow: "ellipsis",
           verticalAlign: "bottom",
           ...style,
         }}

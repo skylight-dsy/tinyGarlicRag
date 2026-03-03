@@ -273,7 +273,6 @@ const QuestionRecord: React.FC<QuestionRecordProps> = ({ knowledgeBaseName }) =>
       await questionCountQuery.refetch();
       setLoading(false);
 
-      setVisible(false);
       setAnswer("");
     } catch (error: any) {
       message.error("提交答案失败:" + error.message);
@@ -342,7 +341,7 @@ const QuestionRecord: React.FC<QuestionRecordProps> = ({ knowledgeBaseName }) =>
 
   return (
     <Content style={{ padding: "0px 24px 24px 22px" }}>
-      <div style={{ fontSize:"24px",fontWeight:500,marginBottom:"16px" }}>问题记录</div>
+      <div style={{ fontSize:"24px",fontWeight:500,marginBottom:"16px" }}>问答记录</div>
       {/* 统计卡片 */}
       <StatCardRow
         totalQuestions={totalQuestions}

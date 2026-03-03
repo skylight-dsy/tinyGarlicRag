@@ -5,6 +5,7 @@ import { Card, Col, Input, message, Row, Select, Skeleton, Tabs } from "antd";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import PageWrapper from "src/app/(auth)/(manage)/manage/admin/Components/PageWrapper";
+import { DEFAULT_PRIMARY_COLOR } from "src/app/clientLayout";
 import { trpc } from "src/server/trpc/api";
 import { formatDate } from "src/utils/dayjs";
 import { default_agent_jpg } from "src/utils/fetchUrls";
@@ -205,7 +206,7 @@ function KnowledgeBasePage() {
     <PageWrapper
       title="智能体列表"
       rightButton={{
-        content: "创建智能体",
+        content: "创建新的智能体",
         icon: <PlusOutlined />,
         onClick: handleCreateKnowledgeBase,
       }}
@@ -232,7 +233,7 @@ function KnowledgeBasePage() {
           />
           <StyledSearch
             placeholder="搜索智能体"
-            prefix={<SearchOutlined style={{ color: "#595959" }} />}
+            prefix={<SearchOutlined style={{ color: DEFAULT_PRIMARY_COLOR }} />}
             value={searchValue}
             onChange={(e) => setSearchValue(e.target.value)}
             allowClear
@@ -311,7 +312,7 @@ function KnowledgeBasePage() {
                               </CollectButton>
                             </TitleRow>
                             <Description>
-                              <EllipsisText text={kb.description} length={20} />
+                              <EllipsisText text={kb.description} length={20} line={3} />
                             </Description>
                           </ContentArea>
                         </TopSection>
@@ -381,9 +382,10 @@ const StyledCard = styled(Card)`
   padding: 12px;
   height: 220px;
   cursor: pointer;
+  box-shadow: 0px 4px 4px 0px rgba(74, 130, 234, 0.2) !important;
   &:hover {
     transform: translateY(-2px);
-    box-shadow: 0 12px 24px rgba(0, 0, 0, 0.2);
+    box-shadow: 0 12px 24px rgba(0, 0, 0, 0.2) !important;
   }
 `;
 
@@ -401,8 +403,8 @@ const TopSection = styled.div`
 `;
 
 const ImageWrapper = styled.div`
-  width: 80px;
-  height: 80px;
+  width: 100px;
+  height: 100px;
   border-radius: 8px;
   overflow: hidden;
   flex-shrink: 0;
@@ -510,6 +512,6 @@ const GroupTitle = styled.h3`
   font-weight: 500;
   color: #1f1f1f;
   margin: 24px 0 16px;
-  padding-left: 12px;
-  border-left: 4px solid #1890ff;
+  padding-left: 10px;
+  border-left: 10px solid #1890ff;
 `;
