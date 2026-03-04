@@ -9,8 +9,8 @@ import { debounce } from "src/utils/debounce";
 import styled from "styled-components";
 
 import AssistantMessageCard from "./AssistantMessageCard";
-import ReportContentPanel from "./Components/ReportContentPanel";
-import ReportOutlineCard from "./ReportOutlineCard";
+import ReportContentPanel from "./Components/ReportContentPanel/index";
+import ReportOutlineCard from "./Components/ReportOutlineCard/index";
 import UserMessageCardContainer from "./UserMessageCardContainer";
 
 interface MessageListContainerProps {

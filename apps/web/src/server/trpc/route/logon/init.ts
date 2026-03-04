@@ -40,9 +40,7 @@ export const init = baseProcedure
     // 查找部门实体
     const { Department } = await import("src/server/db/entities/department");
     const department = await em.findOne(Department, { id: departmentId });
-    if (!department) {
-      throw new TRPCError({ code: "BAD_REQUEST", message: "部门/团队不存在" });
-    }
+
 
     const bcrypt = await import("bcryptjs");
     const hashedPassword = await bcrypt.hash(password, 10);
@@ -55,7 +53,7 @@ export const init = baseProcedure
       phone,
       email,
       password: hashedPassword,
-      department,
+      department: department || undefined,
       title,
       delete: false,
       createTime: new Date(),

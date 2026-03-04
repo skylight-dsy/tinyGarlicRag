@@ -17,7 +17,6 @@ export const trpc = createTRPCReact<AppRouter>({});
 function buildApiPath(basePath: any): string {
   // 添加调试日志
 
-
   // 确保 basePath 是字符串
   let safePath = "";
   if (basePath !== null && basePath !== undefined) {

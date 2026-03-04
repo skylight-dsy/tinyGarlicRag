@@ -2791,6 +2791,24 @@
           "nullable": false,
           "mappedType": "json"
         },
+        "knowledge_base_ids": {
+          "name": "knowledge_base_ids",
+          "type": "json",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": true,
+          "mappedType": "json"
+        },
+        "references": {
+          "name": "references",
+          "type": "json",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": true,
+          "mappedType": "json"
+        },
         "create_time": {
           "name": "create_time",
           "type": "DATETIME(6)",

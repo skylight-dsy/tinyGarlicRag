@@ -1,3 +1,13 @@
+import {
+  deleteAllReferences,
+  deleteReferences,
+  getAllReferences,
+  getSectionReferences,
+  getTitleReferences,
+  saveSectionReferences,
+  saveTitleReferences,
+} from "src/server/trpc/route/chat/titleReferences";
+
 import { router } from "../../def";
 import { addFavoriteConversation } from "./addFavoriteConversation";
 import { changeDialogSet } from "./changeDialogSet";
@@ -75,4 +85,11 @@ export const chat = router({
   getReportSectionReferences,
   addFavoriteConversation,
   removeFavoriteConversation,
+  deleteAllReferences,
+  deleteReferences,
+  getAllReferences,
+  getSectionReferences,
+  getTitleReferences,
+  saveSectionReferences,
+  saveTitleReferences,
 });

@@ -135,14 +135,6 @@ export default function InitPage() {
             <Input placeholder="手机号码" />
           </StyledFormItem>
 
-          {/* 新增部门字段 */}
-          <StyledFormItem
-            name="department"
-            rules={[{ required: true, message: "请输入部门!" }]}
-          >
-            <Input placeholder="部门" />
-          </StyledFormItem>
-
           <StyledFormItem>
             <StyledButton type="primary" htmlType="submit">
               初始化

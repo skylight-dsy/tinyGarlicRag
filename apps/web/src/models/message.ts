@@ -3,6 +3,17 @@ export interface FileNameWithUrl {
   url?: string;
 }
 
+export interface TitleReferenceFile {
+  id: string;
+  sourceType: "local" | "knowledgeBase";
+  name: string;
+  size?: string;
+  knowledgeBaseId?: number;
+  remoteKnowledgeBaseId?: string;
+  mode: "full" | "chapters";
+  selectedChapters: string[];
+}
+
 // 递归类型定义
 export interface SubSection {
   title: string;
@@ -24,6 +35,7 @@ export interface ReportOutlineItem {
 export interface Report {
   title?: string;
   outline: ReportOutlineItem[];
+  titleReferences?: TitleReferenceFile[];
 }
 
 export interface Message {
