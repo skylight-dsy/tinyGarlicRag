@@ -22,6 +22,7 @@ import { getModelUsageHistory } from "./getModelUsageHistory";
 import { getOperationLogs } from "./getOperationLogs";
 import { userRouter as getTotalUsersSum } from "./getTotalUsersSum";
 import { getUserDepartment } from "./getUserDepartment";
+import { checkModelHealth, updateHealthCheckInterval } from "./healthCheck";
 import { removeUserFromKnowledgeBase } from "./removeUserFromKnowledge";
 import { updateKnowledgeBasePermission } from "./updateKnowledgeBasePermission";
 import { updateModel } from "./updateModel";
@@ -57,4 +58,6 @@ export const manage = router({
   validateModel,
   getModelUsageHistory,
   deleteDepartment,
+  checkModelHealth,
+  updateHealthCheckInterval,
 });

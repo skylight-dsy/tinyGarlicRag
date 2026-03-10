@@ -14,7 +14,7 @@ import { clearValidatedApiKey,getValidatedApiKey } from "./validateModel";
 
 // 输入模式
 export const CreateModelInput = z.object({
-  name: z.string().min(1, "名称不能为空").max(10, "名称不能超过10个字符"),
+  name: z.string().min(1, "名称不能为空").max(50, "名称不能超过50个字符"),
   modelName: z.string().min(1, "模型名称不能为空"),
   maxContext: z.number().min(1, "最大上下文必须大于0"),
   icon: z.string().optional(),

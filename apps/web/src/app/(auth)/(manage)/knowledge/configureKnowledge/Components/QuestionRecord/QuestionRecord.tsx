@@ -377,27 +377,6 @@ const QuestionRecord: React.FC<QuestionRecordProps> = ({ knowledgeBaseName }) =>
       />
 
       {/* 批量操作 */}
-      {selectedQuestions.length > 0 && (
-        <Space style={{ marginBottom: 16 }}>
-          <Button
-            type="primary"
-            onClick={() => {
-              handleProcess(selectedQuestions.map((q) => q), "已处理");
-              handleRowSelect([], []);
-            }}
-          >
-            批量设为“已处理”
-          </Button>
-          <Button
-            onClick={() => {
-              handleProcess(selectedQuestions.map((q) => q), "未处理");
-              handleRowSelect([], []);
-            }}
-          >
-            批量设为“未处理”
-          </Button>
-        </Space>
-      )}
 
       {/* 表格 */}
       <QuestionTable

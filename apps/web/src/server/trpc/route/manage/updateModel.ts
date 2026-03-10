@@ -12,7 +12,7 @@ import { z } from "zod";
 
 export const UpdateModelSchema = z.object({
   id: z.number().min(1, "模型 ID 不能为空"),
-  name: z.string().min(1, "名称不能为空").max(10, "名称不能超过10个字符").optional(),
+  name: z.string().min(1, "名称不能为空").max(50, "名称不能超过50个字符").optional(),
   modelName: z.string().optional(),
   maxContext: z.number().optional(),
   icon: z.string().optional(),

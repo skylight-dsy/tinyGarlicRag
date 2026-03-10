@@ -101,8 +101,8 @@ export default function CreateModelPage() {
       setCurrentStep(0);
       return;
     }
-    if (name.length > 10) {
-      message.error("名称不能超过10个字符");
+    if (name.length > 50) {
+      message.error("名称不能超过50个字符");
       setCurrentStep(0);
       return;
     }
@@ -179,7 +179,7 @@ export default function CreateModelPage() {
               <Label required>名称</Label>
               <Input
                 placeholder="请输入名称，不超过10个字符"
-                maxLength={10}
+                maxLength={50}
                 value={name}
                 onChange={(e) => setName(e.target.value)}
               />

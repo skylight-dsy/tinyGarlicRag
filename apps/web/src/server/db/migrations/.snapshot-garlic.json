@@ -1654,6 +1654,37 @@
           "default": "false",
           "mappedType": "boolean"
         },
+        "health_check_interval": {
+          "name": "health_check_interval",
+          "type": "int",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": true,
+          "default": "60",
+          "mappedType": "integer"
+        },
+        "last_health_check": {
+          "name": "last_health_check",
+          "type": "DATETIME(6)",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": true,
+          "length": 6,
+          "mappedType": "datetime"
+        },
+        "health_status": {
+          "name": "health_status",
+          "type": "varchar(20)",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": false,
+          "length": 20,
+          "default": "'unknown'",
+          "mappedType": "string"
+        },
         "create_time": {
           "name": "create_time",
           "type": "DATETIME(6)",

@@ -20,6 +20,9 @@ export class Model {
   invokeTimes: number;
   activate: boolean;
   isDeleted: boolean;
+  healthCheckInterval: number | null;
+  lastHealthCheck: Date | null;
+  healthStatus: string;
   createTime?: Date;
   modelSupply!: ModelSupply;
   user!: User;
@@ -39,6 +42,9 @@ export class Model {
     invokeTimes?: number;
     activate?: boolean;
     isDeleted?: boolean;
+    healthCheckInterval?: number | null;
+    lastHealthCheck?: Date | null;
+    healthStatus?: string;
     createTime?: Date;
     modelSupply: ModelSupply;
     user: User;
@@ -57,6 +63,9 @@ export class Model {
     this.invokeTimes = init.invokeTimes || 0;
     this.activate = init.activate ?? true;
     this.isDeleted = init.isDeleted ?? false;
+    this.healthCheckInterval = init.healthCheckInterval ?? 60;
+    this.lastHealthCheck = init.lastHealthCheck ?? null;
+    this.healthStatus = init.healthStatus ?? "unknown";
     this.createTime = init.createTime;
     this.modelSupply = init.modelSupply;
     this.user = init.user;
@@ -70,7 +79,7 @@ export const modelEntitySchema = new EntitySchema({
 });
 
 modelEntitySchema.addPrimaryKey("id", Number);
-modelEntitySchema.addProperty("name", String, { length: 10 });
+modelEntitySchema.addProperty("name", String, { length: 50 });
 modelEntitySchema.addProperty("modelName", String);
 modelEntitySchema.addProperty("maxContext", Number);
 modelEntitySchema.addProperty("coverImage", "longtext", { nullable: true, columnType: "longtext" });
@@ -84,6 +93,9 @@ modelEntitySchema.addProperty("tokenUsage", Number, { default: 0, nullable: true
 modelEntitySchema.addProperty("invokeTimes", Number, { default: 0, nullable: true });
 modelEntitySchema.addProperty("activate", Boolean, { default: true });
 modelEntitySchema.addProperty("isDeleted", Boolean, { default: false });
+modelEntitySchema.addProperty("healthCheckInterval", Number, { nullable: true, default: 60 });
+modelEntitySchema.addProperty("lastHealthCheck", Date, { nullable: true, columnType: DATETIME_TYPE });
+modelEntitySchema.addProperty("healthStatus", String, { default: "unknown", length: 20 });
 modelEntitySchema.addProperty("createTime", Date, {
   columnType: DATETIME_TYPE,
   defaultRaw: CURRENT_TIMESTAMP,

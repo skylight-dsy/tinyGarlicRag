@@ -49,7 +49,7 @@ const ModelManagement: React.FC = () => {
       if (sortBy === "usage") {
         return b.tokenUsage - a.tokenUsage;
       } else {
-        return a.modelName.localeCompare(b.modelName);
+        return a.name.localeCompare(b.name);
       }
     });
 

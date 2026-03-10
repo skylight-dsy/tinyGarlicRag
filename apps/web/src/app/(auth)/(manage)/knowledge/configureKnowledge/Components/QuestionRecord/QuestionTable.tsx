@@ -75,77 +75,76 @@ export default function QuestionTable({
       title: "序号",
       dataIndex: "index",
       align: "center",
-      width: 60,
+      width: 80,
       render: (text, record, idx) => idx + 1 + (currentPage - 1) * pageSize,
     },
     {
       title: "问题",
       dataIndex: "question",
-      width: 175,
+      width: 200,
       render: (text) => renderCellWithModal(text, "问题"),
     },
     {
       title: "答案",
       dataIndex: "answer",
-      width: 315,
+      width: 280,
       render: (text) => renderCellWithModal(text, "答案"),
     },
     {
       title: "专家答复",
       dataIndex: "expertAnswer",
-      width: 315,
+      width: 280,
       render: (text) => renderCellWithModal(text, "专家答复"),
-    },
-    {
-      title: "是否回答",
-      dataIndex: "isAnswered",
-      align: "center",
-      render: (v) =>
-        v ? (
-          <StyledBlueText>已回答</StyledBlueText>
-        ) : (
-          <StyledGrayText>未回答</StyledGrayText>
-        ),
     },
     {
       title: "提问者",
       dataIndex: "user",
       align: "center",
+      width: 150,
     },
     {
       title: "创建/更新时间",
       dataIndex: "createTime",
       align: "center",
+      width: 180,
       render: (createTime) => (
         <span>
           {new Date(createTime).toLocaleString("zh-CN", {
+            year: "numeric",
+            month: "2-digit",
+            day: "2-digit",
+            hour: "2-digit",
+            minute: "2-digit",
+            second: "2-digit",
+            hour12: false,
             timeZone: "Asia/Shanghai",
           })}
         </span>
       ),
     },
     {
+      title: "是否回答",
+      dataIndex: "isAnswered",
+      align: "center",
+      width: 100,
+      render: (v) =>
+        v ? (
+          <Tag color="green">已处理</Tag>
+        ) : (
+          <Tag>未回答</Tag>
+        ),
+    },
+    {
       title: "状态",
       dataIndex: "status",
       align: "center",
+      width: 100,
       render: (status) =>
         status === "已处理" ? (
           <Tag color="green">已处理</Tag>
         ) : (
           <Tag color="red">未处理</Tag>
         ),
-    },
-    {
-      title: "操作",
-      align: "center",
-      render: (record) => (
-        <StyledEditBtn
-          type="link"
-          onClick={() => handleEditAnswer(record)}
-        >
-          编辑答案
-        </StyledEditBtn>
-      ),
     },
   ];
 
@@ -157,11 +156,6 @@ export default function QuestionTable({
         pagination={false}
         rowKey="key"
         loading={loading}
-        rowSelection={{
-          type: "checkbox",
-          selectedRowKeys,
-          onChange: handleRowSelect,
-        }}
         locale={{
           emptyText: loading ? (
             <Skeleton active paragraph={{ rows: 3 }} />

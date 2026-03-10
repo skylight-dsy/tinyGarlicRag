@@ -10,6 +10,7 @@ import { trpc } from "src/server/trpc/api";
 import styled from "styled-components";
 
 import ModelIconUpload from "../components/ModelIconUpload";
+import HealthCheckSection from "./HealthCheckSection";
 
 const { TextArea } = Input;
 const PRIMARY_COLOR = "#2597fe";
@@ -226,8 +227,8 @@ export default function ConfigModelPage() {
             message.error("请输入名称");
             return false;
           }
-          if (name.length > 10) {
-            message.error("名称不能超过10个字符");
+          if (name.length > 50) {
+            message.error("名称不能超过50个字符");
             return false;
           }
 
@@ -315,7 +316,7 @@ export default function ConfigModelPage() {
               <Label required>名称</Label>
               <Input
                 placeholder="请输入名称，不超过10个字符"
-                maxLength={10}
+                maxLength={50}
                 value={name}
                 onChange={(e) => setName(e.target.value)}
               />
@@ -683,6 +684,17 @@ export default function ConfigModelPage() {
                 <ActionButtonDesc>请确保无智能体正在调用该模型</ActionButtonDesc>
               </ActionButton>
             </ActionButtonsContainer>
+
+            <Divider />
+
+            <SectionTitle>健康检查</SectionTitle>
+            <HealthCheckSection
+              modelId={Number(modelId)}
+              healthStatus={modelData?.data?.healthStatus}
+              lastHealthCheck={modelData?.data?.lastHealthCheck}
+              healthCheckInterval={modelData?.data?.healthCheckInterval}
+              onRefresh={refetchModel}
+            />
           </ContentArea>
         );
       case 5:
