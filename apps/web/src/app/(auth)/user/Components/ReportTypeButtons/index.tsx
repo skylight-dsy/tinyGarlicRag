@@ -1,4 +1,3 @@
-// src/app/(auth)/user/Components/ReportTypeButtons/index.tsx
 import {
   BarChartOutlined,
   BulbOutlined,
@@ -92,10 +91,6 @@ const reportTypes: ReportType[] = [
   },
 ];
 
-/**
- * 将提示词字符串解析为模板数组
- * 【xxx】 会被解析为高亮可编辑部分
- */
 export const parsePromptToTemplate = (prompt: string): TemplatePart[] => {
   const template: TemplatePart[] = [];
   const regex = /【([^】]+)】/g;
@@ -103,16 +98,13 @@ export const parsePromptToTemplate = (prompt: string): TemplatePart[] => {
   let match;
 
   while ((match = regex.exec(prompt)) !== null) {
-    // 添加匹配前的普通文本
     if (match.index > lastIndex) {
       template.push(prompt.slice(lastIndex, match.index));
     }
-    // 添加高亮部分
     template.push({ text: `[${match[1]}]`, highlight: true });
     lastIndex = regex.lastIndex;
   }
 
-  // 添加剩余的普通文本
   if (lastIndex < prompt.length) {
     template.push(prompt.slice(lastIndex));
   }
@@ -143,8 +135,6 @@ const ReportTypeButtons: React.FC<ReportTypeButtonsProps> = ({ onSelect }) => {
   );
 };
 
-// src/app/(auth)/user/Components/ReportTypeButtons/index.tsx
-
 const Container = styled.div`
   width: 100%;
   margin-top: 12px;
@@ -154,22 +144,12 @@ const Container = styled.div`
 
 const ButtonGrid = styled.div`
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
+  grid-template-columns: repeat(3, 1fr);
   gap: 10px;
-
-  @media (max-width: 1200px) {
-    grid-template-columns: repeat(3, 1fr);
-    gap: 8px;
-  }
 
   @media (max-width: 900px) {
     grid-template-columns: repeat(2, 1fr);
     gap: 8px;
-  }
-
-  @media (max-width: 600px) {
-    grid-template-columns: repeat(2, 1fr);
-    gap: 6px;
   }
 
   @media (max-width: 480px) {
@@ -257,6 +237,5 @@ const CardDesc = styled.span`
     margin-left: 18px;
   }
 `;
-
 
 export default ReportTypeButtons;

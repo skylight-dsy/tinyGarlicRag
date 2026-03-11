@@ -1,5 +1,6 @@
 // TextAreaWithButton/hooks/useFileUpload.tsx
 import { message, Upload } from "antd";
+import { useRef } from "react";
 import { uploadImageLocalUrl } from "src/utils/fetchUrls";
 
 import { UploadedFile } from "../types";
@@ -10,6 +11,7 @@ export function useFileUpload(
   modelName: string,
 ) {
   const isImage = (file: any) => file.type?.startsWith("image/");
+  const hasShownLimitWarning = useRef(false);
 
   const getBase64 = (file: File): Promise<string> => {
     return new Promise((resolve, reject) => {
@@ -45,9 +47,34 @@ export function useFileUpload(
     // 删除已存在同名或同uid的文件
     setUploadedFiles((prev) => prev.filter((f) => f.uid !== (file as any).uid && f.name !== file.name));
 
+    // 当前文件在 fileList 中的索引
+    const currentIndex = fileList.indexOf(file);
+
+    // 判断本批次上传是否会超出限制
     if (uploadedFiles.length + fileList.length > 3) {
-      message.warning("最多只能上传3个文件");
+      // 只对第一个文件弹一次提示
+      if (currentIndex === 0) {
+        hasShownLimitWarning.current = false;
+      }
+      if (!hasShownLimitWarning.current) {
+        hasShownLimitWarning.current = true;
+        message.warning("最多只能上传3个文件");
+      }
       return Upload.LIST_IGNORE;
+    }
+
+    // 单个文件也要检查：已有文件 + 当前是第几个
+    if (uploadedFiles.length + currentIndex + 1 > 3) {
+      if (!hasShownLimitWarning.current) {
+        hasShownLimitWarning.current = true;
+        message.warning("最多只能上传3个文件");
+      }
+      return Upload.LIST_IGNORE;
+    }
+
+    // 重置标志位（本文件通过了检查）
+    if (currentIndex === fileList.length - 1) {
+      hasShownLimitWarning.current = false;
     }
 
     // 模型限制检查

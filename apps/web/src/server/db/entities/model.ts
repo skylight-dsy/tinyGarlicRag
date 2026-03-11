@@ -6,8 +6,8 @@ import { User } from "./user";
 
 export class Model {
   id!: number;
-  name: string; // 别名，用于显示，不超过10个字符
-  modelName: string; // 真实模型名，用于验证和调用
+  name: string;
+  modelName: string;
   maxContext: number;
   coverImage?: string;
   desc?: string;
@@ -87,7 +87,7 @@ modelEntitySchema.addProperty("desc", String, { nullable: true, length: 200 });
 modelEntitySchema.addProperty("permissionLLM", Boolean);
 modelEntitySchema.addProperty("permissionAgent", Boolean);
 modelEntitySchema.addProperty("permissionReport", Boolean);
-modelEntitySchema.addProperty("apiKey", String);
+modelEntitySchema.addProperty("apiKey", String, { length: 1000 });
 modelEntitySchema.addProperty("apiUrl", String);
 modelEntitySchema.addProperty("tokenUsage", Number, { default: 0, nullable: true });
 modelEntitySchema.addProperty("invokeTimes", Number, { default: 0, nullable: true });

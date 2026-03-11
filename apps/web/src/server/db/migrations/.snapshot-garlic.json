@@ -1524,12 +1524,12 @@
         },
         "name": {
           "name": "name",
-          "type": "varchar(10)",
+          "type": "varchar(100)",
           "unsigned": false,
           "autoincrement": false,
           "primary": false,
           "nullable": false,
-          "length": 10,
+          "length": 100,
           "mappedType": "string"
         },
         "model_name": {
@@ -1598,11 +1598,12 @@
         },
         "api_key": {
           "name": "api_key",
-          "type": "varchar(255)",
+          "type": "varchar(1000)",
           "unsigned": false,
           "autoincrement": false,
           "primary": false,
           "nullable": false,
+          "length": 1000,
           "mappedType": "string"
         },
         "api_url": {

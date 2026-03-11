@@ -315,7 +315,7 @@ export default function ConfigModelPage() {
             <FormItem>
               <Label required>名称</Label>
               <Input
-                placeholder="请输入名称，不超过10个字符"
+                placeholder="请输入名称，不超过50个字符"
                 maxLength={50}
                 value={name}
                 onChange={(e) => setName(e.target.value)}

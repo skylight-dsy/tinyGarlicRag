@@ -10,7 +10,7 @@ import { encryptApiKey } from "src/utils/encryption";
 import { forkEntityManager } from "src/utils/getOrm";
 import { z } from "zod";
 
-import { clearValidatedApiKey,getValidatedApiKey } from "./validateModel";
+import { clearValidatedApiKey, getValidatedApiKey } from "./validateModel";
 
 // 输入模式
 export const CreateModelInput = z.object({
@@ -76,38 +76,57 @@ export const createModel = libraryAdminAuthProcedure
     } = input;
 
     try {
-      // 检查名称是否已存在
+      // 步骤1: 检查名称是否已存在
+      console.log("=== 步骤1: 检查名称 ===");
       const existingModel = await em.findOne(Model, { name });
       if (existingModel) {
         throw new TRPCError({ code: "CONFLICT", message: "名称已存在" });
       }
+      console.log("=== 步骤1完成: 名称可用 ===");
 
-      // 查找模型供应商
+      // 步骤2: 查找模型供应商
+      console.log("=== 步骤2: 查找供应商 ===", modelSupplyName);
       const modelSupply = await em.findOne(ModelSupply, { name: modelSupplyName });
       if (!modelSupply) {
         throw new TRPCError({ code: "BAD_REQUEST", message: "模型供应商不存在" });
       }
+      console.log("=== 步骤2完成: 找到供应商 ===", modelSupply.id, modelSupply.name);
 
-      // 处理API Key加密
+      // 步骤3: 处理API Key加密
+      console.log("=== 步骤3: 加密API Key ===");
       let finalApiKey: string;
-      let originalApiKey: string; // 保存原始API key用于调用后端接口
+      let originalApiKey: string;
       if (apiKey === "VALIDATED") {
-        // 查找验证过的加密key
         const sessionKey = `${user?.id}_${modelName}`;
         const validatedKey = getValidatedApiKey(sessionKey);
         if (!validatedKey) {
           throw new TRPCError({ code: "BAD_REQUEST", message: "API Key验证已过期，请重新验证" });
         }
         finalApiKey = validatedKey;
-        originalApiKey = apiKey; // 这种情况下无法获取原始key
+        originalApiKey = apiKey;
         clearValidatedApiKey(sessionKey);
       } else {
-        // 直接加密新的key
-        originalApiKey = apiKey; // 保存原始key
+        originalApiKey = apiKey;
         finalApiKey = encryptApiKey(apiKey);
       }
+      console.log("=== 步骤3完成: API Key已处理 ===");
 
-      // 创建模型
+      // 步骤4: 创建模型实体
+      console.log("=== 步骤4: 创建模型实体 ===");
+      console.log("传入参数:", {
+        name,
+        modelName,
+        maxContext,
+        icon: icon ? "有图标" : "无图标",
+        desc,
+        permissionLLM,
+        permissionAgent,
+        permissionReport,
+        apiUrl,
+        modelSupplyId: modelSupply.id,
+        userId: foundUser.id,
+      });
+
       const newModel = new Model({
         name,
         modelName,
@@ -124,19 +143,23 @@ export const createModel = libraryAdminAuthProcedure
         modelSupply,
         user: foundUser,
       });
+      console.log("=== 步骤4完成: 模型实体已创建 ===");
 
+      // 步骤5: 持久化到数据库
+      console.log("=== 步骤5: persistAndFlush ===");
       await em.persistAndFlush(newModel);
-      
-      // 调用后端接口添加LLM
+      console.log("=== 步骤5完成: 模型已保存, ID:", newModel.id, "===");
+
+      // 步骤6: 调用后端接口添加LLM
+      console.log("=== 步骤6: 调用后端接口 ===");
       try {
-        // 处理api_base，删除/v1及以后的部分
         let apiBase = apiUrl;
         const v1Index = apiBase.indexOf("/v1");
         if (v1Index !== -1) {
           apiBase = apiBase.substring(0, v1Index);
         }
-        
-        await fetch("http://10.129.227.177:7861/v1/llm/add_llm", {
+
+        const llmResponse = await fetch("http://10.129.227.177:7861/v1/llm/add_llm", {
           method: "POST",
           headers: {
             "Content-Type": "application/json",
@@ -149,14 +172,16 @@ export const createModel = libraryAdminAuthProcedure
             api_base: apiBase,
           }),
         });
+        console.log("=== 步骤6完成: 后端接口响应状态:", llmResponse.status, "===");
       } catch (error) {
         console.error("调用add_llm接口失败:", error);
-        // 不影响模型创建，只记录错误
       }
-      
-      // 处理标签关联
+
+      // 步骤7: 处理标签关联
+      console.log("=== 步骤7: 处理标签 ===", tagNames);
       if (tagNames.length > 0) {
         const tags = await em.find(ModelTag, { tagName: { $in: tagNames } });
+        console.log("找到标签数量:", tags.length);
 
         for (const tag of tags) {
           const modelHaveTag = new ModelHaveTags({
@@ -167,8 +192,12 @@ export const createModel = libraryAdminAuthProcedure
         }
 
         await em.flush();
+        console.log("=== 步骤7完成: 标签已关联 ===");
+      } else {
+        console.log("=== 步骤7跳过: 无标签 ===");
       }
 
+      console.log("=== 全部完成 ===");
       return {
         status: "success",
         message: "模型创建成功",
@@ -178,9 +207,14 @@ export const createModel = libraryAdminAuthProcedure
       if (error instanceof TRPCError) {
         throw error;
       }
+      console.error("创建模型失败 - 真实错误:", error);
+      console.error("错误类型:", typeof error);
+      console.error("错误名称:", error instanceof Error ? error.name : "未知");
+      console.error("错误消息:", error instanceof Error ? error.message : String(error));
+      console.error("错误堆栈:", error instanceof Error ? error.stack : "无堆栈");
       throw new TRPCError({
         code: "INTERNAL_SERVER_ERROR",
-        message: "创建模型失败",
+        message: `创建模型失败: ${error instanceof Error ? error.message : String(error)}`,
       });
     }
   });

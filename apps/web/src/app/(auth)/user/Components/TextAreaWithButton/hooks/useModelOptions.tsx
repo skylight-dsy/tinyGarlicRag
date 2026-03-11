@@ -6,8 +6,6 @@ import { trpc } from "src/server/trpc/api";
 import { OptionType } from "../types";
 
 function formatModelLabel(name: string): string {
-  if (/deepseek-v3/i.test(name)) return "deepseek-v3";
-  if (/deepseek-r1/i.test(name)) return "deepseek-r1";
   return name;
 }
 

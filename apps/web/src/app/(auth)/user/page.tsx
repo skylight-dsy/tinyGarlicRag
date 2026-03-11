@@ -3,7 +3,7 @@
 import { Layout, message as antMessage, Watermark } from "antd";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import ChatWithAgentContainer from "src/app/(auth)/user/Components/ChatWithAgentContainer";
-import KnowledgeBaseSidebar from "src/app/(auth)/user/Components/KnowledgeBaseSidebar";
+import KnowledgeBaseSidebar from "src/app/(auth)/user/Components/KnowledgeBaseSidebar/index";
 import { Message } from "src/models/message";
 import { trpc } from "src/server/trpc/api";
 import { useUserStore } from "src/store/userStore";

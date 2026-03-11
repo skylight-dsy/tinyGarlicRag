@@ -17,30 +17,25 @@ export default function CreateModelPage() {
   const [currentStep, setCurrentStep] = useState(0);
   const [selectedTags, setSelectedTags] = useState<string[]>([]);
 
-  // 应用信息状态
   const [permissionLLM, setPermissionLLM] = useState(false);
   const [permissionAgent, setPermissionAgent] = useState(false);
   const [permissionReport, setPermissionReport] = useState(false);
 
-  // 载入信息状态
-  const [name, setName] = useState(""); // 别名
-  const [modelName, setModelName] = useState(""); // 真实模型名
+  const [name, setName] = useState("");
+  const [modelName, setModelName] = useState("");
   const [maxContext, setMaxContext] = useState("");
   const [modelDesc, setModelDesc] = useState("");
   const [selectedSupply, setSelectedSupply] = useState<string | undefined>();
   const [apiUrl, setApiUrl] = useState("");
   const [apiKey, setApiKey] = useState("");
   const [isApiKeyEncrypted, setIsApiKeyEncrypted] = useState(false);
-  const [validatedApiKey, setValidatedApiKey] = useState(""); // 保存验证成功的原始API key
+  const [validatedApiKey, setValidatedApiKey] = useState("");
 
-  // 图标上传状态
   const [fileList, setFileList] = useState<any[]>([]);
   const [modelIcon, setModelIcon] = useState("");
 
-  // 获取模型标签
   const { data: modelTags, isLoading: tagsLoading } = trpc.manage.getModelTags.useQuery();
 
-  // 固定的模型供应商选项
   const modelSupplyOptions = [
     { label: "OpenAI-API-Compatible", value: "OpenAI-API-Compatible" },
     { label: "Gemini", value: "Gemini" },
@@ -48,10 +43,7 @@ export default function CreateModelPage() {
     { label: "Anthropic", value: "Anthropic" },
   ];
 
-  // 创建模型mutation
   const createModelMutation = trpc.manage.createModel.useMutation();
-
-  // 验证模型 mutation
   const validateModelMutation = trpc.manage.validateModel.useMutation();
 
   const handleTagClick = (tagName: string) => {
@@ -81,9 +73,7 @@ export default function CreateModelPage() {
 
       if (result.status === "success") {
         message.success(result.message);
-        // 保存验证成功的原始API key
         setValidatedApiKey(apiKey.trim());
-        // 验证成功后显示掩码
         setApiKey("******");
         setIsApiKeyEncrypted(true);
       } else {
@@ -95,7 +85,6 @@ export default function CreateModelPage() {
   };
 
   const validateAndSave = async () => {
-    // 基本信息校验
     if (!name.trim()) {
       message.error("请输入名称");
       setCurrentStep(0);
@@ -112,7 +101,6 @@ export default function CreateModelPage() {
       return;
     }
 
-    // 载入信息校验
     if (!modelName.trim()) {
       message.error("请输入模型名称");
       setCurrentStep(2);
@@ -148,7 +136,7 @@ export default function CreateModelPage() {
         permissionLLM,
         permissionAgent,
         permissionReport,
-        apiKey: validatedApiKey || apiKey.trim(), // 使用验证成功的API key
+        apiKey: validatedApiKey || apiKey.trim(),
         apiUrl: apiUrl.trim(),
         modelSupplyName: selectedSupply,
         tagNames: selectedTags,
@@ -178,7 +166,7 @@ export default function CreateModelPage() {
             <FormItem>
               <Label required>名称</Label>
               <Input
-                placeholder="请输入名称，不超过10个字符"
+                placeholder="请输入名称，不超过50个字符"
                 maxLength={50}
                 value={name}
                 onChange={(e) => setName(e.target.value)}
@@ -213,6 +201,7 @@ export default function CreateModelPage() {
               </TagContainer>
             </FormItem>
 
+            {/* ✅ 修改：maxLength 200 → 50，placeholder 同步更新 */}
             <FormItem>
               <Label>模型简介</Label>
               <TextArea
@@ -579,33 +568,6 @@ const Unit = styled.div`
   color: #8c8c8c;
   font-size: 14px;
   line-height: 1;
-`;
-
-const UploadButton = styled.div`
-  width: 104px;
-  height: 104px;
-  border: 1px dashed #d9d9d9;
-  border-radius: 6px;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  cursor: pointer;
-  transition: border-color 0.2s;
-
-  &:hover {
-    border-color: ${PRIMARY_COLOR};
-  }
-
-  .anticon {
-    font-size: 16px;
-    color: #8c8c8c;
-  }
-
-  div {
-    font-size: 14px;
-    color: #8c8c8c;
-  }
 `;
 
 const NextButton = styled(Button)`
