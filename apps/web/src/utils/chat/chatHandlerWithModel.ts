@@ -13,26 +13,19 @@ interface History {
   content: string;
 }
 
-// 验证 mermaid 语法
 const validateMermaidSyntax = async (text: string): Promise<boolean> => {
   const mermaidStartMatch = /```mermaid\n([\s\S]*?)$/g.exec(text);
   if (!mermaidStartMatch) {
-    console.log("Mermaid验证: 没有找到mermaid代码块，通过验证");
-    return true; // 没有 mermaid 代码块，直接通过
+    return true;
   }
 
-  // 检查是否有完整的代码块（有结束标记）
   const completeMatch = /```mermaid\n([\s\S]*?)\n```/g.exec(text);
   let mermaidCode: string;
 
   if (completeMatch) {
-    // 有完整的代码块，截取中间部分
     mermaidCode = completeMatch[1];
-    console.log("Mermaid验证: 检查完整代码块:", mermaidCode);
   } else {
-    // 没有结束标记，截取到结尾
     mermaidCode = mermaidStartMatch[1];
-    console.log("Mermaid验证: 检查不完整代码块:", mermaidCode);
   }
 
   try {
@@ -45,10 +38,8 @@ const validateMermaidSyntax = async (text: string): Promise<boolean> => {
     tempDiv.innerHTML = mermaidCode;
     await mermaid.run({ nodes: [tempDiv], suppressErrors: false });
     document.body.removeChild(tempDiv);
-    console.log("Mermaid验证: 语法正确，通过验证");
     return true;
   } catch (error) {
-    console.log("Mermaid验证: 语法错误，拒绝更新:", error, mermaidCode);
     return false;
   }
 };
@@ -96,20 +87,37 @@ export const handleSendWithModel = async (
   uploadResult: string[],
   uploadedFiles: any[],
 ) => {
-  if (!text.trim() || isProcessing) return;
+  console.log("=== handleSendWithModel START ===");
+  console.log("text:", text);
+  console.log("messages param length:", messages.length);
 
-  // 2. 构造 fileNames 数组（只存url用于历史和数据库）
+  if (!text.trim() || isProcessing) {
+    console.log("Early return: empty text or isProcessing");
+    return;
+  }
+
   const fileNames = uploadedFiles.map((f) =>
     f.isImage
       ? { fileName: f.name, url: f.localUrl }
       : { fileName: f.name, url: f.url },
   );
 
-  updateMessagesCallback((prevMessages) => [
-    ...prevMessages,
-    { sender: "user", text, isEnd: true, fileNames },
-    { sender: "loading", text: "...", isEnd: false },
-  ]);
+  updateMessagesCallback((prevMessages) => {
+    console.log("=== Initial updateMessagesCallback ===");
+    console.log("prevMessages length:", prevMessages.length);
+    console.log("prevMessages senders:", prevMessages.map((m) => m.sender));
+
+    const result: Message[] = [
+      ...prevMessages,
+      { sender: "user" as const, text, isEnd: true, fileNames },
+      { sender: "loading" as const, text: "...", isEnd: false },
+    ];
+
+    console.log("result length:", result.length);
+    console.log("result senders:", result.map((m) => m.sender));
+    return result;
+  });
+
   setUploadedFiles([]);
   scrollToBottom();
 
@@ -127,12 +135,10 @@ export const handleSendWithModel = async (
   let thinkStartTime: number | null = null;
   let thinkEndTime: number | null = null;
 
-  // 判断是否有图片
   const hasImage = uploadedFiles.some((f) => f.isImage && f.url?.startsWith("data:image/"));
 
   let promptMessages: PromptMessage[] = [];
   if (hasImage) {
-    // 多模态格式
     const contentArr: PromptContent[] = [];
     if (text.trim()) {
       contentArr.push({ type: "text", text: text.trim() });
@@ -173,15 +179,9 @@ export const handleSendWithModel = async (
     promptMessages = [promptObj, ...history, { role: "user", content: text }];
 
     const getPromptBytes =
-      (messages: PromptMessage[]) => new TextEncoder().encode(JSON.stringify(messages)).length;
+      (msgs: PromptMessage[]) => new TextEncoder().encode(JSON.stringify(msgs)).length;
 
     if (getPromptBytes(promptMessages) > MAX_PROMPT_SIZE) {
-      const historyAndUser = [{ ...promptObj, content: "" }, ...history, { role: "user", content: text }];
-      const usedBytes = getPromptBytes(historyAndUser);
-      let remainBytes = MAX_PROMPT_SIZE - usedBytes;
-      if (remainBytes < 0) remainBytes = 0;
-
-      // 二分法高效截断
       const content = promptObj.content;
       let truncatedContent = content;
       let left = 0, right = content.length;
@@ -200,9 +200,8 @@ export const handleSendWithModel = async (
       promptMessages = [promptObj, ...history, { role: "user", content: text }];
     }
 
-    // 计算历史消息的长度
     let totalLength = [promptObj, ...history, { role: "user", content: text }]
-      .reduce((sum, message) => sum + message.content.length, 0);
+      .reduce((sum, message) => sum + (typeof message.content === "string" ? message.content.length : 0), 0);
     while (totalLength > MAX_TOKEN_LENGTH && history.length > 0) {
       const removedMessage = history.shift();
       if (removedMessage) {
@@ -234,11 +233,21 @@ export const handleSendWithModel = async (
     });
 
     if (response.body === null) {
-      updateMessagesCallback((prevMessages) => [
-        ...prevMessages,
-        { sender: "user", text, isEnd: true },
-        { sender: "loading", text: "请求失败，请检查智能体或网络连接！", isEnd: true },
-      ]);
+      updateMessagesCallback((prevMessages) => {
+        console.log("=== Error response updateMessagesCallback ===");
+        const newMessages = [...prevMessages];
+        if (newMessages.length > 0 && newMessages[newMessages.length - 1].sender === "loading") {
+          newMessages.pop();
+        }
+        newMessages.push({
+          sender: "assistant" as const,
+          text: "请求失败，请检查智能体或网络连接！",
+          isEnd: true,
+        });
+        return newMessages;
+      });
+      setIsLoading(false);
+      setIsProcessing(false);
       return;
     }
 
@@ -247,6 +256,8 @@ export const handleSendWithModel = async (
     let buffer = "";
 
     setIsLoading(false);
+
+    let streamUpdateCount = 0;
 
     while (true) {
       const { done, value } = await reader.read();
@@ -258,7 +269,6 @@ export const handleSendWithModel = async (
       const lines = buffer.split("\n");
       buffer = lines.pop() || "";
 
-      // Last active time used for pseudo streaming output
       let last_time = Date.now();
 
       for (const line of lines) {
@@ -274,7 +284,6 @@ export const handleSendWithModel = async (
             const reasoningContent = delta.reasoning_content || "";
             const content = delta.content || "";
 
-            // 1. 处理流式 reasoning_content
             if (reasoningContent) {
               if (!thinkStartTime) {
                 thinkStartTime = performance.now();
@@ -286,24 +295,39 @@ export const handleSendWithModel = async (
                 ? ((thinkEndTime - thinkStartTime) / 1000).toFixed(2)
                 : null;
 
-              // ✅ 添加：流式更新深度思考内容
+              streamUpdateCount++;
               updateMessagesCallback((prevMessages) => {
-                return [
-                  ...prevMessages,
-                  { sender: "user", text, isEnd: true, fileNames },
-                  {
-                    sender: "assistant",
-                    text: "", // 正式回答还没开始，所以是空的
-                    docs: undefined,
-                    think: thinkContent, // 深度思考内容
-                    thinkTime: thinkTime ? Number(thinkTime) : undefined,
-                    isEnd: false,
-                    streaming: true,
-                  },
-                ];
+                if (streamUpdateCount <= 3) {
+                  console.log(`=== Stream think update #${streamUpdateCount} ===`);
+                  console.log("prevMessages length:", prevMessages.length);
+                  console.log("prevMessages senders:", prevMessages.map((m) => m.sender));
+                }
+
+                const newMessages = [...prevMessages];
+                if (newMessages.length > 0) {
+                  const lastMsg = newMessages[newMessages.length - 1];
+                  if (lastMsg.sender === "loading" || lastMsg.sender === "assistant") {
+                    newMessages.pop();
+                  }
+                }
+                newMessages.push({
+                  sender: "assistant" as const,
+                  text: "",
+                  docs: undefined,
+                  think: thinkContent,
+                  thinkTime: thinkTime ? Number(thinkTime) : undefined,
+                  isEnd: false,
+                  streaming: true,
+                });
+
+                if (streamUpdateCount <= 3) {
+                  console.log("newMessages length:", newMessages.length);
+                  console.log("newMessages senders:", newMessages.map((m) => m.sender));
+                }
+
+                return newMessages;
               });
 
-              // ✅ 添加：流式输出延迟，避免更新过快
               if (Date.now() - last_time < 100) {
                 last_time = Date.now();
                 await new Promise((resolve) => setTimeout(resolve, 50));
@@ -312,51 +336,62 @@ export const handleSendWithModel = async (
               }
             }
 
-
             const thinkTime = thinkStartTime && thinkEndTime
               ? ((thinkEndTime - thinkStartTime) / 1000).toFixed(2)
               : null;
 
-            // 2. 处理流式 content
             if (content) {
               isThinking = false;
 
-              // 按3字符切块流式显示
               const chunks: string[] = [];
-              let chunk = "";
               let tempContent = content;
               while (tempContent.length > 0) {
                 if (tempContent.startsWith("\n")) {
                   chunks.push("\n");
                   tempContent = tempContent.slice(1);
                 } else {
-                  chunk = tempContent.slice(0, 3);
-                  chunks.push(chunk);
+                  const chunkPart = tempContent.slice(0, 3);
+                  chunks.push(chunkPart);
                   tempContent = tempContent.slice(3);
                 }
               }
 
-              for (const chunk of chunks) {
-                finalAnswer += chunk;
+              for (const chunkPart of chunks) {
+                finalAnswer += chunkPart;
 
-                // 验证 mermaid 语法后再更新
                 const isValid = await validateMermaidSyntax(finalAnswer);
                 if (isValid) {
-
+                  streamUpdateCount++;
                   updateMessagesCallback((prevMessages) => {
-                    return [
-                      ...prevMessages,
-                      { sender: "user", text, isEnd: true, fileNames },
-                      {
-                        sender: "assistant",
-                        text: finalAnswer,
-                        docs: undefined,
-                        think: thinkContent,
-                        thinkTime: thinkTime ? Number(thinkTime) : undefined,
-                        isEnd: false,
-                        streaming: true,
-                      },
-                    ];
+                    if (streamUpdateCount <= 5) {
+                      console.log(`=== Stream content update #${streamUpdateCount} ===`);
+                      console.log("prevMessages length:", prevMessages.length);
+                      console.log("prevMessages senders:", prevMessages.map((m) => m.sender));
+                    }
+
+                    const newMessages = [...prevMessages];
+                    if (newMessages.length > 0) {
+                      const lastMsg = newMessages[newMessages.length - 1];
+                      if (lastMsg.sender === "loading" || lastMsg.sender === "assistant") {
+                        newMessages.pop();
+                      }
+                    }
+                    newMessages.push({
+                      sender: "assistant" as const,
+                      text: finalAnswer,
+                      docs: undefined,
+                      think: thinkContent,
+                      thinkTime: thinkTime ? Number(thinkTime) : undefined,
+                      isEnd: false,
+                      streaming: true,
+                    });
+
+                    if (streamUpdateCount <= 5) {
+                      console.log("newMessages length:", newMessages.length);
+                      console.log("newMessages senders:", newMessages.map((m) => m.sender));
+                    }
+
+                    return newMessages;
                   });
                 }
 
@@ -369,7 +404,6 @@ export const handleSendWithModel = async (
               }
             }
 
-            // 3. usage 包：token生成速度统计
             if (jsonData.usage && !usageFound) {
               usageFound = true;
               tokenCount = jsonData.usage.completion_tokens ?? jsonData.usage.total_tokens ?? 0;
@@ -377,7 +411,6 @@ export const handleSendWithModel = async (
               const elapsedTime = (endTime - startTime) / 1000;
               const tokenGenerationSpeed = tokenCount && elapsedTime > 0 ? tokenCount / elapsedTime : 0;
 
-              // 发送 token 生成速度
               putSpeed.mutateAsync({
                 knowledgeBaseName,
                 conversationCreateTime: new Date(),
@@ -392,13 +425,16 @@ export const handleSendWithModel = async (
       }
     }
 
+    console.log("=== Stream finished, total updates:", streamUpdateCount, "===");
+
     const finalThinkTime = thinkStartTime && thinkEndTime
       ? ((thinkEndTime - thinkStartTime) / 1000).toFixed(2)
       : null;
 
     const res = await putQuestion.mutateAsync({
       answer: finalAnswer,
-      question: text, conversationId,
+      question: text,
+      conversationId,
       knowledgeBaseName: "",
       think: thinkContent,
       thinkTime: finalThinkTime ? Number(finalThinkTime) : undefined,
@@ -406,20 +442,32 @@ export const handleSendWithModel = async (
     });
 
     updateMessagesCallback((prevMessages) => {
-      return [
-        ...prevMessages,
-        { sender: "user", text, isEnd: true, fileNames },
-        {
-          id: res.id,
-          sender: "assistant",
-          text: finalAnswer,
-          docs: undefined,
-          think: thinkContent,
-          thinkTime: finalThinkTime ? Number(finalThinkTime) : thinkContent.length * 0.16,
-          isEnd: true,
-          streaming: false,
-        },
-      ];
+      console.log("=== Final updateMessagesCallback ===");
+      console.log("prevMessages length:", prevMessages.length);
+      console.log("prevMessages senders:", prevMessages.map((m) => m.sender));
+
+      const newMessages = [...prevMessages];
+      if (newMessages.length > 0) {
+        const lastMsg = newMessages[newMessages.length - 1];
+        if (lastMsg.sender === "loading" || lastMsg.sender === "assistant") {
+          newMessages.pop();
+        }
+      }
+      newMessages.push({
+        id: res.id,
+        sender: "assistant" as const,
+        text: finalAnswer,
+        docs: undefined,
+        think: thinkContent,
+        thinkTime: finalThinkTime ? Number(finalThinkTime) : thinkContent.length * 0.16,
+        isEnd: true,
+        streaming: false,
+      });
+
+      console.log("newMessages length:", newMessages.length);
+      console.log("newMessages senders:", newMessages.map((m) => m.sender));
+
+      return newMessages;
     });
 
     if (messages.length == 0) {
@@ -453,7 +501,27 @@ export const handleSendWithModel = async (
 
     setIsProcessing(false);
     setIsPaused(false);
-  } catch {
+    console.log("=== handleSendWithModel END ===");
+
+  } catch (error) {
+    console.log("=== handleSendWithModel ERROR ===", error);
+
+    updateMessagesCallback((prevMessages) => {
+      const newMessages = [...prevMessages];
+      if (newMessages.length > 0) {
+        const lastMsg = newMessages[newMessages.length - 1];
+        if (lastMsg.sender === "loading" || lastMsg.sender === "assistant") {
+          newMessages.pop();
+        }
+      }
+      newMessages.push({
+        sender: "assistant" as const,
+        text: "抱歉，发生了错误，请重试。",
+        isEnd: true,
+      });
+      return newMessages;
+    });
+
     setIsLoading(false);
     setIsProcessing(false);
     setIsPaused(false);

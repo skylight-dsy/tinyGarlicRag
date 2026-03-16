@@ -27,6 +27,8 @@ export interface KnowledgeBaseSidebarProps {
   headerVisible: boolean;
   setHeaderVisible: (headerVisible: boolean) => void;
   directModelConversationsRefetch: () => void;
+  // 新增：按会话ID的加载状态
+  loadingMap?: Map<string, boolean>;
 }
 
 export interface KnowledgeBaseSidebarRef {

@@ -1,5 +1,6 @@
-import { CloseOutlined, DeleteOutlined, EditOutlined,MessageOutlined,SearchOutlined } from "@ant-design/icons";
-import { Button,Checkbox, Input, List, message, Modal, Space } from "antd";
+import { CloseOutlined, DeleteOutlined, EditOutlined,
+  LoadingOutlined, MessageOutlined, SearchOutlined } from "@ant-design/icons";
+import { Button, Checkbox, Input, List, message, Modal, Space } from "antd";
 import { ListProps } from "antd/lib";
 import React, { useState } from "react";
 import { DEFAULT_PRIMARY_COLOR } from "src/app/clientLayout";
@@ -8,15 +9,7 @@ import { Conversation } from "src/types/knowledgeBase";
 import { formatDateRelative } from "src/utils/dayjs";
 import styled from "styled-components";
 
-const LLMHistoryModal = ({
-  open,
-  onClose,
-  directModelConversations,
-  directModelConversationsRefetch,
-  onRenameConversation,
-  onDeleteConversation,
-  handleDirectModelConversationClick,
-}: {
+interface LLMHistoryModalProps {
   open: boolean;
   onClose: () => void;
   directModelConversations: Conversation[];
@@ -24,9 +17,20 @@ const LLMHistoryModal = ({
   onRenameConversation: (conversationId: string, name: string) => void;
   onDeleteConversation: (conversationId: string | string[], callback?: () => void) => void;
   handleDirectModelConversationClick: (id: string) => void;
+  loadingMap?: Map<string, boolean>; // 新增
+}
+
+const LLMHistoryModal: React.FC<LLMHistoryModalProps> = ({
+  open,
+  onClose,
+  directModelConversations,
+  directModelConversationsRefetch,
+  onRenameConversation,
+  onDeleteConversation,
+  handleDirectModelConversationClick,
+  loadingMap, // 新增
 }) => {
   const [searchText, setSearchText] = useState("");
-
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
 
   const addFavoriteConversation = trpc.chat.addFavoriteConversation.useMutation();
@@ -35,6 +39,9 @@ const LLMHistoryModal = ({
   const filteredItems = directModelConversations
     .filter((item) => item.name.toLowerCase().includes(searchText.trim().toLowerCase()))
     .sort((a, b) => b.updateTime.getTime() - a.updateTime.getTime());
+
+  // 检查会话是否正在加载
+  const isConversationLoading = (conversationId: string) => loadingMap?.get(conversationId) ?? false;
 
   const onCancle = () => {
     setSearchText("");
@@ -145,41 +152,54 @@ const LLMHistoryModal = ({
         {/* 列表区域 */}
         <StyledList
           dataSource={filteredItems}
-          renderItem={(item) => (
-            <List.Item onClick={() => handleItemClick(item.id)}>
-              <div className="content-left">
-                <div onClick={(e) => e.stopPropagation()}>
-                  <Checkbox
-                    checked={selectedIds.includes(item.id)}
-                    onChange={() => handleSelect(item.id)}
-                  />
+          renderItem={(item) => {
+            const isLoading = isConversationLoading(item.id);
+            return (
+              <List.Item onClick={() => handleItemClick(item.id)}>
+                <div className="content-left">
+                  <div onClick={(e) => e.stopPropagation()}>
+                    <Checkbox
+                      checked={selectedIds.includes(item.id)}
+                      onChange={() => handleSelect(item.id)}
+                    />
+                  </div>
+                  <MessageOutlined />
+                  <span className="title">{item.name}</span>
+                  {isLoading && (
+                    <LoadingOutlined
+                      spin
+                      style={{
+                        marginLeft: 8,
+                        color: DEFAULT_PRIMARY_COLOR,
+                        fontSize: 14,
+                      }}
+                    />
+                  )}
                 </div>
-                <MessageOutlined />
-                <span className="title">{item.name}</span>
-              </div>
 
-              <div className="content-right">
-                <span className="desc">{item.count} 条对话</span>
-                <span className="desc">{formatDateRelative(item.updateTime)}</span>
-                <div className="action-icons">
-                  <EditOutlined
-                    className="icon-btn"
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      onRenameConversation(item.id, item.name);
-                    }}
-                  />
-                  <DeleteOutlined
-                    className="icon-btn"
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      onDeleteConversation(item.id);
-                    }}
-                  />
+                <div className="content-right">
+                  <span className="desc">{item.count} 条对话</span>
+                  <span className="desc">{formatDateRelative(item.updateTime)}</span>
+                  <div className="action-icons">
+                    <EditOutlined
+                      className="icon-btn"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        onRenameConversation(item.id, item.name);
+                      }}
+                    />
+                    <DeleteOutlined
+                      className="icon-btn"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        onDeleteConversation(item.id);
+                      }}
+                    />
+                  </div>
                 </div>
-              </div>
-            </List.Item>
-          )}
+              </List.Item>
+            );
+          }}
         >
         </StyledList>
       </StyledModal>
@@ -222,7 +242,7 @@ const ActionRow = styled.div`
   border-radius: 8px;
 `;
 
-const StyledList = styled(List) <ListProps<Conversation>>`
+const StyledList = styled(List)<ListProps<Conversation>>`
   .ant-list-items {
     display: flex;
     flex-direction: column;

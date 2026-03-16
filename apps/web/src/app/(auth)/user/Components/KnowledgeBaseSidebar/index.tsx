@@ -44,6 +44,7 @@ const KnowledgeBaseSidebar = forwardRef<KnowledgeBaseSidebarRef, KnowledgeBaseSi
     headerVisible,
     setHeaderVisible,
     directModelConversationsRefetch,
+    loadingMap, // 新增：接收 loadingMap
   },
   ref,
 ) => {
@@ -60,7 +61,6 @@ const KnowledgeBaseSidebar = forwardRef<KnowledgeBaseSidebarRef, KnowledgeBaseSi
 
   const { data: reportAccessData } = trpc.knowledge.checkReportAccess.useQuery();
 
-  // ✅ 取消自动折叠：点击智能体时不再调用 onCollapse(true)
   const handleKnowledgeBaseClick = (id: number) => {
     onKnowledgeBaseChange(id);
     setIsConversationSidebarVisible(true);
@@ -71,7 +71,6 @@ const KnowledgeBaseSidebar = forwardRef<KnowledgeBaseSidebarRef, KnowledgeBaseSi
     handleKnowledgeBaseClick,
   }));
 
-  // ✅ 取消自动折叠：点击列表项时不再调用 onCollapse(true)
   const handleListItemClick = (kb: { id: number }) => {
     handleKnowledgeBaseClick(kb.id);
     onConversationChange(null);
@@ -153,7 +152,6 @@ const KnowledgeBaseSidebar = forwardRef<KnowledgeBaseSidebarRef, KnowledgeBaseSi
         }}
         trigger={null}
       >
-        {/* 折叠按钮 */}
         <Button
           type="text"
           icon={isSidebarCollapsed ? <MenuUnfoldIcon /> : <MenuFoldIcon />}
@@ -198,6 +196,7 @@ const KnowledgeBaseSidebar = forwardRef<KnowledgeBaseSidebarRef, KnowledgeBaseSi
             onDeleteAgentConversations={handleDeleteUserConversationsInKnowledgeBase}
             onShowLLMHistory={() => setModalVisible("llmHistory")}
             onShowAgentHistory={() => setModalVisible("agentHistory")}
+            loadingMap={loadingMap} // 传递给展开视图
           />
         )}
       </Sider>
@@ -245,6 +244,7 @@ const KnowledgeBaseSidebar = forwardRef<KnowledgeBaseSidebarRef, KnowledgeBaseSi
         onRenameConversation={onRenameConversation}
         onDeleteConversation={onDeleteConversation}
         handleDirectModelConversationClick={handleDirectModelConversationClick}
+        loadingMap={loadingMap} // 传递给历史弹窗
       />
 
       <AgentHistoryModal
@@ -256,6 +256,7 @@ const KnowledgeBaseSidebar = forwardRef<KnowledgeBaseSidebarRef, KnowledgeBaseSi
         handleDeleteUserConversationsInKnowledgeBase={handleDeleteUserConversationsInKnowledgeBase}
         onRenameConversation={onRenameConversation}
         onDeleteConversation={onDeleteConversation}
+        loadingMap={loadingMap} // 传递给历史弹窗
       />
 
       {isConversationSidebarVisible && selectedKnowledgeBase !== null && (
@@ -267,6 +268,7 @@ const KnowledgeBaseSidebar = forwardRef<KnowledgeBaseSidebarRef, KnowledgeBaseSi
           onRenameConversation={onRenameConversation}
           onDeleteConversation={onDeleteConversation}
           headerVisible={headerVisible}
+          loadingMap={loadingMap} // 传递给会话侧边栏
         />
       )}
     </>

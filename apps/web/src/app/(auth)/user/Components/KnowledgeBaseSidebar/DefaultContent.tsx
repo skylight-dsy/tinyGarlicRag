@@ -1,4 +1,4 @@
-import { DeleteOutlined, EditOutlined } from "@ant-design/icons";
+import { DeleteOutlined, EditOutlined, LoadingOutlined } from "@ant-design/icons";
 import { Dropdown, List, Menu } from "antd";
 import React from "react";
 import { DEFAULT_PRIMARY_COLOR } from "src/app/clientLayout";
@@ -9,6 +9,7 @@ import {
   ConversationName,
   DotsButton,
   HiddenDropdown,
+  LoadingIndicator, // ✅ 新增导入
   MoreLink,
   Section,
   SectionTitle,
@@ -31,6 +32,7 @@ interface DefaultContentProps {
   onDeleteAgentConversations: (knowledgeBaseId: number | number[]) => void;
   onShowLLMHistory: () => void;
   onShowAgentHistory: () => void;
+  loadingMap?: Map<string, boolean>;
 }
 
 const DefaultContent: React.FC<DefaultContentProps> = ({
@@ -47,6 +49,7 @@ const DefaultContent: React.FC<DefaultContentProps> = ({
   onDeleteAgentConversations,
   onShowLLMHistory,
   onShowAgentHistory,
+  loadingMap,
 }) => {
   const displayedConversations = [...directModelConversations]
     .sort((a, b) => new Date(b.updateTime).getTime() - new Date(a.updateTime).getTime())
@@ -61,6 +64,12 @@ const DefaultContent: React.FC<DefaultContentProps> = ({
     });
 
   const displayKnowledgeBaseList = allDisplayKnowledgeBases.slice(0, AGENT_LIMIT);
+
+  const isConversationLoading = (conversationId: string) => loadingMap?.get(conversationId) ?? false;
+
+  const isKnowledgeBaseLoading = (kb: KnowledgeBase) => {
+    return kb.conversations.some((conv) => loadingMap?.get(conv.id) ?? false);
+  };
 
   const renderDropdownMenu = (conversationId: string, name: string) => (
     <Menu
@@ -113,18 +122,26 @@ const DefaultContent: React.FC<DefaultContentProps> = ({
         </div>
         <List
           dataSource={displayedConversations}
-          renderItem={(conv) => (
-            <StyledListItem className={selectedConversationId === conv.id ? "selected" : ""}>
-              <ConversationName onClick={() => onDirectModelConversationClick(conv.id)}>
-                <SpanWithMask>{conv.name}</SpanWithMask>
-              </ConversationName>
-              <HiddenDropdown>
-                <Dropdown overlay={renderDropdownMenu(conv.id, conv.name)} trigger={["click"]} placement="bottomLeft">
-                  <DotsButton><MoreIcon /></DotsButton>
-                </Dropdown>
-              </HiddenDropdown>
-            </StyledListItem>
-          )}
+          renderItem={(conv) => {
+            const isLoading = isConversationLoading(conv.id);
+            return (
+              <StyledListItem className={selectedConversationId === conv.id ? "selected" : ""}>
+                <ConversationName onClick={() => onDirectModelConversationClick(conv.id)}>
+                  <SpanWithMask>{conv.name}</SpanWithMask>
+                  {isLoading && (
+                    <LoadingIndicator>
+                      <LoadingOutlined spin style={{ color: DEFAULT_PRIMARY_COLOR, fontSize: 12 }} />
+                    </LoadingIndicator>
+                  )}
+                </ConversationName>
+                <HiddenDropdown>
+                  <Dropdown overlay={renderDropdownMenu(conv.id, conv.name)} trigger={["click"]} placement="bottomLeft">
+                    <DotsButton><MoreIcon /></DotsButton>
+                  </Dropdown>
+                </HiddenDropdown>
+              </StyledListItem>
+            );
+          }}
         />
         {CONVERSATION_LIMIT < directModelConversations.length && (
           <MoreLink onClick={onShowLLMHistory}>更多历史对话</MoreLink>
@@ -150,18 +167,26 @@ const DefaultContent: React.FC<DefaultContentProps> = ({
         </div>
         <List
           dataSource={displayKnowledgeBaseList}
-          renderItem={(kb) => (
-            <StyledListItem className={selectedKnowledgeBase === kb.id ? "selected" : ""}>
-              <ConversationName onClick={() => onListItemClick(kb)}>
-                <SpanWithMask>{kb.name}</SpanWithMask>
-              </ConversationName>
-              <HiddenDropdown>
-                <Dropdown overlay={renderAgentDropdownMenu(kb.id)} trigger={["click"]} placement="bottomLeft">
-                  <DotsButton><MoreIcon /></DotsButton>
-                </Dropdown>
-              </HiddenDropdown>
-            </StyledListItem>
-          )}
+          renderItem={(kb) => {
+            const isLoading = isKnowledgeBaseLoading(kb);
+            return (
+              <StyledListItem className={selectedKnowledgeBase === kb.id ? "selected" : ""}>
+                <ConversationName onClick={() => onListItemClick(kb)}>
+                  <SpanWithMask>{kb.name}</SpanWithMask>
+                  {isLoading && (
+                    <LoadingIndicator>
+                      <LoadingOutlined spin style={{ color: DEFAULT_PRIMARY_COLOR, fontSize: 12 }} />
+                    </LoadingIndicator>
+                  )}
+                </ConversationName>
+                <HiddenDropdown>
+                  <Dropdown overlay={renderAgentDropdownMenu(kb.id)} trigger={["click"]} placement="bottomLeft">
+                    <DotsButton><MoreIcon /></DotsButton>
+                  </Dropdown>
+                </HiddenDropdown>
+              </StyledListItem>
+            );
+          }}
         />
         {AGENT_LIMIT < allDisplayKnowledgeBases.length && (
           <MoreLink onClick={onShowAgentHistory}>更多智能体对话</MoreLink>

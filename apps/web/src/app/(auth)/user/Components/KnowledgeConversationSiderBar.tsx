@@ -1,4 +1,4 @@
-import { DeleteOutlined, EditOutlined, PlusOutlined } from "@ant-design/icons";
+import { DeleteOutlined, EditOutlined, LoadingOutlined, PlusOutlined } from "@ant-design/icons";
 import { Badge, Button, Dropdown, Layout, List, Menu } from "antd";
 import React from "react";
 import { DEFAULT_PRIMARY_COLOR, ICON_COLOR, ICON_COLOR_HOVER } from "src/app/clientLayout";
@@ -16,6 +16,7 @@ interface ConversationSidebarProps {
   onRenameConversation: (conversationId: string, name: string) => void;
   onDeleteConversation: (conversationId: string) => void;
   headerVisible: boolean;
+  loadingMap?: Map<string, boolean>; // 新增
 }
 
 const ConversationSidebar: React.FC<ConversationSidebarProps> = ({
@@ -26,6 +27,7 @@ const ConversationSidebar: React.FC<ConversationSidebarProps> = ({
   onRenameConversation,
   onDeleteConversation,
   headerVisible,
+  loadingMap, // 新增
 }) => {
   if (!knowledgeBase) return null;
 
@@ -33,6 +35,9 @@ const ConversationSidebar: React.FC<ConversationSidebarProps> = ({
   const sortedConversations = [...knowledgeBase.conversations].sort(
     (a, b) => new Date(b.updateTime).getTime() - new Date(a.updateTime).getTime(),
   );
+
+  // 检查会话是否正在加载
+  const isConversationLoading = (conversationId: string) => loadingMap?.get(conversationId) ?? false;
 
   const handleMenuClick = (key: string, conversationId: string, name: string) => {
     if (key === "rename") {
@@ -67,7 +72,6 @@ const ConversationSidebar: React.FC<ConversationSidebarProps> = ({
         background: "rgb(255, 255, 255)",
         overflowY: "auto",
         top: headerVisible ? "11.14rem" : "64px",
-        // height: "calc(100vh - 11.14rem)",
         height: "100vh",
         position: "fixed",
         borderRight: "rgba(217, 217, 217, 1) solid 1px",
@@ -95,23 +99,37 @@ const ConversationSidebar: React.FC<ConversationSidebarProps> = ({
       {/* 对话列表 */}
       <List
         dataSource={sortedConversations}
-        renderItem={(conv) => (
-          <ConversationItem
-            className={selectedConversationId === conv.id ? "selected" : ""}
-            onClick={() => onConversationChange(conv.id)}
-          >
-            <ConversationName title={conv.name}>
-              <SpanWithMask>{conv.name}</SpanWithMask>
-            </ConversationName>
-            <HiddenDropdown>
-              <Dropdown overlay={renderDropdownMenu(conv.id, conv.name)} trigger={["click"]}>
-                <DotsButton>
-                  <MoreIcon />
-                </DotsButton>
-              </Dropdown>
-            </HiddenDropdown>
-          </ConversationItem>
-        )}
+        renderItem={(conv) => {
+          const isLoading = isConversationLoading(conv.id);
+          return (
+            <ConversationItem
+              className={selectedConversationId === conv.id ? "selected" : ""}
+              onClick={() => onConversationChange(conv.id)}
+            >
+              <ConversationName title={conv.name}>
+                <SpanWithMask>{conv.name}</SpanWithMask>
+              </ConversationName>
+              {isLoading && (
+                <LoadingIndicator>
+                  <LoadingOutlined
+                    spin
+                    style={{
+                      color: DEFAULT_PRIMARY_COLOR,
+                      fontSize: 14,
+                    }}
+                  />
+                </LoadingIndicator>
+              )}
+              <HiddenDropdown className={isLoading ? "always-visible" : ""}>
+                <Dropdown overlay={renderDropdownMenu(conv.id, conv.name)} trigger={["click"]}>
+                  <DotsButton>
+                    <MoreIcon />
+                  </DotsButton>
+                </Dropdown>
+              </HiddenDropdown>
+            </ConversationItem>
+          );
+        }}
       />
     </Sider>
   );
@@ -198,6 +216,17 @@ const HiddenDropdown = styled.div`
   &:hover {
     background-color: #ffffff;
   }
+
+  &.always-visible {
+    opacity: 1;
+  }
+`;
+
+const LoadingIndicator = styled.div`
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-right: 8px;
 `;
 
 export default ConversationSidebar;

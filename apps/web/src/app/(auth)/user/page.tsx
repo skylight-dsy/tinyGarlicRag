@@ -29,8 +29,6 @@ export default function UserPage() {
   const chatState = useChatState();
   const sidebarRef = useRef<{ handleKnowledgeBaseClick: (id: number) => void }>(null);
   const messagesEndRef = useRef<HTMLDivElement>(null);
-  const isPausedRef = useRef(false);
-  const abortControllerRef = useRef<AbortController | null>(null);
   const { username, envVariables } = useUserStore();
 
   const { data: conversationMessages } = trpc.knowledge.getUserConversation.useQuery(
@@ -40,7 +38,6 @@ export default function UserPage() {
 
   const [headerVisible, setHeaderVisible] = useState(true);
 
-  // 使用 useCallback 包装回调函数
   const handleViewDetails = useCallback((id: number) => {
     const kb = chatState.knowledgeBases.find((kb) => kb.id === id);
     if (kb) {
@@ -90,11 +87,9 @@ export default function UserPage() {
     }
   }, [conversationMessages, chatState.selectedConversationId]);
 
-  // 使用 ref 来追踪上一次的 selectedKnowledgeBase
   const prevSelectedKnowledgeBaseRef = useRef<number | null>(null);
 
   useEffect(() => {
-  // 只有当 selectedKnowledgeBase 真正变化时才执行
     if (chatState.selectedKnowledgeBase === prevSelectedKnowledgeBaseRef.current) {
       return;
     }
@@ -122,7 +117,6 @@ export default function UserPage() {
     }
   }, [chatState.selectedKnowledgeBase]);
 
-
   const scrollToBottom = useCallback(() => {
     requestAnimationFrame(() => {
       messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
@@ -137,15 +131,6 @@ export default function UserPage() {
       }
     }
   }, [chatState.isLoadingRecommend, chatState.recommendedKnowledgeBases]);
-
-  useEffect(() => {
-    if (!chatState.isLoading && chatState.queuedMessages.length > 0 && chatState.selectedConversationId) {
-      const nextMessage = chatState.queuedMessages.shift()!;
-      chatState.appendMessage(chatState.selectedConversationId, nextMessage);
-      chatState.setQueuedMessages(chatState.queuedMessages);
-      handleSendMessage(nextMessage.text, 0, chatState.selectedConversationId);
-    }
-  }, [chatState.isLoading, chatState.queuedMessages.length, chatState.selectedConversationId]);
 
   const putQuestion = trpc.knowledge.saveUserConversation.useMutation();
   const putSpeed = trpc.chat.createTokenSpeedEntry.useMutation();
@@ -218,8 +203,6 @@ export default function UserPage() {
         putSpeed,
         putNoAnswer,
         allConversationsRefetch,
-        abortControllerRef,
-        isPausedRef,
         envVariables,
         handleCreateReport,
         scrollToBottom,
@@ -230,18 +213,42 @@ export default function UserPage() {
       envVariables, handleCreateReport, scrollToBottom],
   );
 
-  const handlePauseResume = useCallback(() => {
-    chatState.setIsPaused((prevIsPaused) => {
-      const newIsPaused = !prevIsPaused;
-      isPausedRef.current = newIsPaused;
-      if (newIsPaused && abortControllerRef.current) {
-        abortControllerRef.current.abort();
-        chatState.setIsProcessing(false);
-        chatState.setIsLoading(false);
+  // ✅ 修复：处理消息队列，移除 appendMessage 避免重复添加用户消息
+  useEffect(() => {
+    if (!chatState.selectedConversationId || chatState.queuedMessages.length === 0) {
+      return;
+    }
+
+    const isCurrentLoading = chatState.isConversationLoading(chatState.selectedConversationId);
+
+    if (!isCurrentLoading) {
+      const nextMessage = chatState.queuedMessages[0];
+      chatState.setQueuedMessages((prev) => prev.slice(1));
+      // ✅ 移除 appendMessage，handleSend/handleSendWithModel 会负责添加用户消息
+      handleSendMessage(nextMessage.text, 0, chatState.selectedConversationId);
+    }
+  }, [chatState.loadingMap.size, chatState.queuedMessages.length, chatState.selectedConversationId, handleSendMessage]);
+
+  const handlePauseResume = useCallback((conversationId?: string) => {
+    const convId = conversationId || chatState.selectedConversationId;
+    if (!convId) return;
+
+    const currentPaused = chatState.pausedMap.get(convId) ?? false;
+    const newPaused = !currentPaused;
+
+    chatState.setIsPaused(convId, newPaused);
+
+    if (newPaused) {
+      const controller = chatState.getAbortController(convId);
+      if (controller) {
+        controller.abort();
       }
-      return newIsPaused;
-    });
-  }, [chatState.setIsPaused, chatState.setIsProcessing, chatState.setIsLoading]);
+      chatState.setIsProcessing(convId, false);
+      chatState.setIsLoading(convId, false);
+    }
+  }, [chatState.selectedConversationId, chatState.pausedMap,
+    chatState.setIsPaused, chatState.getAbortController,
+    chatState.setIsProcessing, chatState.setIsLoading]);
 
   useEffect(() => {
     if (knowledgeBaseStatus === "success" && knowledgeBaseData) {
@@ -401,7 +408,6 @@ export default function UserPage() {
     chatState.setFullReportVisible(false);
   }, [chatState.setShowChatWithAgent, chatState.setShowReport, chatState.setFullReportVisible]);
 
-  // 使用 useMemo 缓存 ui 对象
   const uiProps = useMemo(() => ({
     titleColor,
     fontColor,
@@ -411,7 +417,6 @@ export default function UserPage() {
     showReport: chatState.showReport,
   }), [chatState.showReport]);
 
-  // 使用 useMemo 缓存 state 对象
   const stateProps = useMemo(() => ({
     isFaqVisible: chatState.isFaqVisible,
     isKnowledgeSearch: chatState.isKnowledgeSearch,
@@ -435,6 +440,13 @@ export default function UserPage() {
     fullReportContent: chatState.fullReportContent,
     fullReportVisible: chatState.fullReportVisible,
     canGenerateReport: chatState.canGenerateReport,
+    loadingMap: chatState.loadingMap,
+    processingMap: chatState.processingMap,
+    pausedMap: chatState.pausedMap,
+    isConversationLoading: chatState.isConversationLoading,
+    isConversationProcessing: chatState.isConversationProcessing,
+    isAnyLoading: chatState.isAnyLoading,
+    isAnyProcessing: chatState.isAnyProcessing,
   }), [
     chatState.isFaqVisible,
     chatState.isKnowledgeSearch,
@@ -457,9 +469,15 @@ export default function UserPage() {
     chatState.fullReportContent,
     chatState.fullReportVisible,
     chatState.canGenerateReport,
+    chatState.loadingMap,
+    chatState.processingMap,
+    chatState.pausedMap,
+    chatState.isConversationLoading,
+    chatState.isConversationProcessing,
+    chatState.isAnyLoading,
+    chatState.isAnyProcessing,
   ]);
 
-  // 使用 useMemo 缓存 callbacks 对象
   const callbacksProps = useMemo(() => ({
     handleViewDetails,
     handleSendEdited,
@@ -562,6 +580,7 @@ export default function UserPage() {
             headerVisible={headerVisible}
             setHeaderVisible={setHeaderVisible}
             directModelConversationsRefetch={directModelConversationsRefetch}
+            loadingMap={chatState.loadingMap}
           />
           {chatState.showChatWithAgent ? (
             <ChatWithAgentContainer

@@ -16,13 +16,12 @@ export function useChatState() {
   const [selectedKnowledgeBase, setSelectedKnowledgeBase] = useState<number | null>(null);
   const [selectedConversationId, setSelectedConversationId] = useState<string | null>(null);
 
-  // 生成唯一key，三种情况都能区分
+  // 生成唯一key
   const currentInputKey = `${selectedKnowledgeBase ?? DEFAULT_KB_KEY}-${selectedConversationId ?? DEFAULT_CONV_KEY}`;
 
   // 当前输入内容
   const inputValue = inputValuesMap.get(currentInputKey) ?? "";
 
-  // setter：只影响当前key的输入
   const setInputValue = (valueOrUpdater: string | ((prev: string) => string)) => {
     setInputValuesMap((prev) => {
       const next = new Map(prev);
@@ -35,7 +34,6 @@ export function useChatState() {
     });
   };
 
-  // 工具函数：清空指定kbId-convId的输入（可选）
   const clearInputFor = (kbId?: number | null, convId?: string | null) => {
     const key = `${kbId ?? DEFAULT_KB_KEY}-${convId ?? DEFAULT_CONV_KEY}`;
     setInputValuesMap((prev) => {
@@ -48,35 +46,95 @@ export function useChatState() {
   // 消息数据
   const [messages, setMessages] = useState<Map<string, Message[]>>(new Map());
 
-  // 暂停/继续
-  const [isPaused, setIsPaused] = useState(false);
-  const isPausedRef = useRef(false);
+  // ========== 修改：按会话ID存储加载状态 ==========
+  // 每个会话的加载状态
+  const [loadingMap, setLoadingMap] = useState<Map<string, boolean>>(new Map());
+  const [processingMap, setProcessingMap] = useState<Map<string, boolean>>(new Map());
 
-  // FAQ显示
+  // 获取当前会话的加载状态
+  const isLoading = selectedConversationId ? (loadingMap.get(selectedConversationId) ?? false) : false;
+  const isProcessing = selectedConversationId ? (processingMap.get(selectedConversationId) ?? false) : false;
+
+  // 设置指定会话的加载状态
+  const setIsLoading = (conversationId: string, loading: boolean) => {
+    setLoadingMap((prev) => {
+      const next = new Map(prev);
+      if (loading) {
+        next.set(conversationId, true);
+      } else {
+        next.delete(conversationId);
+      }
+      return next;
+    });
+  };
+
+  const setIsProcessing = (conversationId: string, processing: boolean) => {
+    setProcessingMap((prev) => {
+      const next = new Map(prev);
+      if (processing) {
+        next.set(conversationId, true);
+      } else {
+        next.delete(conversationId);
+      }
+      return next;
+    });
+  };
+
+  // 检查指定会话是否正在加载
+  const isConversationLoading = (conversationId: string) => loadingMap.get(conversationId) ?? false;
+  const isConversationProcessing = (conversationId: string) => processingMap.get(conversationId) ?? false;
+
+  // 检查是否有任何会话正在加载（用于全局状态显示）
+  const isAnyLoading = loadingMap.size > 0;
+  const isAnyProcessing = processingMap.size > 0;
+
+  // ========== 按会话ID存储暂停状态 ==========
+  const [pausedMap, setPausedMap] = useState<Map<string, boolean>>(new Map());
+  const pausedRefMap = useRef<Map<string, boolean>>(new Map());
+
+  const isPaused = selectedConversationId ? (pausedMap.get(selectedConversationId) ?? false) : false;
+
+  const setIsPaused = (conversationId: string, paused: boolean) => {
+    setPausedMap((prev) => {
+      const next = new Map(prev);
+      if (paused) {
+        next.set(conversationId, true);
+      } else {
+        next.delete(conversationId);
+      }
+      return next;
+    });
+    pausedRefMap.current.set(conversationId, paused);
+  };
+
+  const isPausedRef = (conversationId: string) => pausedRefMap.current.get(conversationId) ?? false;
+
+  // ========== 按会话ID存储 AbortController ==========
+  const abortControllerMap = useRef<Map<string, AbortController>>(new Map());
+
+  const getAbortController = (conversationId: string) => {
+    return abortControllerMap.current.get(conversationId) ?? null;
+  };
+
+  const setAbortController = (conversationId: string, controller: AbortController | null) => {
+    if (controller) {
+      abortControllerMap.current.set(conversationId, controller);
+    } else {
+      abortControllerMap.current.delete(conversationId);
+    }
+  };
+
+  // ========== 其他状态保持不变 ==========
   const [isFaqVisible, setIsFaqVisible] = useState(true);
-
-  // 侧边栏收起
   const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(false);
-
-  // 上传相关
   const [uploadedFiles, setUploadedFiles] = useState<any[]>([]);
   const [uploadResult, setUploadResult] = useState<string[]>([""]);
-
-  // 推荐相关
   const [recommendedKnowledgeBases, setRecommendedKnowledgeBases] = useState<SanitizedKnowledgeBase[] | null>(null);
   const [isLoadingRecommend, setIsLoadingRecommend] = useState(false);
   const [recommendedText, setRecommendedText] = useState<string | null>(null);
-
-  // 智能体和对话
   const [knowledgeBases, setKnowledgeBases] = useState<KnowledgeBase[]>([]);
   const [directModelConversations, setDirectModelConversations] = useState<Conversation[]>([]);
   const [activeKnowledgeBase, setActiveKnowledgeBase] = useState<KnowledgeBase | null>(null);
-
-  // 聊天状态
-  const [isLoading, setIsLoading] = useState(false);
-  const [isProcessing, setIsProcessing] = useState(false);
-
-  // 其它UI状态
   const [showChatWithAgent, setShowChatWithAgent] = useState(false);
   const [isConversationSidebarVisible, setIsConversationSidebarVisible] = useState(false);
   const [isKnowledgeSearch, setIsKnowledgeSearch] = useState(false);
@@ -88,14 +146,13 @@ export function useChatState() {
   const [showReport, setShowReport] = useState(false);
   const [fullReportContent, setFullReportContent] = useState("");
   const [canGenerateReport, setCanGenerateReport] = useState(true);
-  // 消息队列
   const [queuedMessages, setQueuedMessages] = useState<Message[]>([]);
-
-  // ref
-  const abortControllerRef = useRef<AbortController | null>(null);
   const [fullReportVisible, setFullReportVisible] = useState(false);
 
-  // 封装一些常用操作
+  // 保留旧的 ref（兼容性）
+  const abortControllerRef = useRef<AbortController | null>(null);
+  const isPausedRefLegacy = useRef(false);
+
   const updateMessages = (conversationId: string, newMessages: Message[]) => {
     if (newMessages.length === 0) return;
     setMessages((prev) => {
@@ -124,7 +181,31 @@ export function useChatState() {
     inputValue, setInputValue,
     clearInputFor,
     messages, setMessages, updateMessages, appendMessage,
-    isPaused, setIsPaused, isPausedRef,
+
+    // 新的按会话ID的状态
+    isLoading, setIsLoading,
+    isProcessing, setIsProcessing,
+    isConversationLoading,
+    isConversationProcessing,
+    isAnyLoading,
+    isAnyProcessing,
+    loadingMap,
+    processingMap,
+
+    // 新的按会话ID的暂停状态
+    isPaused, setIsPaused,
+    isPausedRef,
+    pausedMap,
+
+    // 新的按会话ID的 AbortController
+    getAbortController,
+    setAbortController,
+    abortControllerMap,
+
+    // 保留旧的（兼容性）
+    abortControllerRef,
+    isPausedRefLegacy,
+
     isFaqVisible, setIsFaqVisible,
     isSidebarCollapsed, setIsSidebarCollapsed,
     selectedKnowledgeBase, setSelectedKnowledgeBase,
@@ -137,8 +218,6 @@ export function useChatState() {
     knowledgeBases, setKnowledgeBases,
     directModelConversations, setDirectModelConversations,
     activeKnowledgeBase, setActiveKnowledgeBase,
-    isLoading, setIsLoading,
-    isProcessing, setIsProcessing,
     showChatWithAgent, setShowChatWithAgent,
     isConversationSidebarVisible, setIsConversationSidebarVisible,
     isKnowledgeSearch, setIsKnowledgeSearch,
@@ -148,7 +227,6 @@ export function useChatState() {
     isModalVisible, setIsModalVisible,
     copyIcons, setCopyIcons,
     queuedMessages, setQueuedMessages,
-    abortControllerRef,
     showReport, setShowReport,
     fullReportContent, setFullReportContent,
     fullReportVisible, setFullReportVisible,

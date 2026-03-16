@@ -30,6 +30,7 @@ interface SidebarExpandedViewProps {
   onDeleteAgentConversations: (knowledgeBaseId: number | number[]) => void;
   onShowLLMHistory: () => void;
   onShowAgentHistory: () => void;
+  loadingMap?: Map<string, boolean>; // 新增
 }
 
 const SidebarExpandedView: React.FC<SidebarExpandedViewProps> = ({
@@ -54,6 +55,7 @@ const SidebarExpandedView: React.FC<SidebarExpandedViewProps> = ({
   onDeleteAgentConversations,
   onShowLLMHistory,
   onShowAgentHistory,
+  loadingMap, // 新增
 }) => {
   const [searchValue, setSearchValue] = useState("");
 
@@ -141,6 +143,7 @@ const SidebarExpandedView: React.FC<SidebarExpandedViewProps> = ({
           onRenameConversation={onRenameConversation}
           onDeleteConversation={onDeleteConversation}
           onViewDetails={onViewDetails}
+          loadingMap={loadingMap} // 传递给搜索结果
         />
       ) : (
         <DefaultContent
@@ -157,6 +160,7 @@ const SidebarExpandedView: React.FC<SidebarExpandedViewProps> = ({
           onDeleteAgentConversations={onDeleteAgentConversations}
           onShowLLMHistory={onShowLLMHistory}
           onShowAgentHistory={onShowAgentHistory}
+          loadingMap={loadingMap} // 传递给默认内容
         />
       )}
     </>

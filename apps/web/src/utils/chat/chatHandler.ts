@@ -77,6 +77,7 @@ ${text}`
     prompt = truncated;
   }
 
+  // ✅ 修复：只在开始时添加一次用户消息和loading消息
   updateMessagesCallback((prevMessages) => [
     ...prevMessages,
     { sender: "user", text: text, isEnd: true, fileNames: fileNames },
@@ -121,15 +122,23 @@ ${text}`
     });
 
     if (response.body === null) {
-      updateMessagesCallback((prevMessages) => [
-        ...prevMessages,
-        { sender: "user", text, isEnd: true, fileNames: fileNames },
-        {
-          sender: "loading",
+      // ✅ 修复：只更新最后一条消息（loading -> error）
+      updateMessagesCallback((prevMessages) => {
+        const newMessages = [...prevMessages];
+        // 移除 loading 消息
+        if (newMessages.length > 0 && newMessages[newMessages.length - 1].sender === "loading") {
+          newMessages.pop();
+        }
+        // 添加错误消息
+        newMessages.push({
+          sender: "assistant",
           text: "似乎是您的参数设置或是智能体文档尚未解析成功，请检查智能体是否有解析成功的文档或者重新设置对话参数！",
           isEnd: true,
-        },
-      ]);
+        });
+        return newMessages;
+      });
+      setIsLoading(false);
+      setIsProcessing(false);
       return;
     }
 
@@ -182,18 +191,26 @@ ${text}`
               for (let i = streamed.length; i < newThink.length; i += 2) {
                 streamed = newThink.slice(0, i + 2);
                 thinkContent = streamed;
-                updateMessagesCallback((prevMessages) => [
-                  ...prevMessages,
-                  { sender: "user", text, isEnd: true, fileNames },
-                  {
+                // ✅ 修复：只更新最后一条消息
+                updateMessagesCallback((prevMessages) => {
+                  const newMessages = [...prevMessages];
+                  // 移除最后一条消息（loading 或之前的 assistant）
+                  if (newMessages.length > 0) {
+                    const lastMsg = newMessages[newMessages.length - 1];
+                    if (lastMsg.sender === "loading" || lastMsg.sender === "assistant") {
+                      newMessages.pop();
+                    }
+                  }
+                  newMessages.push({
                     sender: "assistant",
                     text: "",
                     docs: undefined,
                     think: thinkContent,
                     thinkTime: undefined,
                     isEnd: false,
-                  },
-                ]);
+                  });
+                  return newMessages;
+                });
 
                 if (Date.now() - last_time < 100) {
                   last_time = Date.now();
@@ -214,18 +231,25 @@ ${text}`
               for (let i = streamed.length; i < newThink.length; i += 2) {
                 streamed = newThink.slice(0, i + 2);
                 thinkContent = streamed;
-                updateMessagesCallback((prevMessages) => [
-                  ...prevMessages,
-                  { sender: "user", text, isEnd: true, fileNames },
-                  {
+                // ✅ 修复：只更新最后一条消息
+                updateMessagesCallback((prevMessages) => {
+                  const newMessages = [...prevMessages];
+                  if (newMessages.length > 0) {
+                    const lastMsg = newMessages[newMessages.length - 1];
+                    if (lastMsg.sender === "loading" || lastMsg.sender === "assistant") {
+                      newMessages.pop();
+                    }
+                  }
+                  newMessages.push({
                     sender: "assistant",
                     text: "",
                     docs: undefined,
                     think: thinkContent,
                     thinkTime: undefined,
                     isEnd: false,
-                  },
-                ]);
+                  });
+                  return newMessages;
+                });
                 if (Date.now() - last_time < 100) {
                   last_time = Date.now();
                   await new Promise((resolve) => setTimeout(resolve, 50));
@@ -250,18 +274,25 @@ ${text}`
                 finalStreamedText += newChunk;
 
                 for (let i = 0; i < newChunk.length; i += 3) {
-                  updateMessagesCallback((prevMessages) => [
-                    ...prevMessages,
-                    { sender: "user", text, isEnd: true, fileNames },
-                    {
+                  // ✅ 修复：只更新最后一条消息
+                  updateMessagesCallback((prevMessages) => {
+                    const newMessages = [...prevMessages];
+                    if (newMessages.length > 0) {
+                      const lastMsg = newMessages[newMessages.length - 1];
+                      if (lastMsg.sender === "loading" || lastMsg.sender === "assistant") {
+                        newMessages.pop();
+                      }
+                    }
+                    newMessages.push({
                       sender: "assistant",
                       text: finalStreamedText.slice(0, finalStreamedText.length - newChunk.length + i + 3),
                       docs: undefined,
                       think: thinkContent,
                       thinkTime: thinkTime,
                       isEnd: false,
-                    },
-                  ]);
+                    });
+                    return newMessages;
+                  });
                   if (Date.now() - last_time < 100) {
                     last_time = Date.now();
                     await new Promise((resolve) => setTimeout(resolve, 50));
@@ -331,7 +362,6 @@ ${text}`
         return {
           content_ltks: chunk.content_with_weight || chunk.content_ltks || "",
           img_id: chunk.img_id || null,
-          // 关键修改：保留后端返回的 image_base64
           image_base64: chunk.image_base64 || chunk.img_base64 || null,
           docName: chunk.doc_name || "",
           kb_name: docIdToKbName[chunk.doc_id] || undefined,
@@ -339,7 +369,6 @@ ${text}`
         };
       });
     }
-    // ========== 修复结束 ==========
 
     const finalThinkTime = thinkStartTime && thinkEndTime
       ? Number(((thinkEndTime - thinkStartTime) / 1000).toFixed(2))
@@ -360,7 +389,6 @@ ${text}`
       tokenGenerationSpeed,
     });
 
-    // 保存到数据库时清空 image_base64（太大），但保留 img_id
     let sanitizedDocs: DocItem[] | undefined;
     if (docsData) {
       sanitizedDocs = docsData.map((doc): DocItem => ({
@@ -385,20 +413,26 @@ ${text}`
         fileNames: fileNames,
       });
 
+      // ✅ 修复：最终更新，只替换最后一条消息
       updateMessagesCallback((prevMessages) => {
-        return [
-          ...prevMessages,
-          { sender: "user", text, isEnd: true, fileNames: fileNames },
-          {
-            id: putRes.id,
-            sender: "assistant",
-            text: allAnswer.replace(/<think>.*?<\/think>/s, ""),
-            docs: docsData,
-            think: thinkContent,
-            thinkTime: finalThinkTime,
-            isEnd: true,
-          },
-        ];
+        const newMessages = [...prevMessages];
+        // 移除最后一条消息（loading 或之前的 assistant）
+        if (newMessages.length > 0) {
+          const lastMsg = newMessages[newMessages.length - 1];
+          if (lastMsg.sender === "loading" || lastMsg.sender === "assistant") {
+            newMessages.pop();
+          }
+        }
+        newMessages.push({
+          id: putRes.id,
+          sender: "assistant",
+          text: allAnswer.replace(/<think>.*?<\/think>/s, ""),
+          docs: docsData,
+          think: thinkContent,
+          thinkTime: finalThinkTime,
+          isEnd: true,
+        });
+        return newMessages;
       });
 
     } catch (error) {
@@ -410,6 +444,23 @@ ${text}`
     await putNoAnswer.mutateAsync({
       question: text,
       knowledgeBaseName,
+    });
+
+    // ✅ 修复：错误时也只更新最后一条消息
+    updateMessagesCallback((prevMessages) => {
+      const newMessages = [...prevMessages];
+      if (newMessages.length > 0) {
+        const lastMsg = newMessages[newMessages.length - 1];
+        if (lastMsg.sender === "loading" || lastMsg.sender === "assistant") {
+          newMessages.pop();
+        }
+      }
+      newMessages.push({
+        sender: "assistant",
+        text: "抱歉，发生了错误，请重试。",
+        isEnd: true,
+      });
+      return newMessages;
     });
 
     setIsLoading(false);

@@ -19,7 +19,7 @@ export function isDirectModelConversation(
     return false;
   }
 
-  // 如果没有选中会话 ID，且没有选中知识库，则是直接与大模型对话
+  // 如果没有选中会话 ID，且没有选中知识库，则是直接与大模型对话s
   if (!selectedConversationId) {
     return true;
   }

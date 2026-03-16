@@ -1,12 +1,12 @@
 import { message as antMessage } from "antd";
-import type { Dispatch, MutableRefObject, ReactNode, SetStateAction } from "react";
-import type { History,Message } from "src/models/message";
+import type { Dispatch, ReactNode, SetStateAction } from "react";
+import type { History, Message } from "src/models/message";
 import type { SanitizedKnowledgeBase } from "src/server/trpc/route/user/getRecommendKnowledge";
 import type { Conversation, KnowledgeBase } from "src/types/knowledgeBase";
-import { getConversationById } from "src/utils/chat/findChat";
 
 import { handleSendMessageByType } from "./handleSendMessageByType";
 import { isDirectModelConversation } from "./isDirectModelConversations";
+
 // mutation 类型声明
 interface MutateAsyncFn<Params, Result> {
   mutateAsync: (params: Params) => Promise<Result>;
@@ -15,14 +15,29 @@ interface MutateAsyncFn<Params, Result> {
 export interface HandleSendMessageDeps {
   chatState: {
     inputValue: string;
-    setInputValue: Dispatch<SetStateAction<string>>;
+    setInputValue: (valueOrUpdater: string | ((prev: string) => string)) => void;
     messages: Map<string, Message[]>;
     setMessages: Dispatch<SetStateAction<Map<string, Message[]>>>;
     updateMessages: (conversationId: string, newMessages: Message[]) => void;
     appendMessage: (conversationId: string, newMessage: Message) => void;
+
+    isLoading: boolean;
+    setIsLoading: (conversationId: string, loading: boolean) => void;
+    isProcessing: boolean;
+    setIsProcessing: (conversationId: string, processing: boolean) => void;
+    isConversationLoading: (conversationId: string) => boolean;
+    isConversationProcessing: (conversationId: string) => boolean;
+    loadingMap: Map<string, boolean>;
+    processingMap: Map<string, boolean>;
+
     isPaused: boolean;
-    setIsPaused: Dispatch<SetStateAction<boolean>>;
-    isPausedRef: MutableRefObject<boolean>;
+    setIsPaused: (conversationId: string, paused: boolean) => void;
+    isPausedRef: (conversationId: string) => boolean;
+    pausedMap: Map<string, boolean>;
+
+    getAbortController: (conversationId: string) => AbortController | null;
+    setAbortController: (conversationId: string, controller: AbortController | null) => void;
+
     isFaqVisible: boolean;
     setIsFaqVisible: Dispatch<SetStateAction<boolean>>;
     isSidebarCollapsed: boolean;
@@ -31,7 +46,7 @@ export interface HandleSendMessageDeps {
     setSelectedKnowledgeBase: Dispatch<SetStateAction<number | null>>;
     selectedConversationId: string | null;
     setSelectedConversationId: Dispatch<SetStateAction<string | null>>;
-    uploadedFiles: any[]; // 可细化为 UploadFile[]，如有类型
+    uploadedFiles: any[];
     setUploadedFiles: Dispatch<SetStateAction<any[]>>;
     uploadResult: string[];
     setUploadResult: Dispatch<SetStateAction<string[]>>;
@@ -47,10 +62,6 @@ export interface HandleSendMessageDeps {
     setDirectModelConversations: Dispatch<SetStateAction<Conversation[]>>;
     activeKnowledgeBase: KnowledgeBase | null;
     setActiveKnowledgeBase: Dispatch<SetStateAction<KnowledgeBase | null>>;
-    isLoading: boolean;
-    setIsLoading: Dispatch<SetStateAction<boolean>>;
-    isProcessing: boolean;
-    setIsProcessing: Dispatch<SetStateAction<boolean>>;
     showChatWithAgent: boolean;
     setShowChatWithAgent: Dispatch<SetStateAction<boolean>>;
     isConversationSidebarVisible: boolean;
@@ -69,7 +80,6 @@ export interface HandleSendMessageDeps {
     setCopyIcons: Dispatch<SetStateAction<Record<number, ReactNode>>>;
     queuedMessages: Message[];
     setQueuedMessages: Dispatch<SetStateAction<Message[]>>;
-    abortControllerRef: MutableRefObject<AbortController | null>;
     showReport: boolean;
     setShowReport: Dispatch<SetStateAction<boolean>>;
   };
@@ -86,7 +96,6 @@ export interface HandleSendMessageDeps {
     apiKey: string;
     [key: string]: any;
   } | null>;
-
 
   handleNewReportConversation: (
     conversationName?: string,
@@ -135,7 +144,7 @@ export interface HandleSendMessageDeps {
       think?: string;
       thinkTime?: number;
       docs?: any[];
-      fileNames?: { fileName: string;url?: string | undefined }[];
+      fileNames?: { fileName: string; url?: string | undefined }[];
     }) => Promise<{
       id: number;
       message: string;
@@ -143,28 +152,29 @@ export interface HandleSendMessageDeps {
     }>;
   };
 
-  putSpeed: MutateAsyncFn<any, any>; // 可细化
-  putNoAnswer: MutateAsyncFn<any, any>; // 可细化
+  putSpeed: MutateAsyncFn<any, any>;
+  putNoAnswer: MutateAsyncFn<any, any>;
 
   allConversationsRefetch: () => void;
-  abortControllerRef: MutableRefObject<AbortController | null>;
-  isPausedRef: MutableRefObject<boolean>;
   envVariables: Record<string, string>;
 
-  handleCreateReport: (params: { query: string; domain?: string;
-    llmId?: string; conversationId: string }) => Promise<{
-      outline: {
+  handleCreateReport: (params: {
+    query: string;
+    domain?: string;
+    llmId?: string;
+    conversationId: string;
+  }) => Promise<{
+    outline: {
+      title: string;
+      sections: {
         title: string;
-        sections: {
-          title: string;
-          content: string;
-        }[];
+        content: string;
       }[];
-    } | undefined>;
+    }[];
+  } | undefined>;
 
   scrollToBottom: () => void;
 }
-
 
 export async function handleMessage(
   text: string,
@@ -177,9 +187,6 @@ export async function handleMessage(
     recommendKnowledgeBase,
     handleNewDirectModelConversation,
     allConversationsRefetch,
-    abortControllerRef,
-    isPausedRef,
-    envVariables,
     handleCreateReport,
     handleNewReportConversation,
     createConversation,
@@ -200,41 +207,42 @@ export async function handleMessage(
     return;
   }
 
+  // 知识库搜索逻辑
   if (chatState.isKnowledgeSearch) {
     chatState.setInputValue("");
-    chatState.setIsLoadingRecommend(true); // 开始推荐时设置加载状态为 true
-    chatState.setRecommendedText(text); // 设置推荐文本
+    chatState.setIsLoadingRecommend(true);
+    chatState.setRecommendedText(text);
     const result = await recommendKnowledgeBase.mutateAsync({
       query: text,
       knowledgeIds: chatState.knowledgeBases.map((kb: any) => kb.id.toString()),
     });
-    chatState.setIsLoadingRecommend(false); // 推荐完成后设置加载状态为 false
-    // 如果推荐结果有值，则渲染推荐的知识库并终止后续操作
+    chatState.setIsLoadingRecommend(false);
     if (result.relatedKbs) {
       if (chatState.showReport) {
         chatState.setRecommendedKnowledgeBases(null);
         return;
       }
       chatState.setRecommendedKnowledgeBases(result.relatedKbs);
-      return; // 终止后续会话操作
+      return;
     }
   } else {
     chatState.setRecommendedKnowledgeBases(null);
   }
+
   let apiKey: string | undefined = undefined;
+  let currentConversationId = conversationId;
+  let isNewDirectModelConversation = false;
 
   // 如果没有选中会话 ID，自动创建新会话
-  if (conversationId === null) {
+  if (currentConversationId === null) {
     let result;
     try {
       if (chatState.showReport) {
-      // 创建智慧报告专属对话
         result = await handleNewReportConversation("智慧报告对话", chatState.modelName);
       } else if (chatState.selectedKnowledgeBase === null) {
-      // 没有选中知识库时，直接与大模型对话
         result = await handleNewDirectModelConversation(text);
+        isNewDirectModelConversation = true;
       } else {
-      // 普通知识库对话
         result = await createConversation.mutateAsync({
           conversationName: "新的对话",
           knowledgeBaseId: chatState.selectedKnowledgeBase,
@@ -242,11 +250,10 @@ export async function handleMessage(
         });
       }
 
-      conversationId = result.conversationId; // 使用新创建的会话 ID
-      chatState.setSelectedConversationId(conversationId); // 设置当前选中的会话
-      apiKey = result.apiKey || result.token; // 获取会话的 API Key
+      currentConversationId = result.conversationId;
+      chatState.setSelectedConversationId(currentConversationId);
+      apiKey = result.apiKey || result.token;
 
-      // 更新知识库的对话列表（仅普通知识库对话时需要，智慧报告已在 handleNewReportConversation 里同步了）
       if (!chatState.showReport && chatState.selectedKnowledgeBase !== null) {
         chatState.setKnowledgeBases((prevKnowledgeBases: any[]) =>
           prevKnowledgeBases.map((kb) =>
@@ -272,17 +279,35 @@ export async function handleMessage(
       }
     } catch (error: any) {
       antMessage.error("新建对话失败：" + error.message);
-      return; // 终止后续操作
+      return;
     }
   }
-  const currentMessages = chatState.messages.get(conversationId || "") || [];
-  // 检查是否为直接与大模型对话
-  const isDirectModel = isDirectModelConversation(
-    chatState.selectedConversationId,
+
+  // 确保有会话ID
+  if (!currentConversationId) {
+    antMessage.error("无法获取会话ID");
+    return;
+  }
+
+  // 检查该会话是否正在处理中
+  if (chatState.isConversationProcessing(currentConversationId)) {
+    chatState.setQueuedMessages((prev) => [
+      ...prev,
+      { sender: "user" as const, text, isEnd: true, isEditing: false, fileNames: []},
+    ]);
+    antMessage.info("当前会话正在处理中，消息已加入队列");
+    return;
+  }
+
+  const currentMessages = chatState.messages.get(currentConversationId) || [];
+
+  const isDirectModel = isNewDirectModelConversation || isDirectModelConversation(
+    currentConversationId,
     chatState.directModelConversations,
     chatState.knowledgeBases,
     chatState.selectedKnowledgeBase,
   );
+
   const history: History[] = currentMessages
     .filter((msg: any) => msg.sender !== "loading")
     .map((msg: any) => ({
@@ -290,44 +315,86 @@ export async function handleMessage(
       content: msg.text,
     }));
 
-  await handleSendMessageByType({
-    text,
-    isDirectModelConversation: isDirectModel,
-    isProcessing: chatState.isProcessing,
-    setIsLoading: chatState.setIsLoading,
-    setIsProcessing: chatState.setIsProcessing,
-    setInputValue: chatState.setInputValue,
-    isPausedRef,
-    updateMessagesCallback: (updateCallback: any) => {
-      // 更新特定对话的消息列表
-      chatState.setMessages((prevConversations: any) => {
-        const updatedMessages = updateCallback(currentMessages);
-        return new Map(prevConversations.set(conversationId || "", updatedMessages));
-      });
-    },
-    currentMessages,
-    setIsFaqVisible: chatState.setIsFaqVisible,
-    abortControllerRef,
-    scrollToBottom,
-    setIsPaused: chatState.setIsPaused,
-    knowledgeBases: chatState.knowledgeBases,
-    selectedKnowledgeBase: chatState.selectedKnowledgeBase,
-    putQuestion,
-    putSpeed,
-    putNoAnswer,
-    conversationId: conversationId ?? "",
-    apiKey: apiKey ?? " ",
-    history,
-    model: chatState.modelName, // 模型名称
-    setKnowledgeBases: chatState.setKnowledgeBases,
-    renameConversation,
-    setDirectModelConversations: chatState.setDirectModelConversations,
-    setUploadedFiles: chatState.setUploadedFiles,
-    uploadedFiles: chatState.uploadedFiles,
-    uploadResult: chatState.uploadResult,
-    showReport: chatState.showReport,
-    handleCreateReport: handleCreateReport,
-  });
-  // 重新获取对话数据
+  const abortController = new AbortController();
+  chatState.setAbortController(currentConversationId, abortController);
+
+  const isPausedRefForConversation = {
+    current: chatState.isPausedRef(currentConversationId),
+  };
+
+  const setIsLoadingWrapper: Dispatch<SetStateAction<boolean>> = (value) => {
+    if (typeof value === "function") {
+      const currentLoading = chatState.isConversationLoading(currentConversationId);
+      chatState.setIsLoading(currentConversationId, value(currentLoading));
+    } else {
+      chatState.setIsLoading(currentConversationId, value);
+    }
+  };
+
+  const setIsProcessingWrapper: Dispatch<SetStateAction<boolean>> = (value) => {
+    if (typeof value === "function") {
+      const currentProcessing = chatState.isConversationProcessing(currentConversationId);
+      chatState.setIsProcessing(currentConversationId, value(currentProcessing));
+    } else {
+      chatState.setIsProcessing(currentConversationId, value);
+    }
+  };
+
+  const setIsPausedWrapper: Dispatch<SetStateAction<boolean>> = (value) => {
+    if (typeof value === "function") {
+      const currentPaused = chatState.pausedMap.get(currentConversationId) ?? false;
+      chatState.setIsPaused(currentConversationId, value(currentPaused));
+    } else {
+      chatState.setIsPaused(currentConversationId, value);
+    }
+  };
+
+  const convId = currentConversationId;
+
+  try {
+    await handleSendMessageByType({
+      text,
+      isDirectModelConversation: isDirectModel,
+      isProcessing: chatState.isConversationProcessing(convId),
+      setIsLoading: setIsLoadingWrapper,
+      setIsProcessing: setIsProcessingWrapper,
+      setInputValue: chatState.setInputValue,
+      isPausedRef: isPausedRefForConversation,
+      updateMessagesCallback: (updateCallback: (prevMessages: Message[]) => Message[]) => {
+        chatState.setMessages((prevConversations: Map<string, Message[]>) => {
+          const newMap = new Map(prevConversations);
+          const currentMsgs = newMap.get(convId) || [];
+          const updatedMessages = updateCallback(currentMsgs);
+          newMap.set(convId, updatedMessages);
+          return newMap;
+        });
+      },
+      currentMessages,
+      setIsFaqVisible: chatState.setIsFaqVisible,
+      abortControllerRef: { current: abortController },
+      scrollToBottom,
+      setIsPaused: setIsPausedWrapper,
+      knowledgeBases: chatState.knowledgeBases,
+      selectedKnowledgeBase: chatState.selectedKnowledgeBase,
+      putQuestion,
+      putSpeed,
+      putNoAnswer,
+      conversationId: convId,
+      apiKey: apiKey ?? " ",
+      history,
+      model: chatState.modelName,
+      setKnowledgeBases: chatState.setKnowledgeBases,
+      renameConversation,
+      setDirectModelConversations: chatState.setDirectModelConversations,
+      setUploadedFiles: chatState.setUploadedFiles,
+      uploadedFiles: chatState.uploadedFiles,
+      uploadResult: chatState.uploadResult,
+      showReport: chatState.showReport,
+      handleCreateReport: handleCreateReport,
+    });
+  } finally {
+    chatState.setAbortController(convId, null);
+  }
+
   allConversationsRefetch();
 }

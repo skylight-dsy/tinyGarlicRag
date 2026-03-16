@@ -1,4 +1,5 @@
-import { CloseOutlined, DeleteOutlined, EditOutlined, MessageOutlined, SearchOutlined } from "@ant-design/icons";
+import { CloseOutlined, DeleteOutlined, EditOutlined, LoadingOutlined,
+  MessageOutlined, SearchOutlined } from "@ant-design/icons";
 import { Avatar, Button, Checkbox, Input, Modal, Space } from "antd";
 import React, { useEffect, useState } from "react";
 import { DEFAULT_PRIMARY_COLOR } from "src/app/clientLayout";
@@ -16,6 +17,7 @@ interface AgentHistoryModalProps {
   handleDeleteUserConversationsInKnowledgeBase: (kbId: number | number[], callback?: () => void) => void;
   onRenameConversation: (conversationId: string, name: string) => void;
   onDeleteConversation: (conversationId: string | string[], callback?: () => void) => void;
+  loadingMap?: Map<string, boolean>; // 新增
 }
 
 const AgentHistoryModal: React.FC<AgentHistoryModalProps> = ({
@@ -27,6 +29,7 @@ const AgentHistoryModal: React.FC<AgentHistoryModalProps> = ({
   handleDeleteUserConversationsInKnowledgeBase,
   onRenameConversation,
   onDeleteConversation,
+  loadingMap, // 新增
 }) => {
   const [currentAgentId, setCurrentAgentId] = useState<number | null>(null);
   const [selectedAgentIds, setSelectedAgentIds] = useState<number[]>([]);
@@ -42,6 +45,14 @@ const AgentHistoryModal: React.FC<AgentHistoryModalProps> = ({
   const sortedConversations = currentAgent?.conversations
     .filter((item) => item.name.toLowerCase().includes(searchTextConv.trim().toLowerCase()))
     .sort((a, b) => new Date(b.updateTime).getTime() - new Date(a.updateTime).getTime());
+
+  // 检查会话是否正在加载
+  const isConversationLoading = (conversationId: string) => loadingMap?.get(conversationId) ?? false;
+
+  // 检查智能体下是否有任何会话正在加载
+  const isAgentLoading = (agent: KnowledgeBase) => {
+    return agent.conversations.some((conv) => loadingMap?.get(conv.id) ?? false);
+  };
 
   // 左侧全选状态计算
   const isAllAgentsSelected =
@@ -103,7 +114,6 @@ const AgentHistoryModal: React.FC<AgentHistoryModalProps> = ({
 
   const handleBatchClearAgent = () => {
     handleDeleteUserConversationsInKnowledgeBase(selectedAgentIds, () => setSelectedAgentIds([]));
-
   };
 
   const handleBatchDeleteConversations = () => {
@@ -152,45 +162,57 @@ const AgentHistoryModal: React.FC<AgentHistoryModalProps> = ({
         )}
 
         <AgentList>
-          {filteredAgents.map((agent) => (
-            <AgentItem
-              key={agent.id}
-              active={currentAgentId === agent.id}
-              onClick={() => {
-                setSearchTextConv("");
-                setCurrentAgentId(agent.id);
-              }}
-            >
-              <Checkbox
-                checked={selectedAgentIds.includes(agent.id)}
-                onClick={(e) => e.stopPropagation()}
-                onChange={() => handleSelectAgent(agent.id)}
-              />
-              <div className="content">
-                <div className="title">
-                  <Space>
-                    <Avatar
-                      size={38}
-                      shape="square"
-                      src={agent.coverImage || default_agent_jpg}
-                    />
-                    <div>
-                      <Space>
-                        <span>{agent.name}</span>
-                        <span className="count">{agent.conversations.length}</span>
-                      </Space>
-                      <div className="time">
-                        {formatDateRelative(
-                          new Date(Math.max(...agent.conversations.filter((c) => !!c.updateTime)
-                            .map((c) => new Date(c.updateTime).getTime()))))
-                        }
+          {filteredAgents.map((agent) => {
+            const agentLoading = isAgentLoading(agent);
+            return (
+              <AgentItem
+                key={agent.id}
+                active={currentAgentId === agent.id}
+                onClick={() => {
+                  setSearchTextConv("");
+                  setCurrentAgentId(agent.id);
+                }}
+              >
+                <Checkbox
+                  checked={selectedAgentIds.includes(agent.id)}
+                  onClick={(e) => e.stopPropagation()}
+                  onChange={() => handleSelectAgent(agent.id)}
+                />
+                <div className="content">
+                  <div className="title">
+                    <Space>
+                      <Avatar
+                        size={38}
+                        shape="square"
+                        src={agent.coverImage || default_agent_jpg}
+                      />
+                      <div>
+                        <Space>
+                          <span>{agent.name}</span>
+                          <span className="count">{agent.conversations.length}</span>
+                          {agentLoading && (
+                            <LoadingOutlined
+                              spin
+                              style={{
+                                color: DEFAULT_PRIMARY_COLOR,
+                                fontSize: 12,
+                              }}
+                            />
+                          )}
+                        </Space>
+                        <div className="time">
+                          {formatDateRelative(
+                            new Date(Math.max(...agent.conversations.filter((c) => !!c.updateTime)
+                              .map((c) => new Date(c.updateTime).getTime()))))
+                          }
+                        </div>
                       </div>
-                    </div>
-                  </Space>
+                    </Space>
+                  </div>
                 </div>
-              </div>
-            </AgentItem>
-          ))}
+              </AgentItem>
+            );
+          })}
         </AgentList>
       </Sidebar>
 
@@ -245,42 +267,56 @@ const AgentHistoryModal: React.FC<AgentHistoryModalProps> = ({
         </Toolbar>
 
         <ConversationList>
-          {sortedConversations?.map((conversation) => (
-            <ConversationItem
-              key={conversation.id}
-              onClick={() => handleAgentConversationClick(currentAgent!.id, conversation.id)}
-            >
-              <Checkbox
-                checked={selectedConvIds.includes(conversation.id)}
-                onClick={(e) => e.stopPropagation()}
-                onChange={() => handleSelectConv(conversation.id)}
-              />
-              <div className="conversation-main">
-                <MessageOutlined className="icon" />
-                <div className="title">{conversation.name}</div>
-                <div className="meta">
-                  <span>{conversation.count} 条对话</span>
-                  <span>{conversation.updateTime ? formatDateRelative(conversation.updateTime) : "未知时间"}</span>
+          {sortedConversations?.map((conversation) => {
+            const isLoading = isConversationLoading(conversation.id);
+            return (
+              <ConversationItem
+                key={conversation.id}
+                onClick={() => handleAgentConversationClick(currentAgent!.id, conversation.id)}
+              >
+                <Checkbox
+                  checked={selectedConvIds.includes(conversation.id)}
+                  onClick={(e) => e.stopPropagation()}
+                  onChange={() => handleSelectConv(conversation.id)}
+                />
+                <div className="conversation-main">
+                  <MessageOutlined className="icon" />
+                  <div className="title">{conversation.name}</div>
+                  {isLoading && (
+                    <LoadingOutlined
+                      spin
+                      style={{
+                        marginLeft: 8,
+                        marginRight: 8,
+                        color: DEFAULT_PRIMARY_COLOR,
+                        fontSize: 14,
+                      }}
+                    />
+                  )}
+                  <div className="meta">
+                    <span>{conversation.count} 条对话</span>
+                    <span>{conversation.updateTime ? formatDateRelative(conversation.updateTime) : "未知时间"}</span>
+                  </div>
                 </div>
-              </div>
-              <div className="action-icons">
-                <EditOutlined
-                  className="icon-btn"
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    onRenameConversation(conversation.id, conversation.name);
-                  }}
-                />
-                <DeleteOutlined
-                  className="icon-btn"
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    onDeleteConversation(conversation.id);
-                  }}
-                />
-              </div>
-            </ConversationItem>
-          ))}
+                <div className="action-icons">
+                  <EditOutlined
+                    className="icon-btn"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      onRenameConversation(conversation.id, conversation.name);
+                    }}
+                  />
+                  <DeleteOutlined
+                    className="icon-btn"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      onDeleteConversation(conversation.id);
+                    }}
+                  />
+                </div>
+              </ConversationItem>
+            );
+          })}
         </ConversationList>
       </MainContent>
     </StyledModal>
