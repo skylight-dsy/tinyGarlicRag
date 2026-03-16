@@ -1,9 +1,7 @@
 "use client";
 import { Layout } from "antd";
-// import { usePathname } from "next/navigation";
-import React, { useEffect, useState } from "react";
+import React from "react";
 
-// import Header from "src/components/tinyGarlic/Header";
 import { ClientLayout } from "./clientLayout";
 import { ServerClientProvider } from "./ServerClientProvider";
 
@@ -14,9 +12,8 @@ export default function RootLayout({
 }: {
   children: React.ReactNode;
 }) {
-
   return (
-    <html>
+    <html style={{ height: "100%" }}>
       <head>
         <title>小蒜</title>
         <meta
@@ -28,15 +25,26 @@ export default function RootLayout({
           rel="stylesheet"
         />
       </head>
-      <body style={{ margin:"0px" ,overflowY:"auto" }}>
+      {/* ✅ body 固定视口高度，禁止整页滚动 */}
+      <body style={{ margin: "0px", height: "100%", overflow: "hidden" }}>
         <ServerClientProvider>
           <ClientLayout>
-            <Layout>
-              {/* {!hideHeaderPaths.includes(currentPath) && <Header />} */}
-              <Content style={{ display: "flex", flexDirection: "column" }}>
+            <Layout style={{ height: "100%" }}>
+              <Content
+                style={{
+                  display: "flex",
+                  flexDirection: "column",
+                  // ✅ 撑满剩余高度
+                  flex: 1,
+                  overflow: "hidden",
+                  height: "100%",
+                }}
+              >
                 {children}
               </Content>
-              <Footer style={{ textAlign: "center", background:"#fff" }}>小蒜 ©{new Date().getFullYear()}</Footer>
+              <Footer style={{ textAlign: "center", background: "#fff" }}>
+                小蒜 ©{new Date().getFullYear()}
+              </Footer>
             </Layout>
           </ClientLayout>
         </ServerClientProvider>

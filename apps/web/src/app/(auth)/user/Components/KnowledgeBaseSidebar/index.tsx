@@ -1,6 +1,5 @@
 import { Button } from "antd";
-import { Layout } from "antd";
-import React, { forwardRef, useImperativeHandle, useState } from "react";
+import React, { forwardRef, useEffect, useImperativeHandle, useRef, useState } from "react";
 import { MenuFoldIcon, MenuUnfoldIcon } from "src/icons/tinyGarlicIcon";
 import { trpc } from "src/server/trpc/api";
 import { default_agent_jpg } from "src/utils/fetchUrls";
@@ -14,7 +13,11 @@ import SidebarCollapsedView from "./SidebarCollapsedView";
 import SidebarExpandedView from "./SidebarExpandedView";
 import { KnowledgeBaseSidebarProps, KnowledgeBaseSidebarRef } from "./types";
 
-const { Sider } = Layout;
+const MIN_WIDTH = 180;
+const MAX_WIDTH = 480;
+const DEFAULT_WIDTH = 250;
+const COLLAPSED_WIDTH = 80;
+const AUTO_COLLAPSE_THRESHOLD = 150;
 
 const KnowledgeBaseSidebar = forwardRef<KnowledgeBaseSidebarRef, KnowledgeBaseSidebarProps>((
   {
@@ -40,6 +43,7 @@ const KnowledgeBaseSidebar = forwardRef<KnowledgeBaseSidebarRef, KnowledgeBaseSi
     setShowReport,
     setFullReportVisible,
     setCanGenerateReport,
+    onWidthChange,
     knowledgeBaseStatus,
     headerVisible,
     setHeaderVisible,
@@ -49,6 +53,13 @@ const KnowledgeBaseSidebar = forwardRef<KnowledgeBaseSidebarRef, KnowledgeBaseSi
 ) => {
   const [modalVisible, setModalVisible] = useState<"agentDetail" | "llmHistory" | "agentHistory" | null>(null);
   const [activeKnowledgeBaseId, setActiveKnowledgeBaseId] = useState<number | null>(null);
+
+  const [sidebarWidth, setSidebarWidth] = useState(DEFAULT_WIDTH);
+  const sidebarWidthRef = useRef<number>(DEFAULT_WIDTH);
+  const isResizing = useRef<boolean>(false);
+  const startX = useRef<number>(0);
+  const startWidth = useRef<number>(0);
+  const wrapperRef = useRef<HTMLDivElement | null>(null);
 
   const selectedKnowledgeBaseData = knowledgeBases.find((kb) => kb.id === selectedKnowledgeBase) || null;
   const conversationCount = selectedKnowledgeBaseData?.conversations.length ?? 0;
@@ -60,18 +71,78 @@ const KnowledgeBaseSidebar = forwardRef<KnowledgeBaseSidebarRef, KnowledgeBaseSi
 
   const { data: reportAccessData } = trpc.knowledge.checkReportAccess.useQuery();
 
-  // ✅ 取消自动折叠：点击智能体时不再调用 onCollapse(true)
+  useEffect(() => {
+    const handleMouseMove = (e: MouseEvent) => {
+      if (!isResizing.current) return;
+      const delta = e.clientX - startX.current;
+
+      // ✅ 拖拽过程中允许拖到 AUTO_COLLAPSE_THRESHOLD - 1
+      // 让用户可以拖到足够小以触发自动折叠
+      const newWidth = Math.min(
+        MAX_WIDTH,
+        Math.max(AUTO_COLLAPSE_THRESHOLD - 1, startWidth.current + delta),
+      );
+      sidebarWidthRef.current = newWidth;
+      if (wrapperRef.current) {
+        wrapperRef.current.style.width = `${newWidth}px`;
+      }
+    };
+
+    const handleMouseUp = () => {
+      if (!isResizing.current) return;
+      isResizing.current = false;
+      document.body.style.userSelect = "";
+      document.body.style.cursor = "";
+
+      const finalWidth = sidebarWidthRef.current;
+
+      if (finalWidth < AUTO_COLLAPSE_THRESHOLD) {
+        // ✅ 触发自动折叠
+        if (wrapperRef.current) {
+          wrapperRef.current.style.width = `${COLLAPSED_WIDTH}px`;
+        }
+        // 重置宽度为默认值，下次展开时恢复正常
+        sidebarWidthRef.current = DEFAULT_WIDTH;
+        setSidebarWidth(DEFAULT_WIDTH);
+        onCollapse(true);
+        onWidthChange?.(COLLAPSED_WIDTH);
+      } else {
+        // ✅ 正常更新，但不能小于 MIN_WIDTH
+        const clampedWidth = Math.max(MIN_WIDTH, finalWidth);
+        if (wrapperRef.current) {
+          wrapperRef.current.style.width = `${clampedWidth}px`;
+        }
+        sidebarWidthRef.current = clampedWidth;
+        setSidebarWidth(clampedWidth);
+        onWidthChange?.(clampedWidth);
+      }
+    };
+
+    document.addEventListener("mousemove", handleMouseMove);
+    document.addEventListener("mouseup", handleMouseUp);
+    return () => {
+      document.removeEventListener("mousemove", handleMouseMove);
+      document.removeEventListener("mouseup", handleMouseUp);
+    };
+  }, [onWidthChange, onCollapse]);
+
+  const handleResizeMouseDown = (e: React.MouseEvent) => {
+    e.preventDefault();
+    isResizing.current = true;
+    startX.current = e.clientX;
+    startWidth.current = sidebarWidthRef.current;
+    document.body.style.userSelect = "none";
+    document.body.style.cursor = "col-resize";
+  };
+
   const handleKnowledgeBaseClick = (id: number) => {
     onKnowledgeBaseChange(id);
     setIsConversationSidebarVisible(true);
     setShowChatWithAgent(false);
   };
 
-  useImperativeHandle(ref, () => ({
-    handleKnowledgeBaseClick,
-  }));
+  useImperativeHandle(ref, () => ({ handleKnowledgeBaseClick }));
 
-  // ✅ 取消自动折叠：点击列表项时不再调用 onCollapse(true)
   const handleListItemClick = (kb: { id: number }) => {
     handleKnowledgeBaseClick(kb.id);
     onConversationChange(null);
@@ -132,81 +203,117 @@ const KnowledgeBaseSidebar = forwardRef<KnowledgeBaseSidebarRef, KnowledgeBaseSi
       return bLatest - aLatest;
     });
 
+  const currentWidth = isSidebarCollapsed ? COLLAPSED_WIDTH : sidebarWidth;
+
   return (
     <>
-      <Sider
-        collapsible
-        collapsed={isSidebarCollapsed}
-        onCollapse={onCollapse}
-        width={250}
+      <div
+        ref={wrapperRef}
         style={{
-          background: "#F5FAFF",
           position: "fixed",
           left: 0,
           top: 64,
           height: "calc(100vh - 64px)",
+          width: currentWidth,
           zIndex: 10,
-          overflowY: "auto",
-          paddingLeft: "20px",
-          paddingTop: "36px",
-          overflowX: "hidden",
+          background: "#F5FAFF",
+          overflow: "hidden",
+          transition: isSidebarCollapsed ? "width 0.2s" : "none",
         }}
-        trigger={null}
       >
-        {/* 折叠按钮 */}
-        <Button
-          type="text"
-          icon={isSidebarCollapsed ? <MenuUnfoldIcon /> : <MenuFoldIcon />}
-          onClick={() => onCollapse(!isSidebarCollapsed)}
+        <div
           style={{
-            position: "absolute",
-            top: 10,
-            right: isSidebarCollapsed ? 25 : 10,
-            zIndex: 11,
-            fontSize: "18px",
+            width: "100%",
+            height: "100%",
+            overflowY: "auto",
+            overflowX: "hidden",
+            boxSizing: "border-box",
+            paddingTop: 36,
+            paddingLeft: isSidebarCollapsed ? 0 : 20,
           }}
-        />
-
-        {isSidebarCollapsed ? (
-          <SidebarCollapsedView
-            onNewChat={handleNewChat}
-            onChatWithKB={handleChatWithKB}
-            onWithReport={handleWithReport}
-            hasReportAccess={!!reportAccessData?.hasAccess}
-            knowledgeBaseStatus={knowledgeBaseStatus}
+        >
+          <Button
+            type="text"
+            icon={isSidebarCollapsed ? <MenuUnfoldIcon /> : <MenuFoldIcon />}
+            onClick={() => onCollapse(!isSidebarCollapsed)}
+            style={{
+              position: "absolute",
+              top: 10,
+              right: isSidebarCollapsed ? 25 : 10,
+              zIndex: 11,
+              fontSize: "18px",
+            }}
           />
-        ) : (
-          <SidebarExpandedView
-            directModelConversations={directModelConversations}
-            knowledgeBases={knowledgeBases}
-            selectedConversationId={selectedConversationId}
-            selectedKnowledgeBase={selectedKnowledgeBase}
-            onNewChat={handleNewChat}
-            onChatWithKB={handleChatWithKB}
-            onWithReport={handleWithReport}
-            hasReportAccess={!!reportAccessData?.hasAccess}
-            knowledgeBaseStatus={knowledgeBaseStatus}
-            onConversationChange={onConversationChange}
-            onKnowledgeBaseChange={onKnowledgeBaseChange}
-            onRenameConversation={onRenameConversation}
-            onDeleteConversation={onDeleteConversation}
-            onDirectModelConversationClick={handleDirectModelConversationClick}
-            onListItemClick={handleListItemClick}
-            onViewDetails={handleViewDetails}
-            onClearAllDirectModel={handleClearAllDirectModelConversations}
-            onClearAllAgent={handleClearAllAgentConversations}
-            onDeleteAgentConversations={handleDeleteUserConversationsInKnowledgeBase}
-            onShowLLMHistory={() => setModalVisible("llmHistory")}
-            onShowAgentHistory={() => setModalVisible("agentHistory")}
+
+          {isSidebarCollapsed ? (
+            <SidebarCollapsedView
+              onNewChat={handleNewChat}
+              onChatWithKB={handleChatWithKB}
+              onWithReport={handleWithReport}
+              hasReportAccess={!!reportAccessData?.hasAccess}
+              knowledgeBaseStatus={knowledgeBaseStatus}
+            />
+          ) : (
+            <SidebarExpandedView
+              directModelConversations={directModelConversations}
+              knowledgeBases={knowledgeBases}
+              selectedConversationId={selectedConversationId}
+              selectedKnowledgeBase={selectedKnowledgeBase}
+              onNewChat={handleNewChat}
+              onChatWithKB={handleChatWithKB}
+              onWithReport={handleWithReport}
+              hasReportAccess={!!reportAccessData?.hasAccess}
+              knowledgeBaseStatus={knowledgeBaseStatus}
+              onConversationChange={onConversationChange}
+              onKnowledgeBaseChange={onKnowledgeBaseChange}
+              onRenameConversation={onRenameConversation}
+              onDeleteConversation={onDeleteConversation}
+              onDirectModelConversationClick={handleDirectModelConversationClick}
+              onListItemClick={handleListItemClick}
+              onViewDetails={handleViewDetails}
+              onClearAllDirectModel={handleClearAllDirectModelConversations}
+              onClearAllAgent={handleClearAllAgentConversations}
+              onDeleteAgentConversations={handleDeleteUserConversationsInKnowledgeBase}
+              onShowLLMHistory={() => setModalVisible("llmHistory")}
+              onShowAgentHistory={() => setModalVisible("agentHistory")}
+            />
+          )}
+        </div>
+
+        {/* 拖拽手柄 */}
+        {!isSidebarCollapsed && (
+          <div
+            onMouseDown={handleResizeMouseDown}
+            style={{
+              position: "absolute",
+              top: 0,
+              right: 0,
+              width: 4,
+              height: "100%",
+              cursor: "col-resize",
+              backgroundColor: "transparent",
+              transition: "background-color 0.2s",
+              zIndex: 12,
+            }}
+            onMouseEnter={(e) => {
+              (e.currentTarget as HTMLDivElement).style.backgroundColor = "#1890ff";
+            }}
+            onMouseLeave={(e) => {
+              if (!isResizing.current) {
+                (e.currentTarget as HTMLDivElement).style.backgroundColor = "transparent";
+              }
+            }}
           />
         )}
-      </Sider>
+      </div>
 
       {isConversationSidebarVisible && selectedKnowledgeBaseData && headerVisible && (
         <KnowledgeBaseHeader
           knowledgeBaseName={selectedKnowledgeBaseData.name}
           onViewDetails={() => handleViewDetails(selectedKnowledgeBaseData)}
           knowledgeBaseCover={selectedKnowledgeBaseData.coverImage || default_agent_jpg}
+          isSidebarCollapsed={isSidebarCollapsed}
+          sidebarWidth={sidebarWidth}
         />
       )}
 
@@ -267,6 +374,8 @@ const KnowledgeBaseSidebar = forwardRef<KnowledgeBaseSidebarRef, KnowledgeBaseSi
           onRenameConversation={onRenameConversation}
           onDeleteConversation={onDeleteConversation}
           headerVisible={headerVisible}
+          isSidebarCollapsed={isSidebarCollapsed}
+          sidebarWidth={sidebarWidth}
         />
       )}
     </>

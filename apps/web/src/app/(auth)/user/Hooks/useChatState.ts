@@ -88,6 +88,7 @@ export function useChatState() {
   const [showReport, setShowReport] = useState(false);
   const [fullReportContent, setFullReportContent] = useState("");
   const [canGenerateReport, setCanGenerateReport] = useState(true);
+  const [sidebarWidth, setSidebarWidth] = useState(250);
   // 消息队列
   const [queuedMessages, setQueuedMessages] = useState<Message[]>([]);
 
@@ -153,5 +154,6 @@ export function useChatState() {
     fullReportContent, setFullReportContent,
     fullReportVisible, setFullReportVisible,
     canGenerateReport, setCanGenerateReport,
+    sidebarWidth,setSidebarWidth,
   };
 }

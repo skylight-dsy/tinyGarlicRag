@@ -33,14 +33,17 @@ export default function UserPage() {
   const abortControllerRef = useRef<AbortController | null>(null);
   const { username, envVariables } = useUserStore();
 
-  const { data: conversationMessages } = trpc.knowledge.getUserConversation.useQuery(
+  // ✅ 新增 isFetching
+  const {
+    data: conversationMessages,
+    isFetching: isConversationLoading,
+  } = trpc.knowledge.getUserConversation.useQuery(
     { conversationId: chatState.selectedConversationId ?? "" },
     { enabled: !!chatState.selectedConversationId },
   );
 
   const [headerVisible, setHeaderVisible] = useState(true);
 
-  // 使用 useCallback 包装回调函数
   const handleViewDetails = useCallback((id: number) => {
     const kb = chatState.knowledgeBases.find((kb) => kb.id === id);
     if (kb) {
@@ -48,7 +51,6 @@ export default function UserPage() {
     }
   }, [chatState.knowledgeBases, chatState.setActiveKnowledgeBase]);
 
-  // 转换后端数据为 Message 格式
   useEffect(() => {
     if (chatState.selectedConversationId) {
       chatState.setIsFaqVisible(false);
@@ -90,11 +92,9 @@ export default function UserPage() {
     }
   }, [conversationMessages, chatState.selectedConversationId]);
 
-  // 使用 ref 来追踪上一次的 selectedKnowledgeBase
   const prevSelectedKnowledgeBaseRef = useRef<number | null>(null);
 
   useEffect(() => {
-  // 只有当 selectedKnowledgeBase 真正变化时才执行
     if (chatState.selectedKnowledgeBase === prevSelectedKnowledgeBaseRef.current) {
       return;
     }
@@ -121,7 +121,6 @@ export default function UserPage() {
       }
     }
   }, [chatState.selectedKnowledgeBase]);
-
 
   const scrollToBottom = useCallback(() => {
     requestAnimationFrame(() => {
@@ -401,7 +400,6 @@ export default function UserPage() {
     chatState.setFullReportVisible(false);
   }, [chatState.setShowChatWithAgent, chatState.setShowReport, chatState.setFullReportVisible]);
 
-  // 使用 useMemo 缓存 ui 对象
   const uiProps = useMemo(() => ({
     titleColor,
     fontColor,
@@ -411,7 +409,6 @@ export default function UserPage() {
     showReport: chatState.showReport,
   }), [chatState.showReport]);
 
-  // 使用 useMemo 缓存 state 对象
   const stateProps = useMemo(() => ({
     isFaqVisible: chatState.isFaqVisible,
     isKnowledgeSearch: chatState.isKnowledgeSearch,
@@ -435,6 +432,9 @@ export default function UserPage() {
     fullReportContent: chatState.fullReportContent,
     fullReportVisible: chatState.fullReportVisible,
     canGenerateReport: chatState.canGenerateReport,
+    sidebarWidth: chatState.sidebarWidth,
+    // ✅ 新增
+    isConversationLoading,
   }), [
     chatState.isFaqVisible,
     chatState.isKnowledgeSearch,
@@ -457,9 +457,11 @@ export default function UserPage() {
     chatState.fullReportContent,
     chatState.fullReportVisible,
     chatState.canGenerateReport,
+    chatState.sidebarWidth,
+    // ✅ 新增
+    isConversationLoading,
   ]);
 
-  // 使用 useMemo 缓存 callbacks 对象
   const callbacksProps = useMemo(() => ({
     handleViewDetails,
     handleSendEdited,
@@ -530,11 +532,26 @@ export default function UserPage() {
     chatState.selectedKnowledgeBase, envVariables]);
 
   return (
-    <Layout style={{ marginLeft: chatState.isSidebarCollapsed ? "80px" : "250px", height: "calc(100vh - 64px)" }}>
+    <Layout
+      style={{
+        marginLeft: chatState.isSidebarCollapsed ? 80 : chatState.sidebarWidth,
+        height: "calc(100vh - 64px)",
+        overflow: "hidden",
+        transition: "margin-left 0.2s",
+      }}
+    >
       <GlobalStyle />
-      <div style={{ background: backgroundColor, width: "100%" }}>
+      <div
+        style={{
+          background: backgroundColor,
+          width: "100%",
+          height: "100%",
+          overflow: "hidden",
+        }}
+      >
         <Watermark style={{ height: "100%" }} content={""}>
           <KnowledgeBaseSidebar
+            onWidthChange={chatState.setSidebarWidth}
             isConversationSidebarVisible={chatState.isConversationSidebarVisible}
             setIsConversationSidebarVisible={chatState.setIsConversationSidebarVisible}
             directModelConversations={chatState.directModelConversations}

@@ -5,17 +5,27 @@ const { Title } = Typography;
 
 interface KnowledgeBaseHeaderProps {
   knowledgeBaseName: string;
-  knowledgeBaseCover: string; // Base64 格式的图片，或空字符串
+  knowledgeBaseCover: string;
   onViewDetails: () => void;
+  // ✅ 新增
+  isSidebarCollapsed: boolean;
+  sidebarWidth: number;
 }
+
+const COLLAPSED_WIDTH = 80;
 
 const KnowledgeBaseHeader: React.FC<KnowledgeBaseHeaderProps> = ({
   knowledgeBaseName,
   knowledgeBaseCover,
   onViewDetails,
+  // ✅ 新增
+  isSidebarCollapsed,
+  sidebarWidth,
 }) => {
-  // 如果图片为空字符串，则使用默认图片
   const coverImageSrc = knowledgeBaseCover || "/knowledgeCover.png";
+
+  // ✅ 动态计算 left
+  const leftOffset = isSidebarCollapsed ? COLLAPSED_WIDTH : sidebarWidth;
 
   return (
     <div
@@ -28,8 +38,12 @@ const KnowledgeBaseHeader: React.FC<KnowledgeBaseHeaderProps> = ({
         background: "#fff",
         position: "fixed",
         top: "64px",
+        // ✅ 动态 left
+        left: leftOffset,
         width: "250px",
         height: "calc(11.14rem - 64px)",
+        transition: "left 0.2s",
+        zIndex: 9,
       }}
     >
       {/* 左侧封面图片 */}
@@ -43,7 +57,7 @@ const KnowledgeBaseHeader: React.FC<KnowledgeBaseHeaderProps> = ({
       />
 
       {/* 右侧内容 */}
-      <div style={{ flex: 1,marginLeft:"2rem",width:"100%" }}>
+      <div style={{ flex: 1, marginLeft: "2rem", width: "100%" }}>
         <Space direction="vertical">
           <Title level={5} style={{ margin: 0 }}>
             {knowledgeBaseName}
