@@ -1,6 +1,7 @@
 import { EntityManager } from "@mikro-orm/core";
 import { Department } from "src/server/db/entities/department";
 import { KnowledgeBase } from "src/server/db/entities/knowledgeBase";
+import { AuditStatus, KnowledgeBaseAudit } from "src/server/db/entities/KnowledgeBaseAudit";
 import { KnowledgeBaseUserRelation } from "src/server/db/entities/knowledgeBaseUserRelation";
 import { Role, User } from "src/server/db/entities/user";
 import { UserFavoriteKnowledgeBase } from "src/server/db/entities/userFavoriteKnowledgeBase";
@@ -39,32 +40,66 @@ export const getManageableKnowledgeBases = libraryAdminAuthProcedure
     });
     const favoriteKnowledgeBaseIds = new Set(favoriteRelations.map((rel) => rel.knowledgeBase.id));
 
+    // 获取所有审核记录，用于判断智能体的审核状态
+    const allAudits = await em.find(KnowledgeBaseAudit, {}, {
+      orderBy: { createTime: "DESC" }, // 按创建时间降序，确保获取最新的审核记录
+    });
+
+    // 创建一个 Map，key 是 knowledgeBaseId，value 是最新的审核状态
+    const auditStatusMap = new Map<number, AuditStatus>();
+    allAudits.forEach((audit) => {
+      // 只保留每个智能体最新的审核记录
+      if (!auditStatusMap.has(audit.knowledgeBaseId)) {
+        auditStatusMap.set(audit.knowledgeBaseId, audit.status);
+      }
+    });
+
+    // ✅ 修改：判断智能体是否可以显示
+    // 可以显示的条件：
+    // 1. 有审核记录且审核已通过（无论是否发布）
+    // 2. 没有审核记录且已发布（管理员直接创建的）
+    const canShowKnowledgeBase = (kb: KnowledgeBase): boolean => {
+      const auditStatus = auditStatusMap.get(kb.id);
+
+      // 如果有审核记录，必须是审核通过
+      if (auditStatus !== undefined) {
+        return auditStatus === AuditStatus.APPROVED;
+      }
+
+      // 如果没有审核记录，只有已发布的才显示（管理员直接创建的）
+      return kb.isPublished === true;
+    };
+
+    // 定义返回结果格式化函数
+    const formatKnowledgeBase = async (kb: KnowledgeBase) => {
+      const creator = await em.findOne(User, { id: kb.userId }, { populate: ["department.parent.parent.parent"]});
+
+      return {
+        id: kb.id,
+        name: kb.name,
+        description: kb.description || "无描述",
+        isPublished: kb.isPublished,
+        createTime: kb.createTime,
+        updateTime: kb.updateTime,
+        coverImage: null,
+        knowledgeBaseId: kb.knowledgeBaseId,
+        isFavorite: favoriteKnowledgeBaseIds.has(kb.id),
+        creator: {
+          name: creator?.name || "未知",
+          department: getDepartmentFullName(creator?.department) || "未知",
+        },
+        permission: kb.permission,
+      };
+    };
+
     // 如果提供了知识库 ID，查询单个
     if (input) {
       const knowledgeBase = await em.findOne(KnowledgeBase, { id: input });
-      if (knowledgeBase) {
-        const creator = await em.findOne(
-          User,
-          { id: knowledgeBase.userId },
-          { populate: ["department.parent.parent.parent"]},
-        );
+      if (knowledgeBase && canShowKnowledgeBase(knowledgeBase)) {
+        const result = await formatKnowledgeBase(knowledgeBase);
         return {
           status: "success",
-          data: [{
-            id: knowledgeBase.id,
-            name: knowledgeBase.name,
-            description: knowledgeBase.description || "无描述",
-            isPublished: knowledgeBase.isPublished,
-            createTime: knowledgeBase.createTime,
-            coverImage: null,
-            knowledgeBaseId: knowledgeBase.knowledgeBaseId,
-            isFavorite: favoriteKnowledgeBaseIds.has(knowledgeBase.id),
-            creator: {
-              name: creator?.name || "未知",
-              department: getDepartmentFullName(creator?.department) || "未知",
-            },
-            permission: knowledgeBase.permission,
-          }],
+          data: [result],
         };
       }
       return { status: "success", data: []};
@@ -86,43 +121,10 @@ export const getManageableKnowledgeBases = libraryAdminAuthProcedure
       manageableKnowledgeBases = adminRelations.map((rel) => rel.knowledgeBase);
     }
 
-    // ✅ 优化：批量获取所有相关的 creator
-    const userIds = [...new Set(manageableKnowledgeBases.map((kb) => kb.userId).filter(Boolean))];
+    // 过滤掉未审核或审核未通过的智能体
+    const filteredKnowledgeBases = manageableKnowledgeBases.filter(canShowKnowledgeBase);
 
-    // ✅ 一次查询获取所有 creator，预加载 department
-    const creators = userIds.length > 0
-      ? await em.find(
-        User,
-        { id: { $in: userIds } },
-        { populate: ["department.parent.parent.parent"]},
-      )
-      : [];
-
-    // ✅ 构建 userId -> creator 的映射
-    const creatorMap = new Map<number, User>();
-    creators.forEach((creator) => {
-      creatorMap.set(creator.id, creator);
-    });
-
-    // ✅ 格式化结果（不再需要异步查询）
-    const result = manageableKnowledgeBases.map((kb) => {
-      const creator = creatorMap.get(kb.userId);
-      return {
-        id: kb.id,
-        name: kb.name,
-        description: kb.description || "无描述",
-        isPublished: kb.isPublished,
-        createTime: kb.createTime,
-        coverImage: null,
-        knowledgeBaseId: kb.knowledgeBaseId,
-        isFavorite: favoriteKnowledgeBaseIds.has(kb.id),
-        creator: {
-          name: creator?.name || "未知",
-          department: getDepartmentFullName(creator?.department) || "未知",
-        },
-        permission: kb.permission,
-      };
-    });
+    const result = await Promise.all(filteredKnowledgeBases.map(formatKnowledgeBase));
 
     return {
       status: "success",

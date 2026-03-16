@@ -36,7 +36,6 @@ export default function RootLayout({
               <Content style={{ display: "flex", flexDirection: "column" }}>
                 {children}
               </Content>
-              <Footer style={{ textAlign: "center", background:"#fff" }}>小蒜 ©{new Date().getFullYear()}</Footer>
             </Layout>
           </ClientLayout>
         </ServerClientProvider>

@@ -6,6 +6,7 @@ import { conversationListEntitySchema } from "src/server/db/entities/conversatio
 import { departmentEntitySchema } from "src/server/db/entities/department";
 import { departmentUserRelationEntitySchema } from "src/server/db/entities/departmentUserRelation";
 import { unsatisfactoryAnswerEntitySchema } from "src/server/db/entities/dislikeQuestion";
+import { knowledgeBaseAuditEntitySchema } from "src/server/db/entities/KnowledgeBaseAudit";
 import { knowledgeBaseLLMEntitySchema } from "src/server/db/entities/knowledgeBaseLLM";
 import { knowledgeBaseUserRelationEntitySchema } from "src/server/db/entities/knowledgeBaseUserRelation";
 import { modelEntitySchema } from "src/server/db/entities/model";
@@ -46,6 +47,7 @@ export const entities = [
   modelTagEntitySchema,
   modelHaveTagsEntitySchema,
   modelUsageLogEntitySchema,
+  knowledgeBaseAuditEntitySchema,
 ];
 
 

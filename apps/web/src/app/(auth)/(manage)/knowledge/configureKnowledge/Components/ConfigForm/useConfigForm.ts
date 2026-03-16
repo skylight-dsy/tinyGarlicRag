@@ -6,6 +6,16 @@ import { DEFAULT_FORM_VALUES } from "src/utils/constants";
 
 import { FormValues } from "./types";
 
+// 定义智能体数据类型
+interface KnowledgeBaseData {
+  id: number;
+  name: string;
+  description?: string;
+  coverImage?: string;
+  permission: "me" | "team" | "public";
+  isPublished: boolean;
+}
+
 export const useConfigForm = (id: string, name: string, form: FormInstance) => {
   const searchParams = useSearchParams();
   const knowledgeBaseName = searchParams?.get("name") || name;
@@ -14,6 +24,7 @@ export const useConfigForm = (id: string, name: string, form: FormInstance) => {
   const [isLoading, setIsLoading] = useState(true);
   const [formInitialValues, setFormInitialValues] = useState(DEFAULT_FORM_VALUES);
   const [randomSeed, setRandomSeed] = useState(0);
+  const [knowledgeBaseData, setKnowledgeBaseData] = useState<KnowledgeBaseData | null>(null);
 
   const updateKnowledgeBase = trpc.knowledge.updateKnowledgeBase.useMutation();
   const createOrUpdateLLM = trpc.knowledge.createOrUpdateLLM.useMutation();
@@ -43,13 +54,40 @@ export const useConfigForm = (id: string, name: string, form: FormInstance) => {
   const { refetch } = trpc.knowledge.getKnowledgeBases.useQuery(
     Number(knowledgeBaseId),
     {
-      enabled: false,
+      enabled: !!knowledgeBaseId && !isNaN(Number(knowledgeBaseId)),
       onSuccess: (data) => {
-        if (data?.data?.[0]?.coverImage) {
-          form.setFieldsValue({ avatar: data.data[0].coverImage });
-        }
-        if (data?.data?.[0]?.description) {
-          form.setFieldValue("description", data?.data?.[0]?.description);
+        if (data?.data?.[0]) {
+          const kbData = data.data[0];
+
+          // 设置智能体数据
+          setKnowledgeBaseData({
+            id: kbData.id,
+            name: kbData.name,
+            description: kbData.description,
+            coverImage: kbData.coverImage ?? undefined,
+            permission: kbData.permission || "me",
+            isPublished: kbData.isPublished ?? false,
+          });
+
+          // 处理 coverImage，确保是 string 类型
+          const avatar = kbData.coverImage ?? "";
+          const description = kbData.description ?? "";
+
+          // 更新表单值
+          if (avatar) {
+            form.setFieldsValue({ avatar });
+          }
+          if (description) {
+            form.setFieldValue("description", description);
+          }
+
+          // 更新 formInitialValues
+          setFormInitialValues((prev) => ({
+            ...prev,
+            avatar,
+            description,
+            name: kbData.name || prev.name,
+          }));
         }
       },
     },
@@ -75,13 +113,14 @@ export const useConfigForm = (id: string, name: string, form: FormInstance) => {
         : undefined,
     };
 
-    await updateKnowledgeBase.mutateAsync({
+    // 调用更新接口并获取返回结果
+    const updateResult = await updateKnowledgeBase.mutateAsync({
       kb_id: isNaN(Number(knowledgeBaseId)) ? 0 : Number(knowledgeBaseId),
       name: values.name || "默认智能体名称",
       description: values.description || "",
       avatar: values.avatar || "",
       language: "Chinese",
-      permission: "me",
+      permission: knowledgeBaseData?.permission || "me",
       embedModel: values.embedModel || "BAAI/bge-large-zh-v1.5",
       parser_id: values.parserId || "book",
       parser_config: parserConfig,
@@ -108,8 +147,25 @@ export const useConfigForm = (id: string, name: string, form: FormInstance) => {
       vectorSimilarityWeight: values.vectorSimilarityWeight ?? 0.3,
     });
 
-    return true;
+    // 更新本地状态
+    if (updateResult.needReAudit) {
+      setKnowledgeBaseData((prev) => prev ? { ...prev, isPublished: false } : null);
+    }
 
+    // 更新 formInitialValues 以便下次比较（确保类型正确）
+    setFormInitialValues((prev) => ({
+      ...prev,
+      name: values.name || "",
+      description: values.description || "",
+      avatar: values.avatar || "",
+    }));
+
+    // 返回更新结果
+    return {
+      success: true,
+      needReAudit: updateResult.needReAudit,
+      auditId: updateResult.auditId,
+    };
   };
 
   return {
@@ -117,6 +173,7 @@ export const useConfigForm = (id: string, name: string, form: FormInstance) => {
     formInitialValues,
     knowledgeBaseId,
     knowledgeBaseName,
+    knowledgeBaseData,
     randomSeed,
     setRandomSeed,
     handleUpdateKnowledgeBase,

@@ -1,6 +1,7 @@
+// src/server/trpc/routes/knowledge/createKnowledgeBase.ts
 import { EntityManager } from "@mikro-orm/core";
 import { TRPCError } from "@trpc/server";
-import fetch from "node-fetch"; // 使用 fetch 发送 HTTP 请求
+import fetch from "node-fetch";
 import { KnowledgeBase } from "src/server/db/entities/knowledgeBase";
 import { KnowledgeBaseUserRelation } from "src/server/db/entities/knowledgeBaseUserRelation";
 import { User } from "src/server/db/entities/user";
@@ -8,19 +9,19 @@ import { libraryAdminAuthProcedure } from "src/server/trpc/procedure/base";
 import { forkEntityManager } from "src/utils/getOrm";
 import { z } from "zod";
 
-// 定义输入模式（移除了 admins 字段）
+// 定义输入模式
 export const CreateKnowledgeBaseSchema = z.object({
-  name: z.string().min(1, "智能体名称不能为空").max(15, "智能体长度不能超过15个字符"), // 智能体名称
-  description: z.string().max(200, "智能体描述不能超过200个字符").optional(), // 可选的智能体描述
-  coverImage: z.string().optional(), // 可选的封面图片
+  name: z.string().min(1, "智能体名称不能为空").max(15, "智能体长度不能超过15个字符"),
+  description: z.string().max(200, "智能体描述不能超过200个字符").optional(),
+  coverImage: z.string().optional(),
 });
 
 // 定义响应模式
 export const CreateKnowledgeBaseResponseSchema = z.object({
   status: z.string(),
   message: z.string(),
-  knowledgeBaseId: z.number(), // 返回创建的智能体ID
-  remoteId:z.string(),
+  knowledgeBaseId: z.number(),
+  remoteId: z.string(),
 });
 
 // 定义接口来描述远程数据结构
@@ -82,14 +83,14 @@ export const createKnowledgeBase = libraryAdminAuthProcedure
       throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "远程智能体返回数据异常" });
     }
 
-    // 创建 KnowledgeBase 实例，使用返回的 kb_id 作为 knowledgeBaseId
+    // 创建 KnowledgeBase 实例
     const newKnowledgeBase = new KnowledgeBase({
       name: input.name,
-      knowledgeBaseId: kb_id, // 使用返回的 kb_id
+      knowledgeBaseId: kb_id,
       userId: foundUser.id,
       description: input.description,
       coverImage: input.coverImage,
-      isPublished:false,
+      isPublished: false,
     });
 
     // 创建智能体和智能体管理员之间的关系
@@ -108,6 +109,6 @@ export const createKnowledgeBase = libraryAdminAuthProcedure
       status: "success",
       message: "智能体创建成功",
       knowledgeBaseId: newKnowledgeBase.id,
-      remoteId:newKnowledgeBase.knowledgeBaseId ?? "",
+      remoteId: newKnowledgeBase.knowledgeBaseId ?? "",
     };
   });

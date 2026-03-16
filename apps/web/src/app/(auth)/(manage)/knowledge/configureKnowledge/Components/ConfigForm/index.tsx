@@ -1,4 +1,4 @@
-import { Button, Collapse, Form, message, Spin } from "antd";
+import { Button, Collapse, Form, message, Modal, Spin } from "antd";
 import { UploadFile } from "antd";
 import { useSearchParams } from "next/navigation";
 import { useRouter } from "next/navigation";
@@ -31,7 +31,9 @@ const ConfigForm: React.FC<ConfigFormProps> = ({
   const [fileList, setFileList] = useState<UploadFile[]>([]);
   const [useRaptor, setUseRaptor] = useState(true);
   const [selectedParser, setSelectedParser] = useState<string>("");
-  const [isSaving, setIsSaving] = useState(false); // ✅ 新增：保存状态
+  const [isSaving, setIsSaving] = useState(false);
+  const [auditConfirmVisible, setAuditConfirmVisible] = useState(false);
+  const [pendingValues, setPendingValues] = useState<FormValues | null>(null);
 
   const { envVariables } = useUserStore();
 
@@ -39,8 +41,13 @@ const ConfigForm: React.FC<ConfigFormProps> = ({
     isLoading,
     formInitialValues,
     knowledgeBaseId,
+    knowledgeBaseData, // 需要从 hook 中获取智能体数据
     handleUpdateKnowledgeBase,
   } = useConfigForm(id, name, form);
+
+  // 判断是否是公开且已发布的智能体
+  const isPublicAndPublished =
+    knowledgeBaseData?.permission === "public" && knowledgeBaseData?.isPublished;
 
   // 初始化fileList
   useEffect(() => {
@@ -82,14 +89,32 @@ const ConfigForm: React.FC<ConfigFormProps> = ({
     }
   };
 
-  // ✅ 修改：添加 loading 状态
-  const handleSave = async () => {
-    try {
-      setIsSaving(true); // 开始保存
-      await form.validateFields();
-      const values = form.getFieldsValue(true) as FormValues;
+  // 检查是否修改了需要审核的字段
+  const checkNeedReAudit = (values: FormValues): boolean => {
+    if (!isPublicAndPublished) return false;
 
-      await handleUpdateKnowledgeBase(values, envVariables);
+    const nameChanged = formInitialValues.name !== values.name;
+    const descriptionChanged = formInitialValues.description !== values.description;
+    const avatarChanged = formInitialValues.avatar !== values.avatar;
+
+    return nameChanged || descriptionChanged || avatarChanged;
+  };
+
+  // 获取修改的字段列表
+  const getChangedFields = (values: FormValues): string[] => {
+    const changedFields: string[] = [];
+    if (formInitialValues.name !== values.name) changedFields.push("名称");
+    if (formInitialValues.description !== values.description) changedFields.push("描述");
+    if (formInitialValues.avatar !== values.avatar) changedFields.push("封面");
+    return changedFields;
+  };
+
+  // 执行保存操作
+  const executeSave = async (values: FormValues) => {
+    try {
+      setIsSaving(true);
+
+      const result = await handleUpdateKnowledgeBase(values, envVariables);
 
       handleIdChange?.(knowledgeBaseId);
       handleNameChange?.(values.name);
@@ -103,14 +128,58 @@ const ConfigForm: React.FC<ConfigFormProps> = ({
         router.replace(`?${params.toString()}`);
       }
 
-      message.success("智能体更新成功");
-    } catch (error: any) {
-      if (error.message) {
-        message.error("智能体更新失败: " + error.message);
+      // 检查是否需要重新审核
+      if (result?.needReAudit) {
+        message.warning("智能体更新成功，由于修改了关键信息，需要重新审核后才能公开发布");
+      } else {
+        message.success("智能体更新成功");
+      }
+    } catch (error: unknown) {
+      const err = error as Error;
+      if (err.message) {
+        message.error("智能体更新失败: " + err.message);
       }
     } finally {
-      setIsSaving(false); // 结束保存
+      setIsSaving(false);
     }
+  };
+
+  // 处理保存按钮点击
+  const handleSave = async () => {
+    try {
+      await form.validateFields();
+      const values = form.getFieldsValue(true) as FormValues;
+
+      // 检查是否需要审核确认
+      if (checkNeedReAudit(values)) {
+        setPendingValues(values);
+        setAuditConfirmVisible(true);
+        return;
+      }
+
+      // 不需要审核，直接保存
+      await executeSave(values);
+    } catch (error: unknown) {
+      const err = error as Error;
+      if (err.message) {
+        message.error("表单验证失败: " + err.message);
+      }
+    }
+  };
+
+  // 确认重新审核
+  const handleAuditConfirm = async () => {
+    setAuditConfirmVisible(false);
+    if (pendingValues) {
+      await executeSave(pendingValues);
+      setPendingValues(null);
+    }
+  };
+
+  // 取消重新审核
+  const handleAuditCancel = () => {
+    setAuditConfirmVisible(false);
+    setPendingValues(null);
   };
 
   const handleCancel = async () => {
@@ -142,6 +211,7 @@ const ConfigForm: React.FC<ConfigFormProps> = ({
             envVariables={envVariables}
             fileList={fileList}
             setFileList={setFileList}
+            isPublicAndPublished={isPublicAndPublished}
           />
 
           <Collapse destroyInactivePanel={false} style={{ backgroundColor: "#FFFFFF" }}>
@@ -176,7 +246,6 @@ const ConfigForm: React.FC<ConfigFormProps> = ({
               <Button type="default" onClick={handleCancel} disabled={isSaving}>
                 取消
               </Button>
-              {/* ✅ 修改：添加 loading 状态到保存按钮 */}
               <Button
                 type="primary"
                 onClick={handleSave}
@@ -189,6 +258,28 @@ const ConfigForm: React.FC<ConfigFormProps> = ({
           </Form.Item>
         </Form>
       </Spin>
+
+      {/* 重新审核确认弹窗 */}
+      <Modal
+        title="确认修改"
+        open={auditConfirmVisible}
+        onOk={handleAuditConfirm}
+        onCancel={handleAuditCancel}
+        okText="确认修改"
+        cancelText="取消"
+        okButtonProps={{ danger: true }}
+      >
+        <p>您正在修改公开智能体的以下信息：</p>
+        <ul style={{ margin: "16px 0", paddingLeft: "20px" }}>
+          {pendingValues && getChangedFields(pendingValues).map((field) => (
+            <li key={field} style={{ color: "#ff4d4f" }}>{field}</li>
+          ))}
+        </ul>
+        <p style={{ color: "#666" }}>
+          修改后，智能体将<strong>取消发布</strong>并需要<strong>重新审核</strong>后才能继续公开发布。
+        </p>
+        <p>确定要继续吗？</p>
+      </Modal>
     </div>
   );
 };

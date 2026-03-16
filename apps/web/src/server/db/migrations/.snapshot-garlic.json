@@ -2106,6 +2106,221 @@
           "nullable": false,
           "mappedType": "integer"
         },
+        "knowledge_base_id": {
+          "name": "knowledge_base_id",
+          "type": "int",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": false,
+          "mappedType": "integer"
+        },
+        "knowledgeBaseId": {
+          "name": "knowledgeBaseId",
+          "type": "int",
+          "unsigned": true,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": true,
+          "mappedType": "integer"
+        },
+        "applicant_id": {
+          "name": "applicant_id",
+          "type": "int",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": false,
+          "mappedType": "integer"
+        },
+        "applicantId": {
+          "name": "applicantId",
+          "type": "int",
+          "unsigned": true,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": true,
+          "mappedType": "integer"
+        },
+        "status": {
+          "name": "status",
+          "type": "varchar(255)",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": false,
+          "default": "'pending'",
+          "mappedType": "string"
+        },
+        "auditor_id": {
+          "name": "auditor_id",
+          "type": "int",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": true,
+          "mappedType": "integer"
+        },
+        "auditorId": {
+          "name": "auditorId",
+          "type": "int",
+          "unsigned": true,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": true,
+          "mappedType": "integer"
+        },
+        "audit_time": {
+          "name": "audit_time",
+          "type": "DATETIME(6)",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": true,
+          "length": 6,
+          "mappedType": "datetime"
+        },
+        "reject_reason": {
+          "name": "reject_reason",
+          "type": "varchar(500)",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": true,
+          "length": 500,
+          "mappedType": "string"
+        },
+        "remark": {
+          "name": "remark",
+          "type": "varchar(500)",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": true,
+          "length": 500,
+          "mappedType": "string"
+        },
+        "create_time": {
+          "name": "create_time",
+          "type": "DATETIME(6)",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": false,
+          "length": 6,
+          "default": "current_timestamp(6)",
+          "mappedType": "datetime"
+        },
+        "update_time": {
+          "name": "update_time",
+          "type": "DATETIME(6)",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": false,
+          "length": 6,
+          "default": "current_timestamp(6)",
+          "mappedType": "datetime"
+        }
+      },
+      "name": "knowledge_base_audit",
+      "indexes": [
+        {
+          "columnNames": [
+            "knowledgeBaseId"
+          ],
+          "composite": false,
+          "keyName": "knowledge_base_audit_knowledgeBaseId_index",
+          "constraint": false,
+          "primary": false,
+          "unique": false
+        },
+        {
+          "columnNames": [
+            "applicantId"
+          ],
+          "composite": false,
+          "keyName": "knowledge_base_audit_applicantId_index",
+          "constraint": false,
+          "primary": false,
+          "unique": false
+        },
+        {
+          "columnNames": [
+            "auditorId"
+          ],
+          "composite": false,
+          "keyName": "knowledge_base_audit_auditorId_index",
+          "constraint": false,
+          "primary": false,
+          "unique": false
+        },
+        {
+          "keyName": "PRIMARY",
+          "columnNames": [
+            "id"
+          ],
+          "composite": false,
+          "constraint": true,
+          "primary": true,
+          "unique": true
+        }
+      ],
+      "checks": [],
+      "foreignKeys": {
+        "knowledge_base_audit_knowledgeBaseId_foreign": {
+          "constraintName": "knowledge_base_audit_knowledgeBaseId_foreign",
+          "columnNames": [
+            "knowledgeBaseId"
+          ],
+          "localTableName": "knowledge_base_audit",
+          "referencedColumnNames": [
+            "id"
+          ],
+          "referencedTableName": "knowledge_base",
+          "deleteRule": "set null",
+          "updateRule": "cascade"
+        },
+        "knowledge_base_audit_applicantId_foreign": {
+          "constraintName": "knowledge_base_audit_applicantId_foreign",
+          "columnNames": [
+            "applicantId"
+          ],
+          "localTableName": "knowledge_base_audit",
+          "referencedColumnNames": [
+            "id"
+          ],
+          "referencedTableName": "user",
+          "deleteRule": "set null",
+          "updateRule": "cascade"
+        },
+        "knowledge_base_audit_auditorId_foreign": {
+          "constraintName": "knowledge_base_audit_auditorId_foreign",
+          "columnNames": [
+            "auditorId"
+          ],
+          "localTableName": "knowledge_base_audit",
+          "referencedColumnNames": [
+            "id"
+          ],
+          "referencedTableName": "user",
+          "deleteRule": "set null",
+          "updateRule": "cascade"
+        }
+      },
+      "nativeEnums": {}
+    },
+    {
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "int",
+          "unsigned": true,
+          "autoincrement": true,
+          "primary": true,
+          "nullable": false,
+          "mappedType": "integer"
+        },
         "department_id": {
           "name": "department_id",
           "type": "int",

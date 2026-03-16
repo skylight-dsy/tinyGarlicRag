@@ -51,7 +51,7 @@ export function useFileUpload(
     const currentIndex = fileList.indexOf(file);
 
     // 判断本批次上传是否会超出限制
-    if (uploadedFiles.length + fileList.length > 3) {
+    if (uploadedFiles.length + fileList.length > 10) {
       // 只对第一个文件弹一次提示
       if (currentIndex === 0) {
         hasShownLimitWarning.current = false;
@@ -67,7 +67,7 @@ export function useFileUpload(
     if (uploadedFiles.length + currentIndex + 1 > 3) {
       if (!hasShownLimitWarning.current) {
         hasShownLimitWarning.current = true;
-        message.warning("最多只能上传3个文件");
+        message.warning("最多只能上传10个文件");
       }
       return Upload.LIST_IGNORE;
     }

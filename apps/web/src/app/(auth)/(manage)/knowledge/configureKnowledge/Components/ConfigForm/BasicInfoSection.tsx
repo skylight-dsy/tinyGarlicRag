@@ -1,5 +1,5 @@
 import { PlusOutlined } from "@ant-design/icons";
-import { Form, Input, message,Modal, Upload, UploadFile } from "antd";
+import { Alert, Form, Input, message, Modal, Upload, UploadFile } from "antd";
 import { useState } from "react";
 import ImageCropModal from "src/components/ImageCropModal";
 
@@ -8,12 +8,14 @@ import { SectionProps } from "./types";
 interface BasicInfoSectionProps extends SectionProps {
   fileList: UploadFile[];
   setFileList: (files: UploadFile[]) => void;
+  isPublicAndPublished?: boolean; // 是否是公开且已发布的智能体
 }
 
 const BasicInfoSection: React.FC<BasicInfoSectionProps> = ({
   form,
   fileList,
   setFileList,
+  isPublicAndPublished = false,
 }) => {
   const [previewVisible, setPreviewVisible] = useState(false);
   const [previewImage, setPreviewImage] = useState("");
@@ -79,6 +81,17 @@ const BasicInfoSection: React.FC<BasicInfoSectionProps> = ({
 
   return (
     <>
+      {/* 公开智能体修改提示 */}
+      {isPublicAndPublished && (
+        <Alert
+          type="warning"
+          showIcon
+          message="修改提示"
+          description="当前智能体为公开且已发布状态，修改名称、描述或封面后将需要重新审核才能继续公开发布。"
+          style={{ marginBottom: 24 }}
+        />
+      )}
+
       <Form.Item
         label="智能体名称"
         name="name"
@@ -86,6 +99,7 @@ const BasicInfoSection: React.FC<BasicInfoSectionProps> = ({
           { required: true, message: "请填写智能体名称" },
           { max: 15, message: "智能体名称不能超过15个字符" },
         ]}
+        extra={isPublicAndPublished ? "修改名称将触发重新审核" : undefined}
       >
         <Input maxLength={15} showCount autoComplete="off" />
       </Form.Item>
@@ -97,11 +111,16 @@ const BasicInfoSection: React.FC<BasicInfoSectionProps> = ({
           { required: true, message: "请填写智能体描述" },
           { max: 200, message: "智能体描述不能超过200个字符" },
         ]}
+        extra={isPublicAndPublished ? "修改描述将触发重新审核" : undefined}
       >
         <Input.TextArea placeholder="请输入智能体描述" rows={4} maxLength={200} showCount />
       </Form.Item>
 
-      <Form.Item label="智能体封面：" name="avatar">
+      <Form.Item
+        label="智能体封面"
+        name="avatar"
+        extra={isPublicAndPublished ? "修改封面将触发重新审核" : "支持 JPG/PNG 格式，建议尺寸 200x200"}
+      >
         <Upload
           listType="picture-card"
           fileList={fileList}
@@ -146,4 +165,3 @@ const BasicInfoSection: React.FC<BasicInfoSectionProps> = ({
 };
 
 export default BasicInfoSection;
-

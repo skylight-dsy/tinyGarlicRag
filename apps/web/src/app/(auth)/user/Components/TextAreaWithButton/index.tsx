@@ -229,7 +229,7 @@ const TextAreaWithButton: React.FC<TextAreaWithButtonProps> = ({
                   disabled={isUploadDisabled}
                   action={uploadAndParseGetContentUrl}
                   multiple
-                  maxCount={3}
+                  maxCount={10}
                   showUploadList={false}
                   beforeUpload={handleBeforeUpload}
                   onChange={(info) => {

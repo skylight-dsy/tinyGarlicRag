@@ -1,5 +1,6 @@
 import { trpc } from "./def";
 import { agreement } from "./route/agreement";
+import { audit } from "./route/audit";
 import { chat } from "./route/chat";
 import { docs } from "./route/docs";
 import { knowledge } from "./route/knowledge";
@@ -19,6 +20,7 @@ export const appRouter = trpc.router({
   statistics,
   agreement,
   docs,
+  audit,
 });
 
 export type AppRouter = typeof appRouter;

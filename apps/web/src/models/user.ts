@@ -1,6 +1,5 @@
 import { Static, Type } from "@sinclair/typebox";
 import { ValueOf } from "next/dist/shared/lib/constants";
-import { Role } from "src/server/db/entities/user";
 
 export const TenantRole = {
   TENANT_ADMIN: 0,
@@ -20,6 +19,12 @@ export enum UserRole {
   USER = 0,
   ADMIN = 1,
   OWNER = 2,
+}
+
+export enum Role {
+  USER = "USER",
+  LIBRARY_ADMIN = "LIBRARY_ADMIN",
+  ADMIN = "ADMIN",
 }
 
 export const PlatformRoleTexts = {

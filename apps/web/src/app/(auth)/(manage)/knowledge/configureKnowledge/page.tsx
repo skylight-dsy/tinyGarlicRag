@@ -8,7 +8,7 @@ import React, { useState } from "react";
 import HeaderSection from "../newKnowledge/Components/knowledge/HeaderSection/HeaderSection";
 import ConfigForm from "./Components/ConfigForm/index";
 import KnowledgeDashboard from "./Components/Dashboard";
-import { DatasetManagement } from "./Components/DatasetManagement";
+import { DatasetManagement } from "./Components/DatasetManagement/index";
 import DeleteManagementPage from "./Components/DeleteManagementPage";
 import { KnowledgeSidebar } from "./Components/KnowledgeSidebar";
 import PermissionManagementPage from "./Components/PermissionMange";

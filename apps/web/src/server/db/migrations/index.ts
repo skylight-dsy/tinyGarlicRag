@@ -28,12 +28,15 @@ import { Migration20251117081654 } from "./Migration20251117081654";
 import { Migration20251119054746 } from "./Migration20251119054746";
 import { Migration20251125231635 } from "./Migration20251125231635";
 import { Migration20251203014114 } from "./Migration20251203014114";
+import { Migration20251212072901 } from "./Migration20251212072901";
 import { Migration20251215071959 } from "./Migration20251215071959";
 import { Migration20260114033046 } from "./Migration20260114033046";
 import { Migration20260227030130 } from "./Migration20260227030130";
 import { Migration20260310021103 } from "./Migration20260310021103";
 import { Migration20260310022955 } from "./Migration20260310022955";
 import { Migration20260310220051 } from "./Migration20260310220051";
+
+
 
 export const migrations =
   [ Migration20250415091800,
@@ -67,6 +70,7 @@ export const migrations =
     Migration20251125231635,
     Migration20251215071959,
     Migration20251203014114,
+    Migration20251212072901,
     Migration20260114033046,
     Migration20260227030130,
     Migration20260310220051,
