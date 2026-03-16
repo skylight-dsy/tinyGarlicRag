@@ -59,9 +59,7 @@ const SidebarExpandedView: React.FC<SidebarExpandedViewProps> = ({
 
   const filteredConversations = [
     ...directModelConversations.map((conv) => ({ ...conv, knowledgeBaseName: "大模型对话" })),
-    ...knowledgeBases.flatMap((kb) =>
-      kb.conversations.map((conv) => ({ ...conv, knowledgeBaseName: kb.name })),
-    ),
+    ...knowledgeBases.flatMap((kb) => kb.conversations.map((conv) => ({ ...conv, knowledgeBaseName: kb.name }))),
   ]
     .filter(
       (conv) =>
@@ -70,26 +68,23 @@ const SidebarExpandedView: React.FC<SidebarExpandedViewProps> = ({
     )
     .sort((a, b) => new Date(b.updateTime).getTime() - new Date(a.updateTime).getTime());
 
-  const filteredKnowledgeBases = knowledgeBases.filter((kb) =>
-    kb.name.toLowerCase().includes(searchValue.toLowerCase()),
-  );
+  const filteredKnowledgeBases = knowledgeBases
+    .filter((kb) => kb.name.toLowerCase().includes(searchValue.toLowerCase()));
 
-  // ✅ 按钮样式：用 display block + margin auto 居中，不用 position/transform
-  const buttonStyle: React.CSSProperties = {
+  const buttonStyle = {
     width: "9.57rem",
-    height: "2.85rem",
-    display: "block",
-    marginLeft: "auto",
-    marginRight: "auto",
     marginBottom: "16px",
+    height: "2.85rem",
+    position: "relative" as const,
+    left: "50%",
+    transform: "translateX(calc(-50% - 20px))",
     background: ICON_COLOR,
     color: DEFAULT_PRIMARY_COLOR,
     borderRadius: "12px",
   };
 
   return (
-    // ✅ 普通块级容器，不加 height/overflow，滚动由父层统一处理
-    <div style={{ width: "100%" }}>
+    <>
       <Button
         type="primary"
         icon={<CommentOutlined style={{ fontSize: 20 }} />}
@@ -121,16 +116,18 @@ const SidebarExpandedView: React.FC<SidebarExpandedViewProps> = ({
         </Button>
       )}
 
-      {/* ✅ 搜索框：固定宽度 + margin auto，不参与 flex stretch */}
-      <div style={{ display: "flex", justifyContent: "center", marginBottom: "16px" }}>
-        <Input
-          placeholder="搜索历史对话/智能体对话"
-          prefix={<SearchOutlined />}
-          value={searchValue}
-          onChange={(e) => setSearchValue(e.target.value)}
-          style={{ width: "12rem" }}
-        />
-      </div>
+      <Input
+        placeholder="搜索历史对话/智能体对话"
+        prefix={<SearchOutlined />}
+        value={searchValue}
+        onChange={(e) => setSearchValue(e.target.value)}
+        style={{
+          width: "12rem",
+          position: "relative",
+          left: "50%",
+          transform: "translateX(calc(-50% - 20px))",
+        }}
+      />
 
       {searchValue ? (
         <SearchResults
@@ -162,7 +159,7 @@ const SidebarExpandedView: React.FC<SidebarExpandedViewProps> = ({
           onShowAgentHistory={onShowAgentHistory}
         />
       )}
-    </div>
+    </>
   );
 };
 

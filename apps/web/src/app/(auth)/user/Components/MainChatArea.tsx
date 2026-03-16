@@ -12,7 +12,7 @@ import { Conversation, KnowledgeBase } from "src/types/knowledgeBase";
 import { categories } from "src/utils/chat/categories";
 import { handleDislike, handleLike } from "src/utils/chat/feedBackHandler";
 import { getMessages } from "src/utils/chat/findChat";
-import styled, { keyframes } from "styled-components";
+import styled from "styled-components";
 
 import KnowledgeBaseList from "./KnowledgeRecommendList";
 import ReportTypeButtons from "./ReportTypeButtons/index";
@@ -52,9 +52,6 @@ export interface StateProps {
   fullReportContent: string;
   fullReportVisible: boolean;
   canGenerateReport: boolean;
-  sidebarWidth: number;
-  // ✅ 新增
-  isConversationLoading: boolean;
 }
 
 export interface Callbacks {
@@ -119,8 +116,6 @@ export interface MainChatAreaProps {
   headerVisible: boolean;
 }
 
-const CONVERSATION_SIDEBAR_WIDTH = 250;
-
 const MainChatArea: React.FC<MainChatAreaProps> = ({
   ui,
   state,
@@ -134,6 +129,7 @@ const MainChatArea: React.FC<MainChatAreaProps> = ({
   knowledgeBases,
   updateMessages,
 }) => {
+  // 解构 props
   const {
     isFaqVisible,
     isConversationSidebarVisible,
@@ -157,9 +153,6 @@ const MainChatArea: React.FC<MainChatAreaProps> = ({
     fullReportContent,
     fullReportVisible,
     canGenerateReport,
-    sidebarWidth,
-    // ✅ 新增
-    isConversationLoading,
   } = state;
 
   const { titleColor, fontColor, textColor, iconColor, buttonColor, showReport } = ui;
@@ -203,10 +196,6 @@ const MainChatArea: React.FC<MainChatAreaProps> = ({
   const fullReportTaskIdRef = useRef(0);
   const putQuestion = trpc.knowledge.saveUserConversation.useMutation();
   const [richTemplate, setRichTemplate] = useState<TemplatePart[] | undefined>(undefined);
-
-  const mainSidebarWidth = isSidebarCollapsed ? 80 : sidebarWidth;
-  const totalSidebarOffset = mainSidebarWidth + (isConversationSidebarVisible ? CONVERSATION_SIDEBAR_WIDTH : 0);
-  const centerLeft = `calc(50% + ${totalSidebarOffset / 2}px)`;
 
   const handleFeedback: HandleFeedbackType = (query, answer, feedback) => {
     if (!selectedKnowledgeBase) {
@@ -266,7 +255,10 @@ const MainChatArea: React.FC<MainChatAreaProps> = ({
       const updatedMap = new Map(prev);
       updatedMap.set(
         selectedConversationId,
-        updatedMessages.map((msg) => ({ ...msg, disliked: msg.disliked })),
+        updatedMessages.map((msg) => ({
+          ...msg,
+          disliked: msg.disliked,
+        })),
       );
       return updatedMap;
     });
@@ -290,10 +282,14 @@ const MainChatArea: React.FC<MainChatAreaProps> = ({
 
   return (
     <ChatContainer>
-      {/* 智慧报告欢迎页面 */}
+      {/* 智慧报告欢迎页面 - 使用 Flex 布局 */}
       {showReport && isFaqVisible && (
-        <ReportWelcomeContainer totalSidebarOffset={totalSidebarOffset}>
+        <ReportWelcomeContainer
+          isSidebarCollapsed={isSidebarCollapsed}
+          isConversationSidebarVisible={isConversationSidebarVisible}
+        >
           <ReportWelcomeContent>
+            {/* 标题区域 */}
             <FaqWrapper>
               <FaqSection
                 categories={categories}
@@ -303,6 +299,8 @@ const MainChatArea: React.FC<MainChatAreaProps> = ({
                 showReport={showReport}
               />
             </FaqWrapper>
+
+            {/* 输入框 */}
             <InputWrapper>
               <TextAreaWithButton
                 hasKnowledgeBase={knowledgeBases.length > 0}
@@ -336,6 +334,8 @@ const MainChatArea: React.FC<MainChatAreaProps> = ({
                 richTemplate={richTemplate}
               />
             </InputWrapper>
+
+            {/* 报告类型按钮 */}
             <ReportTypeButtons
               onSelect={(prompt, template) => {
                 setInputValue(prompt);
@@ -352,9 +352,7 @@ const MainChatArea: React.FC<MainChatAreaProps> = ({
           style={{
             position: "absolute",
             top: "50%",
-            left: isConversationSidebarVisible
-              ? `calc(50% + ${CONVERSATION_SIDEBAR_WIDTH / 2}px)`
-              : "50%",
+            left: isConversationSidebarVisible ? "calc(50% + 125px)" : "50%",
             transform: isConversationSidebarVisible
               ? "translate(-50%,-100%)"
               : "translate(-50%,-140%)",
@@ -373,21 +371,12 @@ const MainChatArea: React.FC<MainChatAreaProps> = ({
       {/* 消息列表区域 */}
       <div
         style={{
-          marginLeft: isConversationSidebarVisible ? `${CONVERSATION_SIDEBAR_WIDTH}px` : "0px",
+          marginLeft: isConversationSidebarVisible ? "250px" : "0px",
           height: fullReportVisible ? "97%" : "79%",
           overflow: "auto",
           display: showReport && isFaqVisible ? "none" : "block",
-          position: "relative",
         }}
       >
-        {/* ✅ 加载历史对话动画遮罩 */}
-        {isConversationLoading && (
-          <ConversationLoadingOverlay>
-            <LoadingSpinner />
-            <LoadingText>加载对话中...</LoadingText>
-          </ConversationLoadingOverlay>
-        )}
-
         {!isFaqVisible && !showReport && (recommendedKnowledgeBases || isLoadingRecommend) ? (
           <KnowledgeBaseList
             data={recommendedKnowledgeBases || []}
@@ -465,17 +454,16 @@ const MainChatArea: React.FC<MainChatAreaProps> = ({
 
       {/* 生成报告按钮 */}
       {showReport &&
-        !(isProcessing && !isPaused) &&
-        selectedConversationId &&
-        canGenerateReport && (
+      !(isProcessing && !isPaused) &&
+      selectedConversationId &&
+      canGenerateReport && (
         <div
           style={{
             width: "100%",
             display: "flex",
             justifyContent: "center",
             position: "fixed",
-            left: centerLeft,
-            transform: "translateX(-50%)",
+            left: "120px",
             bottom: "160px",
             marginBottom: "8px",
             zIndex: 20,
@@ -526,7 +514,6 @@ const MainChatArea: React.FC<MainChatAreaProps> = ({
           isFaqVisible={isFaqVisible}
           isConversationSidebarVisible={isConversationSidebarVisible}
           isLoadingRecommend={isLoadingRecommend}
-          style={{ left: centerLeft }}
         >
           {!fullReportVisible && (
             <TextAreaWithButton
@@ -568,12 +555,12 @@ const MainChatArea: React.FC<MainChatAreaProps> = ({
       <StickyDisclaimerContainer
         isSidebarCollapsed={isSidebarCollapsed}
         isConversationSidebarVisible={isConversationSidebarVisible}
-        style={{ left: centerLeft }}
       >
         内容由AI生成，请仔细甄别
       </StickyDisclaimerContainer>
     </ChatContainer>
   );
+
 };
 
 // ============ 样式组件 ============
@@ -592,11 +579,18 @@ const ChatContainer = styled.div`
   }
 `;
 
-const ReportWelcomeContainer = styled.div<{ totalSidebarOffset: number }>`
+// 智慧报告欢迎页面的整体容器
+const ReportWelcomeContainer = styled.div<{
+  isSidebarCollapsed: boolean;
+  isConversationSidebarVisible: boolean;
+}>`
   position: fixed;
   top: 64px;
   bottom: 40px;
-  left: ${({ totalSidebarOffset }) => `${totalSidebarOffset}px`};
+  left: calc(
+    ${({ isSidebarCollapsed }) => (isSidebarCollapsed ? "80px" : "250px")} +
+    ${({ isConversationSidebarVisible }) => (isConversationSidebarVisible ? "250px" : "0px")}
+  );
   right: 0;
   display: flex;
   flex-direction: column;
@@ -616,6 +610,7 @@ const ReportWelcomeContent = styled.div`
   gap: 16px;
 `;
 
+// FaqSection 包装器 - 不再使用绝对定位
 const FaqWrapper = styled.div`
   display: flex;
   flex-direction: column;
@@ -623,11 +618,13 @@ const FaqWrapper = styled.div`
   margin-bottom: 16px;
 `;
 
+// 输入框容器 - 不再使用固定定位（在智慧报告模式下）
 const InputWrapper = styled.div`
   width: 100%;
   max-width: 800px;
 `;
 
+// 原有的 StickyInputContainer 用于非智慧报告模式
 const StickyInputContainer = styled.div<{
   isSidebarCollapsed: boolean;
   isFaqVisible: boolean;
@@ -648,9 +645,20 @@ const StickyInputContainer = styled.div<{
   align-items: end;
   border-radius: 15px;
   width: 55%;
-  max-width: 800px;
+  left: calc(
+    50% +
+      ${({ isSidebarCollapsed, isConversationSidebarVisible }) =>
+    isSidebarCollapsed
+      ? isConversationSidebarVisible
+        ? "160px"
+        : "30px"
+      : isConversationSidebarVisible
+        ? "250px"
+        : "125px"}
+  );
   transition: left 0.3s ease, bottom 0.3s ease;
   z-index: 10;
+  max-width: 800px;
 
   @media (max-width: 768px) {
     width: 90%;
@@ -662,6 +670,7 @@ const StickyInputContainer = styled.div<{
   }
 `;
 
+// 底部提示
 const StickyDisclaimerContainer = styled.div<{
   isSidebarCollapsed: boolean;
   isConversationSidebarVisible: boolean;
@@ -672,6 +681,17 @@ const StickyDisclaimerContainer = styled.div<{
   font-weight: lighter;
   font-size: 0.9em;
   text-align: center;
+  left: calc(
+    50% +
+      ${(props) =>
+    props.isSidebarCollapsed
+      ? props.isConversationSidebarVisible
+        ? "160px"
+        : "30px"
+      : props.isConversationSidebarVisible
+        ? "250px"
+        : "125px"}
+  );
   transform: translateX(-50%);
   transition: left 0.3s ease;
   z-index: 5;
@@ -681,41 +701,5 @@ const StickyDisclaimerContainer = styled.div<{
   }
 `;
 
-// ✅ 加载动画相关样式
-const spin = keyframes`
-  0% { transform: rotate(0deg); }
-  100% { transform: rotate(360deg); }
-`;
-
-const ConversationLoadingOverlay = styled.div`
-  position: absolute;
-  top: 0;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  background: rgba(255, 255, 255, 0.85);
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  z-index: 10;
-  backdrop-filter: blur(2px);
-`;
-
-const LoadingSpinner = styled.div`
-  width: 36px;
-  height: 36px;
-  border: 3px solid #e6f4ff;
-  border-top: 3px solid #1890ff;
-  border-radius: 50%;
-  animation: ${spin} 0.8s linear infinite;
-  margin-bottom: 12px;
-`;
-
-const LoadingText = styled.div`
-  color: #1890ff;
-  font-size: 14px;
-  font-weight: 500;
-`;
 
 export default MainChatArea;

@@ -23,7 +23,6 @@ export interface KnowledgeBaseSidebarProps {
   setShowReport: (show: boolean) => void;
   setFullReportVisible: (visible: boolean) => void;
   setCanGenerateReport: (canGenerate: boolean) => void;
-  onWidthChange?: (width: number) => void;
   knowledgeBaseStatus: "loading" | "error" | "success";
   headerVisible: boolean;
   setHeaderVisible: (headerVisible: boolean) => void;
