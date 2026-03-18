@@ -1,4 +1,3 @@
-// clientLayout.tsx
 "use client";
 
 import { legacyLogicalPropertiesTransformer, StyleProvider } from "@ant-design/cssinjs";
@@ -22,18 +21,15 @@ export const ICON_COLOR_HOVER = process.env.NEXT_PUBLIC_ICON_COLOR_HOVER || "rgb
 export function ClientLayout(props: { children: React.ReactNode }) {
   const pathname = usePathname();
 
-  // 添加错误处理
   let client;
   try {
-    console.log("Creating TRPC client in ClientLayout");
     client = createTrpcClient();
   } catch (error) {
     console.error("Failed to create TRPC client:", error);
-    // 创建一个默认客户端作为后备
     client = trpc.createClient({
       links: [
         httpBatchLink({
-          url: "/api/trpc", // 使用默认路径
+          url: "/api/trpc",
         }),
       ],
       transformer: SuperJSON,
@@ -45,14 +41,15 @@ export function ClientLayout(props: { children: React.ReactNode }) {
       <StyledComponentsRegistry>
         <AntdStyleRegistry>
           <trpc.Provider client={client} queryClient={new QueryClient()}>
-            <body style={{ margin:"0px" }}>
+            {/* ✅ 不设置 overflow，让各页面自己决定 */}
+            <div style={{ margin: "0px", height: "100%" }}>
               <AntdConfigProvider color={DEFAULT_PRIMARY_COLOR}>
                 <GlobalStyle />
                 <ErrorBoundary Component={ServerErrorPage} pathname={pathname ?? ""}>
                   {props.children}
                 </ErrorBoundary>
               </AntdConfigProvider>
-            </body>
+            </div>
           </trpc.Provider>
         </AntdStyleRegistry>
       </StyledComponentsRegistry>

@@ -31,7 +31,11 @@ export default function UserPage() {
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const { username, envVariables } = useUserStore();
 
-  const { data: conversationMessages } = trpc.knowledge.getUserConversation.useQuery(
+  // ✅ 重命名为 isHistoryLoading，避免与 chatState.isConversationLoading 冲突
+  const {
+    data: conversationMessages,
+    isFetching: isHistoryLoading,
+  } = trpc.knowledge.getUserConversation.useQuery(
     { conversationId: chatState.selectedConversationId ?? "" },
     { enabled: !!chatState.selectedConversationId },
   );
@@ -45,7 +49,6 @@ export default function UserPage() {
     }
   }, [chatState.knowledgeBases, chatState.setActiveKnowledgeBase]);
 
-  // 转换后端数据为 Message 格式
   useEffect(() => {
     if (chatState.selectedConversationId) {
       chatState.setIsFaqVisible(false);
@@ -213,7 +216,6 @@ export default function UserPage() {
       envVariables, handleCreateReport, scrollToBottom],
   );
 
-  // ✅ 修复：处理消息队列，移除 appendMessage 避免重复添加用户消息
   useEffect(() => {
     if (!chatState.selectedConversationId || chatState.queuedMessages.length === 0) {
       return;
@@ -224,7 +226,6 @@ export default function UserPage() {
     if (!isCurrentLoading) {
       const nextMessage = chatState.queuedMessages[0];
       chatState.setQueuedMessages((prev) => prev.slice(1));
-      // ✅ 移除 appendMessage，handleSend/handleSendWithModel 会负责添加用户消息
       handleSendMessage(nextMessage.text, 0, chatState.selectedConversationId);
     }
   }, [chatState.loadingMap.size, chatState.queuedMessages.length, chatState.selectedConversationId, handleSendMessage]);
@@ -399,8 +400,7 @@ export default function UserPage() {
     handleConversationChange, chatState.setIsConversationSidebarVisible,
     chatState.setShowChatWithAgent, chatState.setIsSidebarCollapsed,
     chatState.setShowReport, chatState.setFullReportVisible,
-    chatState.setIsKnowledgeSearch,
-    chatState.setIsLoadingRecommend]);
+    chatState.setIsKnowledgeSearch, chatState.setIsLoadingRecommend]);
 
   const handleChatWithAgent = useCallback(() => {
     chatState.setShowChatWithAgent(true);
@@ -443,10 +443,12 @@ export default function UserPage() {
     loadingMap: chatState.loadingMap,
     processingMap: chatState.processingMap,
     pausedMap: chatState.pausedMap,
-    isConversationLoading: chatState.isConversationLoading,
     isConversationProcessing: chatState.isConversationProcessing,
     isAnyLoading: chatState.isAnyLoading,
     isAnyProcessing: chatState.isAnyProcessing,
+    sidebarWidth: chatState.sidebarWidth,
+    // ✅ 使用重命名后的 isHistoryLoading
+    isConversationLoading: isHistoryLoading,
   }), [
     chatState.isFaqVisible,
     chatState.isKnowledgeSearch,
@@ -472,10 +474,12 @@ export default function UserPage() {
     chatState.loadingMap,
     chatState.processingMap,
     chatState.pausedMap,
-    chatState.isConversationLoading,
     chatState.isConversationProcessing,
     chatState.isAnyLoading,
     chatState.isAnyProcessing,
+    chatState.sidebarWidth,
+    // ✅ 使用重命名后的 isHistoryLoading
+    isHistoryLoading,
   ]);
 
   const callbacksProps = useMemo(() => ({
@@ -548,11 +552,26 @@ export default function UserPage() {
     chatState.selectedKnowledgeBase, envVariables]);
 
   return (
-    <Layout style={{ marginLeft: chatState.isSidebarCollapsed ? "80px" : "250px", height: "calc(100vh - 64px)" }}>
+    <Layout
+      style={{
+        marginLeft: chatState.isSidebarCollapsed ? 80 : chatState.sidebarWidth,
+        height: "calc(100vh - 64px)",
+        overflow: "hidden",
+        transition: "margin-left 0.2s",
+      }}
+    >
       <GlobalStyle />
-      <div style={{ background: backgroundColor, width: "100%" }}>
+      <div
+        style={{
+          background: backgroundColor,
+          width: "100%",
+          height: "100%",
+          overflow: "hidden",
+        }}
+      >
         <Watermark style={{ height: "100%" }} content={""}>
           <KnowledgeBaseSidebar
+            onWidthChange={chatState.setSidebarWidth}
             isConversationSidebarVisible={chatState.isConversationSidebarVisible}
             setIsConversationSidebarVisible={chatState.setIsConversationSidebarVisible}
             directModelConversations={chatState.directModelConversations}

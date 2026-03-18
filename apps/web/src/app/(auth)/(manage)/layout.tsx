@@ -6,11 +6,9 @@ import { useUserStore } from "src/store/userStore";
 import styled from "styled-components";
 
 export default function Layout({ children }: PropsWithChildren) {
-  const { role } = useUserStore(); // 从 zustand 获取用户信息
+  const { role } = useUserStore();
 
-  // 未通过鉴权
   if (role !== "LIBRARY_ADMIN" && role !== "ADMIN") {
-    // 如果用户角色不是 LIBRARY_ADMIN 或 ADMIN，则显示 403 页面
     return (
       <UnauthorizedContainer>
         <Result
@@ -22,14 +20,13 @@ export default function Layout({ children }: PropsWithChildren) {
     );
   }
 
-  // 如果通过鉴权，渲染子组件
+  // ✅ 不需要固定高度，内容自然撑开，body 负责滚动
   return <>{children}</>;
 }
 
-// 样式
 const UnauthorizedContainer = styled.div`
   display: flex;
   justify-content: center;
   align-items: center;
-  height: calc(100vh - 140px); /* 占满屏幕高度 */;
+  height: calc(100vh - 140px);
 `;

@@ -17,7 +17,12 @@ interface ConversationSidebarProps {
   onDeleteConversation: (conversationId: string) => void;
   headerVisible: boolean;
   loadingMap?: Map<string, boolean>; // 新增
+  // ✅ 新增
+  isSidebarCollapsed: boolean;
+  sidebarWidth: number;
 }
+
+const COLLAPSED_WIDTH = 80;
 
 const ConversationSidebar: React.FC<ConversationSidebarProps> = ({
   knowledgeBase,
@@ -28,10 +33,15 @@ const ConversationSidebar: React.FC<ConversationSidebarProps> = ({
   onDeleteConversation,
   headerVisible,
   loadingMap, // 新增
+  // ✅ 新增
+  isSidebarCollapsed,
+  sidebarWidth,
 }) => {
   if (!knowledgeBase) return null;
 
-  // 排序：updateTime 降序（最新的在最上面）
+  // ✅ 动态计算 left
+  const leftOffset = isSidebarCollapsed ? COLLAPSED_WIDTH : sidebarWidth;
+
   const sortedConversations = [...knowledgeBase.conversations].sort(
     (a, b) => new Date(b.updateTime).getTime() - new Date(a.updateTime).getTime(),
   );
@@ -74,9 +84,13 @@ const ConversationSidebar: React.FC<ConversationSidebarProps> = ({
         top: headerVisible ? "11.14rem" : "64px",
         height: "100vh",
         position: "fixed",
+        // ✅ 动态 left，跟随主侧边栏宽度
+        left: leftOffset,
         borderRight: "rgba(217, 217, 217, 1) solid 1px",
         paddingLeft: "12px",
         paddingRight: "12px",
+        transition: "left 0.2s",
+        zIndex: 11,
       }}
     >
       {/* 头部 */}

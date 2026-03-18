@@ -16,32 +16,25 @@ interface RightButton {
 }
 
 const PageWrapper: React.FC<PageWrapperProps> = ({ title, after, rightButton, children }) => {
-
   return (
     <ConfigProvider
       theme={{
         components: {
-          Input: {
-            borderRadius: 10,
-          },
-          Select: {
-            borderRadius: 10,
-          },
-          DatePicker: {
-            borderRadius: 10,
-          },
-          Table: {
-            headerBg: "rgba(230, 243, 255, 0.4)",
-          },
+          Input: { borderRadius: 10 },
+          Select: { borderRadius: 10 },
+          DatePicker: { borderRadius: 10 },
+          Table: { headerBg: "rgba(230, 243, 255, 0.4)" },
         },
       }}
     >
+      {/*
+        ✅ 不需要 height: 100% 和 overflowY: auto
+        内容自然撑开，body 负责滚动
+      */}
       <div style={{ backgroundColor: "#ffffff" }}>
         <Header>
           <TitleWrapper>
-            <span>
-              {title}
-            </span>
+            <span>{title}</span>
             {after}
           </TitleWrapper>
           {rightButton && (
@@ -75,7 +68,7 @@ const TitleWrapper = styled.div`
 `;
 
 const Content = styled.div`
-  padding: 20px 70px 0 70px;
+  padding: 20px 70px 40px 70px;
 
   &&& {
     .ant-input-clear-icon,
@@ -85,7 +78,6 @@ const Content = styled.div`
     .ant-select-clear,
     .ant-picker-clear {
       color: ${({ theme }) => theme.token.colorPrimary};
-
       &:hover {
         color: ${({ theme }) => theme.token.colorPrimary};
       }

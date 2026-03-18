@@ -46,7 +46,6 @@ export function useChatState() {
   // 消息数据
   const [messages, setMessages] = useState<Map<string, Message[]>>(new Map());
 
-  // ========== 修改：按会话ID存储加载状态 ==========
   // 每个会话的加载状态
   const [loadingMap, setLoadingMap] = useState<Map<string, boolean>>(new Map());
   const [processingMap, setProcessingMap] = useState<Map<string, boolean>>(new Map());
@@ -146,6 +145,7 @@ export function useChatState() {
   const [showReport, setShowReport] = useState(false);
   const [fullReportContent, setFullReportContent] = useState("");
   const [canGenerateReport, setCanGenerateReport] = useState(true);
+  const [sidebarWidth, setSidebarWidth] = useState(250);
   const [queuedMessages, setQueuedMessages] = useState<Message[]>([]);
   const [fullReportVisible, setFullReportVisible] = useState(false);
 
@@ -231,5 +231,6 @@ export function useChatState() {
     fullReportContent, setFullReportContent,
     fullReportVisible, setFullReportVisible,
     canGenerateReport, setCanGenerateReport,
+    sidebarWidth,setSidebarWidth,
   };
 }

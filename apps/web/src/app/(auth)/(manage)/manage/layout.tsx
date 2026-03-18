@@ -6,9 +6,8 @@ import { useUserStore } from "src/store/userStore";
 import styled from "styled-components";
 
 export default function Layout({ children }: PropsWithChildren) {
-  const { role } = useUserStore(); // 从 zustand 获取用户信息
+  const { role } = useUserStore();
 
-  // 未通过鉴权
   if (role !== "ADMIN") {
     return (
       <UnauthorizedContainer>
@@ -21,14 +20,17 @@ export default function Layout({ children }: PropsWithChildren) {
     );
   }
 
-  // 如果通过鉴权，渲染子组件
-  return <>{children}</>;
+  // ✅ 只传递高度，不设置 overflow，让 PageWrapper 自己滚动
+  return (
+    <div style={{ height: "100%" }}>
+      {children}
+    </div>
+  );
 }
 
-// 样式
 const UnauthorizedContainer = styled.div`
   display: flex;
   justify-content: center;
   align-items: center;
-  height: calc(100vh - 140px); /* 占满屏幕高度 */;
+  height: calc(100vh - 140px);
 `;

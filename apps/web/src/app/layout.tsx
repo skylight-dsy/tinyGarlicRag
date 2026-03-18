@@ -1,22 +1,19 @@
 "use client";
 import { Layout } from "antd";
-// import { usePathname } from "next/navigation";
-import React, { useEffect, useState } from "react";
+import React from "react";
 
-// import Header from "src/components/tinyGarlic/Header";
 import { ClientLayout } from "./clientLayout";
 import { ServerClientProvider } from "./ServerClientProvider";
 
-const { Content, Footer } = Layout;
+const { Content } = Layout;
 
 export default function RootLayout({
   children,
 }: {
   children: React.ReactNode;
 }) {
-
   return (
-    <html>
+    <html style={{ height: "100%" }}>
       <head>
         <title>小蒜</title>
         <meta
@@ -28,12 +25,22 @@ export default function RootLayout({
           rel="stylesheet"
         />
       </head>
-      <body style={{ margin:"0px" ,overflowY:"auto" }}>
+      {/*
+        ✅ body 不再 overflow: hidden
+        聊天页面自己用 overflow: hidden 固定高度
+        管理页面自然撑开，body 滚动
+      */}
+      <body style={{ margin: "0px", height: "100%" }}>
         <ServerClientProvider>
           <ClientLayout>
-            <Layout>
-              {/* {!hideHeaderPaths.includes(currentPath) && <Header />} */}
-              <Content style={{ display: "flex", flexDirection: "column" }}>
+            <Layout style={{ minHeight: "100%" }}>
+              <Content
+                style={{
+                  display: "flex",
+                  flexDirection: "column",
+                  flex: 1,
+                }}
+              >
                 {children}
               </Content>
             </Layout>
