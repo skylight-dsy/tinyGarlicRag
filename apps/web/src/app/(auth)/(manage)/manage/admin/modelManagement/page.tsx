@@ -1,9 +1,10 @@
 "use client";
 
 import { PlusOutlined, SearchOutlined } from "@ant-design/icons";
-import { Card, Col, Input, Row, Select, Skeleton, Statistic, Tabs, Tooltip } from "antd";
+import { Card, Col, Input, Row, Select, Skeleton, Statistic, Tabs } from "antd";
 import { useRouter } from "next/navigation";
 import React, { useState } from "react";
+import EllipsisText from "src/app/(auth)/(manage)/knowledge/configureKnowledge/Components/EllipsisText";
 import PageWrapper from "src/app/(auth)/(manage)/manage/admin/Components/PageWrapper";
 import { DEFAULT_PRIMARY_COLOR } from "src/app/clientLayout";
 import { trpc } from "src/server/trpc/api";
@@ -19,31 +20,25 @@ const ModelManagement: React.FC = () => {
   const [sortBy, setSortBy] = useState<SortType>("usage");
   const [selectedTags, setSelectedTags] = useState<string[]>([]);
 
-  // 获取模型数据
   const { data: modelsData, isLoading } = trpc.manage.getModels.useQuery();
   const models = modelsData?.data || [];
 
-  // 统计数据
   const totalUsage = models.reduce((sum, model) => sum + model.tokenUsage, 0);
   const activeModels = models.filter((model) => model.status === "使用中").length;
   const errorModels = models.filter((model) => model.status === "异常").length;
   const stoppedModels = models.filter((model) => model.status === "停用").length;
   const totalModels = models.length;
 
-  // 获取所有标签
   const allTags = Array.from(new Set(models.flatMap((model) => model.tags?.map((tag) => tag.tagName) || [])));
 
-  // 排序选项
   const sortOptions = [
     { label: "按使用量排序", value: "usage" },
     { label: "按名称排序", value: "name" },
   ];
 
-  // 过滤和排序模型
   const getFilteredModels = () => {
     let filtered = models;
 
-    // Tab 筛选
     if (activeTab === "active") {
       filtered = filtered.filter((model) => model.status === "使用中");
     } else if (activeTab === "error") {
@@ -52,7 +47,6 @@ const ModelManagement: React.FC = () => {
       filtered = filtered.filter((model) => model.status === "停用");
     }
 
-    // 搜索筛选
     if (searchKeyword) {
       filtered = filtered.filter((model) =>
         model.modelName.toLowerCase().includes(searchKeyword.toLowerCase()) ||
@@ -61,14 +55,12 @@ const ModelManagement: React.FC = () => {
       );
     }
 
-    // 标签筛选
     if (selectedTags.length > 0) {
       filtered = filtered.filter((model) =>
         selectedTags.some((tag) => model.tags?.some((modelTag) => modelTag.tagName === tag)),
       );
     }
 
-    // 排序
     return [...filtered].sort((a, b) => {
       if (sortBy === "usage") {
         return b.tokenUsage - a.tokenUsage;
@@ -210,7 +202,7 @@ const ModelManagement: React.FC = () => {
         <CardGrid gutter={[24, 24]}>
           {Array.from({ length: 8 }).map((_, idx) => (
             <CardCol key={idx}>
-              <Card style={{ height: 220, borderRadius: 12 }}>
+              <Card style={{ height: 240, borderRadius: 12 }}>
                 <div style={{ display: "flex", gap: 12 }}>
                   <Skeleton.Avatar active size={48} shape="square" />
                   <div style={{ flex: 1 }}>
@@ -246,22 +238,29 @@ const ModelManagement: React.FC = () => {
                           />
                         )}
                       </ModelCardIcon>
-                      <ModelName>{model.name}</ModelName>
+                      {/* ✅ 用 EllipsisText 替换，length 控制超出字数 */}
+                      <ModelName>
+                        <EllipsisText text={model.name} length={12} />
+                      </ModelName>
                     </div>
                     <StatusTag $color={getStatusColor(model.status)}>
                       {model.status}
                     </StatusTag>
                   </TopSection>
 
-                  <Tooltip title={model.desc || "暂无描述"} placement="top">
-                    <ModelDescription>{model.desc || "暂无描述"}</ModelDescription>
-                  </Tooltip>
+                  {/* ✅ 用 EllipsisText 替换描述的 Tooltip */}
+                  <ModelDescription>
+                    <EllipsisText text={model.desc || "暂无描述"} length={24} />
+                  </ModelDescription>
 
                   {/* 标签显示 */}
                   <TagsRow>
                     {model.tags && model.tags.length > 0 ? (
                       model.tags.map((tag) => (
-                        <ModelTagChip key={tag.id}>{tag.tagName}</ModelTagChip>
+                        <ModelTagChip key={tag.id}>
+                          {/* ✅ 标签也用 EllipsisText */}
+                          <EllipsisText text={tag.tagName} length={6} />
+                        </ModelTagChip>
                       ))
                     ) : (
                       <NoTagChip>暂无标签</NoTagChip>
@@ -270,7 +269,8 @@ const ModelManagement: React.FC = () => {
 
                   <BottomSection>
                     <InfoColumn>
-                      <span>供应商: {model.modelSupply.name}</span>
+                      {/* ✅ 供应商名称也用 EllipsisText */}
+                      <EllipsisText text={`供应商: ${model.modelSupply.name}`} length={10} />
                       <span>创建时间: {formatDate(model.createTime)}</span>
                     </InfoColumn>
                     <InfoColumn>
@@ -407,6 +407,12 @@ const StyledCard = styled(Card)`
     transform: translateY(-2px);
     box-shadow: 0 12px 24px rgba(0, 0, 0, 0.2) !important;
   }
+
+  .ant-card-body {
+    height: 100%;
+    padding: 0;
+    box-sizing: border-box;
+  }
 `;
 
 const CardContentWrapper = styled.div`
@@ -420,6 +426,7 @@ const TopSection = styled.div`
   justify-content: space-between;
   align-items: flex-start;
   margin-bottom: 8px;
+  min-width: 0;
 `;
 
 const ModelCardIcon = styled.div<{ $hasIcon?: boolean }>`
@@ -435,9 +442,9 @@ const ModelName = styled.div`
   font-size: 16px;
   font-weight: 500;
   color: #1f1f1f;
+  flex: 1;
+  min-width: 0;
   overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
 `;
 
 const StatusTag = styled.span<{ $color: string }>`
@@ -450,16 +457,15 @@ const StatusTag = styled.span<{ $color: string }>`
   color: ${(props) => props.$color};
   border: 1px solid ${(props) => props.$color}40;
   flex-shrink: 0;
+  margin-left: 8px;
 `;
 
 const ModelDescription = styled.div`
   font-size: 14px;
   color: #595959;
   line-height: 1.5;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
   margin-bottom: 8px;
+  overflow: hidden;
 `;
 
 const TagsRow = styled.div`
@@ -467,6 +473,8 @@ const TagsRow = styled.div`
   flex-wrap: wrap;
   gap: 6px;
   margin-bottom: 12px;
+  max-height: 48px;
+  overflow: hidden;
 `;
 
 const ModelTagChip = styled.span`
@@ -476,6 +484,8 @@ const ModelTagChip = styled.span`
   border-radius: 12px;
   font-size: 11px;
   color: #1890ff;
+  max-width: 100px;
+  overflow: hidden;
 `;
 
 const NoTagChip = styled.span`
@@ -500,6 +510,13 @@ const InfoColumn = styled.div`
   gap: 4px;
   font-size: 12px;
   color: #808080;
+  min-width: 0;
+
+  span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
 `;
 
 const EmptyText = styled.div`
