@@ -48,7 +48,7 @@ export const createModel = libraryAdminAuthProcedure
   .output(CreateModelResponseSchema)
   .mutation(async ({ input, ctx: { user } }) => {
     const em: EntityManager = await forkEntityManager();
-
+    console.log("???");
     console.log("创建模型 - 用户信息:", user);
     console.log("创建模型 - 用户ID:", user?.id);
 
@@ -76,10 +76,13 @@ export const createModel = libraryAdminAuthProcedure
     } = input;
 
     try {
-      // 步骤1: 检查名称是否已存在
+      // 步骤1: 检查名称是否已存在（排除已删除的模型）
       console.log("=== 步骤1: 检查名称 ===");
-      const existingModel = await em.findOne(Model, { name });
-      if (existingModel) {
+      const existingModels = await em.getConnection().execute<{ id: number }[]>(
+        "SELECT id FROM model WHERE name = ? AND is_deleted = 0 LIMIT 1",
+        [name],
+      );
+      if (existingModels.length > 0) {
         throw new TRPCError({ code: "CONFLICT", message: "名称已存在" });
       }
       console.log("=== 步骤1完成: 名称可用 ===");

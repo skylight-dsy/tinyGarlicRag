@@ -44,13 +44,21 @@ export const updateModelStatus = libraryAdminAuthProcedure
     try {
       switch (input.action) {
         case "activate":
-          model.activate = true;
-          await em.flush();
-          return {
-            status: "success",
-            message: "该大模型已启用！",
-            modelId: model.id,
-          };
+        // 检查是否有同名模型已启用
+        { const conflictModels = await em.getConnection().execute<{ id: number }[]>(
+          "SELECT id FROM model WHERE name = ? AND activate = 1 AND is_deleted = 0 AND id != ? LIMIT 1",
+          [model.name, model.id],
+        );
+        if (conflictModels.length > 0) {
+          throw new TRPCError({ code: "CONFLICT", message: `已有同名模型"${model.name}"处于启用状态，请先停用或删除它` });
+        }
+        model.activate = true;
+        await em.flush();
+        return {
+          status: "success",
+          message: "该大模型已启用！",
+          modelId: model.id,
+        }; }
         case "deactivate":
           model.activate = false;
           await em.flush();

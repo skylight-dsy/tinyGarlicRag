@@ -1,6 +1,7 @@
 import { router } from "../../def";
 import { getActiveUsersCount } from "./getActiveUsers";
 import { getActiveUsersCountByDay } from "./getDailyActiveUsers";
+import { getDailyModelTokenStats } from "./getDailyModelTokenStats";
 import { getTopDislikeUsers } from "./getDislikeQuestion";
 import { getNewKnowledgeBaseCount } from "./getnewKnowLedge";
 import { getNewUsersCountByDay } from "./getNewUsers";
@@ -31,4 +32,5 @@ export const statistics = router({
   getDailyUserRetentionRate,
   getAnsweredUnansweredCount,
   getDailyAnsweredUnansweredCount,
+  getDailyModelTokenStats,
 });

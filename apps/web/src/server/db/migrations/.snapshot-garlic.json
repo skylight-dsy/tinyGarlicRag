@@ -1524,12 +1524,12 @@
         },
         "name": {
           "name": "name",
-          "type": "varchar(100)",
+          "type": "varchar(50)",
           "unsigned": false,
           "autoincrement": false,
           "primary": false,
           "nullable": false,
-          "length": 100,
+          "length": 50,
           "mappedType": "string"
         },
         "model_name": {
@@ -1809,6 +1809,26 @@
         },
         "token_usage": {
           "name": "token_usage",
+          "type": "int",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": false,
+          "default": "0",
+          "mappedType": "integer"
+        },
+        "input_tokens": {
+          "name": "input_tokens",
+          "type": "int",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": false,
+          "default": "0",
+          "mappedType": "integer"
+        },
+        "output_tokens": {
+          "name": "output_tokens",
           "type": "int",
           "unsigned": false,
           "autoincrement": false,

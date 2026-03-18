@@ -153,6 +153,7 @@ const HealthCheckSection: React.FC<HealthCheckSectionProps> = ({
           style={{ width: 150 }}
           options={[
             { label: "禁用", value: null },
+            { label: "1分钟", value: 1 },
             { label: "5分钟", value: 5 },
             { label: "15分钟", value: 15 },
             { label: "30分钟", value: 30 },

@@ -118,6 +118,13 @@ const DashboardPage = () => {
 
   const [retentionRateDataByDay, setRetentionRateDataByDay] = useState<{ date: string; value: number }[]>([]);
 
+  // 大模型token统计
+  const { data: modelTokenStats, isLoading: isLoadingModelTokenStats } =
+    trpc.statistics.getDailyModelTokenStats.useQuery({
+      startTime: selectedDateRange?.[0]?.toISOString() || "",
+      endTime: selectedDateRange?.[1]?.toISOString() || "",
+    });
+
   // **存储已回答和未回答的问题数**
   const [answeredCount, setAnsweredCount] = useState(0);
   const [unansweredCount, setUnansweredCount] = useState(0);
@@ -383,6 +390,55 @@ const DashboardPage = () => {
     color: [token.colorPrimary, "#91CC75", "#FAC858"],
   };
 
+  // 大模型token柱状图：每根柱子是一个模型，加一根总量柱子
+  const modelTokenBarChartConfig = (
+    stats: typeof modelTokenStats,
+    type: "input" | "output",
+  ) => {
+    if (!stats || stats.length === 0) {
+      return { xAxis: { type: "category", data: []}, yAxis: { type: "value" }, series: []};
+    }
+
+    // 收集所有模型名
+    const modelNames = Array.from(
+      new Set(stats.flatMap((d) => d.models.map((m) => m.modelName))),
+    );
+
+    // 每个模型一个series，按日期聚合
+    const seriesData = modelNames.map((name) => ({
+      name,
+      type: "bar" as const,
+      stack: "total",
+      data: stats.map((d) => {
+        const m = d.models.find((m) => m.modelName === name);
+        return m ? (type === "input" ? m.inputTokens : m.outputTokens) : 0;
+      }),
+    }));
+
+    // 总量series
+    const totalSeries = {
+      name: "总量",
+      type: "bar" as const,
+      data: stats.map((d) => type === "input" ? d.totalInputTokens : d.totalOutputTokens),
+    };
+
+    return {
+      tooltip: {
+        trigger: "axis",
+        axisPointer: { type: "shadow" },
+      },
+      legend: { bottom: 0 },
+      xAxis: {
+        type: "category",
+        data: stats.map((d) => d.date),
+      },
+      yAxis: { type: "value" },
+      series: [...seriesData, totalSeries],
+      color: [token.colorPrimary, "#91CC75", "#FAC858", "#EE6666", "#73C0DE", "#3BA272", "#FC8452"],
+      grid: { bottom: 60 },
+    };
+  };
+
   const handlePieClick = (params) => {
     const { dataIndex } = params;
     setPieDataIndex(dataIndex);
@@ -603,6 +659,27 @@ const DashboardPage = () => {
                 style={{ height: 300 }}
               />
             )}
+          </Chart>
+        </Col>
+      </Row>
+
+      <Row gutter={[16, 16]} style={{ marginTop: "20px" }}>
+        <Col sm={12} xs={24}>
+          <Chart title="大模型输入Token数">
+            <ReactECharts
+              option={modelTokenBarChartConfig(modelTokenStats || [], "input")}
+              showLoading={isLoadingModelTokenStats}
+              style={{ height: 300 }}
+            />
+          </Chart>
+        </Col>
+        <Col sm={12} xs={24}>
+          <Chart title="大模型输出Token数">
+            <ReactECharts
+              option={modelTokenBarChartConfig(modelTokenStats || [], "output")}
+              showLoading={isLoadingModelTokenStats}
+              style={{ height: 300 }}
+            />
           </Chart>
         </Col>
       </Row>

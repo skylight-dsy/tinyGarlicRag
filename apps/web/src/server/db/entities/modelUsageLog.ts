@@ -8,6 +8,8 @@ export class ModelUsageLog {
   model!: Model;
   date: Date;
   tokenUsage: number;
+  inputTokens: number;
+  outputTokens: number;
   invokeTimes: number;
   createTime?: Date;
 
@@ -15,12 +17,16 @@ export class ModelUsageLog {
     model: Model;
     date: Date;
     tokenUsage?: number;
+    inputTokens?: number;
+    outputTokens?: number;
     invokeTimes?: number;
     createTime?: Date;
   }) {
     this.model = init.model;
     this.date = init.date;
     this.tokenUsage = init.tokenUsage || 0;
+    this.inputTokens = init.inputTokens || 0;
+    this.outputTokens = init.outputTokens || 0;
     this.invokeTimes = init.invokeTimes || 0;
     this.createTime = init.createTime;
   }
@@ -36,6 +42,8 @@ modelUsageLogEntitySchema.addPrimaryKey("id", Number);
 modelUsageLogEntitySchema.addManyToOne("model", "Model", { nullable: false });
 modelUsageLogEntitySchema.addProperty("date", Date, { columnType: "date" });
 modelUsageLogEntitySchema.addProperty("tokenUsage", Number, { default: 0 });
+modelUsageLogEntitySchema.addProperty("inputTokens", Number, { default: 0 });
+modelUsageLogEntitySchema.addProperty("outputTokens", Number, { default: 0 });
 modelUsageLogEntitySchema.addProperty("invokeTimes", Number, { default: 0 });
 modelUsageLogEntitySchema.addProperty("createTime", Date, {
   columnType: DATETIME_TYPE,

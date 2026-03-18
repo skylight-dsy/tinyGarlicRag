@@ -219,6 +219,8 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
     const decoder = new TextDecoder("utf-8");
     let buffer = "";
     let totalTokens = 0;
+    let promptTokens = 0;
+    let completionTokens = 0;
     let totalBytes = 0;
     let fullResponseText = "";
 
@@ -243,6 +245,8 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
 
           if (jsonData.usage) {
             totalTokens = jsonData.usage.total_tokens || 0;
+            promptTokens = jsonData.usage.prompt_tokens || 0;
+            completionTokens = jsonData.usage.completion_tokens || 0;
           }
 
           if (jsonData.choices && jsonData.choices.length > 0) {
@@ -304,12 +308,16 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
 
           if (usageLog) {
             usageLog.tokenUsage += totalTokens;
+            usageLog.inputTokens += promptTokens;
+            usageLog.outputTokens += completionTokens;
             usageLog.invokeTimes += 1;
           } else {
             usageLog = new ModelUsageLog({
               model: userModel,
               date: today,
               tokenUsage: totalTokens,
+              inputTokens: promptTokens,
+              outputTokens: completionTokens,
               invokeTimes: 1,
             });
             em.persist(usageLog);
