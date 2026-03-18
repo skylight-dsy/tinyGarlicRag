@@ -371,7 +371,7 @@ export async function handleMessage(
       },
       currentMessages,
       setIsFaqVisible: chatState.setIsFaqVisible,
-      abortControllerRef: { current: abortController },
+      abortController,
       scrollToBottom,
       setIsPaused: setIsPausedWrapper,
       knowledgeBases: chatState.knowledgeBases,

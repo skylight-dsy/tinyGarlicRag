@@ -15,7 +15,7 @@ export const handleSendMessageByType = async ({
   updateMessagesCallback,
   currentMessages,
   setIsFaqVisible,
-  abortControllerRef,
+  abortController,
   scrollToBottom,
   setIsPaused,
   knowledgeBases,
@@ -46,7 +46,7 @@ export const handleSendMessageByType = async ({
   updateMessagesCallback: (callback: (prevMessages: Message[]) => Message[]) => void;
   currentMessages: Message[];
   setIsFaqVisible: (isVisible: boolean) => void;
-  abortControllerRef: React.MutableRefObject<AbortController | null>;
+  abortController: AbortController;
   scrollToBottom: () => void;
   setIsPaused: (isPaused: boolean) => void;
   knowledgeBases: KnowledgeBase[];
@@ -114,7 +114,7 @@ export const handleSendMessageByType = async ({
       updateMessagesCallback,
       currentMessages,
       setIsFaqVisible,
-      abortControllerRef,
+      abortController,
       scrollToBottom,
       setIsPaused,
       "大模型对话", // 直接与大模型对话时的默认知识库名称
@@ -144,7 +144,7 @@ export const handleSendMessageByType = async ({
       updateMessagesCallback,
       currentMessages,
       setIsFaqVisible,
-      abortControllerRef,
+      abortController,
       scrollToBottom,
       setIsPaused,
       knowledgeBases.find((kb) => kb.id === selectedKnowledgeBase)?.name ?? "",

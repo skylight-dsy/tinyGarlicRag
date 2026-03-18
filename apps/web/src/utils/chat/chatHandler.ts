@@ -19,7 +19,7 @@ export const handleSend = async (
   updateMessagesCallback: (callback: (prevMessages: Message[]) => Message[]) => void,
   messages: Message[],
   setIsFaqVisible: (isVisible: boolean) => void,
-  abortControllerRef: React.MutableRefObject<AbortController | null>,
+  abortController: AbortController,
   scrollToBottom: () => void,
   setIsPaused: (isPaused: boolean) => void,
   knowledgeBaseName: string,
@@ -92,7 +92,6 @@ ${text}`
   setInputValue("");
   setIsFaqVisible(false);
 
-  abortControllerRef.current = new AbortController();
   const startTime = performance.now();
   let tokenCount: number;
 
@@ -118,7 +117,7 @@ ${text}`
         history: history,
         uploadResult: uploadResult,
       }),
-      signal: abortControllerRef.current.signal,
+      signal: abortController.signal,
     });
 
     if (response.body === null) {
@@ -439,7 +438,7 @@ ${text}`
       console.error("保存问题和答案时发生错误:", error);
     }
 
-  } catch (error) {
+  } catch (error: any) {
     console.error(error);
     await putNoAnswer.mutateAsync({
       question: text,
@@ -447,21 +446,23 @@ ${text}`
     });
 
     // ✅ 修复：错误时也只更新最后一条消息
-    updateMessagesCallback((prevMessages) => {
-      const newMessages = [...prevMessages];
-      if (newMessages.length > 0) {
-        const lastMsg = newMessages[newMessages.length - 1];
-        if (lastMsg.sender === "loading" || lastMsg.sender === "assistant") {
-          newMessages.pop();
+    if (error.name !== "AbortError") {
+      updateMessagesCallback((prevMessages) => {
+        const newMessages = [...prevMessages];
+        if (newMessages.length > 0) {
+          const lastMsg = newMessages[newMessages.length - 1];
+          if (lastMsg.sender === "loading" || lastMsg.sender === "assistant") {
+            newMessages.pop();
+          }
         }
-      }
-      newMessages.push({
-        sender: "assistant",
-        text: "抱歉，发生了错误，请重试。",
-        isEnd: true,
+        newMessages.push({
+          sender: "assistant",
+          text: "抱歉，发生了错误，请重试。",
+          isEnd: true,
+        });
+        return newMessages;
       });
-      return newMessages;
-    });
+    }
 
     setIsLoading(false);
     setIsProcessing(false);

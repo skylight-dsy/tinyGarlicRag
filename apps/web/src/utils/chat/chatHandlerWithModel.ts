@@ -69,7 +69,7 @@ export const handleSendWithModel = async (
   updateMessagesCallback: (callback: (prevMessages: Message[]) => Message[]) => void,
   messages: Message[],
   setIsFaqVisible: (isVisible: boolean) => void,
-  abortControllerRef: React.MutableRefObject<AbortController | null>,
+  abortController: AbortController,
   scrollToBottom: () => void,
   setIsPaused: (isPaused: boolean) => void,
   knowledgeBaseName: string,
@@ -128,7 +128,6 @@ export const handleSendWithModel = async (
   setIsFaqVisible(false);
 
   const url = urlBuilder.build("/api/sendQueryToModel");
-  abortControllerRef.current = new AbortController();
   let thinkContent = "";
   let finalAnswer = "";
   let isThinking = true;
@@ -229,7 +228,7 @@ export const handleSendWithModel = async (
         uploadResult,
         uploadedFiles,
       }),
-      signal: abortControllerRef.current.signal,
+      signal: abortController.signal,
     });
 
     if (response.body === null) {
@@ -503,24 +502,26 @@ export const handleSendWithModel = async (
     setIsPaused(false);
     console.log("=== handleSendWithModel END ===");
 
-  } catch (error) {
+  } catch (error: any) {
     console.log("=== handleSendWithModel ERROR ===", error);
 
-    updateMessagesCallback((prevMessages) => {
-      const newMessages = [...prevMessages];
-      if (newMessages.length > 0) {
-        const lastMsg = newMessages[newMessages.length - 1];
-        if (lastMsg.sender === "loading" || lastMsg.sender === "assistant") {
-          newMessages.pop();
+    if (error.name !== "AbortError") {
+      updateMessagesCallback((prevMessages) => {
+        const newMessages = [...prevMessages];
+        if (newMessages.length > 0) {
+          const lastMsg = newMessages[newMessages.length - 1];
+          if (lastMsg.sender === "loading" || lastMsg.sender === "assistant") {
+            newMessages.pop();
+          }
         }
-      }
-      newMessages.push({
-        sender: "assistant" as const,
-        text: "抱歉，发生了错误，请重试。",
-        isEnd: true,
+        newMessages.push({
+          sender: "assistant" as const,
+          text: "抱歉，发生了错误，请重试。",
+          isEnd: true,
+        });
+        return newMessages;
       });
-      return newMessages;
-    });
+    }
 
     setIsLoading(false);
     setIsProcessing(false);
