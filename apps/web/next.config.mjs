@@ -34,7 +34,6 @@ export default () => {
         }];
     },
 
-    swcMinify: false, // 这里可以继续使用 swcMinify 为 false
     webpack: (config, { isServer }) => {
       config.resolve.extensionAlias = {
         ".js": [".ts", ".tsx", ".js"],

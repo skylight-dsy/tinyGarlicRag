@@ -63,7 +63,7 @@ const UserFilterBar: React.FC<UserFilterBarProps> = ({
             ? "取消全选"
             : "全选"}
         </StyledCheckbox>
-        <Dropdown overlay={actionMenu} trigger={["click"]}>
+        <Dropdown dropdownRender={() => actionMenu} trigger={["click"]}>
           <Button icon={<SettingOutlined />}>批量操作</Button>
         </Dropdown>
       </BatchActionBar>

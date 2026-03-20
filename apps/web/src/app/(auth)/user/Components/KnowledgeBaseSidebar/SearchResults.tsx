@@ -1,5 +1,5 @@
 import { DeleteOutlined, EditOutlined, LoadingOutlined } from "@ant-design/icons";
-import { Dropdown, List, Menu } from "antd";
+import { Dropdown, List } from "antd";
 import React from "react";
 import { DEFAULT_PRIMARY_COLOR } from "src/app/clientLayout";
 import { MoreIcon } from "src/icons/tinyGarlicIcon";
@@ -58,22 +58,20 @@ const SearchResults: React.FC<SearchResultsProps> = ({
     return kb.conversations.some((conv) => loadingMap?.get(conv.id) ?? false);
   };
 
-  const renderDropdownMenu = (conversationId: string, name: string) => (
-    <Menu
-      onClick={({ key }) => {
-        if (key === "rename") onRenameConversation(conversationId, name);
-        else if (key === "delete") onDeleteConversation(conversationId);
-      }}
-      items={[
-        { key: "rename", label: "重命名", icon: <EditOutlined /> },
-        {
-          key: "delete",
-          label: <span style={{ color: "red" }}>删除</span>,
-          icon: <DeleteOutlined style={{ color: "red" }} />,
-        },
-      ]}
-    />
-  );
+  const renderDropdownMenu = (conversationId: string, name: string) => ({
+    onClick: ({ key }: { key: string }) => {
+      if (key === "rename") onRenameConversation(conversationId, name);
+      else if (key === "delete") onDeleteConversation(conversationId);
+    },
+    items: [
+      { key: "rename", label: "重命名", icon: <EditOutlined /> },
+      {
+        key: "delete",
+        label: <span style={{ color: "red" }}>删除</span>,
+        icon: <DeleteOutlined style={{ color: "red" }} />,
+      },
+    ],
+  });
 
   return (
     <>
@@ -105,7 +103,7 @@ const SearchResults: React.FC<SearchResultsProps> = ({
                   )}
                 </ConversationName>
                 <HiddenDropdown>
-                  <Dropdown overlay={renderDropdownMenu(conv.id, conv.name)} trigger={["click"]} placement="bottomLeft">
+                  <Dropdown menu={renderDropdownMenu(conv.id, conv.name)} trigger={["click"]} placement="bottomLeft">
                     <DotsButton><MoreIcon /></DotsButton>
                   </Dropdown>
                 </HiddenDropdown>

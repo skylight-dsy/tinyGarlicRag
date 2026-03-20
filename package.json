@@ -47,5 +47,8 @@
       "@types/react-dom": "18.3.7"
     }
   },
-  "packageManager": "pnpm@9.2.0"
+  "packageManager": "pnpm@9.2.0",
+  "dependencies": {
+    "caniuse-lite": "^1.0.30001780"
+  }
 }

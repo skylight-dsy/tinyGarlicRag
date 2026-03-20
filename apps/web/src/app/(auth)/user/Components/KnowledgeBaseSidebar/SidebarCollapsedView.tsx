@@ -20,7 +20,7 @@ const SidebarCollapsedView: React.FC<SidebarCollapsedViewProps> = ({
   knowledgeBaseStatus,
 }) => {
   return (
-    <>
+    <div style={{ display: "flex", flexDirection: "column", alignItems: "center" }}>
       <Tooltip title="开启新对话" placement="right">
         <Button
           ghost
@@ -76,7 +76,7 @@ const SidebarCollapsedView: React.FC<SidebarCollapsedViewProps> = ({
           />
         </Tooltip>
       )}
-    </>
+    </div>
   );
 };
 

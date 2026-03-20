@@ -240,9 +240,11 @@ const KnowledgeBaseSidebar = forwardRef<KnowledgeBaseSidebarRef, KnowledgeBaseSi
             style={{
               position: "absolute",
               top: 10,
-              right: isSidebarCollapsed ? 25 : 10,
               zIndex: 11,
               fontSize: "18px",
+              ...(isSidebarCollapsed
+                ? { left: "50%", transform: "translateX(-50%)" }
+                : { right: 10 }),
             }}
           />
 

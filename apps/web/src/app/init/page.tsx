@@ -3,6 +3,7 @@
 import { Button, Form, Input, message } from "antd";
 import { useRouter } from "next/navigation";
 import { useEffect } from "react";
+import GarlicLogo from "src/icons/tinyGarlicIcon";
 import { trpc } from "src/server/trpc/api";
 import styled from "styled-components";
 
@@ -10,50 +11,52 @@ const InitContainer = styled.div`
   display: flex;
   justify-content: center;
   align-items: center;
-  height: 100vh;
-  background: linear-gradient(135deg, #ff9a9e 0%, #fad0c4 100%);
+  height: calc(100vh);
 `;
 
 const InitBox = styled.div`
-  width: 350px;
+  width: 380px;
   padding: 40px;
-  background: rgba(255, 255, 255, 0.2);
-  border-radius: 10px;
-  backdrop-filter: blur(10px);
-  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.1);
+  background: #fff;
+  border-radius: 12px;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.1);
+  text-align: center;
 `;
 
 const InitTitle = styled.h2`
-  text-align: center;
-  color: #fff;
-  font-weight: 600;
-  margin-bottom: 30px;
+  font-weight: bold;
+  font-size: 24px;
+  color: #333;
+  margin-bottom: 20px;
 `;
 
 const StyledFormItem = styled(Form.Item)`
-  .ant-input {
-    border-radius: 5px;
-    height: 40px;
-    background: rgba(255, 255, 255, 0.3);
-    border: none;
-    color: #fff;
-    ::placeholder {
-      color: #e0e0e0;
+  .ant-input,
+  .ant-input-password {
+    border-radius: 8px;
+    height: 42px;
+    max-height: 100%;
+    font-size: 16px;
+    transition: all 0.3s ease-in-out;
+    &:hover {
+      border-color: #d32f2f;
     }
+  }
+
+  .ant-input-suffix {
+    font-size: 16px;
+  }
+
+  .ant-input-password {
+    border: 1px solid #ccc;
   }
 `;
 
 const StyledButton = styled(Button)`
-  width: 100%;
-  height: 40px;
-  border-radius: 5px;
-  background-color: rgba(255, 255, 255, 0.6);
-  color: #333;
-  font-weight: 600;
-  border: none;
-  &:hover {
-    background-color: rgba(255, 255, 255, 0.8);
-    color: #000;
+  &&& {
+    width: 100%;
+    height: 42px;
+    font-size: 16px;
   }
 `;
 
@@ -69,6 +72,35 @@ export default function InitPage() {
       router.push("/login");
     }
   }, [checkAdminExists.data, router]);
+
+  useEffect(() => {
+    const layout = document.querySelector<HTMLElement>(".ant-layout");
+    const footer = document.querySelector("footer");
+
+    if (layout) {
+      layout.style.backgroundImage = "url('/登录.png')";
+      layout.style.backgroundSize = "cover";
+      layout.style.backgroundRepeat = "no-repeat";
+      layout.style.backgroundPosition = "center";
+    }
+
+    if (footer) {
+      footer.style.backgroundColor = "transparent";
+    }
+
+    return () => {
+      if (layout) {
+        layout.style.backgroundImage = "";
+        layout.style.backgroundSize = "";
+        layout.style.backgroundRepeat = "";
+        layout.style.backgroundPosition = "";
+      }
+
+      if (footer) {
+        footer.style.backgroundColor = "";
+      }
+    };
+  }, []);
 
   const onFinish = async (values: any) => {
     try {
@@ -93,12 +125,21 @@ export default function InitPage() {
     }
   };
 
-  const onFinishFailed = (errorInfo: any) => {
-    console.log("Failed:", errorInfo);
+  const onFinishFailed = () => {
+    // validation errors are shown inline by antd Form
   };
 
   return (
     <InitContainer>
+      <div
+        style={{
+          position: "absolute",
+          top: "27px",
+          left: "43px",
+        }}
+      >
+        <GarlicLogo />
+      </div>
       <InitBox>
         <InitTitle>系统初始化</InitTitle>
         <Form

@@ -1,11 +1,10 @@
 "use client";
 
-import { Button, Checkbox, Form, Input, message, Modal } from "antd";
+import { Button, Checkbox, Form, Input, message } from "antd";
 import CryptoJS from "crypto-js";
 import { useRouter } from "next/navigation";
 import { setCookie } from "nookies";
-import { parseCookies } from "nookies";
-import { useEffect, useState } from "react";
+import { useEffect } from "react";
 import GarlicLogo from "src/icons/tinyGarlicIcon";
 import { trpc } from "src/server/trpc/api";
 import { useUserStore } from "src/store/userStore"; // 导入 zustand store
@@ -17,7 +16,7 @@ const LoginContainer = styled.div`
   display: flex;
   justify-content: center;
   align-items: center;
-  height: calc(100vh - 70px);
+  height: calc(100vh);
 `;
 
 const LoginBox = styled.div`
@@ -94,20 +93,9 @@ const Links = styled.div`
 export default function LoginPage() {
   const router = useRouter();
   const loginMutation = trpc.login.authRouter.login.useMutation();
-  const setAgreementStatusMutation = trpc.agreement.setUserAgreement.useMutation();
   const setUser = useUserStore((state) => state.setUser); // 获取 setUser 方法
   const setEnvVariables = useUserStore((state) => state.setEnvVariables);
-  const userRole = useUserStore((state) => state.role); // 获取用户的角色信息
-  const [agreementsToSign, setAgreementsToSign] =
-  useState<{ name: string; agreementContent: string; id: number }[]>([]);
-  const [currentAgreementIndex, setCurrentAgreementIndex] = useState(0);
-  const [isModalVisible, setIsModalVisible] = useState(false);
-  const [isAgreeButtonDisabled, setIsAgreeButtonDisabled] = useState(true);
-  const [countdown, setCountdown] = useState(5);
-  const logoutMutation = trpc.user.logoutRouter.logout.useMutation();
   const rememberedUsername = typeof window !== "undefined" ? localStorage.getItem("rememberedUsername") || "" : "";
-  // 获取用户协议签署状态，只有当用户登录成功后才执行
-  const [userId, setUserId] = useState<number | null>(null);
 
   // 获取环境变量
   const envQuery = trpc.login.envRouter.getEnvVariables.useQuery(undefined, {
@@ -144,24 +132,6 @@ export default function LoginPage() {
     };
   }, []);
 
-  // 倒计时计时器
-  useEffect(() => {
-    if (isModalVisible) {
-      setCountdown(5); // 当 Modal 显示时，重置倒计时
-      setIsAgreeButtonDisabled(true); // 禁用按钮
-    }
-  }, [isModalVisible]);
-
-  useEffect(() => {
-    if (isModalVisible && countdown > 0) {
-      const timer = setTimeout(() => setCountdown(countdown - 1), 1000);
-      return () => clearTimeout(timer);
-    } else if (isModalVisible && countdown === 0) {
-      setIsAgreeButtonDisabled(false); // 当倒计时结束时，启用按钮
-    }
-  }, [countdown, isModalVisible]);
-
-
   const onFinish = async (values: any) => {
     const encrypted = CryptoJS.AES.encrypt(values.password, ENCRYPT_KEY).toString();
 
@@ -187,9 +157,8 @@ export default function LoginPage() {
 
         // 更新用户状态
         setUser(response.id, response.username, response.role);
-        setUserId(response.id);
 
-        envQuery.refetch().then((envResponse) => {
+        void envQuery.refetch().then((envResponse) => {
           if (envResponse.data) {
             setEnvVariables(envResponse.data);
           }
@@ -216,51 +185,6 @@ export default function LoginPage() {
     }
   };
 
-  const handleAgree = async () => {
-    const currentAgreement = agreementsToSign[currentAgreementIndex];
-    try {
-      await setAgreementStatusMutation.mutateAsync({
-        agreementId: currentAgreement.id,
-        isAgreed: true,
-      });
-      message.success(`协议《${currentAgreement.name}》签署成功！`);
-
-      // 签署下一个协议
-      if (currentAgreementIndex < agreementsToSign.length - 1) {
-        setCurrentAgreementIndex(currentAgreementIndex + 1);
-        setCountdown(5);
-        setIsAgreeButtonDisabled(true);
-      } else {
-        // 所有协议签署完成，跳转
-        setIsModalVisible(false);
-        redirectUser(userRole ?? "user"); // 修正：使用 userRole 而不是 setUser.role
-      }
-    } catch (error) {
-      message.error("签署协议时发生错误，请稍后再试。");
-    }
-  };
-
-  // 用户不同意协议
-  const handleDisagree = async () => {
-    const currentAgreement = agreementsToSign[currentAgreementIndex];
-    const cookies = parseCookies();
-    const token = cookies.token || "";
-    try {
-      // 调用 API 表示用户不同意协议
-      await setAgreementStatusMutation.mutateAsync({
-        agreementId: currentAgreement.id,
-        isAgreed: false,
-      });
-      setIsModalVisible(false);
-      message.warning("您不同意协议，已退出登录。");
-      logoutMutation.mutateAsync({ token });
-      // 跳转到登录页面
-      router.push("/login");
-    } catch (error) {
-      message.error("提交协议不同意状态时发生错误，请稍后再试。");
-    }
-  };
-
   const handleRegisterClick = () => {
     router.push("/logon");
   };
@@ -284,7 +208,7 @@ export default function LoginPage() {
             remember: !!rememberedUsername,
             username: rememberedUsername,
           }}
-          onFinish={onFinish}
+          onFinish={(values) => void onFinish(values)}
         >
           <StyledFormItem
             name="username"
@@ -320,36 +244,6 @@ export default function LoginPage() {
           )}
         </Form>
       </LoginBox>
-
-
-      <Modal
-        title="协议签署"
-        open={isModalVisible} // 确保这个值为 true
-        onCancel={handleDisagree} // 点击关闭按钮时调用 handleDisagree
-        footer={[
-          <Button key="disagree" onClick={handleDisagree}>
-            不同意
-          </Button>,
-          <Button
-            key="agree"
-            type="primary"
-            onClick={handleAgree}
-            disabled={isAgreeButtonDisabled}
-          >
-            同意（{countdown} 秒）
-          </Button>,
-        ]}
-      >
-        <h3>{agreementsToSign[currentAgreementIndex]?.name}</h3>
-
-        {/* 渲染协议内容为 HTML */}
-        <div
-          dangerouslySetInnerHTML={{
-            __html: agreementsToSign[currentAgreementIndex]?.agreementContent || "",
-          }}
-        />
-      </Modal>
-
     </LoginContainer>
   );
 }

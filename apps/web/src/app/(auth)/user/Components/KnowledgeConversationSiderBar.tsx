@@ -1,5 +1,5 @@
 import { DeleteOutlined, EditOutlined, LoadingOutlined, PlusOutlined } from "@ant-design/icons";
-import { Badge, Button, Dropdown, Layout, List, Menu } from "antd";
+import { Badge, Button, Dropdown, Layout, List } from "antd";
 import React from "react";
 import { DEFAULT_PRIMARY_COLOR, ICON_COLOR, ICON_COLOR_HOVER } from "src/app/clientLayout";
 import { MoreIcon } from "src/icons/tinyGarlicIcon";
@@ -57,23 +57,17 @@ const ConversationSidebar: React.FC<ConversationSidebarProps> = ({
     }
   };
 
-  const renderDropdownMenu = (conversationId: string, name: string) => (
-    <Menu
-      onClick={({ key }) => handleMenuClick(key, conversationId, name)}
-      items={[
-        {
-          key: "rename",
-          label: "重命名",
-          icon: <EditOutlined />,
-        },
-        {
-          key: "delete",
-          label: <span style={{ color: "red" }}>删除</span>,
-          icon: <DeleteOutlined style={{ color: "red" }} />,
-        },
-      ]}
-    />
-  );
+  const renderDropdownMenu = (conversationId: string, name: string) => ({
+    onClick: ({ key }: { key: string }) => handleMenuClick(key, conversationId, name),
+    items: [
+      { key: "rename", label: "重命名", icon: <EditOutlined /> },
+      {
+        key: "delete",
+        label: <span style={{ color: "red" }}>删除</span>,
+        icon: <DeleteOutlined style={{ color: "red" }} />,
+      },
+    ],
+  });
 
   return (
     <Sider
@@ -135,7 +129,7 @@ const ConversationSidebar: React.FC<ConversationSidebarProps> = ({
                 </LoadingIndicator>
               )}
               <HiddenDropdown className={isLoading ? "always-visible" : ""}>
-                <Dropdown overlay={renderDropdownMenu(conv.id, conv.name)} trigger={["click"]}>
+                <Dropdown menu={renderDropdownMenu(conv.id, conv.name)} trigger={["click"]}>
                   <DotsButton>
                     <MoreIcon />
                   </DotsButton>

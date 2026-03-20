@@ -16,7 +16,7 @@ export const DisabledA: React.FC<Props> = React.forwardRef(({ onClick, disabled,
 
   if (message) {
     return (
-      <Tooltip ref={ref as any} overlay={message}>
+      <Tooltip ref={ref as any} title={message}>
         <span>{children}</span>
       </Tooltip>
     );

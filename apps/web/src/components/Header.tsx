@@ -130,12 +130,13 @@ const AppHeader: React.FC = () => {
       ? "管理界面" : "问答界面", icon: <span><MessageIcon /></span>, onClick: handleTogglePage },
   ];
 
-  const userMenu = (
-    <Menu onClick={handleUserMenuClick}>
-      <Menu.Item key="changepassword" icon={<SettingOutlined />}>修改密码</Menu.Item>
-      <Menu.Item key="logout" icon={<LogoutOutlined />}>退出</Menu.Item>
-    </Menu>
-  );
+  const userMenuProps = {
+    onClick: handleUserMenuClick,
+    items: [
+      { key: "changepassword", icon: <SettingOutlined />, label: "修改密码" },
+      { key: "logout", icon: <LogoutOutlined />, label: "退出" },
+    ],
+  };
 
   return (
     <AntdHeader
@@ -173,7 +174,7 @@ const AppHeader: React.FC = () => {
             onClick={handleMenuClick}
           />
         ) : (
-          <Dropdown overlay={<Menu items={menuItems} onClick={handleMenuClick} />} trigger={["click"]}>
+          <Dropdown menu={{ items: menuItems, onClick: handleMenuClick }} trigger={["click"]}>
             <Button type="text" icon={<MenuOutlined />} />
           </Dropdown>
         )}
@@ -189,12 +190,12 @@ const AppHeader: React.FC = () => {
               onClick={handleMenuClick}
             />
           ) : (
-            <Dropdown overlay={<Menu items={rightMenuItems} onClick={handleMenuClick} />} trigger={["click"]}>
+            <Dropdown menu={{ items: rightMenuItems, onClick: handleMenuClick }} trigger={["click"]}>
               <Button type="text" icon={<MenuOutlined />} />
             </Dropdown>
           )
         )}
-        <Dropdown overlay={userMenu} trigger={["click"]}>
+        <Dropdown menu={userMenuProps} trigger={["click"]}>
           <Button type="text" icon={<UserIcon />}>
             {username || "用户"}
           </Button>
