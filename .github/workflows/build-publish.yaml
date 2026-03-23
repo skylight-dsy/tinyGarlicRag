@@ -15,7 +15,7 @@ on:
       - master
 
 env:
-  INTERNAL_CR: ccimage.pku.edu.cn
+  INTERNAL_CR: ccrepo.pku.edu.cn
   RUN_RELEASE: true
   PROXY_URL: http://crane:hf2lH9UUC3E0@192.168.1.1:7890
 
@@ -59,7 +59,9 @@ jobs:
 
       - name: Log in to container registry
         run: |
-          podman login -u ${{ secrets.CCIMAGE_USERNAME }} -p ${{ secrets.CCIMAGE_PASSWORD }} ${{ env.INTERNAL_CR }}
+          echo "${{ secrets.CCREPO_PASSWORD }}" | podman login ccrepo.pku.edu.cn \
+            --username "${{ secrets.CCREPO_USERNAME }}" \
+            --password-stdin
 
       - name: Create Release Pull Request
         id: changesets
@@ -89,7 +91,9 @@ jobs:
 
       - name: Log in to container registry
         run: |
-          podman login -u ${{ secrets.CCIMAGE_USERNAME }} -p ${{ secrets.CCIMAGE_PASSWORD }} ${{ env.INTERNAL_CR }}
+          echo "${{ secrets.CCREPO_PASSWORD }}" | podman login ccrepo.pku.edu.cn \
+            --username "${{ secrets.CCREPO_USERNAME }}" \
+            --password-stdin
 
       - name: Generate image tags
         id: meta
@@ -129,7 +133,9 @@ jobs:
     steps:
       - name: Log in to container registry
         run: |
-          podman login -u ${{ secrets.CCIMAGE_USERNAME }} -p ${{ secrets.CCIMAGE_PASSWORD }} ${{ env.INTERNAL_CR }}
+          echo "${{ secrets.CCREPO_PASSWORD }}" | podman login ccrepo.pku.edu.cn \
+            --username "${{ secrets.CCREPO_USERNAME }}" \
+            --password-stdin
 
       - name: Pull test image
         run: |
@@ -181,7 +187,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-         
+
           # 防御性清理, 并查看redis容器状态
           podman rm -f ci-mysql 2>/dev/null || true
           podman ps -a | grep -E "ci-mysql" || true
@@ -217,7 +223,7 @@ jobs:
 
           podman ps -a | grep -E "ci-redis" || true
           echo "5.Redis start is ready"
-      
+
       - name: Wait for MySQL ready and all things prepared
         shell: bash
         run: |
@@ -323,7 +329,7 @@ jobs:
 
           # 在这里注入数据
           echo "Inserting test data into MySQL..."
-          
+
           podman exec ci-mysql mysql -uroot -pmysqlrootpassword garlic -e \
             "INSERT INTO department (id, name, path, parent_id) VALUES \
             (1,'Headquarters','/1',NULL),\
