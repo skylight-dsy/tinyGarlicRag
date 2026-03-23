@@ -72,6 +72,11 @@
       "key": "new_name",
       "value": "我是new_name",
       "type": "default"
+    },
+    {
+      "key": "api_key",
+      "value": "-1",
+      "type": "string"
     }
   ],
   "_postman_variable_scope": "globals",

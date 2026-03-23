@@ -1,0 +1,127 @@
+{
+	"info": {
+		"_postman_id": "e8e7e061-73f8-42f4-a5c3-08d034d44dee",
+		"name": "Pro-handle",
+		"schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+	},
+	"item": [
+		{
+			"name": "delete_KB",
+			"event": [
+				{
+					"listen": "test",
+					"script": {
+						"exec": [
+							"// 1. 验证响应状态码为200\r",
+							"pm.test(\"Response status code is 200\", function () {\r",
+							"    pm.expect(pm.response.code).to.equal(200);\r",
+							"});\r",
+							"\r",
+							"const responseData = pm.response.json();\r",
+							"\r",
+							"// 2. 校验status的值（存在且为success）\r",
+							"pm.test(\"status 存在且为 success\", function () {\r",
+							"    pm.expect(responseData).to.have.nested.property(\"[0].result.data.json.status\");\r",
+							"    pm.expect(responseData[0].result.data.json.status).to.equal(\"success\");\r",
+							"});\r",
+							"\r",
+							"// 3. 校验message的值（修正为\\\"智能体及其关联记录删除成功\\\"）\r",
+							"pm.test(\"message 存在且为 智能体及其关联记录删除成功\", function () {\r",
+							"    pm.expect(responseData).to.have.nested.property(\"[0].result.data.json.message\");\r",
+							"    pm.expect(responseData[0].result.data.json.message).to.equal(\"智能体及其关联记录删除成功\");\r",
+							"});\r",
+							"\r",
+							"// 5. 计算响应时间 & TTFB，格式化并断言\r",
+							"const responseTimeMs = pm.response.responseTime; // 整个请求耗时 (ms)\r",
+							"\r",
+							"// 格式化：显示 “x分 y.yy秒”（不足1分钟则“0分 y.yy秒”）\r",
+							"function formatMinSec(ms) {\r",
+							"    const totalSeconds = ms / 1000;\r",
+							"    const minutes = Math.floor(totalSeconds / 60);\r",
+							"    const seconds = totalSeconds - minutes * 60; // 保留小数\r",
+							"    return `${minutes}分 ${seconds.toFixed(2)}秒`;\r",
+							"}\r",
+							"\r",
+							"// 断言响应时间是合法数字且大于0，并展示格式化结果\r",
+							"pm.test(`响应总时间: ${formatMinSec(responseTimeMs)}（${responseTimeMs} ms）`, function () {\r",
+							"    pm.expect(responseTimeMs).to.be.a(\"number\");\r",
+							"    pm.expect(responseTimeMs).to.be.above(0);\r",
+							"});\r",
+							""
+						],
+						"type": "text/javascript"
+					}
+				}
+			],
+			"request": {
+				"method": "POST",
+				"header": [
+					{
+						"key": "Accept",
+						"value": "*/*",
+						"type": "text"
+					},
+					{
+						"key": "Accept-Language",
+						"value": "zh-CN,zh;q=0.9",
+						"type": "text"
+					},
+					{
+						"key": "Connection",
+						"value": "keep-alive",
+						"type": "text"
+					},
+					{
+						"key": "Origin",
+						"value": "http://{{frontIp}}:{{frontPort}}",
+						"type": "text"
+					},
+					{
+						"key": "Referer",
+						"value": "http://{{frontIp}}:{{frontPort}}/login",
+						"type": "text"
+					},
+					{
+						"key": "User-Agent",
+						"value": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/134.0.0.0 Safari/537.36",
+						"type": "text"
+					},
+					{
+						"key": "content-type",
+						"value": "application/json",
+						"type": "text"
+					},
+					{
+						"key": "Cookie",
+						"value": "token={{token}}",
+						"type": "text"
+					}
+				],
+				"body": {
+					"mode": "raw",
+					"raw": "{\r\n\t\"0\": {\r\n\t\t\"json\": {\r\n\t\t\t\"knowledgeBaseId\": {{knowledgeBaseId}}\r\n\t\t}\r\n\t}\r\n}"
+				},
+				"url": {
+					"raw": "http://{{frontIp}}:{{frontPort}}/api/trpc/knowledge.deleteKnowledgeBase?batch=1",
+					"protocol": "http",
+					"host": [
+						"{{frontIp}}"
+					],
+					"port": "{{frontPort}}",
+					"path": [
+						"api",
+						"trpc",
+						"knowledge.deleteKnowledgeBase"
+					],
+					"query": [
+						{
+							"key": "batch",
+							"value": "1"
+						}
+					]
+				}
+			},
+			"response": []
+		}
+	]
+}

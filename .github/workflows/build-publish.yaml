@@ -167,7 +167,7 @@ jobs:
           echo "REDIS_PASSWORD=usaveh!" >> .env.test
           echo "REDIS_DB=0" >> .env.test
           echo "JWT_SECRET=3x@mpl3!s3cR3tK3y!F0rJWTt0ken$" >> .env.test
-          echo "REMOTE_URL=http://115.27.162.64:7861" >> .env.test
+          echo "REMOTE_URL=http://10.129.227.177:7861" >> .env.test
           echo "UPLOAD_FILE_URL=http://115.27.162.65:8085" >> .env.test
           echo "API_KEY=nk-HuaZheNan_zP5yIa9lmH4H" >> .env.test
           echo "NEXTCHAT_URL=https://chat.noc.pku.edu.cn/api/openai/v1/chat/completions" >> .env.test
