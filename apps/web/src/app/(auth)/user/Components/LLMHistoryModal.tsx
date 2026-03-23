@@ -297,16 +297,18 @@ const StyledList = styled(List)<ListProps<Conversation>>`
 
       .action-icons {
         display: flex;
-        gap: 12px;
         visibility: hidden;
 
         .icon-btn {
           color: #999;
           font-size: 16px;
           transition: color 0.2s;
+          padding: 16px; /* 扩大点击范围 */
+          border-radius: 12px; /* 增加圆角以适配视觉效果 */
 
           &:hover {
             color: ${DEFAULT_PRIMARY_COLOR};
+            background-color: #f2f2f2; /* 增加hover背景色以提示点击区域 */
           }
         }
       }

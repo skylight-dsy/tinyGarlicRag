@@ -173,11 +173,13 @@ const AgentHistoryModal: React.FC<AgentHistoryModalProps> = ({
                   setCurrentAgentId(agent.id);
                 }}
               >
-                <Checkbox
-                  checked={selectedAgentIds.includes(agent.id)}
-                  onClick={(e) => e.stopPropagation()}
-                  onChange={() => handleSelectAgent(agent.id)}
-                />
+                <div onClick={(e) => e.stopPropagation()}>
+                  <Checkbox
+                    checked={selectedAgentIds.includes(agent.id)}
+                    onClick={(e) => e.stopPropagation()}
+                    onChange={() => handleSelectAgent(agent.id)}
+                  />
+                </div>
                 <div className="content">
                   <div className="title">
                     <Space>
@@ -274,11 +276,13 @@ const AgentHistoryModal: React.FC<AgentHistoryModalProps> = ({
                 key={conversation.id}
                 onClick={() => handleAgentConversationClick(currentAgent!.id, conversation.id)}
               >
-                <Checkbox
-                  checked={selectedConvIds.includes(conversation.id)}
-                  onClick={(e) => e.stopPropagation()}
-                  onChange={() => handleSelectConv(conversation.id)}
-                />
+                <div onClick={(e) => e.stopPropagation()}>
+                  <Checkbox
+                    checked={selectedConvIds.includes(conversation.id)}
+                    onClick={(e) => e.stopPropagation()}
+                    onChange={() => handleSelectConv(conversation.id)}
+                  />
+                </div>
                 <div className="conversation-main">
                   <MessageOutlined className="icon" />
                   <div className="title">{conversation.name}</div>
@@ -379,7 +383,7 @@ const AgentList = styled.div`
 const AgentItem = styled.div<{ active: boolean }>`
   display: flex;
   align-items: center;
-  padding: 12px 16px;
+  padding: 6px 16px;
   margin: 8px 0;
   cursor: pointer;
   background-color: ${(props) => (props.active ? "#eff6ff" : "transparent")};
@@ -387,6 +391,15 @@ const AgentItem = styled.div<{ active: boolean }>`
 
   &:hover {
     background-color: #f3f4f6;
+  }
+
+  && .ant-checkbox-wrapper {
+    margin: 0 -12px;
+    padding: 16px;
+    border-radius: 12px;
+    &:hover {
+      background-color: #ededed;
+    }
   }
 
   .content {
@@ -480,9 +493,18 @@ const ConversationList = styled.div`
 const ConversationItem = styled.div`
   display: flex;
   align-items: center;
-  padding: 16px 8px;
+  padding: 10px 12px;
   border-bottom: 1px solid #f5f5f5;
   cursor: pointer;
+
+  && .ant-checkbox-wrapper {
+    margin: 0 -10px;
+    padding: 16px;
+    border-radius: 12px;
+    &:hover {
+      background-color: #f2f2f2;
+    }
+  }
 
   .conversation-main {
     flex: 1;
@@ -511,18 +533,20 @@ const ConversationItem = styled.div`
   }
 
   .action-icons {
-    margin-left: 40px;
+    margin-left: 20px;
     display: flex;
-    gap: 12px;
     visibility: hidden;
 
     .icon-btn {
       color: #999;
       font-size: 16px;
       transition: color 0.2s;
+      padding: 16px; /* 扩大点击范围 */
+      border-radius: 12px; /* 增加圆角以适配视觉效果 */
 
       &:hover {
         color: ${DEFAULT_PRIMARY_COLOR};
+        background-color: #f2f2f2; /* 增加hover背景色以提示点击区域 */
       }
     }
   }
