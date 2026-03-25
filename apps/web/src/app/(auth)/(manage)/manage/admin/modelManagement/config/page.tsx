@@ -177,6 +177,8 @@ export default function ConfigModelPage() {
           message.success(result.message);
           if (action === "delete") {
             router.push("/manage/admin/modelManagement");
+          } else {
+            refetchModel();
           }
         } catch (error: any) {
           message.error(error.message || "操作失败");

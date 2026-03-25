@@ -61,6 +61,7 @@ const TextAreaWithButton: React.FC<TextAreaWithButtonProps> = ({
     envVariables,
     selectedKnowledgeBase,
     modelName,
+    showReport,
   });
 
   const { isImage, handleBeforeUpload } = useFileUpload(uploadedFiles, setUploadedFiles, modelName);

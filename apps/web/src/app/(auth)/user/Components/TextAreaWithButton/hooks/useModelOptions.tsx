@@ -21,7 +21,8 @@ interface EnvVariables {
 interface UseModelOptionsParams {
   envVariables: EnvVariables;
   selectedKnowledgeBase: number | null;
-  modelName?: string; // ✅ 新增：传入的 modelName
+  modelName?: string;
+  showReport?: boolean;
 }
 
 interface UseModelOptionsReturn {
@@ -32,10 +33,12 @@ interface UseModelOptionsReturn {
 export function useModelOptions({
   envVariables,
   selectedKnowledgeBase,
-  modelName, // ✅ 接收 modelName
+  modelName,
+  showReport,
 }: UseModelOptionsParams): UseModelOptionsReturn {
   const { data: userLLMModels } = trpc.user.getUserModels.useQuery({ type: "llm" });
   const { data: userAgentModels } = trpc.user.getUserModels.useQuery({ type: "agent" });
+  const { data: userReportModels } = trpc.user.getUserModels.useQuery({ type: "report" });
 
   // 基础直接模型选项 - ✅ 修改顺序：MODEL_V3 > MODEL_R1 > LLM_R1
   const baseDirectOptions: OptionType[] = useMemo(() => {
@@ -116,8 +119,27 @@ export function useModelOptions({
     }));
   }, [userAgentModels]);
 
+  // 用户自定义 Report 模型
+  const userReportOptions: OptionType[] = useMemo(() => {
+    if (!userReportModels?.models) return [];
+
+    return userReportModels.models.map((model) => ({
+      value: model.modelName,
+      label: (
+        <Tooltip title={`${model.name} (自定义)`}>
+          {formatModelLabel(model.name)}
+        </Tooltip>
+      ),
+    }));
+  }, [userReportModels]);
+
   // 最终选项
   const selectOptions: OptionType[] = useMemo(() => {
+    // 智慧报告模式
+    if (showReport) {
+      return [...llmOptions, ...userReportOptions];
+    }
+
     // 智能体模式下的选项
     if (selectedKnowledgeBase) {
       return [...llmOptions, ...userAgentOptions];
@@ -147,9 +169,11 @@ export function useModelOptions({
       };
     });
   }, [
+    showReport,
     selectedKnowledgeBase,
     llmOptions,
     userAgentOptions,
+    userReportOptions,
     baseDirectOptions,
     dynamicModelOptions,
     userLLMOptions,

@@ -1,8 +1,12 @@
 "use client";
-import { Button, Empty, Modal, Skeleton, Table, Tag } from "antd";
+import { CloseOutlined } from "@ant-design/icons";
+import { Button, Collapse, Drawer, Empty, Modal, Skeleton, Table, Tag } from "antd";
 import { Typography } from "antd";
 import type { ColumnsType } from "antd/es/table";
 import React, { useState } from "react";
+import ReactMarkdown from "react-markdown";
+import remarkGfm from "remark-gfm";
+import GarlicLogo from "src/icons/garlicLogo";
 import styled from "styled-components";
 
 import EllipsisTableCell from "./EllipsisTableCell";
@@ -43,6 +47,73 @@ const StyledGrayText = styled.span`
   font-weight: 500;
 `;
 
+const DrawerHeader = styled.div`
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 16px 24px;
+  border-bottom: 1px solid #f0f0f0;
+  font-size: 16px;
+  font-weight: 500;
+`;
+
+const DrawerTitle = styled.span`
+  font-size: 16px;
+  font-weight: 500;
+`;
+
+const DrawerBody = styled.div`
+  padding: 24px;
+  overflow-y: auto;
+  height: calc(100vh - 57px);
+`;
+
+const UserQuestionLabel = styled.div`
+  font-size: 13px;
+  color: #999;
+  margin-bottom: 6px;
+`;
+
+const UserQuestion = styled.div`
+  font-size: 18px;
+  font-weight: 500;
+  color: ${PRIMARY_COLOR};
+  margin-bottom: 20px;
+`;
+
+const BotAvatar = styled.div`
+  width: 40px;
+  height: 40px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: 8px;
+
+  svg {
+    width: 36px;
+    height: 36px;
+  }
+`;
+
+const AnswerCard = styled.div`
+  background: #fff;
+  border: 1px solid #f0f0f0;
+  border-radius: 8px;
+  padding: 16px 20px;
+  margin-bottom: 16px;
+`;
+
+const MarkdownWrapper = styled.div`
+  font-size: 14px;
+  line-height: 1.8;
+  color: #333;
+
+  p { margin: 0 0 8px; }
+  ul, ol { padding-left: 20px; margin: 8px 0; }
+  li { margin-bottom: 4px; }
+  strong { font-weight: 600; }
+`;
+
 export default function QuestionTable({
   data,
   loading,
@@ -56,8 +127,22 @@ export default function QuestionTable({
   const [modalText, setModalText] = useState("");
   const [modalTitle, setModalTitle] = useState("");
 
-  const renderCellWithModal = (text: string, label: string) => {
+  const [drawerOpen, setDrawerOpen] = useState(false);
+  const [drawerRecord, setDrawerRecord] = useState<any>(null);
+
+  const renderCellWithModal = (text: string, label: string, record?: any) => {
     if (!text || text === "/") return <Text type="secondary">/</Text>;
+    if (label === "答案") {
+      return (
+        <EllipsisTableCell
+          text={text}
+          onClick={() => {
+            setDrawerRecord(record);
+            setDrawerOpen(true);
+          }}
+        />
+      );
+    }
     return (
       <EllipsisTableCell
         text={text}
@@ -88,7 +173,7 @@ export default function QuestionTable({
       title: "答案",
       dataIndex: "answer",
       width: 280,
-      render: (text) => renderCellWithModal(text, "答案"),
+      render: (text, record) => renderCellWithModal(text, "答案", record),
     },
     {
       title: "专家答复",
@@ -175,6 +260,54 @@ export default function QuestionTable({
           {modalText}
         </Text>
       </Modal>
+
+      {/* 答案详情抽屉 */}
+      <Drawer
+        open={drawerOpen}
+        onClose={() => setDrawerOpen(false)}
+        width={660}
+        closable={false}
+        styles={{ body: { padding: 0 } }}
+      >
+        <DrawerHeader>
+          <DrawerTitle>聊天记录</DrawerTitle>
+          {/* eslint-disable-next-line @stylistic/max-len */}
+          <CloseOutlined onClick={() => setDrawerOpen(false)} style={{ cursor: "pointer", fontSize: 16, color: "#666" }} />
+        </DrawerHeader>
+        {drawerRecord && (
+          <DrawerBody>
+            <UserQuestionLabel>用户提问</UserQuestionLabel>
+            <UserQuestion>{drawerRecord.question}</UserQuestion>
+
+            <BotAvatar><GarlicLogo /></BotAvatar>
+            <AnswerCard>
+              <MarkdownWrapper>
+                <ReactMarkdown remarkPlugins={[remarkGfm]}>
+                  {drawerRecord.answer || ""}
+                </ReactMarkdown>
+              </MarkdownWrapper>
+            </AnswerCard>
+
+            {drawerRecord.expertAnswer && drawerRecord.expertAnswer !== "/" && (
+              <Collapse
+                ghost
+                style={{ marginTop: 16 }}
+                items={[{
+                  key: "detail",
+                  label: "查看详细信息",
+                  children: (
+                    <MarkdownWrapper>
+                      <ReactMarkdown remarkPlugins={[remarkGfm]}>
+                        {drawerRecord.expertAnswer}
+                      </ReactMarkdown>
+                    </MarkdownWrapper>
+                  ),
+                }]}
+              />
+            )}
+          </DrawerBody>
+        )}
+      </Drawer>
     </>
   );
 }

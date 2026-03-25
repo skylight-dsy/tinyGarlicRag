@@ -7,7 +7,7 @@ import { z } from "zod";
 
 export const getUserModels = authProcedure
   .input(z.object({
-    type: z.enum(["llm", "agent"]).optional(), // 可选的类型过滤
+    type: z.enum(["llm", "agent", "report"]).optional(),
   }))
   .output(z.object({
     models: z.array(z.object({
@@ -39,6 +39,7 @@ export const getUserModels = authProcedure
       if (!input.type) return true;
       if (input.type === "llm") return model.permissionLLM;
       if (input.type === "agent") return model.permissionAgent;
+      if (input.type === "report") return model.permissionReport;
       return true;
     });
 
