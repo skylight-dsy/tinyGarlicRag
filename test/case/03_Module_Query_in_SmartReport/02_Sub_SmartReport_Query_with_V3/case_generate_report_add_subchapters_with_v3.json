@@ -1,0 +1,975 @@
+{
+  "info": {
+    "_postman_id": "d9b5aa36-ab57-41e1-b57a-3508c6fc1972",
+    "name": "case_add_sub_chapters",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "_exporter_id": "43526945",
+    "_collection_link": "https://go.postman.co/collection/43526945-d9b5aa36-ab57-41e1-b57a-3508c6fc1972?source=collection_link"
+  },
+  "item": [
+    {
+      "name": "createReportConversation",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "// 解析返回数据\r",
+              "const response = pm.response.json();\r",
+              "const json = response[0].result.data.json;\r",
+              "\r",
+              "pm.test(\"Status code is 200\", function () {\r",
+              "    pm.response.to.have.status(200);\r",
+              "});\r",
+              "\r",
+              "pm.test(\"Validate status and message\", function () {\r",
+              "    pm.expect(json.status).to.eql(\"success\");\r",
+              "    pm.expect(json.message).to.eql(\"智慧报告会话创建成功\");\r",
+              "});\r",
+              "\r",
+              "pm.test(\"conversationId should not be empty\", function () {\r",
+              "    pm.expect(json.conversationId).to.be.a(\"string\").and.not.empty; \r",
+              "    // 设置为 Collection 变量\r",
+              "    pm.globals.set(\"conversationId\", json.conversationId);\r",
+              "    \r",
+              "    console.log(\"提取的 conversationId:\", json.conversationId);\r",
+              "});\r",
+              "\r",
+              "pm.test(\"dialogID should not be empty\", function () {\r",
+              "    pm.expect(json.dialogID).to.be.a(\"string\").and.not.empty;\r",
+              "    console.log(\"dialogID:\", json.dialogID);\r",
+              "    // 设置为全局变量\r",
+              "    pm.globals.set(\"dialogID\", json.dialogID);\r",
+              "});\r",
+              "\r",
+              "pm.test(\"Validate llmId contains deepseek-v3 | 当前 llmId: \" + json.llmId, function () {\r",
+              "    pm.expect(json.llmId).to.include(\"deepseek-v3\");\r",
+              "    pm.globals.set(\"llmId\", json.llmId);\r",
+              "    console.log(\"当前 llmId:\", json.llmId);\r",
+              "\r",
+              "});\r",
+              "\r",
+              "pm.test(`Validate create conversation`, function () {\r",
+              "    const knowledgeBaseId = json.knowledgeBaseId;\r",
+              "    pm.globals.set(\"knowledgeBaseId\", knowledgeBaseId);\r",
+              "    console.log(\"knowledgeBaseId\",json.knowledgeBaseId);\r",
+              "\r",
+              "});\r",
+              "\r",
+              "pm.test(\"Validate isDirectModelConversation is false\", function () {\r",
+              "    pm.expect(json.isDirectModelConversation).to.be.false;\r",
+              "    console.log(\"isDirectModelConversation 校验结果:\", json.isDirectModelConversation === false);\r",
+              "});"
+            ],
+            "type": "text/javascript",
+            "packages": {},
+            "requests": {}
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "*/*"
+          },
+          {
+            "key": "Accept-Language",
+            "value": "zh-CN,zh;q=0.9"
+          },
+          {
+            "key": "Cache-Control",
+            "value": "no-cache"
+          },
+          {
+            "key": "Connection",
+            "value": "keep-alive"
+          },
+          {
+            "key": "Origin",
+            "value": "http://{{frontIp}}:{{frontPort}}"
+          },
+          {
+            "key": "Pragma",
+            "value": "no-cache"
+          },
+          {
+            "key": "Referer",
+            "value": "http://{{frontIp}}:{{frontPort}}/user"
+          },
+          {
+            "key": "User-Agent",
+            "value": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/145.0.0.0 Safari/537.36"
+          },
+          {
+            "key": "content-type",
+            "value": "application/json"
+          },
+          {
+            "key": "Cookie",
+            "value": "token={{token}}"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\r\n    \"0\": {\r\n        \"json\": {\r\n            \"conversationName\": \"智慧报告对话\",\r\n            \"llmId\": \"deepseek-v3-250324\"\r\n        }\r\n    }\r\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": {
+          "raw": "http://{{frontIp}}:{{frontPort}}/api/trpc/chat.createReportConversation?batch=1",
+          "protocol": "http",
+          "host": [
+            "{{frontIp}}"
+          ],
+          "port": "{{frontPort}}",
+          "path": [
+            "api",
+            "trpc",
+            "chat.createReportConversation"
+          ],
+          "query": [
+            {
+              "key": "batch",
+              "value": "1"
+            }
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "createReport",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "// 解析返回结构\r",
+              "const response = pm.response.json();\r",
+              "const json = response[0].result.data.json;\r",
+              "const outline = json.outline;\r",
+              "\r",
+              "pm.test(\"Status code is 200\", function () {\r",
+              "    pm.response.to.have.status(200);\r",
+              "});\r",
+              "\r",
+              "pm.test(\"Response time is within 30s\", function () {\r",
+              "    pm.expect(pm.response.responseTime).to.be.below(30000);\r",
+              "});\r",
+              "\r",
+              "pm.test(\"First-level titles must be unique\", function () {\r",
+              "    const titles = outline.map(item => item.title);\r",
+              "    const uniqueTitles = new Set(titles);\r",
+              "    pm.expect(uniqueTitles.size).to.eql(titles.length);\r",
+              "});\r",
+              "\r",
+              "//校验每个一级标题结构 + 至少1个 section\r",
+              "pm.test(\"Validate first-level structure\", function () {\r",
+              "    outline.forEach((item, index) => {\r",
+              "\r",
+              "        // 标题非空\r",
+              "        pm.expect(item.title, `一级标题为空 - index:${index}`)\r",
+              "            .to.be.a(\"string\").and.not.empty;\r",
+              "\r",
+              "        // 标题不能包含非法词\r",
+              "        pm.expect(item.title.toLowerCase())\r",
+              "            .to.not.include(\"undefined\")\r",
+              "            .and.not.include(\"null\");\r",
+              "\r",
+              "        // sections 必须存在且至少1个\r",
+              "        pm.expect(item.sections, `sections 缺失 - ${item.title}`)\r",
+              "            .to.be.an(\"array\").that.is.not.empty;\r",
+              "    });\r",
+              "});\r",
+              "\r",
+              "//校验每个二级结构内容\r",
+              "pm.test(\"Validate section structure and content\", function () {\r",
+              "    outline.forEach((item) => {\r",
+              "        item.sections.forEach((section) => {\r",
+              "\r",
+              "            // 二级标题非空\r",
+              "            pm.expect(section.title, `二级标题为空 - ${item.title}`)\r",
+              "                .to.be.a(\"string\").and.not.empty;\r",
+              "\r",
+              "            // 标题不能包含非法词\r",
+              "            pm.expect(section.title.toLowerCase())\r",
+              "                .to.not.include(\"undefined\")\r",
+              "                .and.not.include(\"null\");\r",
+              "\r",
+              "            // 内容非空\r",
+              "            pm.expect(section.content, `内容为空 - ${section.title}`)\r",
+              "                .to.be.a(\"string\").and.not.empty;\r",
+              "\r",
+              "            // 内容长度校验（防止空壳生成）\r",
+              "            pm.expect(section.content.length, `内容过短 - ${section.title}`)\r",
+              "                .to.be.above(10);\r",
+              "        });\r",
+              "    });\r",
+              "});\r",
+              "\r",
+              "\r",
+              "//核心章节存在性校验\r",
+              "pm.test(\"Core sections exist (引言 / 结论)\", function () {\r",
+              "    const titles = outline.map(item => item.title);\r",
+              "    pm.expect(titles).to.include(\"引言\");\r",
+              "    pm.expect(titles).to.include(\"结论\");\r",
+              "});\r",
+              "\r",
+              "\r",
+              "//至少包含 5 个一级大纲\r",
+              "pm.test(\"Outline depth validation (>=5)\", function () {\r",
+              "    pm.expect(outline.length).to.be.at.least(5);\r",
+              "});\r",
+              "\r",
+              "\r",
+              "//输出统计信息到 Results\r",
+              "pm.test(\r",
+              "    \"Outline summary | 一级标题数量: \" +\r",
+              "    outline.length +\r",
+              "    \" | 响应时间: \" +\r",
+              "    (pm.response.responseTime / 1000).toFixed(2) + \"s\",\r",
+              "    function () {\r",
+              "        pm.expect(true).to.be.true;\r",
+              "    }\r",
+              ");\r",
+              "\r",
+              "// 提取 title = \"标题\" 的 content，并设置为变量 papertitle\r",
+              "const target = outline.find(item => item.title === \"标题\");\r",
+              "\r",
+              "if (target && target.sections && target.sections.length > 0) {\r",
+              "    const paperTitle = target.sections[0].content;\r",
+              "    pm.globals.set(\"papertitle\", paperTitle);\r",
+              "    // 在 console 打印\r",
+              "    console.log(\"papertitle:\", paperTitle);\r",
+              "} else {\r",
+              "    console.log(\"未找到 title=标题 的内容\");\r",
+              "}\r",
+              "\r",
+              "const intro = outline.find(item => item.title === \"引言\");\r",
+              "\r",
+              "if (intro && intro.sections) {\r",
+              "\r",
+              "    intro.sections.forEach(section => {\r",
+              "\r",
+              "        let varName = \"\";\r",
+              "\r",
+              "        // 按 title 简写变量名\r",
+              "        if (section.title === \"研究背景\") {\r",
+              "            varName = \"intro_bg\";\r",
+              "        } else if (section.title === \"问题陈述\") {\r",
+              "            varName = \"intro_problem\";\r",
+              "        } else if (section.title === \"研究目标\") {\r",
+              "            varName = \"intro_goal\";\r",
+              "        }\r",
+              "\r",
+              "        if (varName) {\r",
+              "            pm.globals.set(varName, section.content);\r",
+              "            console.log(varName + \":\", section.content);\r",
+              "        }\r",
+              "\r",
+              "    });\r",
+              "\r",
+              "} else {\r",
+              "    console.log(\"未找到 引言 结构\");\r",
+              "}"
+            ],
+            "type": "text/javascript",
+            "packages": {},
+            "requests": {}
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "*/*"
+          },
+          {
+            "key": "Accept-Language",
+            "value": "zh-CN,zh;q=0.9"
+          },
+          {
+            "key": "Cache-Control",
+            "value": "no-cache"
+          },
+          {
+            "key": "Connection",
+            "value": "keep-alive"
+          },
+          {
+            "key": "Origin",
+            "value": "http://{{frontIp}}:{{frontPort}}"
+          },
+          {
+            "key": "Pragma",
+            "value": "no-cache"
+          },
+          {
+            "key": "Referer",
+            "value": "http://{{frontIp}}:{{frontPort}}/user"
+          },
+          {
+            "key": "User-Agent",
+            "value": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/145.0.0.0 Safari/537.36"
+          },
+          {
+            "key": "content-type",
+            "value": "application/json"
+          },
+          {
+            "key": "Cookie",
+            "value": "token={{token}}"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\r\n    \"0\": {\r\n        \"json\": {\r\n            \"query\": \"我是软件技术的研究人员，请帮我生成一份关于AI的行业研究报告，重点分析行业现状、市场规模、竞争格局及未来发展趋势。\",\r\n            \"llmId\": \"{{llmId}}\",\r\n            \"conversationId\": \"{{conversationId}}\"\r\n        }\r\n    }\r\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": {
+          "raw": "http://{{frontIp}}:{{frontPort}}/api/trpc/chat.createReport?batch=1",
+          "protocol": "http",
+          "host": [
+            "{{frontIp}}"
+          ],
+          "port": "{{frontPort}}",
+          "path": [
+            "api",
+            "trpc",
+            "chat.createReport"
+          ],
+          "query": [
+            {
+              "key": "batch",
+              "value": "1"
+            }
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "saveUserConversation",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "// 状态码校验\r",
+              "pm.test(\"Status code is 200\", function () {\r",
+              "    pm.response.to.have.status(200);\r",
+              "});\r",
+              "\r",
+              "// 解析 JSON\r",
+              "let responseJson = pm.response.json();\r",
+              "\r",
+              "pm.test(\"Response structure validation\", function () {\r",
+              "    pm.expect(responseJson).to.be.an(\"array\").that.is.not.empty;\r",
+              "\r",
+              "    const resultData = responseJson[0].result.data.json;\r",
+              "\r",
+              "    pm.expect(resultData).to.have.property(\"id\");\r",
+              "    pm.expect(resultData).to.have.property(\"status\");\r",
+              "    pm.expect(resultData).to.have.property(\"message\");\r",
+              "});\r",
+              "\r",
+              "// 核心字段校验\r",
+              "const saveData = responseJson[0].result.data.json;\r",
+              "\r",
+              "pm.test(\"Validate status is success\", function () {\r",
+              "    pm.expect(saveData.status).to.eql(\"success\");\r",
+              "});\r",
+              "\r",
+              "// 提取 id 为变量\r",
+              "pm.globals.set(\"messageId\", saveData.id);\r",
+              "console.log(\"messageId:\", saveData.id);\r",
+              "\r",
+              "// 输出 message 到 Results\r",
+              "pm.test(\"message: \" + saveData.message, function () {\r",
+              "    pm.expect(true).to.be.true;\r",
+              "});"
+            ],
+            "type": "text/javascript",
+            "packages": {},
+            "requests": {}
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "*/*"
+          },
+          {
+            "key": "Accept-Language",
+            "value": "zh-CN,zh;q=0.9"
+          },
+          {
+            "key": "Cache-Control",
+            "value": "no-cache"
+          },
+          {
+            "key": "Connection",
+            "value": "keep-alive"
+          },
+          {
+            "key": "Origin",
+            "value": "http://{{frontIp}}:{{frontPort}}"
+          },
+          {
+            "key": "Pragma",
+            "value": "no-cache"
+          },
+          {
+            "key": "Referer",
+            "value": "http://{{frontIp}}:{{frontPort}}/user"
+          },
+          {
+            "key": "User-Agent",
+            "value": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/145.0.0.0 Safari/537.36"
+          },
+          {
+            "key": "content-type",
+            "value": "application/json"
+          },
+          {
+            "key": "Cookie",
+            "value": "token={{token}}"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\r\n    \"0\": {\r\n        \"json\": {\r\n            \"answer\": \"\",\r\n            \"question\": \"我是计算机的研究人员，请帮我生成一份关于AI的行业研究报告，重点分析行业现状、市场规模、竞争格局及未来发展趋势。\",\r\n            \"knowledgeBaseName\": \"智慧报告\",\r\n            \"conversationId\": \"{{conversationId}}\",\r\n            \"report\": {\r\n                \"outline\": [\r\n                    {\r\n                        \"title\": \"标题\",\r\n                        \"sections\": [\r\n                            {\r\n                                \"title\": \"标题\",\r\n                                \"content\": \"{{papertitle}}\"\r\n                            }\r\n                        ]\r\n                    },\r\n                    {\r\n                        \"title\": \"引言\",\r\n                        \"sections\": [\r\n                            {\r\n                                \"title\": \"研究背景\",\r\n                                \"content\": \"介绍人工智能的发展历程、技术突破、经济与社会影响及全球AI产业化趋势，说明AI技术在多行业转型升级中的核心作用。\"\r\n                            },\r\n                            {\r\n                                \"title\": \"问题陈述\",\r\n                                \"content\": \"阐明当前AI产业在迅速扩展中面临的主要问题，如技术壁垒、市场规范、竞争加剧及监管挑战等。\"\r\n                            },\r\n                            {\r\n                                \"title\": \"研究目标\",\r\n                                \"content\": \"明确本研究聚焦于分析AI行业现状、市场规模、行业竞争格局及未来发展趋势，旨在为行业参与者和政策制定者提供决策参考。\"\r\n                            }\r\n                        ]\r\n                    },\r\n                    {\r\n                        \"title\": \"文献综述\",\r\n                        \"sections\": [\r\n                            {\r\n                                \"title\": \"理论基础\",\r\n                                \"content\": \"梳理AI产业相关理论，包括创新扩散理论、产业生命周期理论、技术革命影响等，建立分析框架。\"\r\n                            },\r\n                            {\r\n                                \"title\": \"研究现状\",\r\n                                \"content\": \"归纳国内外关于AI行业发展的最新研究成果，涵盖技术进步、市场增长、企业格局、政策支持等方面，比较不同地区和领域的发展特征。\"\r\n                            },\r\n                            {\r\n                                \"title\": \"研究空白\",\r\n                                \"content\": \"总结当前文献在综合市场规模评估、竞争格局分析及未来趋势预测等方面的不足，突出本研究切入点。\"\r\n                            }\r\n                        ]\r\n                    },\r\n                    {\r\n                        \"title\": \"研究方法\",\r\n                        \"sections\": [\r\n                            {\r\n                                \"title\": \"研究设计\",\r\n                                \"content\": \"阐述综合运用定量与定性方法的整体研究框架，包括市场调研、案例分析、数据挖掘、专家访谈等。\"\r\n                            },\r\n                            {\r\n                                \"title\": \"数据来源\",\r\n                                \"content\": \"详细说明行业报告、市场数据库、企业财报、专利数据库、政策文件和访谈资料等主要数据采集途径。\"\r\n                            },\r\n                            {\r\n                                \"title\": \"分析方法\",\r\n                                \"content\": \"介绍所选用的数据处理与分析工具，如统计分析、SWOT分析、竞争结构五力模型、回归预测、行业生命周期分析等，论证其适用性。\"\r\n                            }\r\n                        ]\r\n                    },\r\n                    {\r\n                        \"title\": \"结果与分析\",\r\n                        \"sections\": [\r\n                            {\r\n                                \"title\": \"人工智能行业现状与市场规模分析\",\r\n                                \"content\": \"呈现全球及中国AI行业整体发展状况，产业链结构，市场容量和增长速度等详实数据与图表分析。\"\r\n                            },\r\n                            {\r\n                                \"title\": \"人工智能行业竞争格局及未来发展趋势\",\r\n                                \"content\": \"探讨行业主要参与者类型、市场集中度、竞争策略，相较区域市场结构，并分析未来技术、市场、政策等驱动下的发展趋势。\"\r\n                            }\r\n                        ]\r\n                    },\r\n                    {\r\n                        \"title\": \"讨论\",\r\n                        \"sections\": [\r\n                            {\r\n                                \"title\": \"主要发现\",\r\n                                \"content\": \"系统阐释AI行业市场和竞争格局的核心研究结果，探讨其对产业结构及经济形态的深层影响。\"\r\n                            },\r\n                            {\r\n                                \"title\": \"理论贡献\",\r\n                                \"content\": \"指出本研究在AI产业研究领域中的理论突破、补充及创新。\"\r\n                            },\r\n                            {\r\n                                \"title\": \"实践意义\",\r\n                                \"content\": \"分析研究结果对企业战略调整、政策制定、产业投资方向等方面的实际指导价值。\"\r\n                            }\r\n                        ]\r\n                    },\r\n                    {\r\n                        \"title\": \"结论\",\r\n                        \"sections\": [\r\n                            {\r\n                                \"title\": \"研究总结\",\r\n                                \"content\": \"概括本研究主要结论和洞见，重申其理论与现实意义。\"\r\n                            },\r\n                            {\r\n                                \"title\": \"局限性\",\r\n                                \"content\": \"说明研究在数据、方法、范围等方面的局限，指出未覆盖问题。\"\r\n                            },\r\n                            {\r\n                                \"title\": \"未来展望\",\r\n                                \"content\": \"展望AI行业及相关研究的未来发展方向，提出后续深化研究建议。\"\r\n                            }\r\n                        ]\r\n                    }\r\n                ]\r\n            },\r\n            \"modelName\": \"{{llmId}}\"\r\n        }\r\n    }\r\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": {
+          "raw": "http://{{frontIp}}:{{frontPort}}/api/trpc/knowledge.saveUserConversation?batch=1",
+          "protocol": "http",
+          "host": [
+            "{{frontIp}}"
+          ],
+          "port": "{{frontPort}}",
+          "path": [
+            "api",
+            "trpc",
+            "knowledge.saveUserConversation"
+          ],
+          "query": [
+            {
+              "key": "batch",
+              "value": "1"
+            }
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "add_subchapters",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "// 状态码校验\r",
+              "pm.test(\"Status code is 200\", function () {\r",
+              "    pm.response.to.have.status(200);\r",
+              "});\r",
+              "\r",
+              "// 响应时间校验（<300ms）\r",
+              "pm.test(\"Response time is within limit\", function () {\r",
+              "    pm.expect(pm.response.responseTime).to.be.below(300);\r",
+              "});\r",
+              "\r",
+              "// 解析 JSON\r",
+              "let responseJson;\r",
+              "\r",
+              "pm.test(\"Response is valid JSON\", function () {\r",
+              "    responseJson = pm.response.json();\r",
+              "    pm.expect(responseJson).to.be.an(\"array\").that.is.not.empty;\r",
+              "});\r",
+              "\r",
+              "// 结构校验\r",
+              "pm.test(\"Validate response structure\", function () {\r",
+              "    pm.expect(responseJson[0]).to.have.property(\"result\");\r",
+              "    pm.expect(responseJson[0].result).to.have.property(\"data\");\r",
+              "    pm.expect(responseJson[0].result.data).to.have.property(\"json\");\r",
+              "    pm.expect(responseJson[0].result.data.json).to.have.property(\"success\");\r",
+              "});\r",
+              "\r",
+              "// success 字段校验\r",
+              "pm.test(\"Validate success = true\", function () {\r",
+              "    const successValue = responseJson[0].result.data.json.success;\r",
+              "\r",
+              "    pm.expect(successValue).to.be.a(\"boolean\");\r",
+              "    pm.expect(successValue).to.eql(true);\r",
+              "});"
+            ],
+            "type": "text/javascript",
+            "packages": {},
+            "requests": {}
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "*/*"
+          },
+          {
+            "key": "Accept-Language",
+            "value": "zh-CN,zh;q=0.9"
+          },
+          {
+            "key": "Cache-Control",
+            "value": "no-cache"
+          },
+          {
+            "key": "Connection",
+            "value": "keep-alive"
+          },
+          {
+            "key": "Origin",
+            "value": "http://{{frontIp}}:{{frontPort}}"
+          },
+          {
+            "key": "Pragma",
+            "value": "no-cache"
+          },
+          {
+            "key": "Referer",
+            "value": "http://{{frontIp}}:{{frontPort}}/user"
+          },
+          {
+            "key": "User-Agent",
+            "value": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/145.0.0.0 Safari/537.36"
+          },
+          {
+            "key": "content-type",
+            "value": "application/json"
+          },
+          {
+            "key": "Cookie",
+            "value": "token={{token}}"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\r\n    \"0\": {\r\n        \"json\": {\r\n            \"messageId\": {{messageId}},\r\n            \"report\": {\r\n                \"outline\": [\r\n                    {\r\n                        \"title\": \"标题\",\r\n                        \"sections\": [\r\n                            {\r\n                                \"title\": \"标题\",\r\n                                \"content\": \"{{papertitle}}\"\r\n                            }\r\n                        ]\r\n                    },\r\n                    {\r\n                        \"title\": \"引言\",\r\n                        \"sections\": [\r\n                            {\r\n                                \"title\": \"研究背景\",\r\n                                \"content\": \"{{intro_bg}}\"\r\n                            },\r\n                            {\r\n                                \"title\": \"问题陈述\",\r\n                                \"content\": \"{{intro_problem}}\"\r\n                            },\r\n                            {\r\n                                \"title\": \"研究目标\",\r\n                                \"content\": \"{{intro_goal}}\"\r\n                            },\r\n                            {\r\n                                \"title\": \"研究结论\",\r\n                                \"content\": \"阐述本报告最终的研究结论，包括未来发展规划。\"\r\n                            }\r\n                        ]\r\n                    }\r\n                ]\r\n            }\r\n        }\r\n    }\r\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": {
+          "raw": "http://{{frontIp}}:{{frontPort}}/api/trpc/chat.saveReport?batch=1",
+          "protocol": "http",
+          "host": [
+            "{{frontIp}}"
+          ],
+          "port": "{{frontPort}}",
+          "path": [
+            "api",
+            "trpc",
+            "chat.saveReport"
+          ],
+          "query": [
+            {
+              "key": "batch",
+              "value": "1"
+            }
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "generateChapterContent",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test(\"Validate status\", function () {\r",
+              "    pm.response.to.have.status(200);\r",
+              "});\r",
+              "\r",
+              "// 原始响应时间（ms）\r",
+              "const responseTimeMs = pm.response.responseTime;\r",
+              "\r",
+              "// 转换为秒（保留2位小数）\r",
+              "const responseTimeSec = (responseTimeMs / 1000).toFixed(2);\r",
+              "\r",
+              "pm.test(\"Validate response time (<50s)\", function () {\r",
+              "    pm.expect(responseTimeMs).to.be.below(50000);\r",
+              "});\r",
+              "\r",
+              "// 在 Results 中显示秒级时间\r",
+              "pm.test(`Response time: ${responseTimeSec}s`, function () {\r",
+              "    pm.expect(true).to.be.true;\r",
+              "});\r",
+              "\r",
+              "const responseData = pm.response.json();\r",
+              "const json = responseData[0].result.data.json;\r",
+              "\r",
+              "// Check for the presence of titles and non-empty content\r",
+              "const requiredTitles = [\"研究背景\", \"问题陈述\", \"研究目标\", \"研究结论\"];\r",
+              "requiredTitles.forEach(title => {\r",
+              "    const entry = json.find(item => item.title === title);\r",
+              "    pm.test(`Validate content for title: ${title}`, function () {\r",
+              "        pm.expect(entry).to.exist;\r",
+              "        pm.expect(entry.content).to.not.be.empty;\r",
+              "    });\r",
+              "});\r",
+              "\r",
+              "// Markdown 自动转换\r",
+              "let markdown = \"## 一、引言\\n\\n\";\r",
+              "\r",
+              "json.forEach((item, index) => {\r",
+              "    const number = `1.${index + 1}`;\r",
+              "    markdown += `### ${number} ${item.title}\\n`;\r",
+              "    markdown += item.content + \"\\n\\n\";\r",
+              "});\r",
+              "\r",
+              "// 把真实换行转成字符串 \\n\r",
+              "const escapedMarkdown = markdown.replace(/\\n/g, \"\\\\n\");\r",
+              "\r",
+              "// 写入集合变量（保留 \\n 字符串）\r",
+              "pm.globals.set(\"introMarkdown\", escapedMarkdown);\r",
+              "\r",
+              "// Console 输出查看\r",
+              "console.log(\"生成的 Markdown（保留\\\\n）：\\n\", escapedMarkdown);\r",
+              "\r",
+              "pm.test(\"Markdown 格式转换完成\", function () {\r",
+              "    pm.expect(true).to.be.true;\r",
+              "});\r",
+              ""
+            ],
+            "type": "text/javascript",
+            "packages": {},
+            "requests": {}
+          }
+        }
+      ],
+      "protocolProfileBehavior": {
+        "disabledSystemHeaders": {}
+      },
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Accept-Encoding",
+            "value": "gzip, deflate",
+            "type": "text"
+          },
+          {
+            "key": "Accept-Language",
+            "value": "zh-CN,zh;q=0.9",
+            "type": "text"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json",
+            "type": "text"
+          },
+          {
+            "key": "Cookie",
+            "value": "token={{token}}",
+            "type": "text"
+          },
+          {
+            "key": "Host",
+            "value": "{{frontIp}}:{{frontPort}}",
+            "type": "text"
+          },
+          {
+            "key": "Origin",
+            "value": "http://{{frontIp}}:{{frontPort}}",
+            "type": "text"
+          },
+          {
+            "key": "Referer",
+            "value": "http://{{frontIp}}:{{frontPort}}/user",
+            "type": "text"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\r\n    \"0\":{\r\n        \"json\":{\r\n            \"parentDialogId\":\"{{dialogID}}\",\r\n            \"promptContent\":{\r\n                \"paperTitle\":\"{{papertitle}}\",\r\n                \"chapterTitle\":\"引言\",\r\n                \"sections\":[\r\n                    {\r\n                        \"title\":\"研究背景\",\r\n                        \"content\":\"{{intro_bg}}\"\r\n                    },\r\n                    {\r\n                        \"title\":\"问题陈述\",\r\n                        \"content\":\"{{intro_problem}}\"\r\n                    },\r\n                    {\r\n                        \"title\":\"研究目标\",\r\n                        \"content\":\"{{intro_goal}}\"\r\n                    },\r\n                    {\r\n                        \"title\": \"研究结论\",\r\n                        \"content\": \"阐述本报告最终的研究结论，包括未来发展规划。\"\r\n                    }\r\n                ]\r\n            },\r\n            \"knowledgeBaseIdList\":[],\r\n            \"existingReportContent\":\"\"\r\n        }\r\n    }\r\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": {
+          "raw": "http://{{frontIp}}:{{frontPort}}/api/trpc/chat.generateChapterContent?batch=1",
+          "protocol": "http",
+          "host": [
+            "{{frontIp}}"
+          ],
+          "port": "{{frontPort}}",
+          "path": [
+            "api",
+            "trpc",
+            "chat.generateChapterContent"
+          ],
+          "query": [
+            {
+              "key": "batch",
+              "value": "1"
+            }
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "saveEssay",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "// 状态码\r",
+              "pm.test(\"Status code is 200\", function () {\r",
+              "    pm.response.to.have.status(200);\r",
+              "});\r",
+              "\r",
+              "// 响应时间\r",
+              "pm.test(\"Response time < 200ms\", function () {\r",
+              "    pm.expect(pm.response.responseTime).to.be.below(200);\r",
+              "});\r",
+              "\r",
+              "// 解析 JSON\r",
+              "let responseJson;\r",
+              "\r",
+              "pm.test(\"Response must be valid JSON array\", function () {\r",
+              "    responseJson = pm.response.json();\r",
+              "    pm.expect(responseJson).to.be.an(\"array\").that.is.not.empty;\r",
+              "});\r",
+              "\r",
+              "pm.test(\"All success is true\", function () {\r",
+              "    const res = pm.response.json();\r",
+              "    res.forEach(item => {\r",
+              "        pm.expect(item.result.data.json.success).to.eql(true);\r",
+              "    });\r",
+              "});"
+            ],
+            "type": "text/javascript",
+            "packages": {},
+            "requests": {}
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "*/*"
+          },
+          {
+            "key": "Accept-Language",
+            "value": "zh-CN,zh;q=0.9"
+          },
+          {
+            "key": "Cache-Control",
+            "value": "no-cache"
+          },
+          {
+            "key": "Connection",
+            "value": "keep-alive"
+          },
+          {
+            "key": "Origin",
+            "value": "http://{{frontIp}}:{{frontPort}}"
+          },
+          {
+            "key": "Pragma",
+            "value": "no-cache"
+          },
+          {
+            "key": "Referer",
+            "value": "http://{{frontIp}}:{{frontPort}}/user"
+          },
+          {
+            "key": "User-Agent",
+            "value": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/145.0.0.0 Safari/537.36"
+          },
+          {
+            "key": "content-type",
+            "value": "application/json"
+          },
+          {
+            "key": "Cookie",
+            "value": "token={{token}}"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\r\n    \"0\": {\r\n        \"json\": {\r\n            \"messageId\": {{messageId}},\r\n            \"essay\": \"{{introMarkdown}}\"\r\n        }\r\n    },\r\n    \"1\": {\r\n        \"json\": {\r\n            \"messageId\": {{messageId}},\r\n            \"essay\": \"{{introMarkdown}}\"\r\n        }\r\n    }\r\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": {
+          "raw": "http://{{frontIp}}:{{frontPort}}/api/trpc/chat.saveEssay,chat.saveEssay?batch=1",
+          "protocol": "http",
+          "host": [
+            "{{frontIp}}"
+          ],
+          "port": "{{frontPort}}",
+          "path": [
+            "api",
+            "trpc",
+            "chat.saveEssay,chat.saveEssay"
+          ],
+          "query": [
+            {
+              "key": "batch",
+              "value": "1"
+            }
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "delete_Conversation",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test(\"Status code is 200\", function () {\r",
+              "    pm.response.to.have.status(200);\r",
+              "});\r",
+              "\r",
+              "// 解析返回数据\r",
+              "let res = pm.response.json()[0].result.data.json;\r",
+              "\r",
+              "// 断言 status\r",
+              "pm.test(\"status 返回为：success\", function () {\r",
+              "    pm.expect(res.status).to.eql(\"success\");\r",
+              "});\r",
+              "\r",
+              "// 获取响应时间并转换为分钟\r",
+              "let responseTimeMs = pm.response.responseTime;\r",
+              "let responseTimeMin = (responseTimeMs / 60000).toFixed(4);\r",
+              "\r",
+              "// 输出到 results\r",
+              "pm.test(\"响应耗时：\" + responseTimeMin + \" 分钟\", function () {\r",
+              "    pm.expect(true).to.eql(true);\r",
+              "});\r",
+              "\r",
+              "// 断言 message 是否正确\r",
+              "pm.test(\"message 返回值：\" + res.message, function () {\r",
+              "    pm.expect(res.message).to.eql(\"对话删除成功\");\r",
+              "});"
+            ],
+            "type": "text/javascript",
+            "packages": {},
+            "requests": {}
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "*/*"
+          },
+          {
+            "key": "Accept-Language",
+            "value": "zh-CN,zh;q=0.9"
+          },
+          {
+            "key": "Cache-Control",
+            "value": "no-cache"
+          },
+          {
+            "key": "Connection",
+            "value": "keep-alive"
+          },
+          {
+            "key": "Origin",
+            "value": "http://{{frontIp}}:{{frontPort}}"
+          },
+          {
+            "key": "Pragma",
+            "value": "no-cache"
+          },
+          {
+            "key": "Referer",
+            "value": "http://{{frontIp}}:{{frontPort}}/user"
+          },
+          {
+            "key": "User-Agent",
+            "value": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/145.0.0.0 Safari/537.36"
+          },
+          {
+            "key": "content-type",
+            "value": "application/json"
+          },
+          {
+            "key": "Cookie",
+            "value": "token={{token}}"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\r\n    \"0\": {\r\n        \"json\": {\r\n            \"conversationId\": \"{{conversationId}}\"\r\n        }\r\n    }\r\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": {
+          "raw": "http://{{frontIp}}:{{frontPort}}/api/trpc/chat.deleteConversation?batch=1",
+          "protocol": "http",
+          "host": [
+            "{{frontIp}}"
+          ],
+          "port": "{{frontPort}}",
+          "path": [
+            "api",
+            "trpc",
+            "chat.deleteConversation"
+          ],
+          "query": [
+            {
+              "key": "batch",
+              "value": "1"
+            }
+          ]
+        }
+      },
+      "response": []
+    }
+  ]
+}

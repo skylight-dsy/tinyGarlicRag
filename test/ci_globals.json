@@ -31,6 +31,16 @@
       "type": "string"
     },
     {
+      "key": "KB_name",
+      "value": "test_KB",
+      "type": "string"
+    },
+    {
+      "key": "KB_description",
+      "value": "test_description",
+      "type": "string"
+    },
+    {
       "key": "remoteId",
       "value": "\"\"",
       "type": "string"
@@ -76,6 +86,46 @@
     {
       "key": "api_key",
       "value": "-1",
+      "type": "string"
+    },
+    {
+      "key": "llmId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "dialogID",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "papertitle",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "intro_bg",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "intro_problem",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "intro_goal",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "messageId",
+      "value": "",
+      "type": "default"
+    },
+    {
+      "key": "introMarkdown",
+      "value": "",
       "type": "string"
     }
   ],

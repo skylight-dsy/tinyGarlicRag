@@ -1,0 +1,387 @@
+{
+  "info": {
+    "_postman_id": "7a56021c-3f47-4ebe-b74e-3cc23082b82b",
+    "name": "Post_handle",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "_exporter_id": "43526945",
+    "_collection_link": "https://go.postman.co/collection/43526945-7a56021c-3f47-4ebe-b74e-3cc23082b82b?source=collection_link"
+  },
+  "item": [
+    {
+      "name": "clear_KnowledgeBase_history",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test(\"Status code is 200\", function () {\r",
+              "    pm.response.to.have.status(200);\r",
+              "});\r",
+              "\r",
+              "const responseTimeMs = pm.response.responseTime;\r",
+              "const responseTimeSec = (responseTimeMs / 1000).toFixed(2);\r",
+              "\r",
+              "pm.test(`Response time: ${responseTimeSec}s`, function () {\r",
+              "    pm.expect(responseTimeMs).to.be.below(500); \r",
+              "});\r",
+              "\r",
+              "\r",
+              "// 解析数据\r",
+              "const res = pm.response.json();\r",
+              "const resultData = res[0].result.data.json;\r",
+              "\r",
+              "\r",
+              "// 状态校验\r",
+              "pm.test(\"Validate status is success\", function () {\r",
+              "    if (resultData.status !== \"success\") {\r",
+              "        throw new Error(`接口执行失败: ${resultData.message}`);\r",
+              "    }\r",
+              "});\r",
+              "\r",
+              "\r",
+              "// 删除条数输出\r",
+              "pm.test(`Deleted count: ${resultData.deletedCount}`, function () {\r",
+              "    pm.expect(resultData.deletedCount).to.be.a(\"number\");\r",
+              "});\r",
+              "\r",
+              "\r",
+              "// Message 输出\r",
+              "pm.test(`接口返回信息: ${resultData.message}`, function () {\r",
+              "    pm.expect(true).to.be.true;\r",
+              "});"
+            ],
+            "type": "text/javascript",
+            "packages": {},
+            "requests": {}
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "*/*"
+          },
+          {
+            "key": "Accept-Language",
+            "value": "zh-CN,zh;q=0.9"
+          },
+          {
+            "key": "Cache-Control",
+            "value": "no-cache"
+          },
+          {
+            "key": "Connection",
+            "value": "keep-alive"
+          },
+          {
+            "key": "Origin",
+            "value": "http://{{frontIp}}:{{frontPort}}"
+          },
+          {
+            "key": "Pragma",
+            "value": "no-cache"
+          },
+          {
+            "key": "Referer",
+            "value": "http://{{frontIp}}:{{frontPort}}/user"
+          },
+          {
+            "key": "User-Agent",
+            "value": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/145.0.0.0 Safari/537.36"
+          },
+          {
+            "key": "content-type",
+            "value": "application/json"
+          },
+          {
+            "key": "Cookie",
+            "value": "token={{token}}"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\r\n    \"0\": {\r\n        \"json\": {\r\n            \"knowledgeBaseId\": {{knowledgeBaseId}}\r\n        }\r\n    }\r\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": {
+          "raw": "http://{{frontIp}}:{{frontPort}}/api/trpc/chat.deleteUserConversationsInKnowledgeBase?batch=1",
+          "protocol": "http",
+          "host": [
+            "{{frontIp}}"
+          ],
+          "port": "{{frontPort}}",
+          "path": [
+            "api",
+            "trpc",
+            "chat.deleteUserConversationsInKnowledgeBase"
+          ],
+          "query": [
+            {
+              "key": "batch",
+              "value": "1"
+            }
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "delete_KB",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "// 1. 验证响应状态码为200\r",
+              "pm.test(\"Response status code is 200\", function () {\r",
+              "    pm.expect(pm.response.code).to.equal(200);\r",
+              "});\r",
+              "\r",
+              "const responseData = pm.response.json();\r",
+              "\r",
+              "// 2. 校验status的值（存在且为success）\r",
+              "pm.test(\"status 存在且为 success\", function () {\r",
+              "    pm.expect(responseData).to.have.nested.property(\"[0].result.data.json.status\");\r",
+              "    pm.expect(responseData[0].result.data.json.status).to.equal(\"success\");\r",
+              "});\r",
+              "\r",
+              "// 3. 校验message的值（修正为\\\"智能体及其关联记录删除成功\\\"）\r",
+              "pm.test(\"message 存在且为 智能体及其关联记录删除成功\", function () {\r",
+              "    pm.expect(responseData).to.have.nested.property(\"[0].result.data.json.message\");\r",
+              "    pm.expect(responseData[0].result.data.json.message).to.equal(\"智能体及其关联记录删除成功\");\r",
+              "});\r",
+              "\r",
+              "// 5. 计算响应时间 & TTFB，格式化并断言\r",
+              "const responseTimeMs = pm.response.responseTime; // 整个请求耗时 (ms)\r",
+              "\r",
+              "// 格式化：显示 “x分 y.yy秒”（不足1分钟则“0分 y.yy秒”）\r",
+              "function formatMinSec(ms) {\r",
+              "    const totalSeconds = ms / 1000;\r",
+              "    const minutes = Math.floor(totalSeconds / 60);\r",
+              "    const seconds = totalSeconds - minutes * 60; // 保留小数\r",
+              "    return `${minutes}分 ${seconds.toFixed(2)}秒`;\r",
+              "}\r",
+              "\r",
+              "// 断言响应时间是合法数字且大于0，并展示格式化结果\r",
+              "pm.test(`响应总时间: ${formatMinSec(responseTimeMs)}（${responseTimeMs} ms）`, function () {\r",
+              "    pm.expect(responseTimeMs).to.be.a(\"number\");\r",
+              "    pm.expect(responseTimeMs).to.be.above(0);\r",
+              "});\r",
+              ""
+            ],
+            "type": "text/javascript"
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "*/*",
+            "type": "text"
+          },
+          {
+            "key": "Accept-Language",
+            "value": "zh-CN,zh;q=0.9",
+            "type": "text"
+          },
+          {
+            "key": "Connection",
+            "value": "keep-alive",
+            "type": "text"
+          },
+          {
+            "key": "Origin",
+            "value": "http://{{frontIp}}:{{frontPort}}",
+            "type": "text"
+          },
+          {
+            "key": "Referer",
+            "value": "http://{{frontIp}}:{{frontPort}}/login",
+            "type": "text"
+          },
+          {
+            "key": "User-Agent",
+            "value": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/134.0.0.0 Safari/537.36",
+            "type": "text"
+          },
+          {
+            "key": "content-type",
+            "value": "application/json",
+            "type": "text"
+          },
+          {
+            "key": "Cookie",
+            "value": "token={{token}}",
+            "type": "text"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\r\n\t\"0\": {\r\n\t\t\"json\": {\r\n\t\t\t\"knowledgeBaseId\": {{knowledgeBaseId}}\r\n\t\t}\r\n\t}\r\n}"
+        },
+        "url": {
+          "raw": "http://{{frontIp}}:{{frontPort}}/api/trpc/knowledge.deleteKnowledgeBase?batch=1",
+          "protocol": "http",
+          "host": [
+            "{{frontIp}}"
+          ],
+          "port": "{{frontPort}}",
+          "path": [
+            "api",
+            "trpc",
+            "knowledge.deleteKnowledgeBase"
+          ],
+          "query": [
+            {
+              "key": "batch",
+              "value": "1"
+            }
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "logout_user",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test(\"Response status code is 200\", function () {\r",
+              "    pm.expect(pm.response.code).to.equal(200);\r",
+              "});\r",
+              "\r",
+              "pm.test(\"Response time is within acceptable range\", function () {\r",
+              "  pm.expect(pm.response.responseTime).to.be.below(400);\r",
+              "});\r",
+              "\r",
+              "const responseData = pm.response.json();\r",
+              "const json = responseData[0].result.data.json;\r",
+              "\r",
+              "pm.test(\"Validate the response schema for required fields\", function () {\r",
+              "    pm.expect(responseData).to.be.an('array').that.is.not.empty;\r",
+              "\r",
+              "    responseData.forEach(function(item) {\r",
+              "        pm.expect(item).to.have.property('result').that.is.an('object').and.is.not.empty;\r",
+              "\r",
+              "        const resultData = item.result.data.json;\r",
+              "        pm.expect(resultData).to.have.property('status').that.is.a('string', \"Status should be a string\");\r",
+              "        pm.expect(resultData).to.have.property('message').that.is.a('string', \"Message should be a string\");\r",
+              "    });\r",
+              "});\r",
+              "\r",
+              "pm.test(\"Check status is 'success'\", function () {\r",
+              "    const status = json.status;\r",
+              "    pm.expect(status).to.eql(\"success\");\r",
+              "});\r",
+              "\r",
+              "pm.test(\"Check message is 'User logged out successfully'\", function () {\r",
+              "    const message = json.message;\r",
+              "    pm.expect(message).to.eql(\"User logged out successfully\");\r",
+              "});"
+            ],
+            "type": "text/javascript",
+            "packages": {}
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "*/*"
+          },
+          {
+            "key": "Accept-Language",
+            "value": "zh-CN,zh;q=0.9"
+          },
+          {
+            "key": "Cookie",
+            "value": "token={{token}}"
+          },
+          {
+            "key": "Origin",
+            "value": "http://{{frontIp}}:{{frontPort}}"
+          },
+          {
+            "key": "Proxy-Connection",
+            "value": "keep-alive"
+          },
+          {
+            "key": "Referer",
+            "value": "http://{{frontIp}}:{{frontPort}}/admin/userManagement"
+          },
+          {
+            "key": "User-Agent",
+            "value": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/113.0.0.0 Safari/537.36"
+          },
+          {
+            "key": "content-type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\r\n    \"0\": {\r\n        \"json\": {\r\n            \"token\": \"{{token}}\"\r\n        }\r\n    }\r\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": {
+          "raw": "http://{{frontIp}}:{{frontPort}}/api/trpc/user.logoutRouter.logout?batch=1",
+          "protocol": "http",
+          "host": [
+            "{{frontIp}}"
+          ],
+          "port": "{{frontPort}}",
+          "path": [
+            "api",
+            "trpc",
+            "user.logoutRouter.logout"
+          ],
+          "query": [
+            {
+              "key": "batch",
+              "value": "1"
+            }
+          ]
+        }
+      },
+      "response": []
+    }
+  ],
+  "event": [
+    {
+      "listen": "prerequest",
+      "script": {
+        "type": "text/javascript",
+        "requests": {},
+        "exec": [
+          ""
+        ]
+      }
+    },
+    {
+      "listen": "test",
+      "script": {
+        "type": "text/javascript",
+        "requests": {},
+        "exec": [
+          ""
+        ]
+      }
+    }
+  ]
+}
