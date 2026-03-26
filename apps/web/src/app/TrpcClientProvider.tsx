@@ -12,12 +12,6 @@ export function TrpcClientProvider(props: {
   basePath: string;
   children: React.ReactNode
 }) {
-  // 添加详细的日志
-  console.log("=== TrpcClientProvider Debug ===");
-  console.log("props.baseUrl:", props.baseUrl, "type:", typeof props.baseUrl);
-  console.log("props.basePath:", props.basePath, "type:", typeof props.basePath);
-  console.log("Is Server:", typeof window === "undefined");
-
   const [queryClient] = useState(() => new QueryClient());
 
   const [trpcClient] = useState(() => {
@@ -25,16 +19,11 @@ export function TrpcClientProvider(props: {
     const safeBaseUrl = String(props.baseUrl || "");
     const safeBasePath = String(props.basePath || "");
 
-    console.log("safeBaseUrl:", safeBaseUrl, "type:", typeof safeBaseUrl);
-    console.log("safeBasePath:", safeBasePath, "type:", typeof safeBasePath);
-
     // 规范化 basePath
     const normalizedBasePath =
       !safeBasePath || safeBasePath === "/" || safeBasePath === "0"
         ? ""
         : safeBasePath;
-
-    console.log("normalizedBasePath:", normalizedBasePath, "type:", typeof normalizedBasePath);
 
     // 构建 URL
     const buildUrl = () => {
@@ -42,9 +31,7 @@ export function TrpcClientProvider(props: {
       try {
         if (typeof window === "undefined") {
           // 服务端
-          console.log("Building server URL with:", safeBaseUrl, normalizedBasePath, "/api/trpc");
           url = joinWithUrl(safeBaseUrl, normalizedBasePath, "/api/trpc");
-          console.log("Server URL result:", url);
         } else {
           // 客户端
           if (!normalizedBasePath) {
@@ -55,7 +42,6 @@ export function TrpcClientProvider(props: {
               : normalizedBasePath;
             url = `${base}/api/trpc`;
           }
-          console.log("Client URL result:", url);
         }
       } catch (error) {
         console.error("Error building URL:", error);
@@ -66,7 +52,6 @@ export function TrpcClientProvider(props: {
     };
 
     const finalUrl = buildUrl();
-    console.log("Final URL for TRPC:", finalUrl);
 
     return trpc.createClient({
       links: [

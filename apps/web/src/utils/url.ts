@@ -151,12 +151,5 @@ export function normalizePathnameWithQuery(pathnameWithQuery: string | number | 
  * 用于调试的辅助函数
  */
 export function debugJoinWithUrl(base: any, ...paths: any[]): string {
-  console.log("debugJoinWithUrl called with:");
-  console.log("  base:", base, "type:", typeof base);
-  console.log("  paths:", paths, "types:", paths.map((p) => typeof p));
-
-  const result = joinWithUrl(base, ...paths);
-  console.log("  result:", result);
-
-  return result;
+  return joinWithUrl(base, ...paths);
 }

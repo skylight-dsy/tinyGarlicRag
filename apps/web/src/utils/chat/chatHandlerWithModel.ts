@@ -87,12 +87,7 @@ export const handleSendWithModel = async (
   uploadResult: string[],
   uploadedFiles: any[],
 ) => {
-  console.log("=== handleSendWithModel START ===");
-  console.log("text:", text);
-  console.log("messages param length:", messages.length);
-
   if (!text.trim() || isProcessing) {
-    console.log("Early return: empty text or isProcessing");
     return;
   }
 
@@ -103,18 +98,12 @@ export const handleSendWithModel = async (
   );
 
   updateMessagesCallback((prevMessages) => {
-    console.log("=== Initial updateMessagesCallback ===");
-    console.log("prevMessages length:", prevMessages.length);
-    console.log("prevMessages senders:", prevMessages.map((m) => m.sender));
-
     const result: Message[] = [
       ...prevMessages,
       { sender: "user" as const, text, isEnd: true, fileNames },
       { sender: "loading" as const, text: "...", isEnd: false },
     ];
 
-    console.log("result length:", result.length);
-    console.log("result senders:", result.map((m) => m.sender));
     return result;
   });
 
@@ -233,7 +222,6 @@ export const handleSendWithModel = async (
 
     if (response.body === null) {
       updateMessagesCallback((prevMessages) => {
-        console.log("=== Error response updateMessagesCallback ===");
         const newMessages = [...prevMessages];
         if (newMessages.length > 0 && newMessages[newMessages.length - 1].sender === "loading") {
           newMessages.pop();
@@ -255,8 +243,6 @@ export const handleSendWithModel = async (
     let buffer = "";
 
     setIsLoading(false);
-
-    let streamUpdateCount = 0;
 
     while (true) {
       const { done, value } = await reader.read();
@@ -294,14 +280,7 @@ export const handleSendWithModel = async (
                 ? ((thinkEndTime - thinkStartTime) / 1000).toFixed(2)
                 : null;
 
-              streamUpdateCount++;
               updateMessagesCallback((prevMessages) => {
-                if (streamUpdateCount <= 3) {
-                  console.log(`=== Stream think update #${streamUpdateCount} ===`);
-                  console.log("prevMessages length:", prevMessages.length);
-                  console.log("prevMessages senders:", prevMessages.map((m) => m.sender));
-                }
-
                 const newMessages = [...prevMessages];
                 if (newMessages.length > 0) {
                   const lastMsg = newMessages[newMessages.length - 1];
@@ -318,11 +297,6 @@ export const handleSendWithModel = async (
                   isEnd: false,
                   streaming: true,
                 });
-
-                if (streamUpdateCount <= 3) {
-                  console.log("newMessages length:", newMessages.length);
-                  console.log("newMessages senders:", newMessages.map((m) => m.sender));
-                }
 
                 return newMessages;
               });
@@ -360,14 +334,7 @@ export const handleSendWithModel = async (
 
                 const isValid = await validateMermaidSyntax(finalAnswer);
                 if (isValid) {
-                  streamUpdateCount++;
                   updateMessagesCallback((prevMessages) => {
-                    if (streamUpdateCount <= 5) {
-                      console.log(`=== Stream content update #${streamUpdateCount} ===`);
-                      console.log("prevMessages length:", prevMessages.length);
-                      console.log("prevMessages senders:", prevMessages.map((m) => m.sender));
-                    }
-
                     const newMessages = [...prevMessages];
                     if (newMessages.length > 0) {
                       const lastMsg = newMessages[newMessages.length - 1];
@@ -384,11 +351,6 @@ export const handleSendWithModel = async (
                       isEnd: false,
                       streaming: true,
                     });
-
-                    if (streamUpdateCount <= 5) {
-                      console.log("newMessages length:", newMessages.length);
-                      console.log("newMessages senders:", newMessages.map((m) => m.sender));
-                    }
 
                     return newMessages;
                   });
@@ -417,14 +379,13 @@ export const handleSendWithModel = async (
               });
             }
 
-          } catch (error: any) {
-            console.log("JSON解析错误：" + error?.message);
+          } catch {
+            // JSON parse error, skip malformed line
           }
         }
       }
     }
 
-    console.log("=== Stream finished, total updates:", streamUpdateCount, "===");
 
     const finalThinkTime = thinkStartTime && thinkEndTime
       ? ((thinkEndTime - thinkStartTime) / 1000).toFixed(2)
@@ -441,10 +402,6 @@ export const handleSendWithModel = async (
     });
 
     updateMessagesCallback((prevMessages) => {
-      console.log("=== Final updateMessagesCallback ===");
-      console.log("prevMessages length:", prevMessages.length);
-      console.log("prevMessages senders:", prevMessages.map((m) => m.sender));
-
       const newMessages = [...prevMessages];
       if (newMessages.length > 0) {
         const lastMsg = newMessages[newMessages.length - 1];
@@ -462,9 +419,6 @@ export const handleSendWithModel = async (
         isEnd: true,
         streaming: false,
       });
-
-      console.log("newMessages length:", newMessages.length);
-      console.log("newMessages senders:", newMessages.map((m) => m.sender));
 
       return newMessages;
     });
@@ -500,10 +454,8 @@ export const handleSendWithModel = async (
 
     setIsProcessing(false);
     setIsPaused(false);
-    console.log("=== handleSendWithModel END ===");
 
   } catch (error: any) {
-    console.log("=== handleSendWithModel ERROR ===", error);
 
     if (error.name !== "AbortError") {
       updateMessagesCallback((prevMessages) => {

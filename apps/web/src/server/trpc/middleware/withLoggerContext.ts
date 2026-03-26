@@ -89,11 +89,6 @@ export const withLoggerContext = middleware(async (opts) => {
       console.error("Failed to persist operation log:", error);
     }
   }
-  if (result.ok) {
-    console.log("OK request timing:", meta);
-  } else {
-    console.error("NOT-OK request timing", meta);
-  }
 
   return result;
 });

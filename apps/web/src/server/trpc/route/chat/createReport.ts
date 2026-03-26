@@ -101,7 +101,25 @@ export const createReport = authProcedure
       .filter((id): id is string => typeof id === "string" && !!id);
 
     if (allKbIdList.length === 0) {
-      throw new TRPCError({ code: "NOT_FOUND", message: "平台无可用知识库" });
+      // 无可用知识库时，调用远程接口自动创建一个默认知识库
+      const remoteResponse = await fetch(process.env.REMOTE_URL + "/v1/kb/create", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ name: `${foundUser.name}的知识库` }),
+      });
+
+      if (!remoteResponse.ok) {
+        throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "自动创建知识库失败" });
+      }
+
+      const remoteData = await remoteResponse.json() as { data?: { kb_id?: string }; retcode: number; retmsg: string };
+      const kb_id = remoteData.data?.kb_id;
+
+      if (!kb_id) {
+        throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "自动创建知识库返回数据异常" });
+      }
+
+      allKbIdList.push(kb_id);
     }
 
     // 4. 检查是否使用用户自定义模型
@@ -116,7 +134,6 @@ export const createReport = authProcedure
 
     if (userModel) {
       // 使用用户自定义模型调用
-      console.log("使用自定义模型生成报告:", userModel.modelName);
       const apiUrl = userModel.apiUrl;
       const apiKey = decryptApiKey(userModel.apiKey);
 
@@ -195,12 +212,6 @@ ${input.domain ? `领域：${input.domain}` : ""}
 
         // 更新模型使用统计
         const tokenUsed = result.usage?.total_tokens || 0;
-        console.log("准备更新Token统计:", {
-          modelName: userModel.modelName,
-          oldTokenUsage: userModel.tokenUsage,
-          oldInvokeTimes: userModel.invokeTimes,
-          newTokens: tokenUsed,
-        });
 
         userModel.tokenUsage += tokenUsed;
         userModel.invokeTimes += 1;
@@ -236,9 +247,9 @@ ${input.domain ? `领域：${input.domain}` : ""}
           dailyTokens: usageLog.tokenUsage,
           dailyInvokes: usageLog.invokeTimes,
         });
-      } catch (parseError) {
+      } catch (parseError: any) {
         console.error("解析失败，原始内容:", content);
-        throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "模型返回格式解析失败" });
+        throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "模型返回格式解析失败" + parseError });
       }
     } else {
       // 使用原有的远程接口

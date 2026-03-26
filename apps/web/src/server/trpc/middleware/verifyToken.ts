@@ -13,8 +13,6 @@ export const authMiddleware = middleware(async ({ ctx, next }) => {
   const cookies = parseCookies({ req: ctx.req });
   const token = cookies.token;
 
-  console.log("Auth Middleware: Retrieved token from cookies:", token);
-
   if (!token) {
     throw new TRPCError({
       code: "UNAUTHORIZED",

@@ -302,11 +302,9 @@ ${text}`
               }
             }
 
-          } catch (error: any) {
-            console.log("JSON解析错误" + error?.message);
+          } catch {
+            // JSON parse error, skip malformed line
           }
-        } else {
-          console.log("不符合格式的行:", line);
         }
       }
     }
