@@ -33,6 +33,7 @@ interface MessageListContainerProps {
   userName: string | null;
   handleAddAnswer: (message: Message, messageIndex: number) => void;
   messagesEndRef: React.RefObject<HTMLDivElement>;
+  scrollContainerRef: React.RefObject<HTMLDivElement>;
   handleEdit: (index: number, isEditing: boolean) => void;
   handleSendEdited: (text: string) => void;
   showReport: boolean;
@@ -54,6 +55,7 @@ const MessageListContainer: React.FC<MessageListContainerProps> = ({
   handleDislike,
   handleRetry,
   messagesEndRef,
+  scrollContainerRef,
   setFullReportVisible,
   setFullReportLoading,
   setFullReportContent,
@@ -74,7 +76,7 @@ const MessageListContainer: React.FC<MessageListContainerProps> = ({
   // 编辑框Refs
   const textAreaRefs = useRef<Record<number, TextAreaRef | null>>({});
 
-  const isAtBottomRef = useRef(true);
+  const userScrolledUpRef = useRef(false);
 
   const [expandedStates, setExpandedStates] = useState<Record<number, boolean>>({});
   const [hoveredMessageIndex, setHoveredMessageIndex] = useState<number | null>(null);
@@ -111,32 +113,36 @@ const MessageListContainer: React.FC<MessageListContainerProps> = ({
     }));
   }, []);
 
-  // 判断消息列表底部元素是否出现
+  // 发送开始时重置"用户上滑"标志，恢复自动滚动
   useEffect(() => {
-    const messagesEnd = messagesEndRef.current;
-    const observer = new IntersectionObserver(([entry]) => {
-      isAtBottomRef.current = entry.isIntersecting;
-    });
-
-    if (messagesEnd) {
-      observer.observe(messagesEnd);
+    if (isSending) {
+      userScrolledUpRef.current = false;
     }
+  }, [isSending]);
 
-    return () => {
-      if (messagesEnd) {
-        observer.unobserve(messagesEnd);
-      }
+  // 监听滚动容器，检测用户是否手动上滑
+  useEffect(() => {
+    const container = scrollContainerRef.current;
+    if (!container) return;
+
+    const handleScroll = () => {
+      const distanceFromBottom = container.scrollHeight - container.scrollTop - container.clientHeight;
+      userScrolledUpRef.current = distanceFromBottom > 100;
     };
-  }, [messagesEndRef]);
 
-  // 自动滚动 - 只依赖 messages.length
+    container.addEventListener("scroll", handleScroll, { passive: true });
+    return () => container.removeEventListener("scroll", handleScroll);
+  }, []);
+
+  // 自动滚动 - 监听消息数量和最后一条消息内容（流式输出时内容持续更新）
   const messagesLength = messages.length;
+  const lastMessageText = messages[messages.length - 1]?.text ?? "";
   useEffect(() => {
-    const messagesEnd = messagesEndRef.current;
-    if (messagesEnd && isAtBottomRef.current) {
-      messagesEnd.scrollIntoView({ behavior: "smooth" });
+    const container = scrollContainerRef.current;
+    if (container && !userScrolledUpRef.current) {
+      container.scrollTop = container.scrollHeight;
     }
-  }, [messagesLength, messagesEndRef]);
+  }, [messagesLength, lastMessageText]);
 
   // 切换单个出处展开状态
   const toggleDocExpansion = useCallback((messageIndex: number, docIndex: number) => {
@@ -383,9 +389,9 @@ const MessageListContainer: React.FC<MessageListContainerProps> = ({
   // 分栏显示
   if (fullReportVisible) {
     return (
-      <SplitLayout fullReportVisible={fullReportVisible}>
+      <SplitLayout $fullReportVisible={fullReportVisible}>
         <LeftPanel>
-          <MessageContainer fullReportVisible={fullReportVisible}>
+          <MessageContainer $fullReportVisible={fullReportVisible}>
             <List
               locale={{ emptyText: " " }}
               dataSource={messages}
@@ -409,7 +415,7 @@ const MessageListContainer: React.FC<MessageListContainerProps> = ({
 
   // 单栏模式
   return (
-    <MessageContainer showReport={showReport}>
+    <MessageContainer $showReport={showReport}>
       <List
         locale={{ emptyText: " " }}
         dataSource={messages}
@@ -420,9 +426,9 @@ const MessageListContainer: React.FC<MessageListContainerProps> = ({
   );
 };
 
-const SplitLayout = styled.div<{ fullReportVisible: boolean }>`
+const SplitLayout = styled.div<{ $fullReportVisible: boolean }>`
   display: flex;
-  height: ${({ fullReportVisible }) => (fullReportVisible ? "100%" : "80vh")};
+  height: ${({ $fullReportVisible }) => ($fullReportVisible ? "100%" : "80vh")};
 `;
 
 const LeftPanel = styled.div`
@@ -434,11 +440,11 @@ const LeftPanel = styled.div`
   position: relative;
 `;
 
-const MessageContainer = styled.div<{ fullReportVisible?: boolean; showReport?: boolean }>`
+const MessageContainer = styled.div<{ $fullReportVisible?: boolean; $showReport?: boolean }>`
   position: relative;
   flex-grow: 1;
-  padding-bottom: ${({ fullReportVisible, showReport }) =>
-    fullReportVisible ? "0" : showReport ? "50px" : "20px"};
+  padding-bottom: ${({ $fullReportVisible, $showReport }) =>
+    $fullReportVisible ? "0" : $showReport ? "50px" : "20px"};
   width: 95%;
   max-width: 800px;
   margin: 0 auto;
@@ -447,8 +453,8 @@ const MessageContainer = styled.div<{ fullReportVisible?: boolean; showReport?: 
   transition: height 0.5s ease;
   overflow: auto;
 
-  ${({ fullReportVisible }) =>
-    fullReportVisible &&
+  ${({ $fullReportVisible }) =>
+    $fullReportVisible &&
     `
     scrollbar-width: none;
     -ms-overflow-style: none;

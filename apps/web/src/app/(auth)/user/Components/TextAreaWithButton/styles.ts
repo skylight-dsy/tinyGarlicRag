@@ -6,7 +6,7 @@ import styled from "styled-components";
 
 const { TextArea } = Input;
 
-export const Container = styled.div<{ isDarkMode: boolean }>`
+export const Container = styled.div<{ $isDarkMode: boolean }>`
   position: relative;
   display: flex;
   flex-direction: column;
@@ -14,11 +14,11 @@ export const Container = styled.div<{ isDarkMode: boolean }>`
   border-radius: 24px;
   width: 100%;
   padding: 8px 24px;
-  background-color: ${(props) => (props.isDarkMode ? "rgb(64,64,69)" : "#fafafa")} !important;
-  border: ${(props) => (props.isDarkMode ? "none" : "1px solid #f0f7ff")};
+  background-color: ${(props) => (props.$isDarkMode ? "rgb(64,64,69)" : "#fafafa")} !important;
+  border: ${(props) => (props.$isDarkMode ? "none" : "1px solid #f0f7ff")};
 `;
 
-export const StyledTextArea = styled(TextArea)<{ isDarkMode: boolean }>`
+export const StyledTextArea = styled(TextArea)<{ $isDarkMode: boolean }>`
   background-color: #fafafa !important;
   width: 100%;
   resize: none;
@@ -91,28 +91,28 @@ export const StyledSelect = styled(Select)`
   }
 `;
 
-export const SearchButton = styled(Button)<{ pressed: boolean; isDarkMode: boolean; isMobile: boolean }>`
+export const SearchButton = styled(Button)<{ $pressed: boolean; $isDarkMode: boolean; $isMobile: boolean }>`
   &:hover {
     background-color: ${ICON_COLOR_HOVER} !important;
-    color: ${(props) => (props.pressed ? "#4A82EA" : "#595959")} !important;
+    color: ${(props) => (props.$pressed ? "#4A82EA" : "#595959")} !important;
   }
   &.ant-btn.ant-btn-text {
     border-radius: 15px;
-    color: ${(props) => (props.pressed ? "#4A82EA" : "#595959")};
+    color: ${(props) => (props.$pressed ? "#4A82EA" : "#595959")};
     background-color: ${(props) =>
-    (props.pressed
-      ? props.isDarkMode ? "rgb(69,81,143)" : ICON_COLOR
-      : props.isDarkMode ? "rgb(64,64,69)" : "#ffffff") +
-      (props.isMobile ? " !important" : "")};
+    (props.$pressed
+      ? props.$isDarkMode ? "rgb(69,81,143)" : ICON_COLOR
+      : props.$isDarkMode ? "rgb(64,64,69)" : "#ffffff") +
+      (props.$isMobile ? " !important" : "")};
     font-size: 12px;
-    transform: ${({ pressed }) => (pressed ? "scale(0.98)" : "scale(1)")};
+    transform: ${({ $pressed }) => ($pressed ? "scale(0.98)" : "scale(1)")};
   }
-  border: ${(props) => (props.isDarkMode ? "1px solid rgb(98,98,98) !important" : "none")};
+  border: ${(props) => (props.$isDarkMode ? "1px solid rgb(98,98,98) !important" : "none")};
 `;
 
-export const UploadButton = styled(Button)<{ isSending?: boolean }>`
+export const UploadButton = styled(Button)<{ $isSending?: boolean }>`
   position: relative;
-  top: ${(props) => (props.isSending ? "5px" : "0")};
+  top: ${(props) => (props.$isSending ? "5px" : "0")};
 `;
 
 export const SendButton = styled.button`

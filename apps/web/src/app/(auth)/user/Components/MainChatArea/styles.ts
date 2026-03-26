@@ -51,19 +51,19 @@ export const InputWrapper = styled.div`
 `;
 
 export const StickyInputContainer = styled.div<{
-  isSidebarCollapsed: boolean;
-  isFaqVisible: boolean;
-  isConversationSidebarVisible: boolean;
-  isLoadingRecommend: boolean;
+  $isSidebarCollapsed: boolean;
+  $isFaqVisible: boolean;
+  $isConversationSidebarVisible: boolean;
+  $isLoadingRecommend: boolean;
 }>`
   position: fixed;
-  bottom: ${({ isLoadingRecommend, isFaqVisible }) =>
-    isLoadingRecommend ? "33px" : isFaqVisible ? "50%" : "33px"};
-  transform: ${({ isLoadingRecommend, isFaqVisible, isConversationSidebarVisible }) =>
-    isLoadingRecommend
+  bottom: ${({ $isLoadingRecommend, $isFaqVisible }) =>
+    $isLoadingRecommend ? "33px" : $isFaqVisible ? "50%" : "33px"};
+  transform: ${({ $isLoadingRecommend, $isFaqVisible, $isConversationSidebarVisible }) =>
+    $isLoadingRecommend
       ? "translateX(-50%)"
-      : isFaqVisible
-        ? isConversationSidebarVisible
+      : $isFaqVisible
+        ? $isConversationSidebarVisible
           ? "translate(-50%, 120%)"
           : "translate(-50%, 70%)"
         : "translateX(-50%)"};
@@ -85,8 +85,8 @@ export const StickyInputContainer = styled.div<{
 `;
 
 export const StickyDisclaimerContainer = styled.div<{
-  isSidebarCollapsed: boolean;
-  isConversationSidebarVisible: boolean;
+  $isSidebarCollapsed: boolean;
+  $isConversationSidebarVisible: boolean;
 }>`
   position: fixed;
   bottom: 5px;

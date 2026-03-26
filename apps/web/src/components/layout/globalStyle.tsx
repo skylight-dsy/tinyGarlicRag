@@ -2,30 +2,15 @@
 import { createGlobalStyle } from "styled-components";
 
 export const GlobalStyle = createGlobalStyle`
- @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;700&display=swap');
+ @import url('https://fonts.font.im/css2?family=Noto+Sans+SC:wght@400;500;700&display=swap');
 
   #nprogress .bar {
     background-color: ${({ theme }) => theme.token.colorPrimary};
   }
 
-  @font-face {
-    font-family: 'Source Han Sans SC';
-    src: url('/fonts/SourceHanSansSC-Regular.ttf') format('truetype');
-    font-weight: 400;
-    font-style: normal;
-  }
-
-  @font-face {
-    font-family: 'Source Han Sans SC';
-    src: url('/fonts/SourceHanSansSC-Bold.ttf') format('truetype');
-    font-weight: 700;
-    font-style: normal;
-  }
-
   /* 全局字体设置，强制覆盖所有元素 */
   * {
-    font-family: 'Source Han Sans SC',
-     'Noto Sans SC', -apple-system, BlinkMacSystemFont,
+    font-family: 'Noto Sans SC', -apple-system, BlinkMacSystemFont,
       'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif !important;
     margin: 0;
     padding: 0;
@@ -33,8 +18,7 @@ export const GlobalStyle = createGlobalStyle`
   }
 
   body {
-    font-family: 'Source Han Sans SC',
-    'Noto Sans SC', -apple-system, BlinkMacSystemFont,
+    font-family: 'Noto Sans SC', -apple-system, BlinkMacSystemFont,
      'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif !important;
   }
 

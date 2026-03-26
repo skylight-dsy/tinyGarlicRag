@@ -175,7 +175,7 @@ const TextAreaWithButton: React.FC<TextAreaWithButtonProps> = ({
   const isUploadDisabled = modelName === "MedSeek-o1-72B" || isKnowledgeSearch;
 
   return (
-    <Container isDarkMode={false}>
+    <Container $isDarkMode={false}>
       <FileUploadList files={uploadedFiles} onDelete={handleDeleteFile} />
 
       {showReport && !selectedConversationId ? (
@@ -191,7 +191,7 @@ const TextAreaWithButton: React.FC<TextAreaWithButtonProps> = ({
           ref={textAreaRef}
           value={internalValue}
           placeholder={showReport ? "" : "开始问小蒜问题吧"}
-          isDarkMode={false}
+          $isDarkMode={false}
           onChange={(e) => {
             const newVal = e.target.value;
             setInternalValue(newVal);
@@ -258,7 +258,7 @@ const TextAreaWithButton: React.FC<TextAreaWithButtonProps> = ({
                     );
                   }}
                 >
-                  <UploadButton disabled={isUploadDisabled} isSending={isSending} ghost>
+                  <UploadButton disabled={isUploadDisabled} $isSending={isSending} ghost>
                     <UploadIcon />
                   </UploadButton>
                 </Upload>

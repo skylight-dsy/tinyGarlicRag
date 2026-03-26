@@ -108,6 +108,7 @@ const MainChatArea: React.FC<MainChatAreaProps> = ({
   const [selectedKbIdMap, setSelectedKbIdMap] = useState<Record<number, Set<string>>>({});
   const [richTemplate, setRichTemplate] = useState<TemplatePart[] | undefined>(undefined);
   const fullReportTaskIdRef = useRef(0);
+  const scrollContainerRef = useRef<HTMLDivElement>(null);
 
   const mainSidebarWidth = isSidebarCollapsed ? 80 : sidebarWidth;
   const totalSidebarOffset = mainSidebarWidth + (isConversationSidebarVisible ? CONVERSATION_SIDEBAR_WIDTH : 0);
@@ -244,6 +245,7 @@ const MainChatArea: React.FC<MainChatAreaProps> = ({
 
       {/* 消息列表区域 */}
       <div
+        ref={scrollContainerRef}
         style={{
           marginLeft: isConversationSidebarVisible ? `${CONVERSATION_SIDEBAR_WIDTH}px` : "0px",
           height: fullReportVisible ? "97%" : "79%",
@@ -283,6 +285,7 @@ const MainChatArea: React.FC<MainChatAreaProps> = ({
             handleEdit={handleEdit}
             isSending={!isPaused && isProcessing}
             messagesEndRef={messagesEndRef}
+            scrollContainerRef={scrollContainerRef}
             messages={currentMessages}
             textColor={textColor}
             iconColor={iconColor}
@@ -355,10 +358,10 @@ const MainChatArea: React.FC<MainChatAreaProps> = ({
       {/* 非智慧报告模式的输入框 */}
       {!(showReport && isFaqVisible) && (
         <StickyInputContainer
-          isSidebarCollapsed={isSidebarCollapsed}
-          isFaqVisible={isFaqVisible}
-          isConversationSidebarVisible={isConversationSidebarVisible}
-          isLoadingRecommend={isLoadingRecommend}
+          $isSidebarCollapsed={isSidebarCollapsed}
+          $isFaqVisible={isFaqVisible}
+          $isConversationSidebarVisible={isConversationSidebarVisible}
+          $isLoadingRecommend={isLoadingRecommend}
           style={{ left: centerLeft }}
         >
           {!fullReportVisible && (
@@ -399,8 +402,8 @@ const MainChatArea: React.FC<MainChatAreaProps> = ({
 
       {/* 底部提示 */}
       <StickyDisclaimerContainer
-        isSidebarCollapsed={isSidebarCollapsed}
-        isConversationSidebarVisible={isConversationSidebarVisible}
+        $isSidebarCollapsed={isSidebarCollapsed}
+        $isConversationSidebarVisible={isConversationSidebarVisible}
         style={{ left: centerLeft }}
       >
         内容由AI生成，请仔细甄别

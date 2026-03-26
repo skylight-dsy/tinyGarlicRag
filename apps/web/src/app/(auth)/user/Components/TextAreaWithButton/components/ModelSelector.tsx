@@ -52,9 +52,9 @@ export const ModelSelector: React.FC<ModelSelectorProps> = ({
               type="text"
               onClick={() => setIsKnowledgeSearch(!isKnowledgeSearch)}
               icon={<AdminIcon />}
-              pressed={isKnowledgeSearch}
-              isDarkMode={false}
-              isMobile={false}
+              $pressed={isKnowledgeSearch}
+              $isDarkMode={false}
+              $isMobile={false}
               disabled={!hasKnowledgeBase}
             >
               搜索智能体
