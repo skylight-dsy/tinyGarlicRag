@@ -18,7 +18,7 @@ const { Panel } = Collapse;
 const ReportOutlineCard: React.FC<ReportOutlineCardProps> = ({
   report: propReport,
   id,
-  onKbChange,
+  onKbChange: _onKbChange,
   fullReportLoading,
   onChange,
 }) => {

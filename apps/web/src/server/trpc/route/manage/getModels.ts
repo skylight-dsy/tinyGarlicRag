@@ -111,7 +111,7 @@ export const getModels = libraryAdminAuthProcedure
         data: formattedModels,
         message: "获取成功",
       };
-    } catch (error) {
+    } catch {
       throw new TRPCError({
         code: "INTERNAL_SERVER_ERROR",
         message: "获取模型列表失败",

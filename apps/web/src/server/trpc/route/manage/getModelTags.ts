@@ -54,7 +54,7 @@ export const getModelTags = libraryAdminAuthProcedure
         })),
         message: "获取成功",
       };
-    } catch (error) {
+    } catch {
       throw new TRPCError({
         code: "INTERNAL_SERVER_ERROR",
         message: "获取模型标签失败",

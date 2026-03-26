@@ -90,7 +90,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
   const auth = await requireAuth(req, res);
   if (!auth) return;
 
-  const { user, userId } = auth;
+  const { user } = auth;
 
   let chunkCount = 0;
 
@@ -109,14 +109,14 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
         req.on("end", resolve);
         req.on("error", reject);
       });
-    } catch (err) {
+    } catch {
       return;
     }
 
     let body;
     try {
       body = JSON.parse(rawBody);
-    } catch (e) {
+    } catch {
       sendErrorAsStream(res, "请求参数格式错误，无法解析JSON");
       return;
     }
@@ -150,7 +150,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
 
         try {
           apiKey = decryptApiKey(userModel.apiKey);
-        } catch (error) {
+        } catch {
           sendErrorAsStream(res, `API Key解密失败，请检查模型「${userModel.name}」的配置`);
           return;
         }
@@ -168,20 +168,39 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
       return;
     }
 
-    const requestBody = {
-      messages,
-      stream: true,
-      model: modelName,
+    const isClaudeModel = typeof modelName === "string" && modelName.startsWith("claude");
+
+    let requestBody: Record<string, unknown>;
+    if (isClaudeModel) {
+      const systemMessage = messages.find((m: { role: string }) => m.role === "system");
+      const nonSystemMessages = messages.filter((m: { role: string }) => m.role !== "system");
+      requestBody = {
+        model: modelName,
+        messages: nonSystemMessages,
+        stream: true,
+        ...(systemMessage ? { system: systemMessage.content } : {}),
+      };
+    } else {
+      requestBody = {
+        messages,
+        stream: true,
+        model: modelName,
+      };
+    }
+
+    const requestHeaders: Record<string, string> = {
+      "Content-Type": "application/json",
+      "Authorization": `Bearer ${apiKey}`,
     };
+    if (isClaudeModel) {
+      requestHeaders.Accept = "text/event-stream";
+    }
 
     let response: Response;
     try {
       response = await fetch(apiUrl, {
         method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${apiKey}`,
-        },
+        headers: requestHeaders,
         body: JSON.stringify(requestBody),
       });
     } catch (fetchError: any) {
@@ -221,14 +240,13 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
     let totalTokens = 0;
     let promptTokens = 0;
     let completionTokens = 0;
-    let totalBytes = 0;
     let fullResponseText = "";
+    let currentEventType = "";
 
     while (true) {
       const { done, value } = await reader.read();
       if (done) break;
 
-      totalBytes += value?.length || 0;
       const decodedChunk = decoder.decode(value, { stream: true });
       fullResponseText += decodedChunk;
       buffer += decodedChunk;
@@ -237,28 +255,60 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
       buffer = lines.pop() || "";
 
       for (const line of lines) {
-        if (!line.trim().startsWith("data:")) continue;
-        const jsonDataString = line.slice(5).trim();
+        const trimmed = line.trim();
+
+        if (isClaudeModel && trimmed.startsWith("event:")) {
+          currentEventType = trimmed.slice(6).trim();
+          continue;
+        }
+
+        if (!trimmed.startsWith("data:")) continue;
+        const jsonDataString = trimmed.slice(5).trim();
 
         try {
           const jsonData = JSON.parse(jsonDataString);
 
-          if (jsonData.usage) {
-            totalTokens = jsonData.usage.total_tokens || 0;
-            promptTokens = jsonData.usage.prompt_tokens || 0;
-            completionTokens = jsonData.usage.completion_tokens || 0;
-          }
+          if (isClaudeModel) {
+            if (currentEventType === "message_start" && jsonData.message?.usage) {
+              promptTokens = jsonData.message.usage.input_tokens || 0;
+            } else if (currentEventType === "content_block_delta" && jsonData.delta?.type === "text_delta") {
+              const chunk = {
+                choices: [{ index: 0, delta: { content: jsonData.delta.text }, finish_reason: null }],
+              };
+              chunkCount++;
+              res.write(`data: ${JSON.stringify(chunk)}\n\n`);
+              const resWithFlush = res as any;
+              if (typeof resWithFlush.flush === "function") resWithFlush.flush();
+            } else if (currentEventType === "message_delta") {
+              if (jsonData.usage) {
+                completionTokens = jsonData.usage.output_tokens || 0;
+                totalTokens = promptTokens + completionTokens;
+              }
+              if (jsonData.delta?.stop_reason) {
+                const doneChunk = {
+                  choices: [{ index: 0, delta: {}, finish_reason: "stop" }],
+                };
+                res.write(`data: ${JSON.stringify(doneChunk)}\n\n`);
+              }
+            }
+          } else {
+            if (jsonData.usage) {
+              totalTokens = jsonData.usage.total_tokens || 0;
+              promptTokens = jsonData.usage.prompt_tokens || 0;
+              completionTokens = jsonData.usage.completion_tokens || 0;
+            }
 
-          if (jsonData.choices && jsonData.choices.length > 0) {
-            chunkCount++;
-            res.write(`data: ${JSON.stringify(jsonData)}\n\n`);
+            if (jsonData.choices && jsonData.choices.length > 0) {
+              chunkCount++;
+              res.write(`data: ${JSON.stringify(jsonData)}\n\n`);
 
-            const resWithFlush = res as any;
-            if (typeof resWithFlush.flush === "function") {
-              resWithFlush.flush();
+              const resWithFlush = res as any;
+              if (typeof resWithFlush.flush === "function") {
+                resWithFlush.flush();
+              }
             }
           }
-        } catch (error) {
+        } catch {
           buffer = jsonDataString;
         }
       }

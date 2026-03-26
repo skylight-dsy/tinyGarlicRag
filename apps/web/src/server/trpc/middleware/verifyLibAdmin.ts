@@ -61,7 +61,7 @@ export const libraryAdminMiddleware = middleware(async ({ ctx, next }) => {
         },
       },
     });
-  } catch (error) {
+  } catch {
     throw new TRPCError({ code: "UNAUTHORIZED", message: "无效的 token" });
   }
 });

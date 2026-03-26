@@ -54,7 +54,7 @@ const KnowledgeBaseEditPage = () => {
   const [collapsed, setCollapsed] = useState(false);
   const [activeTab, setActiveTab] = useState<string>();
   const [fileList, setFileList] = useState<FileData[]>([]);
-  const [searchTerm, setSearchTerm] = useState("");
+  const [searchTerm, _setSearchTerm] = useState("");
   const [renameFile, setRenameFile] = useState<FileData | null>(null);
   const [newFileName, setNewFileName] = useState("");
   const [isRenameModalVisible, setIsRenameModalVisible] = useState(false);
@@ -77,7 +77,7 @@ const KnowledgeBaseEditPage = () => {
   const deleteDocumentMutation = trpc.knowledge.deleteKnowledgeBaseDocument.useMutation();
   const changeDocumentStatusMutation = trpc.knowledge.changeDocumentStatus.useMutation();
   const parseDocumentMutation = trpc.knowledge.parseDocument.useMutation();
-  const { envVariables } = useUserStore();
+  const { envVariables: _envVariables } = useUserStore();
 
   const updateStepStatus = (stepIndex: number, status: "wait" | "process" | "finish" | "error") => {
     setStepStatus((prev) => {
@@ -227,7 +227,7 @@ const KnowledgeBaseEditPage = () => {
 
   const handleNameChange = (name: string) => setName(name);
   const hanleIdChange = (id: string) => setId(id);
-  const handleIsNewChange = (isNew: boolean) => setIsNew(isNew);
+  const _handleIsNewChange = (isNew: boolean) => setIsNew(isNew);
 
   const handleRowClick = (record: FileData) => {
     setSelectedFile(record);
@@ -411,7 +411,7 @@ const KnowledgeBaseEditPage = () => {
     {
       title: "操作",
       key: "action",
-      render: (_, record, index) => (
+      render: (_, record, _index) => (
         <div>
           <Popconfirm
             title="确认删除?"

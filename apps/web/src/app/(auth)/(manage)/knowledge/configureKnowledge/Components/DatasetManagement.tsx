@@ -24,7 +24,7 @@ interface DatasetManagementProps {
 export const DatasetManagement: React.FC<DatasetManagementProps> = ({
   id,
   remoteId,
-  name,
+  name: _name,
 }) => {
   const [searchTerm, setSearchTerm] = useState("");
   const [selectedRowKeys, setSelectedRowKeys] = useState<React.Key[]>([]);
@@ -181,7 +181,7 @@ export const DatasetManagement: React.FC<DatasetManagementProps> = ({
         const previewUrl = `${PDFViewerUrl}?url=${encodeURIComponent(pdfUrl)}&title=${encodeURIComponent(name)}`;
         window.open(previewUrl, "_blank");
         setTimeout(() => URL.revokeObjectURL(pdfUrl), 60 * 1000);
-      } catch (e) {
+      } catch {
         message.error("PDF 预览失败");
       }
     } else if (/\.txt$/i.test(name)) {
@@ -194,7 +194,7 @@ export const DatasetManagement: React.FC<DatasetManagementProps> = ({
         setTxtContent(text);
         setTxtFileName(name);
         setTxtPreviewVisible(true);
-      } catch (e) {
+      } catch {
         message.error("TXT 预览失败");
       }
     } else if (/\.md$/i.test(name)) {
@@ -207,7 +207,7 @@ export const DatasetManagement: React.FC<DatasetManagementProps> = ({
         setMdContent(text);
         setMdFileName(name);
         setMdPreviewVisible(true);
-      } catch (e) {
+      } catch {
         message.error("Markdown 预览失败");
       }
     } else if (/\.docx$/i.test(name)) {
@@ -221,7 +221,7 @@ export const DatasetManagement: React.FC<DatasetManagementProps> = ({
         setDocxHtml(result.value);
         setDocxFileName(name);
         setDocxPreviewVisible(true);
-      } catch (e) {
+      } catch {
         message.error("Word 文档预览失败");
       }
     } else if (/\.doc$/i.test(name)) {

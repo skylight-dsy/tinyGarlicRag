@@ -29,7 +29,7 @@ interface KnowledgeTestProps {
 const { Group: RadioGroup } = Radio;
 
 const KnowledgeTest: React.FC<KnowledgeTestProps> = ({
-  knowledgeBaseId,
+  knowledgeBaseId: _knowledgeBaseId,
   isNew,
   handleTabChange,
   onStepChange,

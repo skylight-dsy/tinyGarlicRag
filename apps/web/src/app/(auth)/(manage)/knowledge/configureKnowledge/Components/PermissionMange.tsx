@@ -1,7 +1,7 @@
 "use client";
 
 import { ExclamationCircleOutlined } from "@ant-design/icons";
-import { Alert, Button, Form, Input, Layout, List, message, Modal, Pagination, Radio, Space, Table } from "antd";
+import { Alert, Button, Form, Input, List, message, Modal, Pagination, Radio, Space, Table } from "antd";
 import { ColumnsType } from "antd/es/table/InternalTable";
 import React, { useEffect, useState } from "react";
 import { PublicIcon } from "src/icons/tinyGarlicIcon";
@@ -54,7 +54,7 @@ const PermissionManagementPage: React.FC<PermissionManagementPageProps> = ({
     modal: [],
   }); // 选择的用户
   const [modalPage, setModalPage] = useState<number>(1); // 模态框表格的分页
-  const [loading, setLoading] = useState<boolean>(false);
+  const [_loading, setLoading] = useState<boolean>(false);
   const [permissionType, setPermissionType] = useState<"team" | "public" | "me">("me"); // 新增权限选择状态
 
   const columns: ColumnsType<KnowledgeBaseMember> = [
@@ -97,7 +97,7 @@ const PermissionManagementPage: React.FC<PermissionManagementPageProps> = ({
     },
   ];
   // 使用 TRPC 查询智能体权限状态
-  const { data: permissionData, error: permissionError, isLoading: isPermissionLoading } =
+  const { data: permissionData, error: permissionError, isLoading: _isPermissionLoading } =
     trpc.knowledge.getKnowledgeBasePermission.useQuery(
       { knowledgeBaseId },
       { enabled: !isNew }, // 只有在非新创建智能体时才启用查询
@@ -735,7 +735,7 @@ const PermissionManagementPage: React.FC<PermissionManagementPageProps> = ({
                   setModalTableData([]);
                   message.warning("未找到匹配的用户！");
                 }
-              } catch (error) {
+              } catch {
                 setModalTableData([]);
                 message.error("查询用户失败，请重试！");
               }

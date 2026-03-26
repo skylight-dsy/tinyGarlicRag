@@ -115,7 +115,7 @@ const getAvailableLLMOptions = (
  * 只返回存在的环境变量
  */
 const getAvailableEmbedModels = (
-  envVariables: ModelSettingsSectionProps["envVariables"],
+  _envVariables: ModelSettingsSectionProps["envVariables"],
 ): EmbedModel[] => {
   const models: EmbedModel[] = [
     {

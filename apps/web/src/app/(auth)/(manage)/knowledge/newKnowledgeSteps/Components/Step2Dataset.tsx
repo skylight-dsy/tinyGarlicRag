@@ -1,8 +1,8 @@
 "use client";
 
-import { ReloadOutlined, UploadOutlined } from "@ant-design/icons";
+import { UploadOutlined } from "@ant-design/icons";
 import { Button, Checkbox, Input, message, Modal, Progress, Switch, Table, Upload } from "antd";
-import React, { useCallback, useEffect, useState } from "react";
+import React, { useEffect, useState } from "react";
 import ParserConfigModal, { ParserConfig }
   from "src/app/(auth)/(manage)/knowledge/configureKnowledge/Components/ParserConfigModal";
 import SectionWrapper
@@ -149,7 +149,7 @@ export default function Step2Dataset(
     { enabled: !!knowledgeBaseId },
   );
 
-  const { data: parserData, refetch: refetchParserId, isLoading: loadingParserId } =
+  const { data: parserData, refetch: refetchParserId, isLoading: _loadingParserId } =
   trpc.knowledge.getParserIdByRemoteId.useQuery(remoteId, { enabled: !!remoteId });
 
 
@@ -170,7 +170,7 @@ export default function Step2Dataset(
   const [autoRefresh, setAutoRefresh] = useState(true);
 
   // 上传逻辑
-  const handleFileChange: any = ({ file, fileList }) => {
+  const handleFileChange: any = ({ file: _file, fileList }) => {
     if (fileList.length > 8) {
       message.warning("一次最多只能上传8个文件");
       return;
@@ -178,7 +178,7 @@ export default function Step2Dataset(
     setPendingFiles(fileList);
   };
 
-  const customRequest = ({ file, onSuccess, onError }: any) => {
+  const customRequest = ({ file: _file, onSuccess, onError: _onError }: any) => {
     // 不自动上传，等点击“开始上传”按钮时统一上传
     setTimeout(() => {
       onSuccess?.("ok");
@@ -267,7 +267,7 @@ export default function Step2Dataset(
       URL.revokeObjectURL(downloadUrl);
       document.body.removeChild(a);
       message.success("文件下载成功");
-    } catch (error) {
+    } catch {
       message.error("下载失败");
     }
   };
@@ -278,7 +278,7 @@ export default function Step2Dataset(
       await deleteDocumentMutation.mutateAsync({ doc_id: id });
       message.success("文件已成功删除");
       refetch();
-    } catch (error) {
+    } catch {
       message.error("删除失败");
     }
   };
@@ -290,7 +290,7 @@ export default function Step2Dataset(
       await changeDocumentStatusMutation.mutateAsync({ doc_id: record.id, status: newStatus });
       message.success(`文档状态已更新为 ${newStatus === "1" ? "启用" : "不启用"}`);
       refetch();
-    } catch (error) {
+    } catch {
       message.error("更新文档状态失败");
     }
   };
@@ -372,7 +372,7 @@ export default function Step2Dataset(
         const previewUrl = `${PDFViewerUrl}?url=${encodeURIComponent(pdfUrl)}&title=${encodeURIComponent(name)}`;
         window.open(previewUrl, "_blank");
         setTimeout(() => URL.revokeObjectURL(pdfUrl), 60 * 1000);
-      } catch (e) {
+      } catch {
         message.error("PDF 预览失败");
       }
     } else if (/\.docx?$/i.test(name)) {
@@ -405,7 +405,7 @@ export default function Step2Dataset(
         const pdfUrl = URL.createObjectURL(blob);
         window.open(pdfUrl, "_blank");
         setTimeout(() => URL.revokeObjectURL(pdfUrl), 60 * 1000);
-      } catch (e) {
+      } catch {
         message.error(`${file.name} 预览失败`);
       }
     }
@@ -430,7 +430,7 @@ export default function Step2Dataset(
       );
       message.success("批量启用成功");
       refetch();
-    } catch (e) {
+    } catch {
       message.error("批量启用失败");
     }
   };
@@ -450,7 +450,7 @@ export default function Step2Dataset(
       );
       message.success("批量禁用成功");
       refetch();
-    } catch (e) {
+    } catch {
       message.error("批量禁用失败");
     }
   };
@@ -477,7 +477,7 @@ export default function Step2Dataset(
           message.success("批量删除成功");
           setSelectedRowKeys([]);
           refetch();
-        } catch (e) {
+        } catch {
           message.error("批量删除失败");
         }
       },
@@ -494,7 +494,7 @@ export default function Step2Dataset(
       try {
         await handleReparse(String(key));
         successCount++;
-      } catch (e) {
+      } catch {
         // 单个失败不影响其他
       }
     }
@@ -660,7 +660,7 @@ export default function Step2Dataset(
           </Upload.Dragger>
 
           <PendingFilesGrid>
-            {pendingFiles.slice(0, 8).map((file, idx) => (
+            {pendingFiles.slice(0, 8).map((file, _idx) => (
               <PendingFileCard key={file.uid}>
                 <FileIcon>
                   <UploadOutlined />

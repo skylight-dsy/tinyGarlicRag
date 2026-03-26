@@ -213,7 +213,7 @@ export const updateKnowledgeBase = libraryAdminAuthProcedure
       throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: `远程智能体更新失败: ${errorText}` });
     }
 
-    const remoteResponseData = await remoteResponse.json();
+    const _remoteResponseData = await remoteResponse.json();
 
     // 更新 KnowledgeBaseLLM 配置到数据库
     let llm = await em.findOne(KnowledgeBaseLLM, { knowledgeBase });

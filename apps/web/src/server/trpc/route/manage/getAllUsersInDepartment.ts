@@ -1,5 +1,4 @@
 import { EntityManager } from "@mikro-orm/core";
-import { Department } from "src/server/db/entities/department";
 import { DepartmentUserRelation } from "src/server/db/entities/departmentUserRelation";
 import { User } from "src/server/db/entities/user";
 import { libraryAdminAuthProcedure } from "src/server/trpc/procedure/base";

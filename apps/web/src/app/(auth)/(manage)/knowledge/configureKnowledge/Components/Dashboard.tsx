@@ -66,7 +66,7 @@ const KnowledgeDashboard: React.FC<KnowledgeDashboardProps> = ({ knowledgeBaseNa
   };
 
   // 查询按钮的事件处理
-  const handleSearch = () => {
+  const _handleSearch = () => {
     if (!startDate || !endDate) {
       message.warning("请选择一个日期范围");
       return;

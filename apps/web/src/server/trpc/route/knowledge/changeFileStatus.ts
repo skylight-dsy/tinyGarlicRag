@@ -38,7 +38,7 @@ export const changeDocumentStatus = libraryAdminAuthProcedure
   .input(ChangeDocumentStatusSchema)
   .output(ChangeDocumentStatusResponseSchema)
   .mutation(async ({ input }) => {
-    const em: EntityManager = await forkEntityManager();
+    const _em: EntityManager = await forkEntityManager();
 
     // 调用远程后端 API 更改文档状态
     const remoteResponse = await fetch(process.env.REMOTE_URL + "/v1/document/change_status", {

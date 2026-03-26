@@ -82,7 +82,7 @@ export async function handleSendReportMessage({
       llmId: model,
       conversationId: conversationId,
     });
-  } catch (e) {
+  } catch {
     updateMessagesCallback((prevMessages) => {
       // 移除最后一个 assistant loading
       const msgs = [...prevMessages];

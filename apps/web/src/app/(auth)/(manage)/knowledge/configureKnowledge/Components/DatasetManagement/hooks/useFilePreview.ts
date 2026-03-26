@@ -62,7 +62,7 @@ export const useFilePreview = () => {
         const previewUrl = `${PDFViewerUrl}?url=${encodeURIComponent(pdfUrl)}&title=${encodeURIComponent(name)}`;
         window.open(previewUrl, "_blank");
         setTimeout(() => URL.revokeObjectURL(pdfUrl), 60 * 1000);
-      } catch (e) {
+      } catch {
         message.error("PDF 预览失败");
       }
     } else if (/\.txt$/i.test(name)) {
@@ -73,7 +73,7 @@ export const useFilePreview = () => {
         if (!response.ok) throw new Error("文件获取失败");
         const text = await response.text();
         setTxtPreview({ visible: true, content: text, fileName: name });
-      } catch (e) {
+      } catch {
         message.error("TXT 预览失败");
       }
     } else if (/\.md$/i.test(name)) {
@@ -84,7 +84,7 @@ export const useFilePreview = () => {
         if (!response.ok) throw new Error("文件获取失败");
         const text = await response.text();
         setMdPreview({ visible: true, content: text, fileName: name });
-      } catch (e) {
+      } catch {
         message.error("Markdown 预览失败");
       }
     } else if (/\.docx$/i.test(name)) {
@@ -96,7 +96,7 @@ export const useFilePreview = () => {
         const arrayBuffer = await response.arrayBuffer();
         const result = await mammoth.convertToHtml({ arrayBuffer });
         setDocxPreview({ visible: true, content: "", fileName: name, html: result.value });
-      } catch (e) {
+      } catch {
         message.error("Word 文档预览失败");
       }
     } else if (/\.doc$/i.test(name)) {

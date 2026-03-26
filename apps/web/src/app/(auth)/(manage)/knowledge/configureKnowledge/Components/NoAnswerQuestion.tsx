@@ -1,4 +1,4 @@
-import { Button, Input, InputNumber, Layout, message, Modal, Pagination, Table, Typography } from "antd";
+import { Button, Input, Layout, message, Modal, Pagination, Table, Typography } from "antd";
 import { useState } from "react";
 import useResponsiveTable from "src/hooks/useResponsiveTable";
 import { trpc } from "src/server/trpc/api"; // 确保trpc API的路径正确
@@ -19,7 +19,7 @@ const UnansweredQuestionsStatistics: React.FC<noAnswerQuestionProps> = ({ knowle
   const [currentQuestion, setCurrentQuestion] = useState<any>(null); // 当前编辑的未回答问题
   const [answer, setAnswer] = useState(""); // 用户输入的答案
   const [loading, setLoading] = useState(false); // 加载状态
-  const [jumper, setJumper] = useState<number | null>(null); // 跳转页码
+  const [_jumper, _setJumper] = useState<number | null>(null); // 跳转页码
 
   const GlobalStyle = useResponsiveTable(setPageSize);
 

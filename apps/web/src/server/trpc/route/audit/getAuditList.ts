@@ -1,9 +1,8 @@
 // src/server/trpc/routes/knowledgeAudit/getAuditList.ts
 import { EntityManager } from "@mikro-orm/core";
-import { TRPCError } from "@trpc/server";
 import { KnowledgeBase } from "src/server/db/entities/knowledgeBase";
 import { KnowledgeBaseAudit } from "src/server/db/entities/KnowledgeBaseAudit";
-import { Role,User } from "src/server/db/entities/user";
+import { User } from "src/server/db/entities/user";
 import { adminAuthProcedure } from "src/server/trpc/procedure/base";
 import { forkEntityManager } from "src/utils/getOrm";
 import { z } from "zod";
@@ -23,7 +22,7 @@ export const getAuditList = adminAuthProcedure
     },
   })
   .input(GetAuditListSchema)
-  .query(async ({ input, ctx: { user } }) => {
+  .query(async ({ input, ctx: { user: _user } }) => {
     const em: EntityManager = await forkEntityManager();
 
     // 构建查询条件

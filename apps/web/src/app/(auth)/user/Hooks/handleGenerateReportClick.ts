@@ -8,7 +8,7 @@ import { getConversationById } from "src/utils/chat/findChat";
 import numberToChinese from "../Components/MessageList/utils/numberToChinese";
 
 
-function buildNumberedReportContent(sections: { title: string; content: string }[]): string {
+function _buildNumberedReportContent(sections: { title: string; content: string }[]): string {
   return sections
     .map((section, idx) => `${numberToChinese(idx + 1)}、${section.title}\n${section.content}`)
     .join("\n\n");

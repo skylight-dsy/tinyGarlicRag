@@ -52,7 +52,7 @@ const EditChunkModal: React.FC<EditChunkModalProps> = ({
       });
       message.success("解析块内容已成功更新！");
       onOk(editedContent); // 通知父组件更新完成
-    } catch (error) {
+    } catch {
       message.error("解析块更新失败，请重试！");
     }
   };

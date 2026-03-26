@@ -2,7 +2,7 @@
 
 import { Line } from "@ant-design/charts";
 import { ArrowLeftOutlined } from "@ant-design/icons";
-import { Button, Card, DatePicker, Divider, Input, message, Modal, Select, Steps, Switch, Upload } from "antd";
+import { Button, DatePicker, Divider, Input, message, Modal, Select, Steps, Switch } from "antd";
 import dayjs from "dayjs";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect,useState } from "react";
@@ -973,7 +973,7 @@ const Unit = styled.div`
   line-height: 1;
 `;
 
-const UploadButton = styled.div`
+const _UploadButton = styled.div`
   width: 104px;
   height: 104px;
   border: 1px dashed #d9d9d9;
@@ -1033,7 +1033,7 @@ const PermissionLabel = styled.div`
   font-weight: 500;
 `;
 
-const PlaceholderContent = styled.div`
+const _PlaceholderContent = styled.div`
   padding: 40px;
   text-align: center;
   color: #8c8c8c;

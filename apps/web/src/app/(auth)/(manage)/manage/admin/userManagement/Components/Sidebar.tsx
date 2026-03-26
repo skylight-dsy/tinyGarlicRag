@@ -78,7 +78,7 @@ const Sidebar: React.FC<SidebarProps> = ({
   handleDeptSelect,
   handleCreateDepartment,
   handleChangeDepartment,
-  handleAddDepartment,
+  handleAddDepartment: _handleAddDepartment,
   handleDeleteDepartment,
   findNodeById,
 }) => {

@@ -79,7 +79,7 @@ export const getActiveUsersCountByDay = authProcedure
       });
 
       return activeUserCountByDay;
-    } catch (error) {
+    } catch {
       throw new TRPCError({
         code: "INTERNAL_SERVER_ERROR",
         message: "查询活跃用户数时发生错误",

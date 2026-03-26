@@ -1,4 +1,4 @@
-import { Button, Drawer, Input, InputNumber, Layout, message, Modal, Pagination, Table, Typography } from "antd";
+import { Button, Drawer, Input, Layout, message, Modal, Pagination, Table, Typography } from "antd";
 import { useState } from "react";
 import ReactMarkdown from "react-markdown";
 import useResponsiveTable from "src/hooks/useResponsiveTable";
@@ -32,7 +32,7 @@ const MentionedQuestionsStatistics: React.FC<MentionedQuestionsStatisticsProps> 
   const [currentAnswer, setCurrentAnswer] = useState<string>(""); // 当前显示的完整答案
   const [currentQuestion, setCurrentQuestion] = useState<MentionedQuestion | null>(null); // 当前修改的问答
   const [newAnswer, setNewAnswer] = useState<string>(""); // 修改的答案
-  const [jumper, setJumper] = useState<number | null>(null); // 跳转页码
+  const [_jumper, _setJumper] = useState<number | null>(null); // 跳转页码
 
   const GlobalStyle = useResponsiveTable(setPageSize);
 
@@ -49,7 +49,7 @@ const MentionedQuestionsStatistics: React.FC<MentionedQuestionsStatisticsProps> 
         if (responseData) {
           const { data: items, pagination, processedCount } = responseData;
           setData(
-            items.map((item, index) => ({
+            items.map((item, _index) => ({
               key: item.key,
               index: item.index,
               question: item.question,

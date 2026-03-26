@@ -109,7 +109,7 @@ function KnowledgeBasePage() {
         prev.map((kb) => (kb.id === id ? { ...kb, isFavorite: true } : kb)),
       );
       message.success("收藏成功");
-    } catch (error) {
+    } catch {
       message.error("收藏失败，请稍后再试");
     }
   };
@@ -121,7 +121,7 @@ function KnowledgeBasePage() {
         prev.map((kb) => (kb.id === id ? { ...kb, isFavorite: false } : kb)),
       );
       message.success("取消收藏成功");
-    } catch (error) {
+    } catch {
       message.error("取消收藏失败，请稍后再试");
     }
   };

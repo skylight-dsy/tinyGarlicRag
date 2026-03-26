@@ -1,8 +1,7 @@
 "use client";
 import { App, ConfigProvider, theme } from "antd";
 import zhCNlocale from "antd/locale/zh_CN";
-import { useSearchParams } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { ThemeProvider } from "styled-components";
 
 type Props = React.PropsWithChildren<{
@@ -24,7 +23,7 @@ const StyledComponentsThemeProvider: React.FC<StyledProps> = ({
 };
 
 export const AntdConfigProvider: React.FC<Props> = ({ children, color }) => {
-  const [dark, setDark] = useState<boolean>(false);
+  const [dark, _setDark] = useState<boolean>(false);
 
   // 暗黑模式设置，此处预留，暂时不使用
   // 在组件加载时检查暗黑模式的设置

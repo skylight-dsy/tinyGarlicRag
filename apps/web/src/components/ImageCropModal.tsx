@@ -1,5 +1,5 @@
 // src/components/ImageCropModal.tsx
-import { Button, message,Modal } from "antd";
+import { Modal } from "antd";
 import React, { useCallback,useState } from "react";
 import Cropper from "react-easy-crop";
 import type { Area } from "react-easy-crop/types";
@@ -12,7 +12,7 @@ interface ImageCropModalProps {
   onCancel: () => void;
 }
 
-const PREFIX = "tds";
+const _PREFIX = "tds";
 
 const ImageCropModal: React.FC<ImageCropModalProps> = ({
   open,

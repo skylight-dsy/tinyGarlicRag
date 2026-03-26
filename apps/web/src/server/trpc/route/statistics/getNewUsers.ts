@@ -69,7 +69,7 @@ export const getNewUsersCountByDay = authProcedure
 
 
       return userCountByDay;
-    } catch (error) {
+    } catch {
       throw new TRPCError({
         code: "INTERNAL_SERVER_ERROR",
         message: "查询新增用户数时发生错误",

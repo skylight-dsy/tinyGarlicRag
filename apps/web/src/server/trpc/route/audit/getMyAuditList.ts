@@ -1,5 +1,4 @@
 import { EntityManager } from "@mikro-orm/core";
-import { TRPCError } from "@trpc/server";
 import { KnowledgeBase } from "src/server/db/entities/knowledgeBase";
 import { KnowledgeBaseAudit } from "src/server/db/entities/KnowledgeBaseAudit";
 import { User } from "src/server/db/entities/user";

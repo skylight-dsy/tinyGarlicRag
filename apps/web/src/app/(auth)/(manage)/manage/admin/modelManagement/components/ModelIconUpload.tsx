@@ -1,5 +1,5 @@
 import { PlusOutlined } from "@ant-design/icons";
-import { Form, message, Modal, Upload } from "antd";
+import { message, Modal, Upload } from "antd";
 import React, { useState } from "react";
 import ImageCropModal from "src/components/ImageCropModal";
 

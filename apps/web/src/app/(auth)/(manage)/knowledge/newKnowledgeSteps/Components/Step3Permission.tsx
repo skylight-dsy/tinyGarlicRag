@@ -1,7 +1,7 @@
 "use client";
 
 import { ExclamationCircleOutlined, PlusOutlined } from "@ant-design/icons";
-import { Alert, Button, Input, message, Modal, Pagination, Radio, Space, Table } from "antd";
+import { Button, Input, message, Modal, Pagination, Space, Table } from "antd";
 import { useEffect, useState } from "react";
 import SectionWrapper
   from "src/app/(auth)/(manage)/knowledge/newKnowledge/Components/knowledge/HeaderSection/SectionWrapper";
@@ -32,7 +32,7 @@ const Step3Permission: React.FC<Step3PermissionProps> = ({
   const [isModalVisible, setIsModalVisible] = useState(false);
   const [selectedRowKeys, setSelectedRowKeys] = useState<React.Key[]>([]);
   const [selectedUsers, setSelectedUsers] = useState<any[]>([]);
-  const [modalSearchQuery, setModalSearchQuery] = useState<string>("");
+  const [_modalSearchQuery, _setModalSearchQuery] = useState<string>("");
   const [modalPage, setModalPage] = useState<number>(1);
 
   // 搜索成员模态框
@@ -44,7 +44,7 @@ const Step3Permission: React.FC<Step3PermissionProps> = ({
   const [mainSelectedRows, setMainSelectedRows] = useState<any[]>([]);
 
   // 查询权限
-  const { data: permissionData, isLoading: isPermissionLoading } =
+  const { data: permissionData, isLoading: _isPermissionLoading } =
     trpc.knowledge.getKnowledgeBasePermission.useQuery(
       { knowledgeBaseId },
       { enabled: !isNew },

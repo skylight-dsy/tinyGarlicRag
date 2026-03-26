@@ -74,7 +74,7 @@ export const changeUserInfo = adminAuthProcedure
         success: true,
         message: "用户信息更新成功",
       };
-    } catch (error) {
+    } catch {
       throw new TRPCError({
         code: "INTERNAL_SERVER_ERROR",
         message: "更新用户信息时发生错误",

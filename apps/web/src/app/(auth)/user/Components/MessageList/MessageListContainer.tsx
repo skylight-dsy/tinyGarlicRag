@@ -1,6 +1,6 @@
 import "katex/dist/katex.min.css";
 
-import { List, message } from "antd";
+import { List } from "antd";
 import type { TextAreaRef } from "antd/es/input/TextArea";
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { Message } from "src/models/message";

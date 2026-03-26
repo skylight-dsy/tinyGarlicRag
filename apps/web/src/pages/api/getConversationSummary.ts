@@ -14,7 +14,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
   const auth = await requireAuth(req, res);
   if (!auth) return;
 
-  const { user, userId } = auth;
+  const { user } = auth;
 
   try {
     // 2. 检查 POST

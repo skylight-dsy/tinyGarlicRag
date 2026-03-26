@@ -1,6 +1,5 @@
 import fetch from "node-fetch";
 import { Model } from "src/server/db/entities/model";
-import { ModelUsageLog } from "src/server/db/entities/modelUsageLog";
 import { decryptApiKey } from "src/utils/encryption";
 import { forkEntityManager } from "src/utils/getOrm";
 

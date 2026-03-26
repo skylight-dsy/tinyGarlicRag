@@ -97,7 +97,7 @@ export const getDislikeAnswers = authProcedure
         page,
         totalPages,
       };
-    } catch (error) {
+    } catch {
       throw new TRPCError({
         code: "INTERNAL_SERVER_ERROR",
         message: "An error occurred while fetching unsatisfactory answers",

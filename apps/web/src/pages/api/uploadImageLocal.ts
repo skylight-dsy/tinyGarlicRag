@@ -41,11 +41,11 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
   const auth = await requireAuth(req, res);
   if (!auth) return;
 
-  const { user, userId } = auth;
+  const { user } = auth;
 
   try {
     // 2. 解析 form-data
-    const { fields, files } = await parseForm(req);
+    const { files } = await parseForm(req);
 
     // 3. 确保本地uploads目录存在（异步）
     try {

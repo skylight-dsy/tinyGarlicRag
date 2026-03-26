@@ -29,7 +29,7 @@ const StyledTable = styled(Table)`
   }
 `;
 
-const StyledEditBtn = styled(Button)`
+const _StyledEditBtn = styled(Button)`
   color: ${PRIMARY_COLOR} !important;
   font-weight: 500;
   &:hover {
@@ -37,12 +37,12 @@ const StyledEditBtn = styled(Button)`
   }
 `;
 
-const StyledBlueText = styled.span`
+const _StyledBlueText = styled.span`
   color: ${PRIMARY_COLOR};
   font-weight: 500;
 `;
 
-const StyledGrayText = styled.span`
+const _StyledGrayText = styled.span`
   color: #bfbfbf;
   font-weight: 500;
 `;
@@ -117,9 +117,9 @@ const MarkdownWrapper = styled.div`
 export default function QuestionTable({
   data,
   loading,
-  selectedRowKeys,
-  handleRowSelect,
-  handleEditAnswer,
+  selectedRowKeys: _selectedRowKeys,
+  handleRowSelect: _handleRowSelect,
+  handleEditAnswer: _handleEditAnswer,
   currentPage,
   pageSize,
 }) {

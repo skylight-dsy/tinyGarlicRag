@@ -89,7 +89,7 @@ export const getTopDislikeUsers = authProcedure
       return {
         data: sortedUsers,
       };
-    } catch (error) {
+    } catch {
       throw new TRPCError({
         code: "INTERNAL_SERVER_ERROR",
         message: "An error occurred while fetching top dislike users",

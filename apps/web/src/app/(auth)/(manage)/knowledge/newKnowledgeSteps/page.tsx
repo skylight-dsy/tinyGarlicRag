@@ -148,7 +148,7 @@ export default function NewKnowledgeStepsPage() {
         await step1Ref.current?.validate();
         await step1Ref.current?.save();
         setCurrentStep(nextStep);
-      } catch (err) {
+      } catch {
         message.warning("请先完成当前表单");
       }
     } else {
@@ -156,7 +156,7 @@ export default function NewKnowledgeStepsPage() {
     }
   };
 
-  const handlePublish = async (force?: boolean) => {
+  const handlePublish = async (_force?: boolean) => {
     // 暂无别的发布逻辑
     message.success("创建成功！");
     // 跳转配置页面

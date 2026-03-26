@@ -94,7 +94,7 @@ export const getKnowledgeBaseQuestions = libraryAdminAuthProcedure
         page,
         limit,
       };
-    } catch (error) {
+    } catch {
       throw new TRPCError({
         code: "INTERNAL_SERVER_ERROR",
         message: "An error occurred while fetching knowledge base questions",

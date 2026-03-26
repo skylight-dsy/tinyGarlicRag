@@ -263,7 +263,7 @@ export const useConversationActions = ({
           } else {
             antMessage.error("重命名失败，请稍后再试");
           }
-        } catch (error) {
+        } catch {
           antMessage.error("重命名时发生错误，请稍后再试");
         }
       },

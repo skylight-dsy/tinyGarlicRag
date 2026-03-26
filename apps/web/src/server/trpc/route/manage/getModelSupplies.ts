@@ -54,7 +54,7 @@ export const getModelSupplies = libraryAdminAuthProcedure
         })),
         message: "获取成功",
       };
-    } catch (error) {
+    } catch {
       throw new TRPCError({
         code: "INTERNAL_SERVER_ERROR",
         message: "获取模型供应商失败",

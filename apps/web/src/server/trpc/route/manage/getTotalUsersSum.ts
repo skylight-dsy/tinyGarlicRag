@@ -89,7 +89,7 @@ export const userRouter = adminAuthProcedure
         newUserRole,
         newAdminRole,
       };
-    } catch (error) {
+    } catch {
       throw new TRPCError({
         code: "INTERNAL_SERVER_ERROR",
         message: "获取用户统计信息时发生错误",

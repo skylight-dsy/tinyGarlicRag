@@ -1,8 +1,6 @@
 // src/server/trpc/routes/knowledgeAudit/getAuditCounts.ts
 import { EntityManager } from "@mikro-orm/core";
-import { TRPCError } from "@trpc/server";
 import { AuditStatus,KnowledgeBaseAudit } from "src/server/db/entities/KnowledgeBaseAudit";
-import { Role,User } from "src/server/db/entities/user";
 import { adminAuthProcedure } from "src/server/trpc/procedure/base";
 import { forkEntityManager } from "src/utils/getOrm";
 import { z } from "zod";
@@ -28,7 +26,7 @@ export const getAuditCounts = adminAuthProcedure
   })
   .input(z.void())
   .output(GetAuditCountsResponseSchema)
-  .query(async ({ ctx: { user } }) => {
+  .query(async ({ ctx: { user: _user } }) => {
     const em: EntityManager = await forkEntityManager();
 
     // 查询各状态数量

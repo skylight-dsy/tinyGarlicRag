@@ -1,7 +1,7 @@
 "use client";
 
 import { CheckCircleTwoTone, CloseCircleTwoTone, ExclamationCircleOutlined } from "@ant-design/icons";
-import { Button, List, message } from "antd";
+import { Button, List } from "antd";
 import SectionWrapper
   from "src/app/(auth)/(manage)/knowledge/newKnowledge/Components/knowledge/HeaderSection/SectionWrapper";
 import styled from "styled-components";

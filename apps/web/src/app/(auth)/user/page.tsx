@@ -222,6 +222,7 @@ export default function UserPage() {
     }
 
     const isCurrentLoading = chatState.isConversationLoading(chatState.selectedConversationId);
+    const isCurrentProcessing = chatState.isConversationProcessing(chatState.selectedConversationId);
 
     if (!isCurrentLoading && !chatState.isProcessing) {
       const nextMessage = chatState.queuedMessages[0];

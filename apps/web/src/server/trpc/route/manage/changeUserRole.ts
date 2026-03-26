@@ -91,7 +91,7 @@ export const updateUserRoleRouter = adminAuthProcedure
         email: targetUser.email,
         updateTime: targetUser.updateTime,
       };
-    } catch (error) {
+    } catch {
       throw new TRPCError({
         code: "INTERNAL_SERVER_ERROR",
         message: "更新用户角色时发生错误",

@@ -1,7 +1,7 @@
 "use client";
 
-import { ArrowLeftOutlined, PlusOutlined } from "@ant-design/icons";
-import { Button, Divider, Input, message, Select, Steps, Switch, Upload } from "antd";
+import { ArrowLeftOutlined } from "@ant-design/icons";
+import { Button, Divider, Input, message, Select, Steps, Switch } from "antd";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { trpc } from "src/server/trpc/api";

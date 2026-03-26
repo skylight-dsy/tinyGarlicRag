@@ -1,12 +1,9 @@
 "use client";
 import {
-  Button,
-  InputNumber,
   Layout,
   message,
   Pagination,
   Radio,
-  Space,
 } from "antd";
 import { Dayjs } from "dayjs";
 import { useEffect, useState } from "react";
@@ -59,7 +56,7 @@ const QuestionRecord: React.FC<QuestionRecordProps> = ({ knowledgeBaseName }) =>
   const [currentPage, setCurrentPage] = useState(1);
   const [pageSize, setPageSize] = useState(10);
   const [totalPagination, setTotalPagination] = useState(0);
-  const [jumper, setJumper] = useState<number | null>(null);
+  const [_jumper, _setJumper] = useState<number | null>(null);
 
   // 筛选与数据
   const [searchQuery, setSearchQuery] = useState<string>("");
@@ -73,7 +70,7 @@ const QuestionRecord: React.FC<QuestionRecordProps> = ({ knowledgeBaseName }) =>
 
   // 选择
   const [selectedRowKeys, setSelectedRowKeys] = useState<React.Key[]>([]);
-  const [selectedQuestions, setSelectedQuestions] = useState<QuestionTableItem[]>([]);
+  const [_selectedQuestions, setSelectedQuestions] = useState<QuestionTableItem[]>([]);
 
   // 编辑
   const [visible, setVisible] = useState(false);

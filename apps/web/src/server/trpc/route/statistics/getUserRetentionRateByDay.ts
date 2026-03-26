@@ -2,7 +2,7 @@ import { EntityManager } from "@mikro-orm/core";
 import { TRPCError } from "@trpc/server";
 import { User } from "src/server/db/entities/user";
 import { authProcedure } from "src/server/trpc/procedure/base";
-import dayjs, { eachDayOfInterval, tz } from "src/utils/dayjs";
+import { eachDayOfInterval } from "src/utils/dayjs";
 import { forkEntityManager } from "src/utils/getOrm";
 import { z } from "zod";
 

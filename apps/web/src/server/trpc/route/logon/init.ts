@@ -4,7 +4,7 @@ import { User } from "src/server/db/entities/user";
 import { baseProcedure } from "src/server/trpc/procedure/base";
 import { forkEntityManager } from "src/utils/getOrm";
 
-import { register, RegisterInput, RegisterResponseSchema } from "./userLogon";
+import { RegisterInput, RegisterResponseSchema } from "./userLogon";
 
 // 系统初始化，admin账号注册
 export const init = baseProcedure

@@ -114,7 +114,7 @@ export const register = baseProcedure
     try {
       decryptedPassword = CryptoJS.AES.decrypt(password, ENCRYPT_KEY).toString(CryptoJS.enc.Utf8);
       if (!decryptedPassword) throw new Error("密码解密失败");
-    } catch (e) {
+    } catch {
       throw new TRPCError({ code: "BAD_REQUEST", message: "密码解密失败" });
     }
 

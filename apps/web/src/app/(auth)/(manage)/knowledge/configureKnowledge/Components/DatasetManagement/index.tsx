@@ -22,7 +22,7 @@ import { DatasetManagementProps } from "./types";
 export const DatasetManagement: React.FC<DatasetManagementProps> = ({
   id,
   remoteId,
-  name,
+  name: _name,
 }) => {
   const [searchTerm, setSearchTerm] = useState("");
 

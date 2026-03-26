@@ -1,5 +1,5 @@
 import { FireOutlined, SearchOutlined, StarOutlined } from "@ant-design/icons";
-import { Input, message, Spin, Tag } from "antd";
+import { Input, message, Tag } from "antd";
 import { Skeleton } from "antd";
 import { useEffect, useState } from "react";
 import { useCallback } from "react";
@@ -138,7 +138,7 @@ const ChatWithAgentContainer: React.FC<ChatWithAgentContainerProps> = ({
   const [knowledgeBases, setKnowledgeBases] = useState<KnowledgeBaseData[]>([]);
 
   // 获取知识库数据时初始化
-  const { data: knowledgeBaseData, isLoading } = trpc.chat.getUserAccessibleKnowledgeBases.useQuery(
+  const { data: _knowledgeBaseData, isLoading } = trpc.chat.getUserAccessibleKnowledgeBases.useQuery(
     undefined, // 无需传递参数
     {
       onSuccess: (data) => {
@@ -159,7 +159,7 @@ const ChatWithAgentContainer: React.FC<ChatWithAgentContainerProps> = ({
         prev.map((kb) => (kb.id === id ? { ...kb, isFavorite: true } : kb)),
       );
       message.success("收藏成功");
-    } catch (error) {
+    } catch {
       message.error("收藏失败，请稍后再试");
     }
   };
@@ -171,7 +171,7 @@ const ChatWithAgentContainer: React.FC<ChatWithAgentContainerProps> = ({
         prev.map((kb) => (kb.id === id ? { ...kb, isFavorite: false } : kb)),
       );
       message.success("取消收藏成功");
-    } catch (error) {
+    } catch {
       message.error("取消收藏失败，请稍后再试");
     }
   };

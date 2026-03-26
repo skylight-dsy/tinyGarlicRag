@@ -15,7 +15,7 @@ export const checkUserIdentityUnique = authProcedure
     },
   })
   .input(z.object({ identity: z.string() })) // 定义 API 的输入结构，传入 identity
-  .mutation(async ({ input, ctx: { user } }) => {
+  .mutation(async ({ input, ctx: { user: _user } }) => {
     // 获取 EntityManager
     const em: EntityManager = await forkEntityManager();
 

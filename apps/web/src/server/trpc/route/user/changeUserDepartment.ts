@@ -32,7 +32,7 @@ export const updateUserDepartment = adminAuthProcedure
   })
   .input(UpdateUserDepartmentInput) // 输入模型
   .output(UpdateUserDepartmentResponse) // 输出模型
-  .mutation(async ({ input, ctx }) => {
+  .mutation(async ({ input, ctx: _ctx }) => {
     const em: EntityManager = await forkEntityManager();
 
     // 查找要更新的用户

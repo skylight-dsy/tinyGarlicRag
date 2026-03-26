@@ -138,7 +138,7 @@ export const authRouter = router({
         try {
           decryptedPassword = CryptoJS.AES.decrypt(input.password, ENCRYPT_KEY).toString(CryptoJS.enc.Utf8);
           if (!decryptedPassword) throw new Error("密码解密失败");
-        } catch (e) {
+        } catch {
           const durationMs = Date.now() - start;
           const operationLog = new OperationLog({
             path: "用户登录",

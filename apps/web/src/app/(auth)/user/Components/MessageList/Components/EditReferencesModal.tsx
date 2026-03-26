@@ -52,7 +52,7 @@ const EditReferencesModal: React.FC<EditReferencesModalProps> = ({
   references,
   onOk,
   onCancel,
-  chapterIdx,
+  chapterIdx: _chapterIdx,
   onReferencesChange,
   fullReportLoading,
   conversationId,

@@ -96,11 +96,11 @@ const ConfigForm: React.FC<ConfigFormProps> = ({
   const searchParams = useSearchParams();
   const knowledgeBaseName = searchParams?.get("name") || name;
   const knowledgeBaseId = searchParams?.get("id") ?? id;
-  const [randomSeed, setRandomSeed] = useState(0);
+  const [randomSeed, _setRandomSeed] = useState(0);
   const [fileList, setFileList] = useState<UploadFile[]>([]);
   const [previewVisible, setPreviewVisible] = useState(false);
   const [previewImage, setPreviewImage] = useState("");
-  const [useRaptor, setUseRaptor] = useState(true);
+  const [_useRaptor, setUseRaptor] = useState(true);
   const [isLoading, setIsLoading] = useState(true);
   // ✅ 添加选中的解析方法状态
   const [selectedParser, setSelectedParser] = useState<string>("");
@@ -258,7 +258,7 @@ const ConfigForm: React.FC<ConfigFormProps> = ({
   };
 
   // 请求智能体数据
-  const { refetch } = trpc.knowledge.getKnowledgeBases.useQuery(
+  const { refetch: _refetch } = trpc.knowledge.getKnowledgeBases.useQuery(
     Number(knowledgeBaseId),
     {
       enabled: false,

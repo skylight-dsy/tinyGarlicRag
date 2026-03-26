@@ -5,7 +5,7 @@ import React, { useState } from "react";
 import { trpc } from "src/server/trpc/api";
 import styled from "styled-components";
 
-import { QuestionSearchParams, QuestionTableItem } from "../QuestionRecord";
+import { QuestionSearchParams } from "../QuestionRecord";
 import ExportConfirmModal from "./ExportModal";
 import ImportExpertModal from "./ImportExpertModal";
 
@@ -52,8 +52,8 @@ interface ExportBarProps {
 }
 
 const ExportBar: React.FC<ExportBarProps> = ({
-  onExport,
-  onImport,
+  onExport: _onExport,
+  onImport: _onImport,
   onRefresh,
   loading,
   knowledgeBaseName,
@@ -61,7 +61,7 @@ const ExportBar: React.FC<ExportBarProps> = ({
 }) => {
   const importExpertAnswersMutation = trpc.docs.importExpertAnswers.useMutation();
   const [exportModalOpen, setExportModalOpen] = useState(false);
-  const [exportLoading, setExportLoading] = useState(false);
+  const [exportLoading, _setExportLoading] = useState(false);
   const [importModalOpen, setImportModalOpen] = useState(false);
   const [importLoading, setImportLoading] = useState(false);
   const utils = trpc.useUtils();

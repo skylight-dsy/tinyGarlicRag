@@ -109,7 +109,7 @@ export function useFileUpload(
           prev.map((f) => (f.uid === (file as any).uid ? { ...f, status: "done", localUrl } : f)),
         );
         message.success(`${file.name} 上传成功`);
-      } catch (err) {
+      } catch {
         setUploadedFiles((prev) =>
           prev.map((f) => (f.uid === (file as any).uid ? { ...f, status: "error" } : f)),
         );

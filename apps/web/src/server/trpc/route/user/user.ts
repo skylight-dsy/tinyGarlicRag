@@ -27,7 +27,7 @@ export const list = authProcedure
     ...paginationSchema.shape,
   }))
   .output(z.object({ items: z.array(BillListSchema), count: z.number() }))
-  .query(async ({ input, ctx: { user } }) => {
+  .query(async ({ input, ctx: { user: _user } }) => {
 
     const { pageSize, page } = input;
     const em = await forkEntityManager();

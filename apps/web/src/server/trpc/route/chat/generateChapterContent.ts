@@ -56,7 +56,7 @@ export const generateChapterContent = authProcedure
   })
   .input(GenerateChapterContentSchema)
   .output(GenerateChapterContentResponseSchema)
-  .mutation(async ({ input, ctx }) => {
+  .mutation(async ({ input, ctx: _ctx }) => {
     let knowledgeBaseIdList = input.knowledgeBaseIdList;
 
     // 如果传入为空，自动远程创建一个知识库，并用其 id

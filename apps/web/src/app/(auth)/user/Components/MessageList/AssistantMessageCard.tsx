@@ -150,7 +150,7 @@ const AssistantMessageCard: React.FC<AssistantMessageCardProps> = ({
   toggleDocExpansion,
   toggleDocItem,
   isReportFile,
-  setFullReportVisible,
+  setFullReportVisible: _setFullReportVisible,
   handleShowFullReport,
   setReportTitle,
 }) => {

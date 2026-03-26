@@ -73,7 +73,7 @@ function getExportFileName(kbName) {
 }
 
 // 生成excel并返回Blob及size
-async function generateExcelFile(data: QuestionTableItem[], fileName: string) {
+async function generateExcelFile(data: QuestionTableItem[], _fileName: string) {
   const exportData = data.map((item) => ({
     序号: item.index,
     问题: item.question,
@@ -163,7 +163,7 @@ const ExportConfirmModal: React.FC<ExportConfirmModalProps> = ({
             );
           }
           clearInterval(interval);
-        } catch (err) {
+        } catch {
           clearInterval(interval);
           setExporting(false);
           setDone(false);

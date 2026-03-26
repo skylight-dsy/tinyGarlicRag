@@ -39,7 +39,7 @@ const validateMermaidSyntax = async (text: string): Promise<boolean> => {
     await mermaid.run({ nodes: [tempDiv], suppressErrors: false });
     document.body.removeChild(tempDiv);
     return true;
-  } catch (error) {
+  } catch {
     return false;
   }
 };

@@ -47,7 +47,7 @@ const TextAreaWithButton: React.FC<TextAreaWithButtonProps> = ({
   richTemplate,
 }) => {
   const [internalValue, setInternalValue] = useState(value);
-  const [richValue, setRichValue] = useState("");
+  const [_richValue, setRichValue] = useState("");
   const textAreaRef = useRef<HTMLTextAreaElement>(null);
   const richEditableRef = useRef<RichEditableInputRef>(null);
   const isComposingRef = useRef(false);

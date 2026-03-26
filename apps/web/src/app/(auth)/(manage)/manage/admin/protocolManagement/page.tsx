@@ -20,7 +20,7 @@ const { Dragger } = Upload;
 const fileTypes = ["doc", "docx", "md", "txt"];
 
 const PlatformAgreementManagement: React.FC = () => {
-  const [fileContent, setFileContent] = useState<string>(""); // 用于存储解析后的内容
+  const [_fileContent, setFileContent] = useState<string>(""); // 用于存储解析后的内容
   const [editingContent, setEditingContent] = useState<string>(""); // 在线编辑的内容
   const [isModalVisible, setIsModalVisible] = useState(false); // 控制对话框可见性
   const [agreementName, setAgreementName] = useState<string>(""); // 协议名称
@@ -102,7 +102,7 @@ const PlatformAgreementManagement: React.FC = () => {
       } else {
         message.error("协议保存失败");
       }
-    } catch (error) {
+    } catch {
       message.error("协议保存失败");
     } finally {
       setIsModalVisible(false); // 隐藏弹窗

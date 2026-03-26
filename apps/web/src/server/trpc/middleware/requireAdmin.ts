@@ -42,7 +42,7 @@ export const requireAdmin = middleware(async ({ ctx, next }) => {
         },
       },
     });
-  } catch (error) {
+  } catch {
     throw new TRPCError({
       code: "INTERNAL_SERVER_ERROR",
       message: "验证用户过程中发生错误",

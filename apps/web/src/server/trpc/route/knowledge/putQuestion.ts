@@ -1,4 +1,4 @@
-import { EntityManager, t } from "@mikro-orm/core";
+import { EntityManager } from "@mikro-orm/core";
 import { TRPCError } from "@trpc/server";
 import { ConversationList } from "src/server/db/entities/conversationList";
 import { KnowledgeBase } from "src/server/db/entities/knowledgeBase"; // 引入 KnowledgeBase 实体

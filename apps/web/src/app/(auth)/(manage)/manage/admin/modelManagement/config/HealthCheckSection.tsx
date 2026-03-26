@@ -1,11 +1,11 @@
 "use client";
 import { CheckCircleOutlined, CloseCircleOutlined, QuestionCircleOutlined, ReloadOutlined } from "@ant-design/icons";
-import { Button, InputNumber, message, Select, Space, Tag } from "antd";
+import { Button, message, Select, Tag } from "antd";
 import React, { useState } from "react";
 import { trpc } from "src/server/trpc/api";
 import styled from "styled-components";
 
-const PRIMARY_COLOR = "#2597fe";
+const _PRIMARY_COLOR = "#2597fe";
 
 const HealthCheckContainer = styled.div`
   background: #f8f9fa;

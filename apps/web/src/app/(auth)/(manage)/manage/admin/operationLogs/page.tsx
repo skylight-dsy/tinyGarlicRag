@@ -2,11 +2,9 @@
 
 import { DatePicker, Input, Select, Space, Table, Tag } from "antd";
 import dayjs from "dayjs"; // 使用 dayjs
-import { render } from "mermaid/dist/rendering-util/render";
 import React, { useEffect, useState } from "react";
 import useResponsiveTable from "src/hooks/useResponsiveTable";
 import { trpc } from "src/server/trpc/api"; // 调用 trpc API
-import { formatDate } from "src/utils/dayjs";
 
 import InputWithPrefix from "../Components/InputWithPrefix";
 import PageWrapper from "../Components/PageWrapper";

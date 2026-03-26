@@ -68,7 +68,7 @@ export const updateUserPasswordRouter = adminAuthProcedure
       try {
         decryptedPassword = CryptoJS.AES.decrypt(newPassword, ENCRYPT_KEY).toString(CryptoJS.enc.Utf8);
         if (!decryptedPassword) throw new Error("密码解密失败");
-      } catch (e) {
+      } catch {
         throw new TRPCError({
           code: "BAD_REQUEST",
           message: "新密码解密失败",
@@ -91,7 +91,7 @@ export const updateUserPasswordRouter = adminAuthProcedure
         role: targetUser.role,
         updateTime: targetUser.updateTime,
       };
-    } catch (error) {
+    } catch {
       throw new TRPCError({
         code: "INTERNAL_SERVER_ERROR",
         message: "更新密码时发生错误",

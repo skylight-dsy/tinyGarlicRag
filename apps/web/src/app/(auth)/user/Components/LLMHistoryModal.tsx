@@ -50,7 +50,7 @@ const LLMHistoryModal: React.FC<LLMHistoryModalProps> = ({
   };
 
   // 切换收藏状态
-  const toggleFavorite = async (e: React.MouseEvent, id: string, isFavorite: boolean) => {
+  const _toggleFavorite = async (e: React.MouseEvent, id: string, isFavorite: boolean) => {
     e.stopPropagation();
     if (isFavorite) {
       await removeFavoriteConversation.mutateAsync({ remoteConversationId: id });
@@ -73,7 +73,7 @@ const LLMHistoryModal: React.FC<LLMHistoryModalProps> = ({
     onDeleteConversation(selectedIds, () => setSelectedIds([]));
   };
 
-  const handleBatchFavorite = async () => {
+  const _handleBatchFavorite = async () => {
     if (selectedIds.length === 0) return;
     const promises = selectedIds.map((id) =>
       addFavoriteConversation.mutateAsync({ remoteConversationId: id }),
@@ -84,7 +84,7 @@ const LLMHistoryModal: React.FC<LLMHistoryModalProps> = ({
     setSelectedIds([]);
   };
 
-  const handleBatchUnfavorite = async () => {
+  const _handleBatchUnfavorite = async () => {
     if (selectedIds.length === 0) return;
     const promises = selectedIds.map((id) =>
       removeFavoriteConversation.mutateAsync({ remoteConversationId: id }),

@@ -71,7 +71,7 @@ const QuestionStatistics = () => {
   const [limit] = useState(10); // 每页条数固定为10
 
   // 调用所有可能的 TRPC 查询，但仅使用其中一个
-  const { data: dislikeAnswersData, isLoading: isLoadingDislikeAnswers,
+  const { data: dislikeAnswersData, isLoading: _isLoadingDislikeAnswers,
     error: errorDislikeAnswers,refetch:refetchDislikeAnswers }
   = trpc.statistics.getDislikeAnswers.useQuery({
     knowledgeBase: selectedKnowledgeBase,
@@ -84,7 +84,7 @@ const QuestionStatistics = () => {
   });
 
   const { data: knowledgeBaseQuestionsData,
-    isLoading: isLoadingKnowledgeBaseQuestions,
+    isLoading: _isLoadingKnowledgeBaseQuestions,
     error: errorKnowledgeBaseQuestions, refetch: refetchKnowledgeBaseQuestions } =
      trpc.knowledge.getKnowledgeBaseQuestions.useQuery({
        knowledgeBaseName: selectedKnowledgeBase || undefined,
