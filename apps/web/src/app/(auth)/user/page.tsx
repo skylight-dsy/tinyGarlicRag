@@ -223,12 +223,12 @@ export default function UserPage() {
 
     const isCurrentLoading = chatState.isConversationLoading(chatState.selectedConversationId);
 
-    if (!isCurrentLoading) {
+    if (!isCurrentLoading && !chatState.isProcessing) {
       const nextMessage = chatState.queuedMessages[0];
       chatState.setQueuedMessages((prev) => prev.slice(1));
       handleSendMessage(nextMessage.text, 0, chatState.selectedConversationId);
     }
-  }, [chatState.loadingMap.size, chatState.queuedMessages.length, chatState.selectedConversationId, handleSendMessage]);
+  }, [chatState.isProcessing]);
 
   const handlePauseResume = useCallback((conversationId?: string) => {
     const convId = conversationId || chatState.selectedConversationId;
