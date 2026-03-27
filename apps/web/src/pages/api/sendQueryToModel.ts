@@ -138,23 +138,33 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
     let modelName = model;
 
     if (user) {
-      const userModel = await em.findOne(Model, {
+      // 优先查找用户自己的模型配置
+      let matchedModel = await em.findOne(Model, {
         modelName: model,
         user: user,
         activate: true,
         isDeleted: false,
       });
 
-      if (userModel) {
-        apiUrl = userModel.apiUrl;
+      // 用户没有专属配置时，回退到任意同名激活模型（管理员统一配置的）
+      if (!matchedModel) {
+        matchedModel = await em.findOne(Model, {
+          modelName: model,
+          activate: true,
+          isDeleted: false,
+        });
+      }
+
+      if (matchedModel) {
+        apiUrl = matchedModel.apiUrl;
 
         try {
-          apiKey = decryptApiKey(userModel.apiKey);
+          apiKey = decryptApiKey(matchedModel.apiKey);
         } catch {
-          sendErrorAsStream(res, `API Key解密失败，请检查模型「${userModel.name}」的配置`);
+          sendErrorAsStream(res, `API Key解密失败，请检查模型「${matchedModel.name}」的配置`);
           return;
         }
-        modelName = userModel.modelName;
+        modelName = matchedModel.modelName;
       }
     }
 
@@ -168,10 +178,14 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
       return;
     }
 
-    const isClaudeModel = typeof modelName === "string" && modelName.startsWith("claude");
+    console.log("[sendQueryToModel] apiUrl:",
+      apiUrl, "| model:", modelName, "| userModel found:", !!(user && apiUrl !== process.env.NEXTCHAT_URL));
+
+    // 通过 URL 判断消息体格式：/v1/messages 使用 Anthropic 格式，其他使用 OpenAI 格式
+    const isAnthropicEndpoint = apiUrl.includes("api.anthropic.com") || apiUrl.endsWith("/v1/messages");
 
     let requestBody: Record<string, unknown>;
-    if (isClaudeModel) {
+    if (isAnthropicEndpoint) {
       const systemMessage = messages.find((m: { role: string }) => m.role === "system");
       const nonSystemMessages = messages.filter((m: { role: string }) => m.role !== "system");
       requestBody = {
@@ -188,11 +202,12 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
       };
     }
 
+    // 鉴权头统一使用 Bearer Token，消息体格式通过 URL 区分
     const requestHeaders: Record<string, string> = {
       "Content-Type": "application/json",
-      "Authorization": `Bearer ${apiKey}`,
+      Authorization: `Bearer ${apiKey}`,
     };
-    if (isClaudeModel) {
+    if (isAnthropicEndpoint) {
       requestHeaders.Accept = "text/event-stream";
     }
 
@@ -257,7 +272,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
       for (const line of lines) {
         const trimmed = line.trim();
 
-        if (isClaudeModel && trimmed.startsWith("event:")) {
+        if (isAnthropicEndpoint && trimmed.startsWith("event:")) {
           currentEventType = trimmed.slice(6).trim();
           continue;
         }
@@ -268,7 +283,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
         try {
           const jsonData = JSON.parse(jsonDataString);
 
-          if (isClaudeModel) {
+          if (isAnthropicEndpoint) {
             if (currentEventType === "message_start" && jsonData.message?.usage) {
               promptTokens = jsonData.message.usage.input_tokens || 0;
             } else if (currentEventType === "content_block_delta" && jsonData.delta?.type === "text_delta") {
