@@ -121,8 +121,10 @@ export const getManageableKnowledgeBases = libraryAdminAuthProcedure
       manageableKnowledgeBases = adminRelations.map((rel) => rel.knowledgeBase);
     }
 
-    // 过滤掉未审核或审核未通过的智能体
-    const filteredKnowledgeBases = manageableKnowledgeBases.filter(canShowKnowledgeBase);
+    // ADMIN 可管理全部智能体（含未发布）；LIBRARY_ADMIN 只显示已审核通过的
+    const filteredKnowledgeBases = user.role === Role.ADMIN
+      ? manageableKnowledgeBases
+      : manageableKnowledgeBases.filter(canShowKnowledgeBase);
 
     const result = await Promise.all(filteredKnowledgeBases.map(formatKnowledgeBase));
 

@@ -26,25 +26,29 @@ export const DatasetManagement: React.FC<DatasetManagementProps> = ({
 }) => {
   const [searchTerm, setSearchTerm] = useState("");
 
-  // 分页 hook
-  const pagination = usePagination({
-    total: undefined,
-    isLoading: false,
-  });
+  // 分页状态提升到组件层，同时控制请求和 UI
+  const [currentPage, setCurrentPage] = useState(1);
+  const [pageSize, setPageSize] = useState(15);
 
   // 数据管理 hook
   const datasetManagement = useDatasetManagement({
     id,
-    currentPage: pagination.currentPage,
-    pageSize: pagination.pageSize,
+    currentPage,
+    pageSize,
     searchTerm,
   });
 
-  // 更新分页总数
-  const paginationWithData = usePagination({
+  // 仅用于 loading 时保持 total 稳定显示
+  const { paginationTotal } = usePagination({
     total: datasetManagement.data?.total,
     isLoading: datasetManagement.isLoading,
   });
+
+  const handlePageChange = (page: number) => setCurrentPage(page);
+  const handlePageSizeChange = (size: number) => {
+    setPageSize(size);
+    setCurrentPage(1);
+  };
 
   // 文件预览 hook
   const filePreview = useFilePreview();
@@ -63,7 +67,7 @@ export const DatasetManagement: React.FC<DatasetManagementProps> = ({
 
   const handleSearchChange = (value: string) => {
     setSearchTerm(value);
-    pagination.setCurrentPage(1);
+    setCurrentPage(1);
   };
 
   const isInvalidId = !id || isNaN(Number(id));
@@ -141,11 +145,11 @@ export const DatasetManagement: React.FC<DatasetManagementProps> = ({
 
       <div style={{ marginTop: "16px", display: "flex", justifyContent: "center" }}>
         <Pagination
-          current={paginationWithData.currentPage}
-          pageSize={paginationWithData.pageSize}
-          total={paginationWithData.paginationTotal}
-          onChange={paginationWithData.handlePageChange}
-          onShowSizeChange={(_, size) => paginationWithData.handlePageSizeChange(size)}
+          current={currentPage}
+          pageSize={pageSize}
+          total={paginationTotal}
+          onChange={handlePageChange}
+          onShowSizeChange={(_, size) => handlePageSizeChange(size)}
           showSizeChanger
           pageSizeOptions={["10", "15", "20", "50"]}
           showTotal={(total) => `共 ${total} 个文件`}

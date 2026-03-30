@@ -26,7 +26,6 @@ export interface FormValues {
   name: string;
   description: string;
   avatar: string;
-  llmId: string;
   embedModel: string;
   // 只有"book" | "naive" | "flow_chart" | "contract" | "picture"四种值可选
   parserId:("book" | "naive" | "flow_chart" | "contract" | "picture");

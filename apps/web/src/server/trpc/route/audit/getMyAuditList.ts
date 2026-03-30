@@ -30,8 +30,17 @@ export const getMyAuditList = authProcedure
       where.status = input.status;
     }
 
-    const audits = await em.find(KnowledgeBaseAudit, where, {
+    const rawAudits = await em.find(KnowledgeBaseAudit, where, {
       orderBy: { createTime: "DESC" },
+    });
+
+    // 对 PENDING 状态按 knowledgeBaseId 去重，每个智能体只保留最新一条
+    const seenPendingKbIds = new Set<number>();
+    const audits = rawAudits.filter((audit) => {
+      if (audit.status !== "pending") return true;
+      if (seenPendingKbIds.has(audit.knowledgeBaseId)) return false;
+      seenPendingKbIds.add(audit.knowledgeBaseId);
+      return true;
     });
 
     const knowledgeBaseIds = audits.map((a) => a.knowledgeBaseId);

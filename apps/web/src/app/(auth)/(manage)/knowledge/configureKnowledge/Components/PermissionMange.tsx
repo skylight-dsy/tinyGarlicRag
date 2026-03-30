@@ -151,14 +151,24 @@ const PermissionManagementPage: React.FC<PermissionManagementPageProps> = ({
         permission,
       });
 
-      // 根据不同的权限类型设置成功消息
-      const permissionText = {
-        "team": "团队（仅团队成员可访问）",
-        "public": "公开（全体平台注册用户可访问）",
-        "me": "仅自己（仅自己可访问）",
-      };
-
-      message.success(`智能体权限已成功更新为【${permissionText[permission]}】`);
+      if (permission === "public") {
+        Modal.info({
+          title: "已提交审核",
+          content: (
+            <div>
+              <p>您的智能体已提交公开审核，请等待管理员审核通过后方可对全体用户可见。</p>
+              <p style={{ color: "#8C8C8C", marginTop: "8px" }}>审核期间智能体仍可正常使用，审核结果将通过平台通知您。</p>
+            </div>
+          ),
+          okText: "我知道了",
+        });
+      } else {
+        const permissionText = {
+          "team": "团队（仅团队成员可访问）",
+          "me": "仅自己（仅自己可访问）",
+        };
+        message.success(`智能体权限已成功更新为【${permissionText[permission]}】`);
+      }
 
       // 重新获取成员数据
       await knowledgeBaseMembersQuery.refetch();

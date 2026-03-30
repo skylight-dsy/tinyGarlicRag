@@ -19,11 +19,24 @@ export const getMyPendingAuditCounts = authProcedure
     const em: EntityManager = await forkEntityManager();
 
 
-    const pending = await em.count(KnowledgeBaseAudit, { applicantId: user.id, status: AuditStatus.PENDING });
-    const approved = await em.count(KnowledgeBaseAudit, { applicantId: user.id, status: AuditStatus.APPROVED });
-    const rejected = await em.count(KnowledgeBaseAudit, { applicantId: user.id, status: AuditStatus.REJECTED });
-    const cancelled = await em.count(KnowledgeBaseAudit, { applicantId: user.id, status: AuditStatus.CANCELLED });
-    const total = await em.count(KnowledgeBaseAudit, { applicantId: user.id });
+    const allAudits = await em.find(KnowledgeBaseAudit, { applicantId: user.id }, {
+      fields: ["id", "knowledgeBaseId", "status"],
+      orderBy: { createTime: "DESC" },
+    });
+
+    const seenPendingKbIds = new Set<number>();
+    const deduped = allAudits.filter((a) => {
+      if (a.status !== AuditStatus.PENDING) return true;
+      if (seenPendingKbIds.has(a.knowledgeBaseId)) return false;
+      seenPendingKbIds.add(a.knowledgeBaseId);
+      return true;
+    });
+
+    const pending = deduped.filter((a) => a.status === AuditStatus.PENDING).length;
+    const approved = deduped.filter((a) => a.status === AuditStatus.APPROVED).length;
+    const rejected = deduped.filter((a) => a.status === AuditStatus.REJECTED).length;
+    const cancelled = deduped.filter((a) => a.status === AuditStatus.CANCELLED).length;
+    const total = deduped.length;
 
     return {
       status: "success",

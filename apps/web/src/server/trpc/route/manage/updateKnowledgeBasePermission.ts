@@ -1,6 +1,7 @@
 import { EntityManager } from "@mikro-orm/core";
 import { TRPCError } from "@trpc/server";
 import { KnowledgeBase } from "src/server/db/entities/knowledgeBase";
+import { AuditStatus, KnowledgeBaseAudit } from "src/server/db/entities/KnowledgeBaseAudit";
 import { KnowledgeBaseUserRelation } from "src/server/db/entities/knowledgeBaseUserRelation";
 import { User } from "src/server/db/entities/user";
 import { authProcedure } from "src/server/trpc/procedure/base";
@@ -93,11 +94,26 @@ export const updateKnowledgeBasePermission = authProcedure
 
       // 修改智能体权限状态
       knowledgeBase.permission = "public";
+
+      // 创建待审核记录（若已有待审核记录则跳过）
+      const existingPendingAudit = await em.findOne(KnowledgeBaseAudit, {
+        knowledgeBaseId: knowledgeBase.id,
+        status: AuditStatus.PENDING,
+      });
+      if (!existingPendingAudit) {
+        const audit = new KnowledgeBaseAudit({
+          knowledgeBaseId: knowledgeBase.id,
+          applicantId: user.id,
+          status: AuditStatus.PENDING,
+        });
+        em.persist(audit);
+      }
+
       await em.flush();
 
       return {
         status: "success",
-        message: "智能体权限已修改为公开",
+        message: "智能体权限已修改为公开，已提交审核，请等待管理员审核",
         knowledgeBaseId: knowledgeBase.id,
       };
     }

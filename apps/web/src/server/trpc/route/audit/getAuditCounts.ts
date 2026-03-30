@@ -29,12 +29,25 @@ export const getAuditCounts = adminAuthProcedure
   .query(async ({ ctx: { user: _user } }) => {
     const em: EntityManager = await forkEntityManager();
 
-    // 查询各状态数量
-    const pending = await em.count(KnowledgeBaseAudit, { status: AuditStatus.PENDING });
-    const approved = await em.count(KnowledgeBaseAudit, { status: AuditStatus.APPROVED });
-    const rejected = await em.count(KnowledgeBaseAudit, { status: AuditStatus.REJECTED });
-    const cancelled = await em.count(KnowledgeBaseAudit, { status: AuditStatus.CANCELLED });
-    const total = await em.count(KnowledgeBaseAudit);
+    // 查询所有审核记录，对 PENDING 按 knowledgeBaseId 去重后统计
+    const allAudits = await em.find(KnowledgeBaseAudit, {}, {
+      fields: ["id", "knowledgeBaseId", "status"],
+      orderBy: { createTime: "DESC" },
+    });
+
+    const seenPendingKbIds = new Set<number>();
+    const deduped = allAudits.filter((a) => {
+      if (a.status !== AuditStatus.PENDING) return true;
+      if (seenPendingKbIds.has(a.knowledgeBaseId)) return false;
+      seenPendingKbIds.add(a.knowledgeBaseId);
+      return true;
+    });
+
+    const pending = deduped.filter((a) => a.status === AuditStatus.PENDING).length;
+    const approved = deduped.filter((a) => a.status === AuditStatus.APPROVED).length;
+    const rejected = deduped.filter((a) => a.status === AuditStatus.REJECTED).length;
+    const cancelled = deduped.filter((a) => a.status === AuditStatus.CANCELLED).length;
+    const total = deduped.length;
 
     return {
       status: "success",

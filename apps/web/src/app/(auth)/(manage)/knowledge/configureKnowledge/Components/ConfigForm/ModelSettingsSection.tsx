@@ -16,11 +16,6 @@ interface ModelSettingsSectionProps extends SectionProps {
   onParserChange: (parser: string) => void;
 }
 
-interface LLMOption {
-  value: string;
-  label: string;
-}
-
 interface EmbedModel {
   value: string;
   label: string;
@@ -78,39 +73,6 @@ const parserOptions: ParserOption[] = [
 ];
 
 /**
- * 获取可用的LLM选项
- * 只返回存在的环境变量
- */
-const getAvailableLLMOptions = (
-  envVariables: ModelSettingsSectionProps["envVariables"],
-): LLMOption[] => {
-  const options: LLMOption[] = [];
-
-  if (envVariables.LLM_R1) {
-    options.push({
-      value: envVariables.LLM_R1,
-      label: envVariables.LLM_R1,
-    });
-  }
-
-  if (envVariables.LLM_V3) {
-    options.push({
-      value: envVariables.LLM_V3,
-      label: envVariables.LLM_V3,
-    });
-  }
-
-  if (envVariables.LLM_MODEL3) {
-    options.push({
-      value: envVariables.LLM_MODEL3,
-      label: envVariables.LLM_MODEL3,
-    });
-  }
-
-  return options;
-};
-
-/**
  * 获取可用的嵌入模型选项
  * 只返回存在的环境变量
  */
@@ -143,29 +105,10 @@ const ModelSettingsSection: React.FC<ModelSettingsSectionProps> = ({
     return option?.description || "";
   };
 
-  const availableLLMOptions = getAvailableLLMOptions(envVariables);
   const availableEmbedModels = getAvailableEmbedModels(envVariables);
 
   return (
     <>
-      {/* LLM 名称 - 仅在有可用选项时显示 */}
-      {availableLLMOptions.length > 0 && (
-        <Form.Item
-          label="LLM 名称"
-          name="llmId"
-          rules={[{ required: true, message: "请选择 LLM 名称" }]}
-          tooltip="选择要使用的 LLM 模型。"
-        >
-          <Select placeholder="请选择 LLM 名称">
-            {availableLLMOptions.map((option) => (
-              <Select.Option key={option.value} value={option.value}>
-                {option.label}
-              </Select.Option>
-            ))}
-          </Select>
-        </Form.Item>
-      )}
-
       <Form.Item
         label="温度（Temperature）"
         name={["llmSetting", "temperature"]}
