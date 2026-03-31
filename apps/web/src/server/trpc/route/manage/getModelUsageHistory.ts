@@ -18,6 +18,8 @@ export const GetModelUsageHistoryResponseSchema = z.object({
     z.object({
       date: z.string(),
       tokenUsage: z.number(),
+      inputTokens: z.number(),
+      outputTokens: z.number(),
       invokeTimes: z.number(),
     }),
   ),
@@ -74,6 +76,8 @@ export const getModelUsageHistory = libraryAdminAuthProcedure
       const formattedData = usageLogs.map((log) => ({
         date: typeof log.date === "string" ? log.date : log.date.toISOString().split("T")[0],
         tokenUsage: log.tokenUsage,
+        inputTokens: log.inputTokens,
+        outputTokens: log.outputTokens,
         invokeTimes: log.invokeTimes,
       }));
 
