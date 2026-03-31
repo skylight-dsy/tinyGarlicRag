@@ -84,7 +84,7 @@ export const removeKnowledgeBaseAdmin = authProcedure
 
     return {
       status: failed.length === 0,
-      message: failed.length > 0 ? "部分用户设置失败" : `成功设置 ${userIds.length} 个用户为管理员`,
+      message: failed.length > 0 ? "部分用户移除失败" : `成功移除 ${userIds.length} 个用户的管理员权限`,
       succeeded,
       failed,
     };

@@ -10,7 +10,6 @@ import { z } from "zod";
 // 定义输入模式
 export const CreateOrUpdateLLMSchema = z.object({
   knowledgeBaseId: z.number().min(1, "智能体ID不能为空"), // 必填，智能体ID
-  llmId: z.string().optional(), // 可选，不传则保留现有值
   llmSetting: z.object({
     temperature: z.number().min(0).max(1).optional(), // 可选配置项
     top_p: z.number().min(0).max(1).optional(),
@@ -69,8 +68,6 @@ export const createOrUpdateLLM = libraryAdminAuthProcedure
 
     // 如果已存在，更新 LLM 设置；否则，创建新的 LLM 配置
     if (knowledgeBaseLLM) {
-      // 更新现有的 LLM 配置（llmId 不传则保留现有值）
-      if (input.llmId) knowledgeBaseLLM.llmId = input.llmId;
       if (input.llmSetting) {
         knowledgeBaseLLM.llmSetting = { ...knowledgeBaseLLM.llmSetting, ...input.llmSetting }; // 合并更新设置
       }
@@ -94,7 +91,7 @@ export const createOrUpdateLLM = libraryAdminAuthProcedure
     } else {
       // 如果不存在，则创建新的 KnowledgeBaseLLM
       knowledgeBaseLLM = new KnowledgeBaseLLM({
-        llmId: input.llmId ?? "", // llmId 由后端或环境变量决定
+        llmId: "", // llmId 由后端或环境变量决定
         llmSetting: input.llmSetting || {
           temperature: 0.1,
           top_p: 0.3,
@@ -150,11 +147,6 @@ export const createOrUpdateLLM = libraryAdminAuthProcedure
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify(updatePayload),
         });
-
-        if (input.llmId && conversation.llmId !== input.llmId) {
-          conversation.llmId = input.llmId;
-          await em.persistAndFlush(conversation);
-        }
 
       } catch (error: any) {
         return {

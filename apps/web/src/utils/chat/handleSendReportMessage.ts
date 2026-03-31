@@ -129,21 +129,23 @@ export async function handleSendReportMessage({
     if (putRes?.id) {
       id = putRes.id;
     }
-    if (id) {
-      updateMessagesCallback((prevMessages) => {
-        return [
-          ...prevMessages,
-          { sender: "user", text, isEnd: true },
-          {
-            id: id, // 使用返回的ID
+    updateMessagesCallback((prevMessages) => {
+      const msgs = [...prevMessages];
+      // 替换 loading 消息为实际报告
+      for (let i = msgs.length - 1; i >= 0; i--) {
+        if (msgs[i].sender === "assistant" && msgs[i].isEnd === false && msgs[i].text === "正在分析报告中...") {
+          msgs[i] = {
+            id: id,
             sender: "assistant",
-            report: reportRes, // 直接存Report对象
+            report: reportRes,
             isEnd: true,
             text: reportRes?.outline[0].title || "智慧报告",
-          },
-        ];
-      });
-    }
+          };
+          break;
+        }
+      }
+      return msgs;
+    });
   } catch (e) {
     console.error("保存问答失败:", e);
   }

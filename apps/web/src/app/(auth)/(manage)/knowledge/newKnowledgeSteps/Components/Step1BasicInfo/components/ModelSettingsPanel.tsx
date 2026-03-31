@@ -5,18 +5,15 @@ import React from "react";
 
 import { embedModelOptions, parserOptions } from "../constants/parserOptions";
 import { ParserDescriptionBox } from "../style";
-import { LLMOption } from "../types";
 
 const { Option } = Select;
 
 interface ModelSettingsPanelProps {
-  availableLLMs: LLMOption[];
   selectedParser: string;
   onParserChange: (value: string) => void;
 }
 
 const ModelSettingsPanel: React.FC<ModelSettingsPanelProps> = ({
-  availableLLMs,
   selectedParser,
   onParserChange,
 }) => {
@@ -27,27 +24,6 @@ const ModelSettingsPanel: React.FC<ModelSettingsPanelProps> = ({
 
   return (
     <>
-      <Form.Item
-        label="LLM 名称"
-        name="llmId"
-        rules={[{ required: true, message: "请选择 LLM 名称" }]}
-        tooltip="选择要使用的 LLM 模型。"
-      >
-        {availableLLMs.length > 0 ? (
-          <Select placeholder="请选择 LLM 名称">
-            {availableLLMs.map((llm) => (
-              <Option key={llm.value} value={llm.value}>
-                {llm.label}
-              </Option>
-            ))}
-          </Select>
-        ) : (
-          <div style={{ color: "#ff4d4f" }}>
-            未配置可用的 LLM 模型，请在环境变量中配置
-          </div>
-        )}
-      </Form.Item>
-
       <Form.Item
         label="温度（Temperature）"
         name={["llmSetting", "temperature"]}

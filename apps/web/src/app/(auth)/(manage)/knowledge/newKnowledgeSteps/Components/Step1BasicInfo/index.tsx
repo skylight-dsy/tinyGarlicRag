@@ -7,7 +7,6 @@ import { forwardRef, useEffect, useImperativeHandle, useState } from "react";
 import SectionWrapper
   from "src/app/(auth)/(manage)/knowledge/newKnowledge/Components/knowledge/HeaderSection/SectionWrapper";
 import { trpc } from "src/server/trpc/api";
-import { useUserStore } from "src/store/userStore";
 import { DEFAULT_FORM_VALUES } from "src/utils/constants";
 
 import AdvancedConfigPanel from "./components/AdvancedConfigPanel";
@@ -15,7 +14,6 @@ import AvatarUpload from "./components/AvatarUpload";
 import BasicInfoSection from "./components/BasicInfoSection";
 import ModelSettingsPanel from "./components/ModelSettingsPanel";
 import PromptSettingsPanel from "./components/PromptSettingsPanel";
-import { useAvailableLLMs } from "./hook/useAvailableLLMs";
 import { ButtonRow, FormCard, SectionDesc, SectionTitle } from "./style";
 import { Step1BasicInfoProps } from "./types";
 
@@ -30,8 +28,7 @@ const Step1BasicInfo = forwardRef<unknown, Step1BasicInfoProps>(
     const [isLoading, setIsLoading] = useState(false);
     const [selectedParser, setSelectedParser] = useState<string>("");
 
-    const { envVariables } = useUserStore();
-    const { availableLLMs, getDefaultLLM } = useAvailableLLMs(envVariables);
+
 
     const updateKnowledgeBase = trpc.knowledge.updateKnowledgeBase.useMutation();
     const createOrUpdateLLM = trpc.knowledge.createOrUpdateLLM.useMutation();
@@ -47,14 +44,10 @@ const Step1BasicInfo = forwardRef<unknown, Step1BasicInfoProps>(
 
     useEffect(() => {
       if (isNew) {
-        const defaultLLM = getDefaultLLM();
-        form.setFieldsValue({
-          ...DEFAULT_FORM_VALUES,
-          llmId: defaultLLM,
-        });
+        form.setFieldsValue({ ...DEFAULT_FORM_VALUES });
         setIsLoading(false);
       }
-    }, [isNew, availableLLMs]);
+    }, [isNew]);
 
     useEffect(() => {
       if (knowledgeBaseId) {
@@ -123,22 +116,12 @@ const Step1BasicInfo = forwardRef<unknown, Step1BasicInfoProps>(
             : undefined,
         };
 
-        const llmId = values.llmId || getDefaultLLM();
-        if (!llmId) {
-          message.error("请配置至少一个 LLM 模型");
-          setLoading(false);
-          return;
-        }
-
         const llmSetting = {
           temperature: values.llmSetting?.temperature ?? 0.1,
           top_p: 0.3,
           presence_penalty: 0.4,
           frequency_penalty: 0.7,
-          max_tokens:
-            llmId === envVariables.LLM_R1
-              ? Math.min(values.llmSetting?.max_tokens ?? 8100, 8100)
-              : values.llmSetting?.max_tokens ?? 15000,
+          max_tokens: values.llmSetting?.max_tokens ?? 15000,
         };
 
         if (isNew) {
@@ -158,7 +141,6 @@ const Step1BasicInfo = forwardRef<unknown, Step1BasicInfoProps>(
 
           await createOrUpdateLLM.mutateAsync({
             knowledgeBaseId: createResponse.knowledgeBaseId,
-            llmId,
             llmSetting,
             quote,
             systemPrompt,
@@ -189,7 +171,6 @@ const Step1BasicInfo = forwardRef<unknown, Step1BasicInfoProps>(
 
           await createOrUpdateLLM.mutateAsync({
             knowledgeBaseId: kbId,
-            llmId,
             llmSetting,
             quote,
             systemPrompt,
@@ -236,7 +217,6 @@ const Step1BasicInfo = forwardRef<unknown, Step1BasicInfoProps>(
               <Collapse defaultActiveKey={["1", "2", "4"]} style={{ marginBottom: 24, background: "#fafbfc" }}>
                 <Panel header="模型设置" key="1">
                   <ModelSettingsPanel
-                    availableLLMs={availableLLMs}
                     selectedParser={selectedParser}
                     onParserChange={handleParserChange}
                   />
@@ -255,7 +235,7 @@ const Step1BasicInfo = forwardRef<unknown, Step1BasicInfoProps>(
                 <Button htmlType="button" onClick={() => window.history.back()}>
                   取消
                 </Button>
-                <Button type="primary" htmlType="submit" loading={loading} disabled={availableLLMs.length === 0}>
+                <Button type="primary" htmlType="submit" loading={loading}>
                   下一步
                 </Button>
               </ButtonRow>

@@ -128,7 +128,6 @@ export const useConfigForm = (id: string, name: string, form: FormInstance) => {
 
     await createOrUpdateLLM.mutateAsync({
       knowledgeBaseId: isNaN(Number(knowledgeBaseId)) ? 0 : Number(knowledgeBaseId),
-      llmId: formInitialValues.llmId || envVariables?.LLM_V3 || "",
       llmSetting: {
         temperature: values.llmSetting?.temperature ?? 0.1,
         top_p: values.llmSetting?.top_p ?? 0.3,
