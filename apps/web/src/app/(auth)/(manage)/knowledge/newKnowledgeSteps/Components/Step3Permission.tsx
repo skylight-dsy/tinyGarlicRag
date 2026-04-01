@@ -1,11 +1,111 @@
 "use client";
 
-import { ExclamationCircleOutlined, PlusOutlined } from "@ant-design/icons";
+import { ExclamationCircleOutlined, LockOutlined, PlusOutlined, TeamOutlined, UnlockOutlined } from "@ant-design/icons";
 import { Button, Input, message, Modal, Pagination, Space, Table } from "antd";
 import { useEffect, useState } from "react";
-import SectionWrapper
-  from "src/app/(auth)/(manage)/knowledge/newKnowledge/Components/knowledge/HeaderSection/SectionWrapper";
 import { trpc } from "src/server/trpc/api";
+import styled from "styled-components";
+
+const PageContent = styled.div`
+  width: 80%;
+  margin: 0 auto;
+  padding: 0 0 32px 0;
+`;
+
+const FormCard = styled.div`
+  border-radius: 12px;
+  padding: 32px 40px 24px 40px;
+  background: #f5f7fa;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+  margin: 16px 0;
+`;
+
+const SectionTitle = styled.div`
+  font-size: 20px;
+  font-weight: 600;
+  margin-bottom: 8px;
+  color: #262626;
+`;
+
+const SectionDesc = styled.div`
+  color: #888;
+  margin-bottom: 28px;
+  font-size: 14px;
+`;
+
+const PermissionGrid = styled.div`
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 16px;
+  margin-bottom: 32px;
+`;
+
+const PermissionCard = styled.div<{ $active: boolean }>`
+  position: relative;
+  border: 1.5px solid ${({ $active }) => $active ? "#1677ff" : "#e0e6ed"};
+  background: ${({ $active }) => $active ? "#f0f7ff" : "#fff"};
+  border-radius: 10px;
+  padding: 24px 20px 20px 20px;
+  cursor: pointer;
+  transition: all 0.2s;
+
+  &:hover {
+    border-color: #1677ff;
+    box-shadow: 0 2px 10px rgba(22, 119, 255, 0.1);
+  }
+`;
+
+const CardIcon = styled.div`
+  margin-bottom: 12px;
+`;
+
+const CardLabel = styled.div<{ $active: boolean }>`
+  font-size: 16px;
+  font-weight: 600;
+  color: ${({ $active }) => $active ? "#1677ff" : "#262626"};
+  margin-bottom: 8px;
+`;
+
+const CardDesc = styled.div`
+  font-size: 13px;
+  color: #8c8c8c;
+  line-height: 1.6;
+`;
+
+const ActiveDot = styled.div`
+  position: absolute;
+  top: 14px;
+  right: 14px;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #1677ff;
+`;
+
+const MemberSection = styled.div`
+  margin-top: 8px;
+  border-top: 1px solid #eee;
+  padding-top: 24px;
+`;
+
+const MemberToolbar = styled.div`
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 16px;
+`;
+
+const BatchBar = styled.div`
+  display: flex;
+  gap: 8px;
+  margin-bottom: 12px;
+`;
+
+const ButtonRow = styled.div`
+  display: flex;
+  justify-content: space-between;
+  margin-top: 32px;
+`;
 
 interface Step3PermissionProps {
   knowledgeBaseId: number;
@@ -232,183 +332,176 @@ const Step3Permission: React.FC<Step3PermissionProps> = ({
   // 模态框分页
   const handleModalPageChange = (page: number) => setModalPage(page);
 
-  // 权限类型卡片样式
-  const cardStyle = (active: boolean) => ({
-    border: `1.5px solid ${active ? "#1677ff" : "#d9d9d9"}`,
-    background: active ? "#f0f7ff" : "#fff",
-    borderRadius: 8,
-    padding: 16,
-    marginBottom: 12,
-    cursor: "pointer",
-    transition: "all 0.2s",
-  });
+  const PERMISSION_OPTIONS = [
+    {
+      value: "me" as const,
+      icon: <LockOutlined style={{ fontSize: 24, color: "#1677ff" }} />,
+      label: "个人",
+      desc: "仅自己可访问该智能体",
+    },
+    {
+      value: "team" as const,
+      icon: <TeamOutlined style={{ fontSize: 24, color: "#1677ff" }} />,
+      label: "团队",
+      desc: "仅团队成员可访问，默认仅包含当前用户，可在下方搜索添加成员到团队中",
+    },
+    {
+      value: "public" as const,
+      icon: <UnlockOutlined style={{ fontSize: 24, color: "#1677ff" }} />,
+      label: "公开",
+      desc: "全体平台注册用户可访问",
+    },
+  ];
 
   return (
-    <SectionWrapper>
-      <h2>权限管理</h2>
-      <p>管理智能体的权限</p>
-      <div style={{ maxWidth: 600, marginBottom: 32 }}>
-        <div
-          style={cardStyle(permissionType === "me")}
-          onClick={() => handlePermissionChange({ target: { value: "me" } })}
-        >
-          <b>个人</b>
-          <div style={{ color: "#888", fontSize: 13, marginTop: 4 }}>
-            仅自己可访问
-          </div>
-        </div>
-        <div
-          style={cardStyle(permissionType === "team")}
-          onClick={() => handlePermissionChange({ target: { value: "team" } })}
-        >
-          <b>团队</b>
-          <div style={{ color: "#888", fontSize: 13, marginTop: 4 }}>
-            仅团队成员可访问，默认仅包含当前用户，可在下方搜索添加成员到团队中
-          </div>
-        </div>
-        <div
-          style={cardStyle(permissionType === "public")}
-          onClick={() => handlePermissionChange({ target: { value: "public" } })}
-        >
-          <b>公开</b>
-          <div style={{ color: "#888", fontSize: 13, marginTop: 4 }}>
-            全体平台注册用户可访问
-          </div>
-        </div>
-      </div>
+    <PageContent>
+      <FormCard>
+        <SectionTitle>权限管理</SectionTitle>
+        <SectionDesc>管理智能体的权限</SectionDesc>
 
-      {/* 团队权限下显示成员管理 */}
-      {permissionType === "team" && (
-        <>
-          <div style={{ marginBottom: 16 }}>
-            <Input
-              placeholder="搜索用户ID或姓名"
-              value={mainSearchQuery}
-              onChange={(e) => setMainSearchQuery(e.target.value)}
-              style={{ width: 200, marginRight: 8 }}
-            />
-            <Button
-              icon={<PlusOutlined />}
-              onClick={() => setIsModalVisible(true)}
-            >添加用户到智能体</Button>
-          </div>
-          {mainSelectedRowKeys.length > 0 && (
-            <div style={{ marginBottom: 12, display: "flex", gap: 8 }}>
-              <Button
-                onClick={async () => {
-                  for (const row of mainSelectedRows) {
-                    await handleRemoveUser(row.id, row.name, row.identity);
-                  }
-                  setMainSelectedRowKeys([]);
-                  setMainSelectedRows([]);
-                }}
+        <PermissionGrid>
+          {PERMISSION_OPTIONS.map((opt) => {
+            const active = permissionType === opt.value;
+            return (
+              <PermissionCard
+                key={opt.value}
+                $active={active}
+                onClick={() => handlePermissionChange({ target: { value: opt.value } })}
               >
-                批量移除
-              </Button>
-              <Button
-                onClick={async () => {
-                  for (const row of mainSelectedRows) {
-                    if (!row.isAdmin) {
-                      await handleToggleAdmin(row.id, false, row.name, row.identity);
-                    }
-                  }
-                  setMainSelectedRowKeys([]);
-                  setMainSelectedRows([]);
-                }}
-              >
-                批量设为智能体管理员
-              </Button>
-              <Button
-                onClick={async () => {
-                  for (const row of mainSelectedRows) {
-                    if (row.isAdmin) {
-                      await handleToggleAdmin(row.id, true, row.name, row.identity);
-                    }
-                  }
-                  setMainSelectedRowKeys([]);
-                  setMainSelectedRows([]);
-                }}
-              >
-                批量取消管理员权限
-              </Button>
-            </div>
-          )}
-          <Table
-            columns={columns}
-            dataSource={data}
-            pagination={false}
-            rowKey="id"
-            rowSelection={{
-              selectedRowKeys: mainSelectedRowKeys,
-              onChange: (keys, rows) => {
-                setMainSelectedRowKeys(keys);
-                setMainSelectedRows(rows);
-              },
-            }}
-          />
-          <div style={{ marginTop: 20, display: "flex", justifyContent: "flex-end" }}>
-            <Pagination
-              simple
-              current={currentPage}
-              total={totalItems}
-              pageSize={itemsPerPage}
-              onChange={handlePageChange}
-            />
-          </div>
-          <Modal
-            title="选择用户"
-            open={isModalVisible}
-            onCancel={() => clearModal()}
-            onOk={handleAddUsers}
-            okButtonProps={{ disabled: selectedUsers.length === 0 }}
-          >
-            <div style={{ color: "#faad14", marginBottom: 8 }}>
-              请同时匹配用户ID与用户名
-            </div>
-            <div style={{ display: "flex", gap: 8, marginBottom: 16 }}>
+                <CardIcon>{opt.icon}</CardIcon>
+                <CardLabel $active={active}>{opt.label}</CardLabel>
+                <CardDesc>{opt.desc}</CardDesc>
+                {active && <ActiveDot />}
+              </PermissionCard>
+            );
+          })}
+        </PermissionGrid>
+
+        {/* 团队权限下显示成员管理 */}
+        {permissionType === "team" && (
+          <MemberSection>
+            <MemberToolbar>
               <Input
-                placeholder="用户ID"
-                value={modalUserId}
-                onChange={(e) => setModalUserId(e.target.value)}
-                style={{ flex: 1 }}
+                placeholder="搜索用户ID或姓名"
+                value={mainSearchQuery}
+                onChange={(e) => setMainSearchQuery(e.target.value)}
+                style={{ width: 220 }}
               />
-              <Input
-                placeholder="用户名"
-                value={modalUserName}
-                onChange={(e) => setModalUserName(e.target.value)}
-                style={{ flex: 1 }}
-              />
-            </div>
-            {filteredUsers.length > 0 && (
-              <Table
-                rowKey="identity"
-                columns={[
-                  { title: "用户ID", dataIndex: "identity", key: "identity" },
-                  { title: "用户名", dataIndex: "name", key: "name" },
-                ]}
-                dataSource={filteredUsers}
-                rowSelection={{
-                  type: "checkbox",
-                  selectedRowKeys,
-                  onChange: handleSelectUsers,
-                }}
-                pagination={{
-                  current: modalPage,
-                  total: filteredUsers.length,
-                  pageSize: itemsPerPage,
-                  onChange: handleModalPageChange,
-                }}
-              />
+              <Button
+                type="primary"
+                icon={<PlusOutlined />}
+                onClick={() => setIsModalVisible(true)}
+              >添加用户</Button>
+            </MemberToolbar>
+
+            {mainSelectedRowKeys.length > 0 && (
+              <BatchBar>
+                <Button
+                  onClick={async () => {
+                    for (const row of mainSelectedRows) {
+                      await handleRemoveUser(row.id, row.name, row.identity);
+                    }
+                    setMainSelectedRowKeys([]);
+                    setMainSelectedRows([]);
+                  }}
+                >批量移除</Button>
+                <Button
+                  onClick={async () => {
+                    for (const row of mainSelectedRows) {
+                      if (!row.isAdmin) {
+                        await handleToggleAdmin(row.id, false, row.name, row.identity);
+                      }
+                    }
+                    setMainSelectedRowKeys([]);
+                    setMainSelectedRows([]);
+                  }}
+                >批量设为管理员</Button>
+                <Button
+                  onClick={async () => {
+                    for (const row of mainSelectedRows) {
+                      if (row.isAdmin) {
+                        await handleToggleAdmin(row.id, true, row.name, row.identity);
+                      }
+                    }
+                    setMainSelectedRowKeys([]);
+                    setMainSelectedRows([]);
+                  }}
+                >批量取消管理员</Button>
+              </BatchBar>
             )}
-          </Modal>
-        </>
-      )}
 
-      <div style={{ display: "flex", justifyContent: "space-between", marginTop: 32 }}>
-        <Button type="primary" onClick={onPrev}>上一步</Button>
-        <Button type="primary" onClick={onNext}>下一步</Button>
-      </div>
-    </SectionWrapper>
+            <Table
+              columns={columns}
+              dataSource={data}
+              pagination={false}
+              rowKey="id"
+              rowSelection={{
+                selectedRowKeys: mainSelectedRowKeys,
+                onChange: (keys, rows) => {
+                  setMainSelectedRowKeys(keys);
+                  setMainSelectedRows(rows);
+                },
+              }}
+            />
+            <div style={{ marginTop: 16, display: "flex", justifyContent: "flex-end" }}>
+              <Pagination
+                simple
+                current={currentPage}
+                total={totalItems}
+                pageSize={itemsPerPage}
+                onChange={handlePageChange}
+              />
+            </div>
+
+            <Modal
+              title="选择用户"
+              open={isModalVisible}
+              onCancel={() => clearModal()}
+              onOk={handleAddUsers}
+              okButtonProps={{ disabled: selectedUsers.length === 0 }}
+            >
+              <div style={{ color: "#faad14", marginBottom: 8 }}>请同时匹配用户ID与用户名</div>
+              <div style={{ display: "flex", gap: 8, marginBottom: 16 }}>
+                <Input
+                  placeholder="用户ID"
+                  value={modalUserId}
+                  onChange={(e) => setModalUserId(e.target.value)}
+                  style={{ flex: 1 }}
+                />
+                <Input
+                  placeholder="用户名"
+                  value={modalUserName}
+                  onChange={(e) => setModalUserName(e.target.value)}
+                  style={{ flex: 1 }}
+                />
+              </div>
+              {filteredUsers.length > 0 && (
+                <Table
+                  rowKey="identity"
+                  columns={[
+                    { title: "用户ID", dataIndex: "identity", key: "identity" },
+                    { title: "用户名", dataIndex: "name", key: "name" },
+                  ]}
+                  dataSource={filteredUsers}
+                  rowSelection={{ type: "checkbox", selectedRowKeys, onChange: handleSelectUsers }}
+                  pagination={{
+                    current: modalPage,
+                    total: filteredUsers.length,
+                    pageSize: itemsPerPage,
+                    onChange: handleModalPageChange,
+                  }}
+                />
+              )}
+            </Modal>
+          </MemberSection>
+        )}
+
+        <ButtonRow>
+          <Button type="primary" onClick={onPrev}>上一步</Button>
+          <Button type="primary" onClick={onNext}>下一步</Button>
+        </ButtonRow>
+      </FormCard>
+    </PageContent>
   );
 };
 

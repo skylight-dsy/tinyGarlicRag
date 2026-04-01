@@ -79,7 +79,8 @@ const StepsWrapper = styled.div`
 const ContentWrapper = styled.div`
   max-width: 1500px;
   margin: 0 auto;
-  padding-top: 0px;
+  padding-top: 24px;
+  margin-top:55px;
 `;
 
 const HeaderRow = styled.div`
@@ -217,15 +218,13 @@ export default function NewKnowledgeStepsPage() {
           />
         )}
         {currentStep === 2 && (
-          <div style={{ paddingLeft: 48, paddingRight: 48 }}>
-            <Step3Permission
-              knowledgeBaseId={knowledgeBaseId}
-              remoteId={remoteId}
-              isNew={isNew}
-              onPrev={() => setCurrentStep(1)}
-              onNext={() => setCurrentStep(3)}
-            />
-          </div>
+          <Step3Permission
+            knowledgeBaseId={knowledgeBaseId}
+            remoteId={remoteId}
+            isNew={isNew}
+            onPrev={() => setCurrentStep(1)}
+            onNext={() => setCurrentStep(3)}
+          />
         )}
         {currentStep === 3 && (
           <Step4Publish

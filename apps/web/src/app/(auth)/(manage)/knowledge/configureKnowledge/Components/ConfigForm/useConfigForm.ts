@@ -95,7 +95,6 @@ export const useConfigForm = (id: string, name: string, form: FormInstance) => {
 
   const handleUpdateKnowledgeBase = async (
     values: FormValues,
-    envVariables: any,
   ) => {
     const parserConfig = {
       chunk_token_num: values.chunk_token_num || 512,

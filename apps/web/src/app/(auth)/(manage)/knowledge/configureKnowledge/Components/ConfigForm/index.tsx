@@ -114,7 +114,7 @@ const ConfigForm: React.FC<ConfigFormProps> = ({
     try {
       setIsSaving(true);
 
-      const result = await handleUpdateKnowledgeBase(values, envVariables);
+      const result = await handleUpdateKnowledgeBase(values);
 
       handleIdChange?.(knowledgeBaseId);
       handleNameChange?.(values.name);
