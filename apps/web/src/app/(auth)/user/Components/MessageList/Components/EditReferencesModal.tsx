@@ -40,6 +40,7 @@ interface EditReferencesModalProps {
   onCancel: () => void;
   chapterIdx: number;
   onReferencesChange: (references: Reference[]) => void;
+  refetchRefs: () => void;
   fullReportLoading: boolean;
   conversationId: number;
   outlineIndex: number;
@@ -52,8 +53,8 @@ const EditReferencesModal: React.FC<EditReferencesModalProps> = ({
   references,
   onOk,
   onCancel,
-  chapterIdx: _chapterIdx,
   onReferencesChange,
+  refetchRefs: refetchRefs,
   fullReportLoading,
   conversationId,
   outlineIndex,
@@ -130,7 +131,7 @@ const EditReferencesModal: React.FC<EditReferencesModalProps> = ({
     return refs.map((ref, idx) => ({
       id: ref.knowledgeBaseId
         ? `kb-${ref.knowledgeBaseId}-${idx}`
-        : `local-${idx}-${ref.fileName || ref.title}`,
+        : `local-${ref.fileName || ref.title}`,
       sourceType: (ref.sourceType || "local"),
       name: ref.title,
       size: undefined as string | undefined,
@@ -156,6 +157,7 @@ const EditReferencesModal: React.FC<EditReferencesModalProps> = ({
         sectionTitle: title,
         references: convertToReferenceItems(checkedRefs),
       });
+      refetchRefs();
       message.success("章节参考已保存");
     } catch (e: any) {
       console.error("保存章节参考失败:", e);

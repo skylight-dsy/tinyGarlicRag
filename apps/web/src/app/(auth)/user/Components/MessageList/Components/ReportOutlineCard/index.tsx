@@ -35,16 +35,21 @@ const ReportOutlineCard: React.FC<ReportOutlineCardProps> = ({
   const { data: kbData } = trpc.chat.getUserAccessibleKnowledgeBases.useQuery();
 
   // ✅ 查询标题级别引用
-  const { data: titleRefData } = trpc.chat.getTitleReferences.useQuery(
+  const { data: titleRefData, refetch: refetchTitleRef } = trpc.chat.getTitleReferences.useQuery(
     { conversationId: id },
     { enabled: !!id },
   );
 
   // ✅ 查询所有引用（用于计数显示）
-  const { data: allRefsData } = trpc.chat.getAllReferences.useQuery(
+  const { data: allRefsData, refetch: refetchAllRefs } = trpc.chat.getAllReferences.useQuery(
     { conversationId: id },
     { enabled: !!id },
   );
+
+  const refetchRefs = () => {
+    refetchTitleRef();
+    refetchAllRefs();
+  };
 
   // ✅ 保存标题引用的 mutation
   const saveTitleReferencesMutation = trpc.chat.saveTitleReferences.useMutation();
@@ -126,6 +131,7 @@ const ReportOutlineCard: React.FC<ReportOutlineCardProps> = ({
             selectedChapters: f.selectedChapters,
           })),
         });
+        refetchAllRefs();
         antMessage.success("标题参考已保存");
       } catch (e: any) {
         antMessage.error("保存失败: " + (e?.message || e));
@@ -781,6 +787,7 @@ const ReportOutlineCard: React.FC<ReportOutlineCardProps> = ({
         onCancel={() => setModalVisible(false)}
         chapterIdx={currentChapterRef?.outlineIndex ?? 1}
         onReferencesChange={handleReferencesChange}
+        refetchRefs={refetchRefs}
         fullReportLoading={fullReportLoading}
         conversationId={id}
         outlineIndex={currentChapterRef?.outlineIndex ?? 0}

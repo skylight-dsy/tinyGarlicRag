@@ -77,7 +77,7 @@ const EditTitleReferencesModal: React.FC<EditTitleReferencesModalProps> = ({
     showUploadList: false,
     beforeUpload: (file) => {
       const newFile: ReferenceFile = {
-        id: generateUniqueId("local", file.name), // ✅ 使用带随机因子的唯一 ID
+        id: `local-${file.name}`,
         sourceType: "local",
         name: file.name,
         size: formatFileSize(file.size),

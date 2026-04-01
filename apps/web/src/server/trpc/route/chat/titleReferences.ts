@@ -121,15 +121,19 @@ export const saveTitleReferences = authProcedure
       const sectionTitle = "标题参考";
 
       const { fileNames, knowledgeBaseIds } = extractFromReferences(references as ReferenceItem[]);
-
-      // ✅ 确保 fileNames 不为 undefined（数据库要求非空）
       const safeFileNames = fileNames.length > 0 ? fileNames : [];
 
+      // ==================== 保存标题引用 ====================
       let existing = await em.findOne(ReportSectionFileReference, {
         conversation: { id: conversationId },
         outlineIndex,
         sectionIndex,
       });
+
+      // 取旧引用 id，用于同步删除章节引用
+      const oldIds = existing?.references?.map((r) => String(r.id)) || [];
+      const newIds = (references as ReferenceItem[]).map((r) => String(r.id));
+      const removedIds = oldIds.filter((id) => !newIds.includes(id));
 
       if (existing) {
         existing.fileNames = safeFileNames;
@@ -149,12 +153,115 @@ export const saveTitleReferences = authProcedure
         em.persist(existing);
       }
 
+      // ==================== 章节检查 ====================
+      const conv = await em.findOne(
+        UserConversations,
+        { id: conversationId },
+      );
+      if (!conv || !conv.report) {
+        throw new TRPCError({
+          code: "INTERNAL_SERVER_ERROR",
+          message: "报告不存在",
+        });
+      }
+      const chapters = conv.report.outline.slice(1).map((i, idx) => ({ title: i.title, idx: idx + 1 }));
+
+      for (const chapter of chapters) {
+        // 查询是否已有记录
+        const existing = await em.findOne(ReportSectionFileReference, {
+          conversation: { id: conversationId },
+          sectionTitle: chapter.title,
+        });
+
+        if (existing) continue; // 已存在，略过
+
+        // 如果不存在，创建新的空记录
+        const newSection = new ReportSectionFileReference({
+          conversation,
+          outlineIndex: chapter.idx,
+          sectionIndex: 0,
+          sectionTitle: chapter.title,
+          references: [],
+          fileNames: [],
+          knowledgeBaseIds: [],
+        });
+
+        em.persist(newSection);
+      }
+
+      // ==================== 获取所有章节 ====================
+      const allSections = await em.find(
+        ReportSectionFileReference,
+        {
+          conversation: { id: conversationId },
+          outlineIndex: { $gt: 0 },
+        },
+      );
+
+      // ==================== 删除章节里被移除的引用 ====================
+      if (removedIds.length > 0) {
+        for (const section of allSections) {
+          const filtered = (section.references || []).filter(
+            (r) => !removedIds.includes(String(r.id)),
+          );
+          const { fileNames, knowledgeBaseIds } = extractFromReferences(filtered);
+          section.references = filtered;
+          section.fileNames = fileNames;
+          section.knowledgeBaseIds = knowledgeBaseIds;
+        }
+      }
+
+      // ==================== 同步新增引用到章节 ====================
+      for (const refItem of references as ReferenceItem[]) {
+        if (refItem.mode === "full") {
+          // 全文引用：所有章节都加
+          for (const section of allSections) {
+            const merged = [...(section.references || [])];
+            const exists = merged.some((r) => String(r.id) === String(refItem.id));
+            if (!exists) merged.push(refItem);
+
+            const { fileNames, knowledgeBaseIds } = extractFromReferences(merged);
+            section.references = merged;
+            section.fileNames = fileNames;
+            section.knowledgeBaseIds = knowledgeBaseIds;
+          }
+        }
+
+        if (refItem.mode === "chapters") {
+          const selectedKeys = refItem.selectedChapters?.map((k) => {
+            if (/^chapter-(\d+)$/.test(k)) return k;
+            return null;
+          }).filter(Boolean) as string[];
+
+          // 遍历所有章节
+          for (const section of allSections) {
+            const sectionKey = `chapter-${section.outlineIndex}`;
+
+            const merged = [...(section.references || [])];
+            const exists = merged.some((r) => String(r.id) === String(refItem.id));
+
+            if (selectedKeys.includes(sectionKey)) {
+              // 需要引用 → 添加
+              if (!exists) merged.push(refItem);
+            } else {
+              // 不需要引用 → 删除
+              const filtered = merged.filter((r) => String(r.id) !== String(refItem.id));
+              merged.splice(0, merged.length, ...filtered); // 更新 merged
+            }
+
+            const { fileNames, knowledgeBaseIds } = extractFromReferences(merged);
+            section.references = merged;
+            section.fileNames = fileNames;
+            section.knowledgeBaseIds = knowledgeBaseIds;
+          }
+        }
+      }
+
       await em.flush();
 
       return toResponse(existing, conversationId);
     } catch (error) {
       if (error instanceof TRPCError) throw error;
-      // ✅ 打印真实错误方便调试
       console.error("saveTitleReferences error:", error);
       throw new TRPCError({
         code: "INTERNAL_SERVER_ERROR",
@@ -216,7 +323,7 @@ export const saveSectionReferences = authProcedure
       method: "POST",
       path: "/report/section-references/save",
       tags: ["report"],
-      summary: "保存报告章节的参考引用（本地文件+知识库）",
+      summary: "保存报告章节的参考引用（本地文件+知识库）并同步标题级",
     },
   })
   .input(
@@ -239,19 +346,26 @@ export const saveSectionReferences = authProcedure
       const { fileNames, knowledgeBaseIds } = extractFromReferences(references as ReferenceItem[]);
       const safeFileNames = fileNames.length > 0 ? fileNames : [];
 
-      let existing = await em.findOne(ReportSectionFileReference, {
+      // ==================== 章节记录 ====================
+      let section = await em.findOne(ReportSectionFileReference, {
         conversation: { id: conversationId },
         outlineIndex,
         sectionIndex,
       });
 
-      if (existing) {
-        existing.sectionTitle = sectionTitle;
-        existing.fileNames = safeFileNames;
-        existing.knowledgeBaseIds = knowledgeBaseIds;
-        existing.references = references as ReferenceItem[];
+      const oldIds = section?.references?.map((r) => String(r.id)) || [];
+      const newIds = (references as ReferenceItem[]).map((r) => String(r.id));
+
+      const removedIds = oldIds.filter((id) => !newIds.includes(id));
+      const addedIds = newIds.filter((id) => !oldIds.includes(id));
+
+      if (section) {
+        section.sectionTitle = sectionTitle;
+        section.fileNames = safeFileNames;
+        section.knowledgeBaseIds = knowledgeBaseIds;
+        section.references = references as ReferenceItem[];
       } else {
-        existing = new ReportSectionFileReference({
+        section = new ReportSectionFileReference({
           conversation,
           outlineIndex,
           sectionIndex,
@@ -260,12 +374,85 @@ export const saveSectionReferences = authProcedure
           knowledgeBaseIds,
           references: references as ReferenceItem[],
         });
-        em.persist(existing);
+        em.persist(section);
+      }
+
+      // ==================== 标题级引用 ====================
+      let titleRef = await em.findOne(ReportSectionFileReference, {
+        conversation: { id: conversationId },
+        outlineIndex: 0,
+        sectionIndex: 0,
+      });
+
+      if (!titleRef) {
+        titleRef = new ReportSectionFileReference({
+          conversation,
+          outlineIndex: 0,
+          sectionIndex: 0,
+          sectionTitle: "标题参考",
+          fileNames: [],
+          knowledgeBaseIds: [],
+          references: [],
+        });
+        em.persist(titleRef);
+      }
+
+      // 转为 map 方便查找
+      const titleRefsMap = new Map((titleRef.references || []).map((r) => [String(r.id), r]));
+
+      // ==================== 处理新增引用 ====================
+      for (const refId of addedIds) {
+        const refItem = references.find((r) => String(r.id) === refId)!;
+
+        if (!titleRefsMap.has(refId)) {
+          // 标题级没有，新增为章节模式，引用到当前章节
+          titleRef.references = [
+            ...(titleRef.references || []),
+            {
+              ...refItem,
+              mode: "chapters",
+              selectedChapters: [`chapter-${outlineIndex}`],
+              size: refItem.size ?? undefined,
+              knowledgeBaseId: refItem.knowledgeBaseId ?? undefined,
+              remoteKnowledgeBaseId: refItem.remoteKnowledgeBaseId ?? undefined,
+              imgurl: refItem.imgurl ?? undefined,
+            },
+          ];
+        } else {
+          // 标题级已有
+          const tRef = titleRefsMap.get(refId)!;
+          if (tRef.mode === "full") {
+            // 保持全文模式，不改
+            continue;
+          } else {
+            // 已是章节模式，加入当前章节
+            tRef.selectedChapters =
+              Array.from(new Set([...(tRef.selectedChapters || []), `chapter-${outlineIndex}`]));
+          }
+        }
+      }
+
+      // ==================== 处理删除引用 ====================
+      for (const refId of removedIds) {
+        if (!titleRefsMap.has(refId)) continue;
+
+        const tRef = titleRefsMap.get(refId)!;
+        if (tRef.mode === "full") {
+          // 改为章节模式，只引用剩余章节
+          const remainingChapters = (allSectionsIds(conversation) || []).filter(
+            (key) => key !== `chapter-${outlineIndex}`,
+          );
+          tRef.mode = "chapters";
+          tRef.selectedChapters = remainingChapters;
+        } else if (tRef.mode === "chapters") {
+          // 移除当前章节
+          tRef.selectedChapters = (tRef.selectedChapters || []).filter((k) => k !== `chapter-${outlineIndex}`);
+        }
       }
 
       await em.flush();
 
-      return toResponse(existing, conversationId);
+      return toResponse(section, conversationId);
     } catch (error) {
       if (error instanceof TRPCError) throw error;
       console.error("saveSectionReferences error:", error);
@@ -276,6 +463,12 @@ export const saveSectionReferences = authProcedure
       });
     }
   });
+
+// 辅助函数：获取该报告所有章节 key
+function allSectionsIds(conv: UserConversations) {
+  if (!conv.report?.outline) return [];
+  return conv.report.outline.slice(1).map((c, idx) => `chapter-${idx + 1}`);
+}
 
 // ==================== 查询章节级别引用 ====================
 
