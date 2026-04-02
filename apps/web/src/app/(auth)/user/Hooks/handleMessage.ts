@@ -1,5 +1,5 @@
 import { message as antMessage } from "antd";
-import type { Dispatch, ReactNode, SetStateAction } from "react";
+import type { Dispatch, MutableRefObject, ReactNode, SetStateAction } from "react";
 import type { History, Message } from "src/models/message";
 import type { SanitizedKnowledgeBase } from "src/server/trpc/route/user/getRecommendKnowledge";
 import type { Conversation, KnowledgeBase } from "src/types/knowledgeBase";
@@ -291,11 +291,14 @@ export async function handleMessage(
 
   // 检查该会话是否正在处理中
   if (chatState.isConversationProcessing(currentConversationId)) {
-    chatState.setQueuedMessages((prev) => [
-      ...prev,
-      { sender: "user" as const, text, isEnd: true, isEditing: false, fileNames: []},
-    ]);
-    antMessage.info("当前会话正在处理中，消息已加入队列");
+    const lastQueued = chatState.queuedMessages[chatState.queuedMessages.length - 1];
+    if (!lastQueued || lastQueued.text !== text) {
+      chatState.setQueuedMessages((prev) => [
+        ...prev,
+        { sender: "user" as const, text, isEnd: true, isEditing: false, fileNames: []},
+      ]);
+      antMessage.info("当前会话正在处理中，消息已加入队列");
+    }
     return;
   }
 
@@ -315,11 +318,18 @@ export async function handleMessage(
       content: msg.text,
     }));
 
+  // Reset paused state before starting a new send (user may have paused a previous message)
+  chatState.setIsPaused(currentConversationId, false);
+
   const abortController = new AbortController();
   chatState.setAbortController(currentConversationId, abortController);
 
-  const isPausedRefForConversation = {
-    current: chatState.isPausedRef(currentConversationId),
+  // Use a getter so the streaming loop always reads the live paused state
+  const isPausedRefForConversation: MutableRefObject<boolean> = {
+    get current() {
+      return chatState.isPausedRef(currentConversationId);
+    },
+    set current(_: boolean) {},
   };
 
   const setIsLoadingWrapper: Dispatch<SetStateAction<boolean>> = (value) => {

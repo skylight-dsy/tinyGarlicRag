@@ -245,6 +245,7 @@ export const handleSendWithModel = async (
     setIsLoading(false);
 
     while (true) {
+      if (isPausedRef.current) break;
       const { done, value } = await reader.read();
       if (done) break;
 
@@ -387,6 +388,23 @@ export const handleSendWithModel = async (
     }
 
 
+    // User paused — mark current message as ended, skip DB save
+    if (isPausedRef.current) {
+      updateMessagesCallback((prevMessages) => {
+        const newMessages = [...prevMessages];
+        if (newMessages.length > 0) {
+          const lastMsg = newMessages[newMessages.length - 1];
+          if (lastMsg.sender === "loading" || lastMsg.sender === "assistant") {
+            newMessages[newMessages.length - 1] = { ...lastMsg, isEnd: true, streaming: false };
+          }
+        }
+        return newMessages;
+      });
+      setIsLoading(false);
+      setIsProcessing(false);
+      return;
+    }
+
     const finalThinkTime = thinkStartTime && thinkEndTime
       ? ((thinkEndTime - thinkStartTime) / 1000).toFixed(2)
       : null;
@@ -456,24 +474,28 @@ export const handleSendWithModel = async (
     setIsPaused(false);
 
   } catch (error: any) {
-
-    if (error.name !== "AbortError") {
-      updateMessagesCallback((prevMessages) => {
-        const newMessages = [...prevMessages];
-        if (newMessages.length > 0) {
-          const lastMsg = newMessages[newMessages.length - 1];
-          if (lastMsg.sender === "loading" || lastMsg.sender === "assistant") {
-            newMessages.pop();
-          }
-        }
-        newMessages.push({
-          sender: "assistant" as const,
-          text: "抱歉，发生了错误，请重试。",
-          isEnd: true,
-        });
-        return newMessages;
-      });
+    if (error.name === "AbortError") {
+      // Intentional abort (pause) — streaming handler already marked message as ended
+      setIsLoading(false);
+      setIsProcessing(false);
+      return;
     }
+
+    updateMessagesCallback((prevMessages) => {
+      const newMessages = [...prevMessages];
+      if (newMessages.length > 0) {
+        const lastMsg = newMessages[newMessages.length - 1];
+        if (lastMsg.sender === "loading" || lastMsg.sender === "assistant") {
+          newMessages.pop();
+        }
+      }
+      newMessages.push({
+        sender: "assistant" as const,
+        text: "抱歉，发生了错误，请重试。",
+        isEnd: true,
+      });
+      return newMessages;
+    });
 
     setIsLoading(false);
     setIsProcessing(false);

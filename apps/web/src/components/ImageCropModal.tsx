@@ -2,7 +2,7 @@
 import { Modal } from "antd";
 import React, { useCallback,useState } from "react";
 import Cropper from "react-easy-crop";
-import type { Area } from "react-easy-crop/types";
+interface Area { x: number; y: number; width: number; height: number }
 
 interface ImageCropModalProps {
   open: boolean;

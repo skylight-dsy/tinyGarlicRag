@@ -1,13 +1,15 @@
 import { FrownOutlined, MessageOutlined, SmileOutlined } from "@ant-design/icons";
 import {
   Button, Col, DatePicker, Drawer, Input, Layout, message, Modal,
-  Pagination, Radio, Row, Select, Space, Table, Tag, theme, Tooltip, Typography,
+  Pagination, Radio, Row, Select, Space, Table, Tag, theme, Typography,
 } from "antd";
 import dayjs from "dayjs";
 import { useState } from "react";
 import ReactMarkdown from "react-markdown";
 import useResponsiveTable from "src/hooks/useResponsiveTable";
 import { trpc } from "src/server/trpc/api";
+
+import EllipsisText from "./EllipsisText";
 
 const { Content } = Layout;
 const { Title, Text } = Typography;
@@ -221,15 +223,7 @@ const UserSatisfactionStatistics: React.FC<UserSatisfactionStatisticsProps> = ({
       dataIndex: "question",
       key: "question",
       render: (text: string) => (
-        <Tooltip title={text}>
-          <Text style={{
-            display: "inline-block", maxWidth: 300,
-            whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis",
-          }}
-          >
-            {text}
-          </Text>
-        </Tooltip>
+        <EllipsisText text={text} style={{ maxWidth: 300 }} />
       ),
     },
     {

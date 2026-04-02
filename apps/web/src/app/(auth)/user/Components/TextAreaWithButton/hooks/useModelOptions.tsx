@@ -1,6 +1,6 @@
 // TextAreaWithButton/hooks/useModelOptions.tsx
-import { Tooltip } from "antd";
 import React, { useMemo } from "react";
+import EllipsisText from "src/app/(auth)/(manage)/knowledge/configureKnowledge/Components/EllipsisText";
 import { trpc } from "src/server/trpc/api";
 
 import { OptionType } from "../types";
@@ -83,7 +83,7 @@ export function useModelOptions({
       if (key.startsWith("LLM_") && value) {
         options.push({
           value: value,
-          label: <Tooltip title={value}>{formatModelLabel(value)}</Tooltip>,
+          label: <EllipsisText text={value} />,
         });
       }
     });
@@ -97,11 +97,7 @@ export function useModelOptions({
 
     return userLLMModels.models.map((model) => ({
       value: model.modelName,
-      label: (
-        <Tooltip title={`${model.name} (自定义)`}>
-          {formatModelLabel(model.name)}
-        </Tooltip>
-      ),
+      label: <EllipsisText text={model.name} />,
     }));
   }, [userLLMModels]);
 
@@ -111,11 +107,7 @@ export function useModelOptions({
 
     return userAgentModels.models.map((model) => ({
       value: model.modelName,
-      label: (
-        <Tooltip title={`${model.name} (自定义)`}>
-          {formatModelLabel(model.name)}
-        </Tooltip>
-      ),
+      label: <EllipsisText text={model.name} />,
     }));
   }, [userAgentModels]);
 
@@ -125,11 +117,7 @@ export function useModelOptions({
 
     return userReportModels.models.map((model) => ({
       value: model.modelName,
-      label: (
-        <Tooltip title={`${model.name} (自定义)`}>
-          {formatModelLabel(model.name)}
-        </Tooltip>
-      ),
+      label: <EllipsisText text={model.name} />,
     }));
   }, [userReportModels]);
 
@@ -165,7 +153,7 @@ export function useModelOptions({
       // 否则添加默认的Tooltip
       return {
         value: opt.value,
-        label: <Tooltip title={opt.value}>{formatModelLabel(opt.value)}</Tooltip>,
+        label: <EllipsisText text={opt.value} />,
       };
     });
   }, [

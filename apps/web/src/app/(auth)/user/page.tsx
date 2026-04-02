@@ -220,9 +220,12 @@ export default function UserPage() {
     if (!chatState.selectedConversationId || chatState.queuedMessages.length === 0) {
       return;
     }
+    // Don't dequeue while paused — user explicitly stopped
+    if (chatState.isPaused) {
+      return;
+    }
 
     const isCurrentLoading = chatState.isConversationLoading(chatState.selectedConversationId);
-    const isCurrentProcessing = chatState.isConversationProcessing(chatState.selectedConversationId);
 
     if (!isCurrentLoading && !chatState.isProcessing) {
       const nextMessage = chatState.queuedMessages[0];
@@ -241,16 +244,18 @@ export default function UserPage() {
     chatState.setIsPaused(convId, newPaused);
 
     if (newPaused) {
+      // Clear queued messages so they don't auto-fire after abort
+      chatState.setQueuedMessages([]);
       const controller = chatState.getAbortController(convId);
       if (controller) {
         controller.abort();
       }
-      chatState.setIsProcessing(convId, false);
-      chatState.setIsLoading(convId, false);
+      // Do NOT set isProcessing/isLoading here — let the streaming handler
+      // clean those up after it detects the pause and exits gracefully.
     }
   }, [chatState.selectedConversationId, chatState.pausedMap,
     chatState.setIsPaused, chatState.getAbortController,
-    chatState.setIsProcessing, chatState.setIsLoading]);
+    chatState.setQueuedMessages]);
 
   useEffect(() => {
     if (knowledgeBaseStatus === "success" && knowledgeBaseData) {

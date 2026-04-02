@@ -12,6 +12,8 @@ const handler = async (req: NextApiRequest, res: NextApiResponse) => {
   return createOpenApiNextHandler({
     router: appRouter,
     createContext,
+    onError: undefined,
+    responseMeta: undefined,
   })(req, res);
 };
 

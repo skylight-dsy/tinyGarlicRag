@@ -149,6 +149,7 @@ ${text}`
     setIsLoading(false);
 
     while (true) {
+      if (isPausedRef.current) break;
       const { done, value } = await reader.read();
       if (done) break;
 
@@ -371,6 +372,23 @@ ${text}`
       ? Number(((thinkEndTime - thinkStartTime) / 1000).toFixed(2))
       : thinkContent.length > 0 ? Number((thinkContent.length * 0.16).toFixed(2)) : undefined;
 
+    // User paused — mark current message as ended, skip DB save
+    if (isPausedRef.current) {
+      updateMessagesCallback((prevMessages) => {
+        const newMessages = [...prevMessages];
+        if (newMessages.length > 0) {
+          const lastMsg = newMessages[newMessages.length - 1];
+          if (lastMsg.sender === "loading" || lastMsg.sender === "assistant") {
+            newMessages[newMessages.length - 1] = { ...lastMsg, isEnd: true };
+          }
+        }
+        return newMessages;
+      });
+      setIsLoading(false);
+      setIsProcessing(false);
+      return;
+    }
+
     setIsProcessing(false);
     setIsPaused(false);
 
@@ -437,30 +455,34 @@ ${text}`
     }
 
   } catch (error: any) {
+    if (error.name === "AbortError") {
+      // Intentional abort (pause) — streaming handler already marked message as ended
+      setIsLoading(false);
+      setIsProcessing(false);
+      return;
+    }
+
     console.error(error);
     await putNoAnswer.mutateAsync({
       question: text,
       knowledgeBaseName,
     });
 
-    // ✅ 修复：错误时也只更新最后一条消息
-    if (error.name !== "AbortError") {
-      updateMessagesCallback((prevMessages) => {
-        const newMessages = [...prevMessages];
-        if (newMessages.length > 0) {
-          const lastMsg = newMessages[newMessages.length - 1];
-          if (lastMsg.sender === "loading" || lastMsg.sender === "assistant") {
-            newMessages.pop();
-          }
+    updateMessagesCallback((prevMessages) => {
+      const newMessages = [...prevMessages];
+      if (newMessages.length > 0) {
+        const lastMsg = newMessages[newMessages.length - 1];
+        if (lastMsg.sender === "loading" || lastMsg.sender === "assistant") {
+          newMessages.pop();
         }
-        newMessages.push({
-          sender: "assistant",
-          text: "抱歉，发生了错误，请重试。",
-          isEnd: true,
-        });
-        return newMessages;
+      }
+      newMessages.push({
+        sender: "assistant",
+        text: "抱歉，发生了错误，请重试。",
+        isEnd: true,
       });
-    }
+      return newMessages;
+    });
 
     setIsLoading(false);
     setIsProcessing(false);
