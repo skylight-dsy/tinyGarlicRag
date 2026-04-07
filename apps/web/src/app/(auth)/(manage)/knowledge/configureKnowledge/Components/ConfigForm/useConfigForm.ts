@@ -43,7 +43,6 @@ export const useConfigForm = (id: string, name: string, form: FormInstance) => {
         setFormInitialValues({
           ...DEFAULT_FORM_VALUES,
           name: knowledgeBaseName,
-          llmId: "",
         });
         setIsLoading(false);
       },
@@ -119,7 +118,6 @@ export const useConfigForm = (id: string, name: string, form: FormInstance) => {
       description: values.description || "",
       avatar: values.avatar || "",
       language: "Chinese",
-      permission: knowledgeBaseData?.permission || "me",
       embedModel: values.embedModel || "BAAI/bge-large-zh-v1.5",
       parser_id: values.parserId || "book",
       parser_config: parserConfig,

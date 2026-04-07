@@ -61,7 +61,7 @@ export const embedModelOptions = [
     description: "最先进的中文嵌入模型，能够有效捕捉文档的内生语义并用于语义检索",
   },
   {
-    value: "bge-large-zh",
+    value: "BAAI/bge-large-zh-v1.5",
     label: "bge-large-zh",
     description: "最先进的中文嵌入模型，能够有效捕捉文档的内生语义并用于语义检索",
   },

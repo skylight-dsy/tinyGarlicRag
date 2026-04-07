@@ -45,12 +45,11 @@ export const DEFAULT_FORM_VALUES = {
   avatar: "",
   name: "",
   description: "",
-  llmId: "bge-large-zh",
   llmSetting: {
     temperature: 0.1,
     max_tokens: 15000,
   },
-  embedModel: "bge-large-zh",
+  embedModel: "BAAI/bge-large-zh-v1.5",
   parserId: "book",
   useRaptor: true,
   prompt: `
