@@ -112,6 +112,17 @@ const MarkdownWrapper = styled.div`
   ul, ol { padding-left: 20px; margin: 8px 0; }
   li { margin-bottom: 4px; }
   strong { font-weight: 600; }
+  code[class^="language-"] {
+    word-break: break-word;
+    overflow-wrap: break-word;
+    display: block;
+    white-space: pre-wrap;
+    text-wrap: wrap;
+  }
+  table {
+    word-break: break-word;
+    overflow-wrap: break-word;
+  }
 `;
 
 export default function QuestionTable({
@@ -140,6 +151,7 @@ export default function QuestionTable({
             setDrawerRecord(record);
             setDrawerOpen(true);
           }}
+          alwaysClickable
         />
       );
     }
