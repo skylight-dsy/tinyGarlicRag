@@ -10,6 +10,7 @@ import { categories } from "src/utils/chat/categories";
 import { handleDislike, handleLike } from "src/utils/chat/feedBackHandler";
 import { getMessages } from "src/utils/chat/findChat";
 
+import { useIsMobile } from "../../Hooks/useIsMobile";
 import KnowledgeBaseList from "../KnowledgeRecommendList";
 import { TemplatePart } from "../TextAreaWithButton/components/RichEditableInput";
 import GenerateReportButton from "./GenerateReportButton";
@@ -97,6 +98,8 @@ const MainChatArea: React.FC<MainChatAreaProps> = ({
     setCanGenerateReport,
   } = callbacks;
 
+  const isMobile = useIsMobile();
+
   const putDislikeQuestion = trpc.knowledge.putDislikeQuestion.useMutation();
   const deleteDislikeQuestion = trpc.knowledge.deleteDislikeQuestion.useMutation();
   const sendFeedback = trpc.chat.sendFeedback.useMutation();
@@ -112,7 +115,7 @@ const MainChatArea: React.FC<MainChatAreaProps> = ({
 
   const mainSidebarWidth = isSidebarCollapsed ? 80 : sidebarWidth;
   const totalSidebarOffset = mainSidebarWidth + (isConversationSidebarVisible ? CONVERSATION_SIDEBAR_WIDTH : 0);
-  const centerLeft = `calc(50% + ${totalSidebarOffset / 2}px)`;
+  const centerLeft = isMobile ? "50%" : `calc(50% + ${totalSidebarOffset / 2}px)`;
 
   const currentMessages = getMessages(selectedConversationId, messages);
   const showLoadingOverlay = isConversationLoading && currentMessages.length === 0;
@@ -225,10 +228,10 @@ const MainChatArea: React.FC<MainChatAreaProps> = ({
           style={{
             position: "absolute",
             top: "50%",
-            left: isConversationSidebarVisible
+            left: (!isMobile && isConversationSidebarVisible)
               ? `calc(50% + ${CONVERSATION_SIDEBAR_WIDTH / 2}px)`
               : "50%",
-            transform: isConversationSidebarVisible
+            transform: (!isMobile && isConversationSidebarVisible)
               ? "translate(-50%,-100%)"
               : "translate(-50%,-140%)",
           }}
@@ -247,7 +250,7 @@ const MainChatArea: React.FC<MainChatAreaProps> = ({
       <div
         ref={scrollContainerRef}
         style={{
-          marginLeft: isConversationSidebarVisible ? `${CONVERSATION_SIDEBAR_WIDTH}px` : "0px",
+          marginLeft: (!isMobile && isConversationSidebarVisible) ? `${CONVERSATION_SIDEBAR_WIDTH}px` : "0px",
           height: fullReportVisible ? "97%" : "79%",
           overflow: "auto",
           display: showReport && isFaqVisible ? "none" : "block",

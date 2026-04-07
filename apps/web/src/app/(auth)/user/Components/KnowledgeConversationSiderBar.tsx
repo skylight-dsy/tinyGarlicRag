@@ -1,6 +1,7 @@
 import { DeleteOutlined, EditOutlined, LoadingOutlined, PlusOutlined } from "@ant-design/icons";
 import { Badge, Button, Dropdown, Layout, List } from "antd";
 import React from "react";
+import { useIsMobile } from "src/app/(auth)/user/Hooks/useIsMobile";
 import { DEFAULT_PRIMARY_COLOR, ICON_COLOR, ICON_COLOR_HOVER } from "src/app/clientLayout";
 import { MoreIcon } from "src/icons/tinyGarlicIcon";
 import { KnowledgeBase } from "src/types/knowledgeBase";
@@ -37,7 +38,10 @@ const ConversationSidebar: React.FC<ConversationSidebarProps> = ({
   isSidebarCollapsed,
   sidebarWidth,
 }) => {
+  const isMobile = useIsMobile();
+
   if (!knowledgeBase) return null;
+  if (isMobile) return null;
 
   // ✅ 动态计算 left
   const leftOffset = isSidebarCollapsed ? COLLAPSED_WIDTH : sidebarWidth;

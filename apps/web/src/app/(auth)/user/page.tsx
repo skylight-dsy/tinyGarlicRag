@@ -1,6 +1,7 @@
 "use client";
 
-import { Layout, message as antMessage, Watermark } from "antd";
+import { MenuUnfoldOutlined } from "@ant-design/icons";
+import { Button, Layout, message as antMessage, Watermark } from "antd";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import ChatWithAgentContainer from "src/app/(auth)/user/Components/ChatWithAgentContainer";
 import KnowledgeBaseSidebar from "src/app/(auth)/user/Components/KnowledgeBaseSidebar/index";
@@ -23,10 +24,12 @@ import MainChatArea from "./Components/MainChatArea";
 import { handleMessage } from "./Hooks/handleMessage";
 import { useChatState } from "./Hooks/useChatState";
 import { useConversationActions } from "./Hooks/useConversationActions";
+import { useIsMobile } from "./Hooks/useIsMobile";
 import { useMessageActions } from "./Hooks/useMessageActions";
 
 export default function UserPage() {
   const chatState = useChatState();
+  const isMobile = useIsMobile();
   const sidebarRef = useRef<{ handleKnowledgeBaseClick: (id: number) => void }>(null);
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const { username, envVariables } = useUserStore();
@@ -560,7 +563,7 @@ export default function UserPage() {
   return (
     <Layout
       style={{
-        marginLeft: chatState.isSidebarCollapsed ? 80 : chatState.sidebarWidth,
+        marginLeft: isMobile ? 0 : (chatState.isSidebarCollapsed ? 80 : chatState.sidebarWidth),
         height: "calc(100vh - 64px)",
         overflow: "hidden",
         transition: "margin-left 0.2s",
@@ -575,6 +578,22 @@ export default function UserPage() {
           overflow: "hidden",
         }}
       >
+        {isMobile && chatState.isSidebarCollapsed && (
+          <Button
+            type="text"
+            icon={<MenuUnfoldOutlined />}
+            onClick={() => chatState.setIsSidebarCollapsed(false)}
+            style={{
+              position: "fixed",
+              top: "68px",
+              left: "8px",
+              zIndex: 100,
+              background: "#fff",
+              boxShadow: "0 2px 8px rgba(0,0,0,0.15)",
+              borderRadius: "6px",
+            }}
+          />
+        )}
         <Watermark style={{ height: "100%" }} content={""}>
           <KnowledgeBaseSidebar
             onWidthChange={chatState.setSidebarWidth}
@@ -606,6 +625,7 @@ export default function UserPage() {
             setHeaderVisible={setHeaderVisible}
             directModelConversationsRefetch={directModelConversationsRefetch}
             loadingMap={chatState.loadingMap}
+            isMobile={isMobile}
           />
           {chatState.showChatWithAgent ? (
             <ChatWithAgentContainer

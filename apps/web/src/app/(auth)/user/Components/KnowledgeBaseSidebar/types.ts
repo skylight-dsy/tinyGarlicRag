@@ -30,6 +30,7 @@ export interface KnowledgeBaseSidebarProps {
   directModelConversationsRefetch: () => void;
   // 新增：按会话ID的加载状态
   loadingMap?: Map<string, boolean>;
+  isMobile?: boolean;
 }
 
 export interface KnowledgeBaseSidebarRef {

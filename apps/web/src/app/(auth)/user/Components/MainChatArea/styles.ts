@@ -27,6 +27,12 @@ export const ReportWelcomeContainer = styled.div<{ totalSidebarOffset: number }>
   padding: 20px;
   overflow-y: auto;
   transition: left 0.3s ease;
+
+  @media (max-width: 768px) {
+    left: 0 !important;
+    padding: 16px;
+    top: 56px;
+  }
 `;
 
 export const ReportWelcomeContent = styled.div`
@@ -74,13 +80,22 @@ export const StickyInputContainer = styled.div<{
   transition: left 0.3s ease, bottom 0.3s ease;
   z-index: 10;
 
+  @media (max-width: 1024px) {
+    width: 70%;
+  }
+
   @media (max-width: 768px) {
     width: 90%;
+    left: 50% !important;
+    transform: translateX(-50%) !important;
+    bottom: 16px !important;
   }
 
   @media (max-width: 480px) {
     width: 95%;
-    left: 50%;
+    left: 50% !important;
+    transform: translateX(-50%) !important;
+    bottom: 12px !important;
   }
 `;
 
@@ -99,7 +114,8 @@ export const StickyDisclaimerContainer = styled.div<{
   z-index: 5;
 
   @media (max-width: 768px) {
-    left: 50%;
+    left: 50% !important;
+    font-size: 0.75em;
   }
 `;
 

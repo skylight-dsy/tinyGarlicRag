@@ -49,6 +49,7 @@ const KnowledgeBaseSidebar = forwardRef<KnowledgeBaseSidebarRef, KnowledgeBaseSi
     setHeaderVisible,
     directModelConversationsRefetch,
     loadingMap, // 新增：接收 loadingMap
+    isMobile,
   },
   ref,
 ) => {
@@ -208,6 +209,21 @@ const KnowledgeBaseSidebar = forwardRef<KnowledgeBaseSidebarRef, KnowledgeBaseSi
 
   return (
     <>
+      {/* 移动端遮罩层 */}
+      {isMobile && !isSidebarCollapsed && (
+        <div
+          onClick={() => onCollapse(true)}
+          style={{
+            position: "fixed",
+            top: 0,
+            left: 0,
+            right: 0,
+            bottom: 0,
+            background: "rgba(0,0,0,0.45)",
+            zIndex: 999,
+          }}
+        />
+      )}
       <div
         ref={wrapperRef}
         style={{
@@ -215,11 +231,16 @@ const KnowledgeBaseSidebar = forwardRef<KnowledgeBaseSidebarRef, KnowledgeBaseSi
           left: 0,
           top: 64,
           height: "calc(100vh - 64px)",
-          width: currentWidth,
-          zIndex: 10,
+          width: isMobile ? 280 : currentWidth,
+          zIndex: isMobile ? 1000 : 10,
           background: "#F5FAFF",
           overflow: "hidden",
-          transition: isSidebarCollapsed ? "width 0.2s" : "none",
+          transition: isMobile
+            ? "transform 0.3s ease"
+            : (isSidebarCollapsed ? "width 0.2s" : "none"),
+          transform: isMobile
+            ? (isSidebarCollapsed ? "translateX(-100%)" : "translateX(0)")
+            : "none",
         }}
       >
         <div

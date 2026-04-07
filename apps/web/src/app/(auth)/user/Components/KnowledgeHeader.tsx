@@ -1,5 +1,6 @@
 import { Button, Image, Space, Typography } from "antd";
 import React from "react";
+import { useIsMobile } from "src/app/(auth)/user/Hooks/useIsMobile";
 
 const { Title } = Typography;
 
@@ -22,7 +23,10 @@ const KnowledgeBaseHeader: React.FC<KnowledgeBaseHeaderProps> = ({
   isSidebarCollapsed,
   sidebarWidth,
 }) => {
+  const isMobile = useIsMobile();
   const coverImageSrc = knowledgeBaseCover || "/knowledgeCover.png";
+
+  if (isMobile) return null;
 
   // ✅ 动态计算 left
   const leftOffset = isSidebarCollapsed ? COLLAPSED_WIDTH : sidebarWidth;
