@@ -225,7 +225,7 @@ export default function CreateModelPage() {
             <SectionTitle>模型应用信息</SectionTitle>
 
             <PermissionItem>
-              <PermissionLabel>与大模型对话</PermissionLabel>
+              <PermissionLabel>和大模型对话</PermissionLabel>
               <Switch
                 checked={permissionLLM}
                 onChange={setPermissionLLM}
@@ -233,7 +233,7 @@ export default function CreateModelPage() {
             </PermissionItem>
 
             <PermissionItem>
-              <PermissionLabel>与智能体对话</PermissionLabel>
+              <PermissionLabel>和智能体对话</PermissionLabel>
               <Switch
                 checked={permissionAgent}
                 onChange={setPermissionAgent}

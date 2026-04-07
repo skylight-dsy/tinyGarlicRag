@@ -62,9 +62,9 @@ export const getModels = libraryAdminAuthProcedure
       });
 
       const formattedModels = await Promise.all(models.map(async (model) => {
-        // 根据权限状态判断模型状态
+        // 根据激活状态和权限状态判断模型状态
         let status = "使用中";
-        if (!model.permissionLLM && !model.permissionAgent && !model.permissionReport) {
+        if (!model.activate || (!model.permissionLLM && !model.permissionAgent && !model.permissionReport)) {
           status = "停用";
         }
 
