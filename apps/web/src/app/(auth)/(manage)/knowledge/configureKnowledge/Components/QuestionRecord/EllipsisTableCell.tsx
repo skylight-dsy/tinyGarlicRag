@@ -32,7 +32,7 @@ const EllipsisTableCell: React.FC<EllipsisTableCellProps> = ({
       onClick={clickable ? onClick : () => {}}
       clickable={clickable}
     >
-      {text.replace(/\s+/g, "")}
+      {text.replace(/\s+/g, " ").trim()}
     </StyledText>
   );
 };
