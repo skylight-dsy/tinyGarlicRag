@@ -82,8 +82,11 @@ const TextAreaWithButton: React.FC<TextAreaWithButtonProps> = ({
 
   useEffect(() => {
     if (!modelName && selectOptions.length > 0) {
-      const defaultModel = getDefaultModelValue();
-      if (defaultModel) setModelName(defaultModel);
+      const saved = localStorage.getItem("xiaosuan_preferred_model");
+      const preferred = saved && selectOptions.some((o) => o.value === saved)
+        ? saved
+        : getDefaultModelValue();
+      if (preferred) setModelName(preferred);
     }
   }, [selectOptions, modelName, setModelName, getDefaultModelValue]);
 
@@ -163,6 +166,7 @@ const TextAreaWithButton: React.FC<TextAreaWithButtonProps> = ({
   };
 
   const handleModelChange = (newModelValue: string) => {
+    localStorage.setItem("xiaosuan_preferred_model", newModelValue);
     setModelName(newModelValue);
     if (selectedConversationId) {
       handleChangeConversationModel({

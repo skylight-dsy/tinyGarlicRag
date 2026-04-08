@@ -31,7 +31,7 @@ export const removeKnowledgeBaseAdmin = authProcedure
 
     // 验证请求的用户是否存在
     const requestingUser = await em.findOne(User, { id: user?.id });
-    if (!requestingUser) {
+    if (!requestingUser) { 
       throw new TRPCError({ code: "NOT_FOUND", message: "请求用户未找到" });
     }
     if (requestingUser.role !== Role.ADMIN && requestingUser.role !== Role.LIBRARY_ADMIN) {

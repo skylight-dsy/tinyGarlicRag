@@ -444,7 +444,7 @@ const MessageContainer = styled.div<{ $fullReportVisible?: boolean; $showReport?
   position: relative;
   flex-grow: 1;
   padding-bottom: ${({ $fullReportVisible, $showReport }) =>
-    $fullReportVisible ? "0" : $showReport ? "50px" : "20px"};
+    $fullReportVisible ? "0" : $showReport ? "180px" : "180px"};
   width: 95%;
   max-width: 800px;
   margin: 0 auto;

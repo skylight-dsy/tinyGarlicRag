@@ -1,4 +1,4 @@
-import { DownOutlined, UpOutlined } from "@ant-design/icons";
+import { CheckOutlined, DownOutlined, UpOutlined } from "@ant-design/icons";
 import { Avatar, Button, Card, Image, Spin, Tag, Tooltip } from "antd";
 import React, { useEffect, useState } from "react";
 import Markdown from "react-markdown";
@@ -154,6 +154,13 @@ const AssistantMessageCard: React.FC<AssistantMessageCardProps> = ({
   handleShowFullReport,
   setReportTitle,
 }) => {
+  const [copied, setCopied] = useState(false);
+
+  const tooltipProps = {
+    color: "rgba(234, 239, 243, 0.95)",
+    overlayInnerStyle: { color: "#1f1f1f" },
+  };
+
   // 如果是报告文件，单独渲染
   if (isReportFile) {
     const title = message.text || "基于大纲生成文档";
@@ -309,7 +316,7 @@ const AssistantMessageCard: React.FC<AssistantMessageCardProps> = ({
 
         {message.sender === "assistant" && !message.error && message.isEnd && (
           <ButtonGroup>
-            <Tooltip title="点赞">
+            <Tooltip title="点赞" {...tooltipProps}>
               <FeedbackButton
                 size={"small"}
                 icon={
@@ -327,7 +334,7 @@ const AssistantMessageCard: React.FC<AssistantMessageCardProps> = ({
                 onClick={() => handleLike(message, index)}
               />
             </Tooltip>
-            <Tooltip title="不满意">
+            <Tooltip title="不满意" {...tooltipProps}>
               <FeedbackButton
                 size={"small"}
                 disabled={message.feedbackGiven && message.disliked === 0}
@@ -341,14 +348,21 @@ const AssistantMessageCard: React.FC<AssistantMessageCardProps> = ({
                 onClick={() => handleDislike(message, index)}
               />
             </Tooltip>
-            <Tooltip title="复制">
+            <Tooltip title={copied ? "已复制" : "复制"} {...tooltipProps}>
               <FeedbackButton
                 size={"small"}
-                icon={copyIcons[index] || <CopyIcon color={"#909090"} />}
-                onClick={() => handleCopyCode(message.text, index)}
+                icon={copied
+                  ? <CheckOutlined style={{ color: DEFAULT_PRIMARY_COLOR }} />
+                  : (copyIcons[index] || <CopyIcon color={"#909090"} />)
+                }
+                onClick={() => {
+                  handleCopyCode(message.text, index);
+                  setCopied(true);
+                  setTimeout(() => setCopied(false), 2000);
+                }}
               />
             </Tooltip>
-            <Tooltip title="重试">
+            <Tooltip title="重试" {...tooltipProps}>
               <FeedbackButton
                 size={"small"}
                 icon={<RetryIcon color={"#909090"} />}

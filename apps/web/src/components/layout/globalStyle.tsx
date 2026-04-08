@@ -46,5 +46,40 @@ export const GlobalStyle = createGlobalStyle`
   .ant-table-wrapper .ant-table-tbody > tr > td {
     word-break: break-word;
   }
+
+  /* 全局滚动条：平时隐藏，滚动时淡入浅色细条 */
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: transparent transparent;
+    transition: scrollbar-color 0.3s ease;
+  }
+
+  *:hover {
+    scrollbar-color: rgba(0, 0, 0, 0.18) transparent;
+  }
+
+  /* Webkit (Chrome / Safari / Edge) */
+  ::-webkit-scrollbar {
+    width: 5px;
+    height: 5px;
+  }
+
+  ::-webkit-scrollbar-track {
+    background: transparent;
+  }
+
+  ::-webkit-scrollbar-thumb {
+    background: transparent;
+    border-radius: 999px;
+    transition: background 0.3s ease;
+  }
+
+  *:hover::-webkit-scrollbar-thumb {
+    background: rgba(0, 0, 0, 0.18);
+  }
+
+  ::-webkit-scrollbar-thumb:hover {
+    background: rgba(0, 0, 0, 0.32);
+  }
 `;
 

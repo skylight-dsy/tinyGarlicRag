@@ -17,6 +17,8 @@ export const getUserModels = authProcedure
       permissionLLM: z.boolean(),
       permissionAgent: z.boolean(),
       activate: z.boolean(),
+      coverImage: z.string().optional().nullable(),
+      desc: z.string().optional().nullable(),
     })),
   }))
   .query(async ({ input, ctx: { user } }) => {
@@ -51,6 +53,8 @@ export const getUserModels = authProcedure
         permissionLLM: model.permissionLLM,
         permissionAgent: model.permissionAgent,
         activate: model.activate,
+        coverImage: model.coverImage ?? null,
+        desc: model.desc ?? null,
       })),
     };
   });

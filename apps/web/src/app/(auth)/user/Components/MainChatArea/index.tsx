@@ -1,5 +1,6 @@
+import { DownOutlined } from "@ant-design/icons";
 import { message as antMessage } from "antd";
-import React, { useEffect, useRef, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import MessageListContainer from "src/app/(auth)/user/Components/MessageList/MessageListContainer";
 import FaqSection from "src/app/(auth)/user/Components/QuestionSection";
 import TextAreaWithButton from "src/app/(auth)/user/Components/TextAreaWithButton/index";
@@ -20,6 +21,8 @@ import {
   ConversationLoadingOverlay,
   LoadingSpinner,
   LoadingText,
+  ScrollFadeWrapper,
+  ScrollToBottomBtn,
   StickyDisclaimerContainer,
   StickyInputContainer,
 } from "./styles";
@@ -108,10 +111,28 @@ const MainChatArea: React.FC<MainChatAreaProps> = ({
   const putQuestion = trpc.knowledge.saveUserConversation.useMutation();
 
   const [fullReportLoading, setFullReportLoading] = useState(false);
+  const [showScrollBtn, setShowScrollBtn] = useState(false);
   const [selectedKbIdMap, setSelectedKbIdMap] = useState<Record<number, Set<string>>>({});
   const [richTemplate, setRichTemplate] = useState<TemplatePart[] | undefined>(undefined);
   const fullReportTaskIdRef = useRef(0);
   const scrollContainerRef = useRef<HTMLDivElement>(null);
+
+  // 监听滚动，超过阈值时显示回底部按钮
+  useEffect(() => {
+    const el = scrollContainerRef.current;
+    if (!el) return;
+    const onScroll = () => {
+      const distFromBottom = el.scrollHeight - el.scrollTop - el.clientHeight;
+      setShowScrollBtn(distFromBottom > 150);
+    };
+    el.addEventListener("scroll", onScroll, { passive: true });
+    return () => el.removeEventListener("scroll", onScroll);
+  }, [scrollContainerRef]);
+
+  const handleScrollToBottom = useCallback(() => {
+    const el = scrollContainerRef.current;
+    if (el) el.scrollTo({ top: el.scrollHeight, behavior: "smooth" });
+  }, [scrollContainerRef]);
 
   const mainSidebarWidth = isSidebarCollapsed ? 80 : sidebarWidth;
   const totalSidebarOffset = mainSidebarWidth + (isConversationSidebarVisible ? CONVERSATION_SIDEBAR_WIDTH : 0);
@@ -247,89 +268,105 @@ const MainChatArea: React.FC<MainChatAreaProps> = ({
       )}
 
       {/* 消息列表区域 */}
-      <div
-        ref={scrollContainerRef}
+      <ScrollFadeWrapper
         style={{
           marginLeft: (!isMobile && isConversationSidebarVisible) ? `${CONVERSATION_SIDEBAR_WIDTH}px` : "0px",
           height: fullReportVisible ? "97%" : "79%",
-          overflow: "auto",
           display: showReport && isFaqVisible ? "none" : "block",
-          position: "relative",
         }}
       >
-        {showLoadingOverlay && (
-          <ConversationLoadingOverlay>
-            <LoadingSpinner />
-            <LoadingText>加载对话中...</LoadingText>
-          </ConversationLoadingOverlay>
-        )}
+        <div
+          ref={scrollContainerRef}
+          style={{
+            height: "100%",
+            overflow: "auto",
+            position: "relative",
+          }}
+        >
+          {showLoadingOverlay && (
+            <ConversationLoadingOverlay>
+              <LoadingSpinner />
+              <LoadingText>加载对话中...</LoadingText>
+            </ConversationLoadingOverlay>
+          )}
 
-        {!isFaqVisible && !showReport && (recommendedKnowledgeBases || isLoadingRecommend) ? (
-          <KnowledgeBaseList
-            data={recommendedKnowledgeBases || []}
-            isLoading={isLoadingRecommend}
-            onViewDetails={handleViewDetails}
-            activeKnowledgeBase={activeKnowledgeBase}
-            handleKnowledgeBaseClick={(id: number) => {
-              sidebarRef.current?.handleKnowledgeBaseClick(id);
-              setRecommendedKnowledgeBases(null);
-              setSelectedConversationId(null);
-            }}
-            onConversationChange={(id) => {
-              setSelectedKnowledgeBase(id);
-              setRecommendedKnowledgeBases(null);
-            }}
-            setIsKnowledgeSearch={setIsKnowledgeSearch}
-            recommendedText={recommendedText}
-          />
-        ) : (
-          <MessageListContainer
-            handleSendEdited={handleSendEdited}
-            handleEdit={handleEdit}
-            isSending={!isPaused && isProcessing}
-            messagesEndRef={messagesEndRef}
-            scrollContainerRef={scrollContainerRef}
-            messages={currentMessages}
-            textColor={textColor}
-            iconColor={iconColor}
-            copyIcons={copyIcons}
-            handleCopyCode={handleCopyCode}
-            showReport={showReport}
-            handleLike={(message, index) =>
-              handleLike(message, handleFeedback, index, currentMessages,
-                updateMessageFeedback, selectedKnowledgeBase ?? 0)
-            }
-            handleDislike={(message, index) =>
-              handleDislike(
-                message, index,
-                messages.get(selectedConversationId || "") || [],
-                updateMessageFeedback, putDislikeQuestion, deleteDislikeQuestion,
-                selectedKnowledgeBase ?? 0,
-              )
-            }
-            setHoveredCodeBlock={setHoveredCodeBlock}
-            assName={assName}
-            handleRetry={handleRetry}
-            togglePanel={togglePanel}
-            expanded={expanded}
-            userName={username}
-            handleAddAnswer={handleSaveQA}
-            fullReportContent={fullReportContent}
-            fullReportLoading={fullReportLoading}
-            fullReportVisible={fullReportVisible}
-            onCloseReportContent={() => {
-              setFullReportVisible(false);
-              setCanGenerateReport(true);
-            }}
-            onKbChange={handleKbChange}
-            setFullReportVisible={setFullReportVisible}
-            setFullReportLoading={setFullReportLoading}
-            setFullReportContent={setFullReportContent}
-            updateMessages={updateMessages}
-            selectedConversationId={selectedConversationId || ""}
-          />
-        )}
-      </div>
+          {!isFaqVisible && !showReport && (recommendedKnowledgeBases || isLoadingRecommend) ? (
+            <KnowledgeBaseList
+              data={recommendedKnowledgeBases || []}
+              isLoading={isLoadingRecommend}
+              onViewDetails={handleViewDetails}
+              activeKnowledgeBase={activeKnowledgeBase}
+              handleKnowledgeBaseClick={(id: number) => {
+                sidebarRef.current?.handleKnowledgeBaseClick(id);
+                setRecommendedKnowledgeBases(null);
+                setSelectedConversationId(null);
+              }}
+              onConversationChange={(id) => {
+                setSelectedKnowledgeBase(id);
+                setRecommendedKnowledgeBases(null);
+              }}
+              setIsKnowledgeSearch={setIsKnowledgeSearch}
+              recommendedText={recommendedText}
+            />
+          ) : (
+            <MessageListContainer
+              handleSendEdited={handleSendEdited}
+              handleEdit={handleEdit}
+              isSending={!isPaused && isProcessing}
+              messagesEndRef={messagesEndRef}
+              scrollContainerRef={scrollContainerRef}
+              messages={currentMessages}
+              textColor={textColor}
+              iconColor={iconColor}
+              copyIcons={copyIcons}
+              handleCopyCode={handleCopyCode}
+              showReport={showReport}
+              handleLike={(message, index) =>
+                handleLike(message, handleFeedback, index, currentMessages,
+                  updateMessageFeedback, selectedKnowledgeBase ?? 0)
+              }
+              handleDislike={(message, index) =>
+                handleDislike(
+                  message, index,
+                  messages.get(selectedConversationId || "") || [],
+                  updateMessageFeedback, putDislikeQuestion, deleteDislikeQuestion,
+                  selectedKnowledgeBase ?? 0,
+                )
+              }
+              setHoveredCodeBlock={setHoveredCodeBlock}
+              assName={assName}
+              handleRetry={handleRetry}
+              togglePanel={togglePanel}
+              expanded={expanded}
+              userName={username}
+              handleAddAnswer={handleSaveQA}
+              fullReportContent={fullReportContent}
+              fullReportLoading={fullReportLoading}
+              fullReportVisible={fullReportVisible}
+              onCloseReportContent={() => {
+                setFullReportVisible(false);
+                setCanGenerateReport(true);
+              }}
+              onKbChange={handleKbChange}
+              setFullReportVisible={setFullReportVisible}
+              setFullReportLoading={setFullReportLoading}
+              setFullReportContent={setFullReportContent}
+              updateMessages={updateMessages}
+              selectedConversationId={selectedConversationId || ""}
+            />
+          )}
+        </div>
+      </ScrollFadeWrapper>
+
+      {/* 回到底部按钮 */}
+      <ScrollToBottomBtn
+        $visible={showScrollBtn}
+        onClick={handleScrollToBottom}
+        style={{ left: centerLeft }}
+      >
+        <DownOutlined />
+        回到最新
+      </ScrollToBottomBtn>
 
       {/* 生成报告按钮 */}
       {showReport && !(isProcessing && !isPaused) && selectedConversationId && canGenerateReport && (

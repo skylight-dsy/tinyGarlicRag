@@ -5,6 +5,8 @@ import { TemplatePart } from "./components/RichEditableInput";
 export interface OptionType {
   value: string;
   label: React.ReactNode;
+  icon?: string | null;
+  desc?: string | null;
 }
 
 export interface UploadedFile {

@@ -1,6 +1,5 @@
 // TextAreaWithButton/hooks/useModelOptions.tsx
-import React, { useMemo } from "react";
-import EllipsisText from "src/app/(auth)/(manage)/knowledge/configureKnowledge/Components/EllipsisText";
+import { useMemo } from "react";
 import { trpc } from "src/server/trpc/api";
 
 import { OptionType } from "../types";
@@ -81,10 +80,7 @@ export function useModelOptions({
 
     Object.entries(envVariables).forEach(([key, value]) => {
       if (key.startsWith("LLM_") && value) {
-        options.push({
-          value: value,
-          label: <EllipsisText text={value} />,
-        });
+        options.push({ value, label: value });
       }
     });
 
@@ -97,7 +93,9 @@ export function useModelOptions({
 
     return userLLMModels.models.map((model) => ({
       value: model.modelName,
-      label: <EllipsisText text={model.name} />,
+      label: model.name,
+      icon: model.coverImage ?? null,
+      desc: model.desc ?? null,
     }));
   }, [userLLMModels]);
 
@@ -107,7 +105,9 @@ export function useModelOptions({
 
     return userAgentModels.models.map((model) => ({
       value: model.modelName,
-      label: <EllipsisText text={model.name} />,
+      label: model.name,
+      icon: model.coverImage ?? null,
+      desc: model.desc ?? null,
     }));
   }, [userAgentModels]);
 
@@ -117,7 +117,9 @@ export function useModelOptions({
 
     return userReportModels.models.map((model) => ({
       value: model.modelName,
-      label: <EllipsisText text={model.name} />,
+      label: model.name,
+      icon: model.coverImage ?? null,
+      desc: model.desc ?? null,
     }));
   }, [userReportModels]);
 
@@ -144,18 +146,7 @@ export function useModelOptions({
       return acc;
     }, []);
 
-    // 只为没有自定义label的选项添加 Tooltip
-    return uniqueOptions.map((opt) => {
-      // 如果已经有自定义的label（用户模型），保持不变
-      if (React.isValidElement(opt.label)) {
-        return opt;
-      }
-      // 否则添加默认的Tooltip
-      return {
-        value: opt.value,
-        label: <EllipsisText text={opt.value} />,
-      };
-    });
+    return uniqueOptions;
   }, [
     showReport,
     selectedKnowledgeBase,

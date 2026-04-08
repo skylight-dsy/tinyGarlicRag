@@ -1,5 +1,37 @@
 import styled, { keyframes } from "styled-components";
 
+export const ScrollFadeWrapper = styled.div`
+  position: relative;
+  flex: 1;
+  min-height: 0;
+
+  /* 顶部渐变遮罩 */
+  &::before {
+    content: "";
+    pointer-events: none;
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 60px;
+    background: linear-gradient(to top, rgba(255, 255, 255, 0) 0%, rgba(255, 255, 255, 0.95) 100%);
+    z-index: 1;
+  }
+
+  /* 底部渐变遮罩 */
+  &::after {
+    content: "";
+    pointer-events: none;
+    position: absolute;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    height: 80px;
+    background: linear-gradient(to bottom, rgba(255, 255, 255, 0) 0%, rgba(255, 255, 255, 0.95) 100%);
+    z-index: 1;
+  }
+`;
+
 export const ChatContainer = styled.div`
   display: flex;
   flex-direction: column;
@@ -116,6 +148,39 @@ export const StickyDisclaimerContainer = styled.div<{
   @media (max-width: 768px) {
     left: 50% !important;
     font-size: 0.75em;
+  }
+`;
+
+export const ScrollToBottomBtn = styled.button<{ $visible: boolean }>`
+  position: fixed;
+  bottom: 148px;
+  transform: translateX(-50%);
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  padding: 6px 16px;
+  border-radius: 20px;
+  border: 1px solid rgba(74, 130, 234, 0.3);
+  background: rgba(255, 255, 255, 0.92);
+  color: #4a82ea;
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+  box-shadow: 0 2px 10px rgba(74, 130, 234, 0.18);
+  backdrop-filter: blur(6px);
+  opacity: ${({ $visible }) => ($visible ? 1 : 0)};
+  pointer-events: ${({ $visible }) => ($visible ? "auto" : "none")};
+  transition: opacity 0.2s ease, box-shadow 0.2s ease;
+  white-space: nowrap;
+
+  &:hover {
+    background: #e6f1fc;
+    box-shadow: 0 4px 14px rgba(74, 130, 234, 0.28);
+  }
+
+  svg {
+    font-size: 12px;
   }
 `;
 

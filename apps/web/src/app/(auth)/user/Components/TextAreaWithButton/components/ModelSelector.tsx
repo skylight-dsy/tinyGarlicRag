@@ -8,7 +8,15 @@ import styled, { css } from "styled-components";
 import { LeftButtonGroup, SearchButton } from "../styles";
 import { OptionType } from "../types";
 
-// ─── Styled Components ──────────────────────────────────────────────────────
+// ─── Helpers ─────────────────────────────────────────────────────────────────
+
+/** 从 label 中取纯字符串，用于 trigger 显示 */
+function getLabelString(opt: OptionType): string {
+  if (typeof opt.label === "string") return opt.label;
+  return opt.value;
+}
+
+// ─── Styled Components ───────────────────────────────────────────────────────
 
 const TriggerButton = styled.div<{ $open: boolean }>`
   display: inline-flex;
@@ -40,9 +48,21 @@ const TriggerButton = styled.div<{ $open: boolean }>`
   }
 `;
 
-const TriggerModelIcon = styled(RobotOutlined)`
+const TriggerIcon = styled.div`
   flex-shrink: 0;
+  width: 18px;
+  height: 18px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
   font-size: 14px;
+
+  img {
+    width: 18px;
+    height: 18px;
+    object-fit: cover;
+    border-radius: 3px;
+  }
 `;
 
 const TriggerLabel = styled.span`
@@ -70,10 +90,10 @@ const DropdownPanel = styled.div`
   border-radius: 12px;
   box-shadow: 0 6px 24px rgba(0, 0, 0, 0.1), 0 1px 4px rgba(0, 0, 0, 0.06);
   border: 1px solid #efefef;
-  padding: 5px 0;
-  min-width: 180px;
-  max-width: 340px;
-  max-height: 280px;
+  padding: 6px 0;
+  min-width: 220px;
+  max-width: 360px;
+  max-height: 320px;
   overflow-y: auto;
 
   &::-webkit-scrollbar {
@@ -88,16 +108,21 @@ const DropdownPanel = styled.div`
   }
 `;
 
+const PanelTitle = styled.div`
+  padding: 6px 14px 4px;
+  font-size: 11px;
+  color: #b0b8c8;
+  letter-spacing: 0.4px;
+  user-select: none;
+`;
+
 const ModelItem = styled.div<{ $active: boolean }>`
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 10px;
   padding: 8px 14px;
   cursor: pointer;
-  font-size: 13px;
-  color: ${({ $active }) => ($active ? "#4a82ea" : "#262626")};
   background: ${({ $active }) => ($active ? "#f0f7ff" : "transparent")};
-  font-weight: ${({ $active }) => ($active ? 500 : 400)};
   transition: background 0.12s;
 
   &:hover {
@@ -105,12 +130,51 @@ const ModelItem = styled.div<{ $active: boolean }>`
   }
 `;
 
-const ModelItemLabel = styled.span`
+const ModelIconWrap = styled.div`
+  flex-shrink: 0;
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
+  background: #f0f4fa;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  font-size: 16px;
+  color: #4a82ea;
+
+  img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+`;
+
+const ModelInfo = styled.div`
   flex: 1;
   min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+`;
+
+const ModelName = styled.span<{ $active: boolean }>`
+  font-size: 13px;
+  font-weight: ${({ $active }) => ($active ? 500 : 400)};
+  color: ${({ $active }) => ($active ? "#4a82ea" : "#262626")};
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+  line-height: 1.4;
+`;
+
+const ModelDesc = styled.span`
+  font-size: 11px;
+  color: #9aa3b0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  line-height: 1.4;
 `;
 
 const ActiveCheck = styled(CheckOutlined)`
@@ -154,36 +218,57 @@ export const ModelSelector: React.FC<ModelSelectorProps> = ({
     [selectOptions, selectValue],
   );
 
-  const displayLabel = selectedOption?.label ?? selectValue ?? "请选择模型";
+  const displayLabel = selectedOption ? getLabelString(selectedOption) : (selectValue ?? "请选择模型");
 
   const dropdownContent = (
     <DropdownPanel>
+      <PanelTitle>选择模型</PanelTitle>
       {selectOptions.length === 0 ? (
         <EmptyTip>暂无可用模型</EmptyTip>
       ) : (
         selectOptions.map((opt) => {
           const isActive = opt.value === selectValue;
-          const labelStr = typeof opt.label === "string" ? opt.label : undefined;
-          const needTooltip = labelStr !== undefined && labelStr.length > 22;
+          const nameStr = getLabelString(opt);
 
           return (
-            <Tooltip
+            <ModelItem
               key={opt.value}
-              title={needTooltip ? labelStr : undefined}
-              placement="right"
-              mouseEnterDelay={0.5}
+              $active={isActive}
+              onClick={() => {
+                onModelChange(opt.value);
+                setOpen(false);
+              }}
             >
-              <ModelItem
-                $active={isActive}
-                onClick={() => {
-                  onModelChange(opt.value);
-                  setOpen(false);
-                }}
-              >
-                <ModelItemLabel>{opt.label}</ModelItemLabel>
-                {isActive && <ActiveCheck />}
-              </ModelItem>
-            </Tooltip>
+              {/* 图标 */}
+              <ModelIconWrap>
+                {opt.icon
+                  ? <img src={opt.icon} alt={nameStr} />
+                  : <RobotOutlined />
+                }
+              </ModelIconWrap>
+
+              {/* 名称 + 简介 */}
+              <ModelInfo>
+                <Tooltip
+                  title={nameStr.length > 20 ? nameStr : undefined}
+                  placement="right"
+                  mouseEnterDelay={0.5}
+                >
+                  <ModelName $active={isActive}>{nameStr}</ModelName>
+                </Tooltip>
+                {opt.desc && (
+                  <Tooltip
+                    title={opt.desc.length > 24 ? opt.desc : undefined}
+                    placement="right"
+                    mouseEnterDelay={0.5}
+                  >
+                    <ModelDesc>{opt.desc}</ModelDesc>
+                  </Tooltip>
+                )}
+              </ModelInfo>
+
+              {isActive && <ActiveCheck />}
+            </ModelItem>
           );
         })
       )}
@@ -201,16 +286,17 @@ export const ModelSelector: React.FC<ModelSelectorProps> = ({
           placement="topLeft"
         >
           <Tooltip
-            title={
-              typeof displayLabel === "string" && displayLabel.length > 16
-                ? displayLabel
-                : undefined
-            }
+            title={displayLabel.length > 16 ? displayLabel : undefined}
             placement="top"
             mouseEnterDelay={0.8}
           >
             <TriggerButton $open={open}>
-              <TriggerModelIcon />
+              <TriggerIcon>
+                {selectedOption?.icon
+                  ? <img src={selectedOption.icon} alt={displayLabel} />
+                  : <RobotOutlined />
+                }
+              </TriggerIcon>
               <TriggerLabel>{displayLabel}</TriggerLabel>
               <TriggerChevron $open={open}>
                 <DownOutlined />
