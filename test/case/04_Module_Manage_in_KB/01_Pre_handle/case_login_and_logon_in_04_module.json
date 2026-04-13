@@ -1,11 +1,10 @@
 {
   "info": {
-    "_postman_id": "7f5a8aed-7174-434c-aa18-20e298d757b2",
-    "name": "logon and login in 01 module",
-    "description": "logon and login",
+    "_postman_id": "798072ca-08e3-45d7-b412-dcc5c15ec65c",
+    "name": "Pre_handle",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
-    "_exporter_id": "000",
-    "_collection_link": "https://crimson-eclipse-15882.postman.co/workspace/xiaosuan~0839d4ae-6a38-4dba-8936-953f328f7a2c/collection/23595984-7f5a8aed-7174-434c-aa18-20e298d757b2?action=share&source=collection_link&creator=23595984"
+    "_exporter_id": "43526945",
+    "_collection_link": "https://go.postman.co/collection/43526945-798072ca-08e3-45d7-b412-dcc5c15ec65c?source=collection_link"
   },
   "item": [
     {
@@ -15,26 +14,149 @@
           "listen": "test",
           "script": {
             "exec": [
-              "pm.test(\"Status code should be 200 (Success) or 409 (User already exists)\", function () {",
-              "    pm.expect(pm.response.code).to.be.oneOf([200, 409]);",
-              "});",
-              "",
-              "pm.test(\"Response time is within acceptable range\", function () {",
-              "    pm.expect(pm.response.responseTime).to.be.below(4000);",
-              "});",
-              "",
-              "if (pm.response.code === 200) {",
-              "    pm.test(\"User created successfully - response structure is valid\", function () {",
-              "        var jsonData = pm.response.json();",
-              "        pm.expect(jsonData).to.be.an('array');",
-              "    });",
-              "} else if (pm.response.code === 409) {",
-              "    pm.test(\"User already exists - error message is correct\", function () {",
-              "        var jsonData = pm.response.json();",
-              "        pm.expect(jsonData).to.be.an('array');",
-              "        pm.expect(jsonData[0].error.json.message).to.include(\"用户ID已存在\");",
-              "        pm.expect(jsonData[0].error.json.code).to.equal(-32009);",
-              "    });",
+              "pm.test(\"Status code should be 200 (Success) or 409 (User already exists)\", function () {\r",
+              "    pm.expect(pm.response.code).to.be.oneOf([200, 409]);\r",
+              "});\r",
+              "\r",
+              "pm.test(\"Response time is within acceptable range\", function () {\r",
+              "    pm.expect(pm.response.responseTime).to.be.below(4000);\r",
+              "});\r",
+              "\r",
+              "if (pm.response.code === 200) {\r",
+              "    pm.test(\"User created successfully - response structure is valid\", function () {\r",
+              "        var jsonData = pm.response.json();\r",
+              "        pm.expect(jsonData).to.be.an('array');\r",
+              "    });\r",
+              "} else if (pm.response.code === 409) {\r",
+              "    pm.test(\"User already exists - error message is correct\", function () {\r",
+              "        var jsonData = pm.response.json();\r",
+              "        pm.expect(jsonData).to.be.an('array');\r",
+              "        pm.expect(jsonData[0].error.json.message).to.include(\"用户ID已存在\");\r",
+              "        pm.expect(jsonData[0].error.json.code).to.equal(-32009);\r",
+              "    });\r",
+              "}\r",
+              ""
+            ],
+            "type": "text/javascript",
+            "packages": {},
+            "requests": {}
+          }
+        },
+        {
+          "listen": "prerequest",
+          "script": {
+            "exec": [
+              ""
+            ],
+            "type": "text/javascript",
+            "packages": {},
+            "requests": {}
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "*/*"
+          },
+          {
+            "key": "Accept-Language",
+            "value": "zh-CN,zh;q=0.9"
+          },
+          {
+            "key": "Connection",
+            "value": "keep-alive"
+          },
+          {
+            "key": "Origin",
+            "value": "http://{{frontIp}}:{{frontPort}}"
+          },
+          {
+            "key": "Referer",
+            "value": "http://{{frontIp}}:{{frontPort}}/manage/admin/userManagement"
+          },
+          {
+            "key": "User-Agent",
+            "value": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/138.0.0.0 Safari/537.36"
+          },
+          {
+            "key": "content-type",
+            "value": "application/json"
+          },
+          {
+            "key": "Cookie",
+            "value": "token={{token}}",
+            "disabled": true
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\r\n    \"0\": {\r\n        \"json\": {\r\n            \"name\": \"{{testUserName}}\",\r\n            \"identity\": \"{{testUserName}}\",\r\n            \"password\": \"{{testUserPassword}}\",\r\n            \"email\": null,\r\n            \"role\": \"ADMIN\",\r\n            \"phone\": null,\r\n            \"departmentId\": 3\r\n        },\r\n        \"meta\": {\r\n            \"values\": {\r\n                \"email\": [\r\n                    \"undefined\"\r\n                ],\r\n                \"phone\": [\r\n                    \"undefined\"\r\n                ]\r\n            }\r\n        }\r\n    }\r\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": {
+          "raw": "http://{{frontIp}}:{{frontPort}}/api/trpc/logon.register?batch=1",
+          "protocol": "http",
+          "host": [
+            "{{frontIp}}"
+          ],
+          "port": "{{frontPort}}",
+          "path": [
+            "api",
+            "trpc",
+            "logon.register"
+          ],
+          "query": [
+            {
+              "key": "batch",
+              "value": "1"
+            }
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "logon_addtest_user",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test(\"Status code should be 200 (Success) or 409 (User already exists)\", function () {\r",
+              "    pm.expect(pm.response.code).to.be.oneOf([200, 409]);\r",
+              "});\r",
+              "\r",
+              "pm.test(\"Response time is within acceptable range\", function () {\r",
+              "    pm.expect(pm.response.responseTime).to.be.below(4000);\r",
+              "});\r",
+              "\r",
+              "if (pm.response.code === 200) {\r",
+              "    pm.test(\"User created successfully - response structure is valid\", function () {\r",
+              "        var jsonData = pm.response.json();\r",
+              "        pm.expect(jsonData).to.be.an('array');\r",
+              "\r",
+              "        // 提取用户ID并存储为全局变量\r",
+              "        var userId = jsonData[0].result.data.json.id; // 假设jsonData是数组，取第一个元素\r",
+              "        pm.globals.set(\"addUserId\", userId);\r",
+              "        console.log(\"userId\",jsonData.userId);\r",
+              "\r",
+              "        // 断言用户ID提取成功\r",
+              "        pm.expect(userId).to.be.a('number');\r",
+              "    });\r",
+              "} else if (pm.response.code === 409) {\r",
+              "    pm.test(\"User already exists - error message is correct\", function () {\r",
+              "        var jsonData = pm.response.json();\r",
+              "        pm.expect(jsonData).to.be.an('array');\r",
+              "        pm.expect(jsonData[0].error.json.message).to.include(\"用户ID已存在\");\r",
+              "        pm.expect(jsonData[0].error.json.code).to.equal(-32009);\r",
+              "    });\r",
               "}"
             ],
             "type": "text/javascript",
@@ -87,12 +209,13 @@
           },
           {
             "key": "Cookie",
-            "value": "token=eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6NTYsImlhdCI6MTc1MzQyNjA5NiwiZXhwIjoxNzUzNTEyNDk2fQ.3nfWAWqCX5RFfAKs22YYhtYtILSlE6vsvFASiZ9f2QQ"
+            "value": "token={{token}}",
+            "disabled": true
           }
         ],
         "body": {
           "mode": "raw",
-          "raw": "{\r\n    \"0\": {\r\n        \"json\": {\r\n            \"name\": \"{{testUserName}}\",\r\n            \"identity\": \"{{testUserName}}\",\r\n            \"password\": \"{{testUserPassword}}\",\r\n            \"email\": null,\r\n            \"role\": \"ADMIN\",\r\n            \"phone\": null,\r\n            \"departmentId\": 3\r\n        },\r\n        \"meta\": {\r\n            \"values\": {\r\n                \"email\": [\r\n                    \"undefined\"\r\n                ],\r\n                \"phone\": [\r\n                    \"undefined\"\r\n                ]\r\n            }\r\n        }\r\n    }\r\n}",
+          "raw": "{\r\n    \"0\": {\r\n        \"json\": {\r\n            \"name\": \"{{testAdduser}}\",\r\n            \"identity\": \"{{testAdduser}}\",\r\n            \"password\": \"{{addUserPassword}}\",\r\n            \"email\": null,\r\n            \"role\": \"ADMIN\",\r\n            \"phone\": null,\r\n            \"departmentId\": 3\r\n        },\r\n        \"meta\": {\r\n            \"values\": {\r\n                \"email\": [\r\n                    \"undefined\"\r\n                ],\r\n                \"phone\": [\r\n                    \"undefined\"\r\n                ]\r\n            }\r\n        }\r\n    }\r\n}",
           "options": {
             "raw": {
               "language": "json"
@@ -133,7 +256,7 @@
               "});\r",
               "\r",
               "pm.test(\"Response time is within acceptable range\", function () {\r",
-              "  pm.expect(pm.response.responseTime).to.be.below(800);\r",
+              "  pm.expect(pm.response.responseTime).to.be.below(400);\r",
               "});\r",
               "\r",
               "const responseData = pm.response.json();\r",
@@ -212,6 +335,10 @@
           {
             "key": "content-type",
             "value": "application/json"
+          },
+          {
+            "key": "Cookie",
+            "value": "token={{token}}"
           }
         ],
         "body": {
@@ -245,29 +372,5 @@
       },
       "response": []
     }
-  ],
-  "event": [
-    {
-      "listen": "prerequest",
-      "script": {
-        "type": "text/javascript",
-        "packages": {},
-        "exec": [
-          ""
-        ]
-      }
-    },
-    {
-      "listen": "test",
-      "script": {
-        "type": "text/javascript",
-        "packages": {},
-        "exec": [
-          ""
-        ]
-      }
-    }
-  ],
-  "variable": [
   ]
 }

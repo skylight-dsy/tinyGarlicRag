@@ -1,0 +1,562 @@
+{
+  "info": {
+    "_postman_id": "798072ca-08e3-45d7-b412-dcc5c15ec65c",
+    "name": "case_KB_permission_for_public",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "_exporter_id": "43526945",
+    "_collection_link": "https://go.postman.co/collection/43526945-798072ca-08e3-45d7-b412-dcc5c15ec65c?source=collection_link"
+  },
+  "item": [
+    {
+      "name": "create_new_KnowledgeBase",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "// 1. 验证响应状态码为200\r",
+              "pm.test(\"Response status code is 200\", function () {\r",
+              "    pm.expect(pm.response.code).to.equal(200);\r",
+              "});\r",
+              "\r",
+              "// 先解析响应体为JSON对象（关键：Postman需先解析响应才能取值）\r",
+              "const responseData = pm.response.json();\r",
+              "\r",
+              "// 2. 校验status和message的值\r",
+              "let isStatusSuccess = false;\r",
+              "let isMessageCorrect = false;\r",
+              "\r",
+              "pm.test(\"status is 'success'\", function () {\r",
+              "    const status = responseData[0].result.data.json.status;\r",
+              "    isStatusSuccess = status === \"success\";\r",
+              "    pm.expect(isStatusSuccess).to.be.true;\r",
+              "});\r",
+              "\r",
+              "pm.test(\"message is '智能体创建成功'\", function () {\r",
+              "    const message = responseData[0].result.data.json.message;\r",
+              "    isMessageCorrect = message === \"智能体创建成功\";\r",
+              "    pm.expect(isMessageCorrect).to.be.true;\r",
+              "});\r",
+              "\r",
+              "// 3. 计算响应时间 & TTFB，格式化并断言\r",
+              "const responseTimeMs = pm.response.responseTime; // 整个请求耗时 (ms)\r",
+              "\r",
+              "// 格式化：显示 “x分 y.yy秒”（不足1分钟则“0分 y.yy秒”）\r",
+              "function formatMinSec(ms) {\r",
+              "    const totalSeconds = ms / 1000;\r",
+              "    const minutes = Math.floor(totalSeconds / 60);\r",
+              "    const seconds = totalSeconds - minutes * 60; // 保留小数\r",
+              "    return `${minutes}分 ${seconds.toFixed(2)}秒`;\r",
+              "}\r",
+              "\r",
+              "// 断言响应时间是合法数字且大于0，并展示格式化结果\r",
+              "pm.test(`响应总时间: ${formatMinSec(responseTimeMs)}（${responseTimeMs} ms）`, function () {\r",
+              "    pm.expect(responseTimeMs).to.be.a(\"number\");\r",
+              "    pm.expect(responseTimeMs).to.be.above(0);\r",
+              "});\r",
+              "\r",
+              "// 4. 当status和message都验证通过时，存储knowledgeBaseId和remoteId到global变量\r",
+              "pm.test(\"存储knowledgeBaseId和remoteId到全局变量\", function () {\r",
+              "    // 仅当两个字段验证通过时才执行存储\r",
+              "    if (isStatusSuccess && isMessageCorrect) {\r",
+              "        const jsonData = responseData[0].result.data.json;\r",
+              "        // 存储到global变量\r",
+              "        pm.globals.set(\"knowledgeBaseId\", jsonData.knowledgeBaseId);\r",
+              "        pm.globals.set(\"remoteId\", jsonData.remoteId);\r",
+              "        \r",
+              "        // 可选：打印日志，方便调试\r",
+              "        console.log(\"已存储全局变量：\");\r",
+              "        console.log(\"knowledgeBaseId =\", jsonData.knowledgeBaseId);\r",
+              "        console.log(\"remoteId =\", jsonData.remoteId);\r",
+              "    } else {\r",
+              "        // 若验证失败，抛出断言错误（也可根据需求改为仅提示）\r",
+              "        pm.expect.fail(\"status或message验证失败，未存储全局变量\");\r",
+              "    }\r",
+              "});\r",
+              ""
+            ],
+            "type": "text/javascript"
+          }
+        },
+        {
+          "listen": "prerequest",
+          "script": {
+            "exec": [
+              ""
+            ],
+            "type": "text/javascript"
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "*/*",
+            "type": "text"
+          },
+          {
+            "key": "Accept-Language",
+            "value": "zh-CN,zh;q=0.9",
+            "type": "text"
+          },
+          {
+            "key": "Connection",
+            "value": "keep-alive",
+            "type": "text"
+          },
+          {
+            "key": "Origin",
+            "value": "http://{{frontIp}}:{{frontPort}}",
+            "type": "text"
+          },
+          {
+            "key": "Referer",
+            "value": "http://{{frontIp}}:{{frontPort}}/login",
+            "type": "text"
+          },
+          {
+            "key": "User-Agent",
+            "value": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/134.0.0.0 Safari/537.36",
+            "type": "text"
+          },
+          {
+            "key": "content-type",
+            "value": "application/json",
+            "type": "text"
+          },
+          {
+            "key": "Cookie",
+            "value": "token={{token}}",
+            "type": "text"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\r\n    \"0\": {\r\n        \"json\": {\r\n            \"name\": \"{{KB_name}}\",\r\n            \"description\": \"{{KB_description}}\"\r\n        }\r\n    }\r\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": {
+          "raw": "http://{{frontIp}}:{{frontPort}}/api/trpc/knowledge.createKnowledgeBase?batch=1",
+          "protocol": "http",
+          "host": [
+            "{{frontIp}}"
+          ],
+          "port": "{{frontPort}}",
+          "path": [
+            "api",
+            "trpc",
+            "knowledge.createKnowledgeBase"
+          ],
+          "query": [
+            {
+              "key": "batch",
+              "value": "1"
+            }
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "Update_KB_Permission",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "const responseJson = pm.response.json();\r",
+              "const firstItem = responseJson[0];\r",
+              "const resultData = firstItem.result.data;\r",
+              "const jsonPayload = resultData.json;\r",
+              "\r",
+              "// 1. 验证 HTTP 状态码为 200\r",
+              "pm.test(\"HTTP 状态码为 200\", function () {\r",
+              "    pm.expect(pm.response.code).to.eql(200);\r",
+              "});\r",
+              "\r",
+              "// 2. 验证响应时间在合理范围内（小于 5 秒）\r",
+              "pm.test(\"响应时间小于 5000ms\", function () {\r",
+              "    pm.expect(pm.response.responseTime).to.be.below(5000);\r",
+              "});\r",
+              "\r",
+              "// 3. 验证响应体是非空数组\r",
+              "pm.test(\"响应体是非空数组\", function () {\r",
+              "    pm.expect(responseJson).to.be.an(\"array\").that.is.not.empty;\r",
+              "});\r",
+              "\r",
+              "// 4. 验证核心嵌套结构完整性\r",
+              "pm.test(\"响应结构完整（result -> data -> json）\", function () {\r",
+              "    pm.expect(firstItem).to.have.nested.property(\"result.data.json\");\r",
+              "});\r",
+              "\r",
+              "// 5. 验证 status 为 success\r",
+              "pm.test(\"status 字段值为 success\", function () {\r",
+              "    pm.expect(jsonPayload.status).to.eql(\"success\");\r",
+              "});\r",
+              "\r",
+              "// 6. 验证 message 包含\"仅自己\"字样\r",
+              "pm.test(\"message 包含'公开'字样\", function () {\r",
+              "    pm.expect(jsonPayload.message).to.be.a(\"string\");\r",
+              "    pm.expect(jsonPayload.message).to.include(\"公开\");\r",
+              "});\r",
+              "\r",
+              "// 7. 验证 json 对象不包含多余未知字段\r",
+              "pm.test(\"json 对象仅包含预期字段\", function () {\r",
+              "    const expectedKeys = [\"status\", \"message\", \"knowledgeBaseId\"];\r",
+              "    pm.expect(Object.keys(jsonPayload)).to.have.members(expectedKeys);\r",
+              "});"
+            ],
+            "type": "text/javascript",
+            "packages": {},
+            "requests": {}
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "*/*"
+          },
+          {
+            "key": "Accept-Language",
+            "value": "zh-CN,zh;q=0.9"
+          },
+          {
+            "key": "Cache-Control",
+            "value": "no-cache"
+          },
+          {
+            "key": "Connection",
+            "value": "keep-alive"
+          },
+          {
+            "key": "Origin",
+            "value": "http://{{frontIp}}:{{frontPort}}"
+          },
+          {
+            "key": "Pragma",
+            "value": "no-cache"
+          },
+          {
+            "key": "Referer",
+            "value": "http://{{frontIp}}:{{frontPort}}/knowledge/configureKnowledge?remoteId={{remoteId}}&id={{knowledgeBaseId}}&name=test_%E5%BE%90%E9%BA%92%E9%BA%9F"
+          },
+          {
+            "key": "User-Agent",
+            "value": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/146.0.0.0 Safari/537.36"
+          },
+          {
+            "key": "content-type",
+            "value": "application/json"
+          },
+          {
+            "key": "Cookie",
+            "value": "token={{token}}"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\r\n    \"0\": {\r\n        \"json\": {\r\n            \"kb_id\": {{knowledgeBaseId}},\r\n            \"permission\": \"public\"\r\n        }\r\n    }\r\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": {
+          "raw": "http://{{frontIp}}:{{frontPort}}/api/trpc/manage.updateKnowledgeBasePermission?batch=1",
+          "protocol": "http",
+          "host": [
+            "{{frontIp}}"
+          ],
+          "port": "{{frontPort}}",
+          "path": [
+            "api",
+            "trpc",
+            "manage.updateKnowledgeBasePermission"
+          ],
+          "query": [
+            {
+              "key": "batch",
+              "value": "1"
+            }
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "get_KB_permission_info",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "// 解析响应体\r",
+              "const responseData = pm.response.json();\r",
+              "const firstCallJson = responseData[0].result.data.json;\r",
+              "const secondCallJson = responseData[1].result.data.json;\r",
+              "\r",
+              "// 1. 验证 HTTP 状态码为 200\r",
+              "pm.test(\"HTTP 状态码为 200\", function () {\r",
+              "    pm.expect(pm.response.code).to.eql(200);\r",
+              "});\r",
+              "\r",
+              "// 2. 验证响应时间在 300ms 以内\r",
+              "pm.test(\"响应时间小于 300ms\", function () {\r",
+              "    pm.expect(pm.response.responseTime).to.be.below(300);\r",
+              "});\r",
+              "\r",
+              "// 3. 验证响应体是包含两个调用结果的数组\r",
+              "pm.test(\"响应体包含两个调用结果\", function () {\r",
+              "    pm.expect(responseData).to.be.an(\"array\").with.lengthOf(2);\r",
+              "});\r",
+              "\r",
+              "// 4. 验证第一个调用 success 为 true\r",
+              "pm.test(\"第一个调用 success 为 true\", function () {\r",
+              "    pm.expect(firstCallJson.success).to.be.true;\r",
+              "});\r",
+              "\r",
+              "// 5. 验证第一个调用 message 包含\"成功\"\r",
+              "pm.test(\"第一个调用 message 包含'成功'\", function () {\r",
+              "    pm.expect(firstCallJson.message).to.be.a(\"string\");\r",
+              "    pm.expect(firstCallJson.message).to.include(\"成功\");\r",
+              "});\r",
+              "\r",
+              "// 6. 验证第一个调用 permission 为 \"me\"\r",
+              "pm.test(\"权限状态为 public（公开）\", function () {\r",
+              "    pm.expect(firstCallJson.data.permission).to.eql(\"public\");\r",
+              "});\r",
+              "\r",
+              "// 7. 验证成员 identity 匹配变量 testUserName\r",
+              "pm.test(\"成员 identity 匹配变量 testUserName\", function () {\r",
+              "    const members = secondCallJson.data;\r",
+              "    const testUserName = pm.collectionVariables.get(\"testUserName\") \r",
+              "        || pm.environment.get(\"testUserName\") \r",
+              "        || pm.globals.get(\"testUserName\");\r",
+              "\r",
+              "    // 确保变量已设置\r",
+              "    if (!testUserName) {\r",
+              "        throw new Error(\"变量 testUserName 未设置（集合/环境/全局均未找到）\");\r",
+              "    }\r",
+              "\r",
+              "    // 查找匹配用户\r",
+              "    const matchedUser = members.find(member => member.identity === testUserName);\r",
+              "\r",
+              "    if (!matchedUser) {\r",
+              "        console.log(\"当前成员列表:\", JSON.stringify(members, null, 2));\r",
+              "        console.log(\"期望的 testUserName:\", testUserName);\r",
+              "        throw new Error(`未找到 identity 为 \"${testUserName}\" 的用户`);\r",
+              "    }\r",
+              "\r",
+              "    // 验证匹配\r",
+              "    pm.expect(matchedUser.identity).to.eql(testUserName);\r",
+              "    console.log(\"匹配用户信息:\", JSON.stringify(matchedUser, null, 2));\r",
+              "});"
+            ],
+            "type": "text/javascript",
+            "packages": {},
+            "requests": {}
+          }
+        },
+        {
+          "listen": "prerequest",
+          "script": {
+            "exec": [
+              ""
+            ],
+            "type": "text/javascript",
+            "packages": {},
+            "requests": {}
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "*/*"
+          },
+          {
+            "key": "Accept-Language",
+            "value": "zh-CN,zh;q=0.9"
+          },
+          {
+            "key": "Cache-Control",
+            "value": "no-cache"
+          },
+          {
+            "key": "Connection",
+            "value": "keep-alive"
+          },
+          {
+            "key": "Pragma",
+            "value": "no-cache"
+          },
+          {
+            "key": "Referer",
+            "value": "http://{{frontIp}}:{{frontPort}}/knowledge"
+          },
+          {
+            "key": "User-Agent",
+            "value": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/137.0.0.0 Safari/537.36"
+          },
+          {
+            "key": "content-type",
+            "value": "application/json"
+          },
+          {
+            "key": "Cookie",
+            "value": "token={{token}}"
+          }
+        ],
+        "url": {
+          "raw": "http://{{frontIp}}:{{frontPort}}/api/trpc/knowledge.getKnowledgeBasePermission,manage.getKnowledgeBaseMembers?batch=1&input={\n  \"0\": {\n    \"json\": {\n      \"knowledgeBaseId\": {{knowledgeBaseId}}\n    }\n  },\n  \"1\": {\n    \"json\": {\n      \"knowledgeBaseId\": {{knowledgeBaseId}},\n      \"page\": 1,\n      \"limit\": 10,\n      \"query\": \"\"\n    }\n  }\n}",
+          "protocol": "http",
+          "host": [
+            "{{frontIp}}"
+          ],
+          "port": "{{frontPort}}",
+          "path": [
+            "api",
+            "trpc",
+            "knowledge.getKnowledgeBasePermission,manage.getKnowledgeBaseMembers"
+          ],
+          "query": [
+            {
+              "key": "batch",
+              "value": "1"
+            },
+            {
+              "key": "input",
+              "value": "{\n  \"0\": {\n    \"json\": {\n      \"knowledgeBaseId\": {{knowledgeBaseId}}\n    }\n  },\n  \"1\": {\n    \"json\": {\n      \"knowledgeBaseId\": {{knowledgeBaseId}},\n      \"page\": 1,\n      \"limit\": 10,\n      \"query\": \"\"\n    }\n  }\n}"
+            }
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "delete_KnowledgeBase",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test(\"Response status code is 200\", function () {\r",
+              "    pm.expect(pm.response.code).to.equal(200);\r",
+              "});\r",
+              "\r",
+              "pm.test(\"Response time is within acceptable range\", function () {\r",
+              "  pm.expect(pm.response.responseTime).to.be.below(500);\r",
+              "});\r",
+              "\r",
+              "const responseJson = pm.response.json();\r",
+              "const json = responseJson[0].result.data.json;\r",
+              "\r",
+              "pm.test(\"Validate the response schema for required fields\", function () {\r",
+              "    pm.expect(responseJson).to.be.an('array').that.is.not.empty;\r",
+              "\r",
+              "    responseJson.forEach(function(item) {\r",
+              "        pm.expect(item).to.have.property('result').that.is.an('object').and.is.not.empty;\r",
+              "\r",
+              "        const resultData = item.result.data.json;\r",
+              "        pm.expect(resultData).to.have.property('status').that.is.a('string', \"Status should be a string\");\r",
+              "        pm.expect(resultData).to.have.property('message').that.is.a('string', \"Message should be a string\");\r",
+              "    });\r",
+              "});\r",
+              "\r",
+              "pm.test(\"Check status is 'success'\", function () {\r",
+              "    const status = json.status;\r",
+              "    pm.expect(status).to.eql(\"success\");\r",
+              "});\r",
+              "\r",
+              "pm.test(\"Check message is '智能体及其关联记录删除成功'\", function () {\r",
+              "    const message = json.message;\r",
+              "    pm.expect(message).to.eql(\"智能体及其关联记录删除成功\");\r",
+              "});"
+            ],
+            "type": "text/javascript",
+            "packages": {},
+            "requests": {}
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "*/*"
+          },
+          {
+            "key": "Accept-Language",
+            "value": "zh-CN,zh;q=0.9"
+          },
+          {
+            "key": "Connection",
+            "value": "keep-alive"
+          },
+          {
+            "key": "Origin",
+            "value": "http://{{frontIp}}:{{frontPort}}"
+          },
+          {
+            "key": "Referer",
+            "value": "http://{{frontIp}}:{{frontPort}}/admin"
+          },
+          {
+            "key": "User-Agent",
+            "value": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/134.0.0.0 Safari/537.36"
+          },
+          {
+            "key": "content-type",
+            "value": "application/json"
+          },
+          {
+            "key": "Cookie",
+            "value": "token={{token}}"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\r\n    \"0\": {\r\n        \"json\": {\r\n            \"knowledgeBaseId\": {{knowledgeBaseId}}\r\n        }\r\n    }\r\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": {
+          "raw": "http://{{frontIp}}:{{frontPort}}/api/trpc/knowledge.deleteKnowledgeBase?batch=1",
+          "protocol": "http",
+          "host": [
+            "{{frontIp}}"
+          ],
+          "port": "{{frontPort}}",
+          "path": [
+            "api",
+            "trpc",
+            "knowledge.deleteKnowledgeBase"
+          ],
+          "query": [
+            {
+              "key": "batch",
+              "value": "1"
+            }
+          ]
+        }
+      },
+      "response": []
+    }
+  ]
+}

@@ -127,6 +127,26 @@
       "key": "introMarkdown",
       "value": "",
       "type": "string"
+    },
+    {
+      "key": "KB_name_encoded",
+      "value": "%E6%B5%8B%E8%AF%95%E6%99%BA%E8%83%BD%E4%BD%93%E5%88%9B%E5%BB%BA",
+      "type": "string"
+    },
+    {
+      "key": "testAdduser",
+      "value": "zhtest1",
+      "type": "string"
+    },
+    {
+      "key": "addUserPassword",
+      "value": "U2FsdGVkX1+Wbw6mANm7a1FETUGkhnoQ0edCNT+1+T4=",
+      "type": "string"
+    },
+    {
+      "key": "addUserId",
+      "value": "",
+      "type": "string"
     }
   ],
   "_postman_variable_scope": "globals",
