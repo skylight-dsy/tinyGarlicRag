@@ -147,7 +147,7 @@ export default function ConfigModelPage() {
         if (!name.trim()) { message.error("请输入名称"); return false; }
         if (name.length > 50) { message.error("名称不能超过50个字符"); return false; }
         updateData = { ...updateData, name: name.trim(),
-          desc: modelDesc.trim(), tagNames: selectedTags, icon: modelIcon || undefined };
+          desc: modelDesc.trim(), tagNames: selectedTags, icon: modelIcon || null };
       } else if (step === 1) {
         updateData = { ...updateData, permissionLLM, permissionAgent, permissionReport };
       } else if (step === 2) {

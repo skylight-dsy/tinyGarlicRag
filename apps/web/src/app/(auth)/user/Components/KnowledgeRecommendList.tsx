@@ -165,6 +165,7 @@ const ListContainer = styled.div`
   margin: 0 auto !important;
   top: 20px;
   min-height: 510px;
+  padding-bottom: 180px;
 `;
 
 const StyledList = styled(List)`

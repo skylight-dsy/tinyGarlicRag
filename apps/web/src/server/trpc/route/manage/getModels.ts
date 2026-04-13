@@ -66,6 +66,8 @@ export const getModels = libraryAdminAuthProcedure
         let status = "使用中";
         if (!model.activate || (!model.permissionLLM && !model.permissionAgent && !model.permissionReport)) {
           status = "停用";
+        } else if (model.healthStatus === "unhealthy") {
+          status = "异常";
         }
 
         // 获取标签信息

@@ -81,5 +81,13 @@ export const GlobalStyle = createGlobalStyle`
   ::-webkit-scrollbar-thumb:hover {
     background: rgba(0, 0, 0, 0.32);
   }
+
+  // Markdown 标题字号（h1 对齐原 h2 大小，依次递减）
+  .markdown-body h1 { font-size: 1.5em !important; }
+  .markdown-body h2 { font-size: 1.25em !important; }
+  .markdown-body h3 { font-size: 1.1em !important; }
+  .markdown-body h4 { font-size: 1em !important; }
+  .markdown-body h5 { font-size: 0.9em !important; }
+  .markdown-body h6 { font-size: 0.85em !important; }
 `;
 

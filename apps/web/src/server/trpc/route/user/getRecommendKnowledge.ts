@@ -65,7 +65,7 @@ export const scheduleKnowledge = authProcedure
     })).filter((kb) => kb.name !== "智慧报告");
 
     if (!knowledgeBases || knowledgeBases.length === 0) {
-      throw new TRPCError({ code: "NOT_FOUND", message: "未找到对应的知识库" });
+      return { mostRelevantKb: undefined, relatedKbs: []};
     }
 
     const favoriteRecords = await em.find(UserFavoriteKnowledgeBase, {

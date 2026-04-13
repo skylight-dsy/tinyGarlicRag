@@ -15,7 +15,7 @@ export const UpdateModelSchema = z.object({
   name: z.string().min(1, "名称不能为空").max(50, "名称不能超过50个字符").optional(),
   modelName: z.string().optional(),
   maxContext: z.number().optional(),
-  icon: z.string().optional(),
+  icon: z.string().nullable().optional(),
   desc: z.string().optional(),
   permissionLLM: z.boolean().optional(),
   permissionAgent: z.boolean().optional(),
@@ -59,8 +59,8 @@ export const updateModel = libraryAdminAuthProcedure
     try {
       // 更新基本字段
       if (input.name !== undefined) {
-        // 检查名称是否与其他模型重复
-        const existingModel = await em.findOne(Model, { name: input.name });
+        // 检查名称是否与其他未删除模型重复
+        const existingModel = await em.findOne(Model, { name: input.name, isDeleted: false });
         if (existingModel && existingModel.id !== model.id) {
           throw new TRPCError({ code: "CONFLICT", message: "名称已存在" });
         }
@@ -68,7 +68,7 @@ export const updateModel = libraryAdminAuthProcedure
       }
       if (input.modelName !== undefined) model.modelName = input.modelName;
       if (input.maxContext !== undefined) model.maxContext = input.maxContext;
-      if (input.icon !== undefined) model.coverImage = input.icon;
+      if (input.icon !== undefined) model.coverImage = input.icon ?? undefined;
       if (input.desc !== undefined) model.desc = input.desc;
       if (input.permissionLLM !== undefined) model.permissionLLM = input.permissionLLM;
       if (input.permissionAgent !== undefined) model.permissionAgent = input.permissionAgent;

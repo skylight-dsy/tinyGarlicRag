@@ -38,6 +38,7 @@ const ModelIconUpload: React.FC<ModelIconUploadProps> = ({
   const handleChange = (info: any) => {
     if (info.file.status === "removed") {
       setFileList([]);
+      onCropOk(""); // 通知父组件清空图标
       return;
     }
 
