@@ -1,9 +1,10 @@
 import { StarOutlined } from "@ant-design/icons";
-import { Avatar, Button, Card, Image, List, Skeleton, Space, Typography } from "antd";
+import { Avatar, Button, Card, Image, List, message,Skeleton, Space, Typography } from "antd";
 import React, { useState } from "react";
 import AgentDetailModal from "src/app/(auth)/user/Components/AgentDetailModal";
 import { DEFAULT_BACKGROUND_COLOR } from "src/app/clientLayout";
 import TinyGarlicIcon from "src/icons/tinyGarlicIcon";
+import { trpc } from "src/server/trpc/api";
 import { SanitizedKnowledgeBase } from "src/server/trpc/route/user/getRecommendKnowledge";
 import { KnowledgeBase } from "src/types/knowledgeBase";
 import { formatDate } from "src/utils/dayjs";
@@ -39,6 +40,31 @@ const KnowledgeBaseList: React.FC<KnowledgeBaseListProps> = ({
   recommendedText,
 }) => {
   const [modalVisible, setModalVisible] = useState(false);
+  const [favoriteOverrides, setFavoriteOverrides] = useState<Map<number, boolean>>(new Map());
+
+  const addFavoriteMutation = trpc.user.addUserFavoriteKnowledgeBase.useMutation();
+  const removeFavoriteMutation = trpc.user.removeUserFavoriteKnowledgeBase.useMutation();
+
+  const getIsFavorite = (item: SanitizedKnowledgeBase) =>
+    favoriteOverrides.has(item.id) ? favoriteOverrides.get(item.id)! : item.isFavorite;
+
+  const handleFavoriteToggle = async (e: React.MouseEvent, item: SanitizedKnowledgeBase) => {
+    e.stopPropagation();
+    const currentFavorite = getIsFavorite(item);
+    try {
+      if (currentFavorite) {
+        await removeFavoriteMutation.mutateAsync({ knowledgeBaseId: item.id });
+        setFavoriteOverrides((prev) => new Map(prev).set(item.id, false));
+        message.success("取消收藏成功");
+      } else {
+        await addFavoriteMutation.mutateAsync({ knowledgeBaseId: item.id });
+        setFavoriteOverrides((prev) => new Map(prev).set(item.id, true));
+        message.success("收藏成功");
+      }
+    } catch {
+      message.error(currentFavorite ? "取消收藏失败，请稍后再试" : "收藏失败，请稍后再试");
+    }
+  };
 
   // 转换为普通对象并添加 `key` 字段
   const transformedData: ExtendedKnowledgeBase[] = data.map((kb) => ({
@@ -100,7 +126,8 @@ const KnowledgeBaseList: React.FC<KnowledgeBaseListProps> = ({
                     <Space>
                       <Text strong>{item.name}</Text>
                       <FavoriteIcon
-                        isFavorite={item.isFavorite} // 根据后端返回的收藏状态设置颜色
+                        isFavorite={getIsFavorite(item)}
+                        onClick={(e) => handleFavoriteToggle(e, item)}
                       >
                         <StarOutlined />
                       </FavoriteIcon>
