@@ -88,6 +88,29 @@ export const InputWrapper = styled.div`
   max-width: 800px;
 `;
 
+export const ModelWelcomeContainer = styled.div<{ totalSidebarOffset: number }>`
+  position: fixed;
+  top: 64px;
+  bottom: 120px;
+  left: ${({ totalSidebarOffset }) => `${totalSidebarOffset}px`};
+  right: 0;
+  z-index: 5;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  overflow-y: auto;
+  padding: 24px 20px;
+  transition: left 0.3s ease;
+
+  @media (max-width: 768px) {
+    left: 0 !important;
+    padding: 16px;
+    top: 56px;
+    bottom: 100px;
+  }
+`;
+
 export const StickyInputContainer = styled.div<{
   $isSidebarCollapsed: boolean;
   $isFaqVisible: boolean;
@@ -95,16 +118,8 @@ export const StickyInputContainer = styled.div<{
   $isLoadingRecommend: boolean;
 }>`
   position: fixed;
-  bottom: ${({ $isLoadingRecommend, $isFaqVisible }) =>
-    $isLoadingRecommend ? "33px" : $isFaqVisible ? "50%" : "33px"};
-  transform: ${({ $isLoadingRecommend, $isFaqVisible, $isConversationSidebarVisible }) =>
-    $isLoadingRecommend
-      ? "translateX(-50%)"
-      : $isFaqVisible
-        ? $isConversationSidebarVisible
-          ? "translate(-50%, 120%)"
-          : "translate(-50%, 70%)"
-        : "translateX(-50%)"};
+  bottom: 33px;
+  transform: translateX(-50%);
   align-items: end;
   border-radius: 15px;
   width: 55%;

@@ -306,7 +306,7 @@ const AuditInfoSection = styled.div`
 
 const AuditInfoItem = styled.div`
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   font-size: 13px;
 `;
 
@@ -317,9 +317,8 @@ const AuditInfoLabel = styled.span`
 
 const AuditInfoValue = styled.span`
   color: #262626;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  word-break: break-word;
+  white-space: normal;
 `;
 
 const AuditActionButtons = styled.div`

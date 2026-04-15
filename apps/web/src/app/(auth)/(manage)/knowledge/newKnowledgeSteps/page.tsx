@@ -127,7 +127,7 @@ export default function NewKnowledgeStepsPage() {
   const router = useRouter();
   const step1Ref = useRef<{ validate: () => Promise<any>; save: () => Promise<any> }>(null);
 
-  const [stepStatus, setStepStatus] = useState<("wait" | "process" | "finish" | "error")[]>([
+  const [stepStatus, _setStepStatus] = useState<("wait" | "process" | "finish" | "error")[]>([
     "finish", "finish", "finish", "finish",
   ]);
 

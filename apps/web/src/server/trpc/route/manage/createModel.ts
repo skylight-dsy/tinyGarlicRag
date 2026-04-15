@@ -132,7 +132,7 @@ export const createModel = libraryAdminAuthProcedure
           apiBase = apiBase.substring(0, v1Index);
         }
 
-        const llmResponse = await fetch("http://10.129.227.177:7861/v1/llm/add_llm", {
+        await fetch("http://10.129.227.177:7861/v1/llm/add_llm", {
           method: "POST",
           headers: {
             "Content-Type": "application/json",

@@ -56,7 +56,7 @@ function RejectModal({
   onConfirm,
   onCancel,
 }: RejectModalProps) {
-  const MAX = 500;
+  const MAX = 50;
   const count = rejectReason.length;
 
   return (

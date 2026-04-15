@@ -60,10 +60,11 @@ export interface RichEditableInputProps {
   setValue: (v: string) => void;
   placeholder?: string;
   template?: TemplatePart[];
+  onKeyDown?: (e: React.KeyboardEvent<HTMLDivElement>) => void;
 }
 
 export const RichEditableInput = forwardRef<RichEditableInputRef, RichEditableInputProps>(
-  ({ setValue, placeholder = "请输入内容", template }, ref) => {
+  ({ setValue, placeholder = "请输入内容", template, onKeyDown }, ref) => {
     const editableRef = useRef<HTMLDivElement>(null);
     const lastTemplateRef = useRef<string>("");
     const isInitializedRef = useRef(false);
@@ -112,7 +113,7 @@ export const RichEditableInput = forwardRef<RichEditableInputRef, RichEditableIn
           editableRef.current.innerHTML = "";
           setValue("");
         }
-        lastTemplateRef.current = "";
+        // 不重置 lastTemplateRef，避免 template effect 误判为模板变化而重新渲染
       },
       reset: () => {
         // 重置为默认模板
@@ -150,6 +151,7 @@ export const RichEditableInput = forwardRef<RichEditableInputRef, RichEditableIn
         data-placeholder={placeholder}
         spellCheck={false}
         onInput={(e) => setValue((e.target as HTMLDivElement).innerText)}
+        onKeyDown={onKeyDown}
         style={{ whiteSpace: "pre-wrap" }}
       />
     );

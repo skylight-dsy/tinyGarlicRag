@@ -564,7 +564,7 @@ const PermissionManagementPage: React.FC<PermissionManagementPageProps> = ({
             <Space style={{ width: "100%" }} direction="vertical">
               <Radio.Button style={{ width: "100%", height: "100%" }} value="me">
                 <span style={{ fontSize: "16px" }}>
-                  <p>仅自己</p>
+                  <p>个人</p>
                   <p style={{ fontSize: "14px", color: "#8C8C8C" }}>（仅自己可访问）</p>
                 </span>
               </Radio.Button>

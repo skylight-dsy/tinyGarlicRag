@@ -102,7 +102,8 @@ const TextAreaWithButton: React.FC<TextAreaWithButtonProps> = ({
 
   // 监听外部 value 变为空时，清空 RichEditableInput
   useEffect(() => {
-    if (showReport && !selectedConversationId) {
+    const useRichInput = !selectedConversationId && (showReport || !!richTemplate);
+    if (useRichInput) {
       // 当外部 value 被清空时
       if (value === "" && prevValueRef.current !== "") {
         richEditableRef.current?.clear();
@@ -111,7 +112,7 @@ const TextAreaWithButton: React.FC<TextAreaWithButtonProps> = ({
       }
       prevValueRef.current = value;
     }
-  }, [value, showReport, selectedConversationId]);
+  }, [value, showReport, selectedConversationId, richTemplate]);
 
   const handleRichValueChange = (newValue: string) => {
     setRichValue(newValue);
@@ -127,9 +128,8 @@ const TextAreaWithButton: React.FC<TextAreaWithButtonProps> = ({
     if (isSending) {
       onPause();
     } else {
-      // 发送前先保存当前值，然后清空
-      if (showReport && !selectedConversationId) {
-        // 清空 RichEditableInput
+      const useRichInput = !selectedConversationId && (showReport || !!richTemplate);
+      if (useRichInput) {
         richEditableRef.current?.clear();
         setRichValue("");
         setInternalValue("");
@@ -141,14 +141,22 @@ const TextAreaWithButton: React.FC<TextAreaWithButtonProps> = ({
 
   // 处理回车发送
   const handlePressEnter = () => {
-    if (showReport && !selectedConversationId) {
-      // 清空 RichEditableInput
+    const useRichInput = !selectedConversationId && (showReport || !!richTemplate);
+    if (useRichInput) {
       richEditableRef.current?.clear();
       setRichValue("");
       setInternalValue("");
       prevRichValueRef.current = "";
     }
     onPressEnter();
+  };
+
+  const handleRichKeyDown = (e: React.KeyboardEvent<HTMLDivElement>) => {
+    if (e.key === "Enter" && !e.shiftKey && !e.ctrlKey && !isComposingRef.current) {
+      if (e.keyCode === 229) return;
+      e.preventDefault();
+      handlePressEnter();
+    }
   };
 
   const handleKeyDown = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
@@ -182,12 +190,13 @@ const TextAreaWithButton: React.FC<TextAreaWithButtonProps> = ({
     <Container $isDarkMode={false}>
       <FileUploadList files={uploadedFiles} onDelete={handleDeleteFile} />
 
-      {showReport && !selectedConversationId ? (
+      {!selectedConversationId && (showReport || richTemplate) ? (
         <RichEditableInput
           ref={richEditableRef}
           setValue={handleRichValueChange}
           placeholder="请输入内容"
           template={richTemplate}
+          onKeyDown={handleRichKeyDown}
         />
       ) : (
         <StyledTextArea

@@ -4,9 +4,6 @@ import { trpc } from "src/server/trpc/api";
 
 import { OptionType } from "../types";
 
-function formatModelLabel(name: string): string {
-  return name;
-}
 
 interface EnvVariables {
   MODEL_R1?: string;

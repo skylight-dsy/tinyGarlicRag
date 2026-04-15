@@ -10,7 +10,7 @@ import { z } from "zod";
 // 定义输入模式
 export const RejectAuditSchema = z.object({
   id: z.number(),
-  rejectReason: z.string().min(1, "拒绝原因不能为空").max(500, "拒绝原因不能超过500字"),
+  rejectReason: z.string().min(1, "拒绝原因不能为空").max(50, "拒绝原因不能超过50字"),
 });
 
 // 定义响应模式

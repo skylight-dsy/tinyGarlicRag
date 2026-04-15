@@ -21,6 +21,7 @@ import {
   ConversationLoadingOverlay,
   LoadingSpinner,
   LoadingText,
+  ModelWelcomeContainer,
   ScrollFadeWrapper,
   ScrollToBottomBtn,
   StickyDisclaimerContainer,
@@ -206,6 +207,11 @@ const MainChatArea: React.FC<MainChatAreaProps> = ({
     if (fullReportVisible) setCanGenerateReport(false);
   }, [fullReportVisible]);
 
+  // 开始对话后清空快捷模板，避免新建对话时残留
+  useEffect(() => {
+    if (!isFaqVisible) setRichTemplate(undefined);
+  }, [isFaqVisible]);
+
   return (
     <ChatContainer>
       {/* 智慧报告欢迎页面 */}
@@ -245,26 +251,19 @@ const MainChatArea: React.FC<MainChatAreaProps> = ({
 
       {/* 非智慧报告欢迎页面的 FaqSection */}
       {isFaqVisible && !showReport && (
-        <div
-          style={{
-            position: "absolute",
-            top: "50%",
-            left: (!isMobile && isConversationSidebarVisible)
-              ? `calc(50% + ${CONVERSATION_SIDEBAR_WIDTH / 2}px)`
-              : "50%",
-            transform: (!isMobile && isConversationSidebarVisible)
-              ? "translate(-50%,-100%)"
-              : "translate(-50%,-140%)",
-          }}
-        >
+        <ModelWelcomeContainer totalSidebarOffset={totalSidebarOffset}>
           <FaqSection
             categories={categories}
             titleColor={titleColor}
             fontColor={fontColor}
             selectedKnowledgeBase={selectedKnowledgeBase}
             showReport={showReport}
+            onQuickAction={(prompt, template) => {
+              setInputValue(prompt);
+              setRichTemplate(template);
+            }}
           />
-        </div>
+        </ModelWelcomeContainer>
       )}
 
       {/* 消息列表区域 */}
