@@ -1,4 +1,6 @@
+import { message } from "antd";
 import React, { useState } from "react";
+import { trpc } from "src/server/trpc/api";
 import styled from "styled-components";
 
 import { EmptyState } from "./components/EmptyState";
@@ -19,6 +21,7 @@ const ReportContentPanel: React.FC<ReportContentPanelProps> = ({
   isStatic,
   loadError,
   onRetry,
+  messageId,
 }) => {
   const { displayedContent, isStreaming } = useStreamContent({
     content: fullReportContent,
@@ -30,13 +33,31 @@ const ReportContentPanel: React.FC<ReportContentPanelProps> = ({
   // 保存编辑后的 HTML，null 表示未编辑过，显示原始 markdown
   const [editedHtml, setEditedHtml] = useState<string | null>(null);
 
+  // Fix 5: 调用后端 saveEssay 保存编辑内容
+  const saveEssayMutation = trpc.chat.saveEssay.useMutation();
+
   const hasContent = displayedContent || fullReportContent;
   const showLoading = fullReportLoading || isStreaming;
   const contentToUse = fullReportContent || displayedContent;
 
-  const handleSave = (html: string) => {
+  const handleSave = async (html: string) => {
+    // 先更新本地状态
     setEditedHtml(html);
     setIsEditing(false);
+
+    // Fix 5: 保存到后端
+    if (messageId) {
+      try {
+        await saveEssayMutation.mutateAsync({
+          messageId,
+          essay: html,
+        });
+        message.success("报告已保存");
+      } catch (err) {
+        console.error("保存报告失败:", err);
+        message.error("保存失败，请重试");
+      }
+    }
   };
 
   const handleClose = () => {
@@ -66,6 +87,7 @@ const ReportContentPanel: React.FC<ReportContentPanelProps> = ({
         isEditing={isEditing}
         onEdit={() => setIsEditing(true)}
         onClose={handleClose}
+        editedHtml={editedHtml}
       />
       {isEditing ? (
         <ReportEditor
@@ -73,6 +95,7 @@ const ReportContentPanel: React.FC<ReportContentPanelProps> = ({
           initialHtml={editedHtml ?? undefined}
           onSave={handleSave}
           onCancel={() => setIsEditing(false)}
+          saving={saveEssayMutation.isLoading}
         />
       ) : editedHtml ? (
         <EditedHtmlArea dangerouslySetInnerHTML={{ __html: editedHtml }} />
@@ -93,11 +116,16 @@ const EditedHtmlArea = styled.div`
   color: #222;
   padding: 0 4px;
 
-  h1, h2, h3, h4 { font-weight: 600; margin: 16px 0 8px; }
-  p { margin: 0 0 8px; }
+  h1, h2, h3, h4 { font-weight: 600; margin: 16px 0 8px; line-height: 1.8; }
+  p { margin: 0 0 8px; line-height: 1.8; }
   ul, ol { padding-left: 20px; margin: 8px 0; }
-  li { margin-bottom: 4px; }
+  li { margin-bottom: 4px; line-height: 1.8; }
   strong { font-weight: 600; }
   em { font-style: italic; }
   u { text-decoration: underline; }
+
+  /* Fix 2: EditedHtmlArea 也需要支持 Quill 的 size class */
+  .ql-size-small { font-size: 0.75em; }
+  .ql-size-large { font-size: 1.5em; }
+  .ql-size-huge  { font-size: 2.5em; }
 `;

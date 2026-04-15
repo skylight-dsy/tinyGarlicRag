@@ -408,6 +408,7 @@ const MessageListContainer: React.FC<MessageListContainerProps> = ({
           isStatic={!!reportMessageId && !!data?.essay}
           loadError={loadError}
           onRetry={handleRetryLoad}
+          messageId={reportMessageId ?? undefined}
         />
       </SplitLayout>
     );

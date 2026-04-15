@@ -6,6 +6,7 @@ export interface ReportContentPanelProps {
   isStatic?: boolean;
   loadError?: string;
   onRetry?: () => void;
+  messageId?: number;
 }
 
 export interface StreamContentState {
