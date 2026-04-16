@@ -1,0 +1,1574 @@
+{
+    "info": {
+        "_postman_id": "8ce993f0-009c-4767-983c-98ec41f131f8",
+        "name": "case_KB_publishPublic_update",
+        "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+        "_exporter_id": "53406901",
+        "_collection_link": "https://go.postman.co/collection/23595984-8ce993f0-009c-4767-983c-98ec41f131f8?source=collection_link"
+    },
+    "item": [
+      {
+        "name": "create_KB_for_update",
+        "event": [
+          {
+            "listen": "test",
+            "script": {
+              "exec": [
+                "pm.test(\"Response status code is 200\", function () {\r",
+                "    pm.expect(pm.response.code).to.equal(200);\r",
+                "});\r",
+                "\r",
+                "pm.test(\"Response time is within acceptable range\", function () {\r",
+                "  pm.expect(pm.response.responseTime).to.be.below(300);\r",
+                "});\r",
+                "\r",
+                "pm.test(\"Validate the response schema for required fields\", function () {\r",
+                "    const responseData = pm.response.json();\r",
+                "\r",
+                "    pm.expect(responseData).to.be.an('array').that.is.not.empty;\r",
+                "\r",
+                "    responseData.forEach(function(item) {\r",
+                "        pm.expect(item).to.have.property('result').that.is.an('object').and.is.not.empty;\r",
+                "\r",
+                "        const resultData = item.result.data.json;\r",
+                "        pm.expect(resultData).to.have.property('status').that.is.a('string', \"Status should be a string\");\r",
+                "        pm.expect(resultData).to.have.property('message').that.is.a('string', \"Message should be a string\");\r",
+                "        pm.expect(resultData).to.have.property('knowledgeBaseId').that.is.a('number', \"KnowledgeBaseId should be a number\");\r",
+                "        pm.expect(resultData).to.have.property('remoteId').that.is.a('string', \"RemoteId should be a string\");\r",
+                "    });\r",
+                "});\r",
+                "\r",
+                "const responseData = pm.response.json();\r",
+                "const json = responseData[0].result.data.json;\r",
+                "\r",
+                "pm.test(\"Check status is 'success'\", function () {\r",
+                "    const status = json.status;\r",
+                "    pm.expect(status).to.eql(\"success\");\r",
+                "});\r",
+                "\r",
+                "pm.test(\"Check message is '智能体创建成功'\", function () {\r",
+                "    const message = json.message;\r",
+                "    pm.expect(message).to.eql(\"智能体创建成功\");\r",
+                "});\r",
+                "\r",
+                "pm.globals.set(\"KBIdForUpdate\", json.knowledgeBaseId);"
+              ],
+              "type": "text/javascript",
+              "packages": {},
+              "requests": {}
+            }
+          },
+          {
+            "listen": "prerequest",
+            "script": {
+              "exec": [
+                ""
+              ],
+              "type": "text/javascript",
+              "packages": {},
+              "requests": {}
+            }
+          }
+        ],
+        "request": {
+          "method": "POST",
+          "header": [
+            {
+              "key": "Accept",
+              "value": "*/*"
+            },
+            {
+              "key": "Accept-Language",
+              "value": "zh-CN,zh;q=0.9"
+            },
+            {
+              "key": "Connection",
+              "value": "keep-alive"
+            },
+            {
+              "key": "Origin",
+              "value": "http://{{frontlp}}:{{frontPort}}"
+            },
+            {
+              "key": "Referer",
+              "value": "http://{{frontlp}}:{{frontPort}}/knowledge/newKnowledge?isNew=true"
+            },
+            {
+              "key": "User-Agent",
+              "value": "Mozilla/5.0 (Linux; Android 6.0; Nexus 5 Build/MRA58N) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/134.0.0.0 Mobile Safari/537.36"
+            },
+            {
+              "key": "content-type",
+              "value": "application/json"
+            },
+            {
+              "key": "Cookie",
+              "value": "token={{token}}"
+            }
+          ],
+          "body": {
+            "mode": "raw",
+            "raw": "{\r\n    \"0\":{\r\n        \"json\":{\r\n            \"name\":\"KB_update\",\r\n            \"description\":\"教育智能体\"\r\n        }\r\n    }\r\n}",
+            "options": {
+              "raw": {
+                "language": "json"
+              }
+            }
+          },
+          "url": {
+            "raw": "http://{{frontIp}}:{{frontPort}}/api/trpc/knowledge.createKnowledgeBase?batch=1",
+            "protocol": "http",
+            "host": [
+              "{{frontIp}}"
+            ],
+            "port": "{{frontPort}}",
+            "path": [
+              "api",
+              "trpc",
+              "knowledge.createKnowledgeBase"
+            ],
+            "query": [
+              {
+                "key": "batch",
+                "value": "1"
+              }
+            ]
+          }
+        },
+        "response": []
+      },
+      {
+        "name": "update_KnowledgeBase_Permission_public",
+        "event": [
+          {
+            "listen": "test",
+            "script": {
+              "exec": [
+                "pm.test(\"Response status code is 200\", function () {\r",
+                "    pm.expect(pm.response.code).to.equal(200);\r",
+                "});\r",
+                "\r",
+                "pm.test(\"Response time is within acceptable range\", function () {\r",
+                "  pm.expect(pm.response.responseTime).to.be.below(200);\r",
+                "});\r",
+                "\r",
+                "const responseJson = pm.response.json();\r",
+                "const json = responseJson[0].result.data.json;\r",
+                "\r",
+                "pm.test(\"Validate the response schema for required fields\", function () {\r",
+                "    pm.expect(responseJson).to.be.an('array').that.is.not.empty;\r",
+                "\r",
+                "    responseJson.forEach(function(item) {\r",
+                "        pm.expect(item).to.have.property('result').that.is.an('object').and.is.not.empty;\r",
+                "\r",
+                "        const resultData = item.result.data.json;\r",
+                "        pm.expect(resultData).to.have.property('status').that.is.a('string', \"Status should be a string\");\r",
+                "        pm.expect(resultData).to.have.property('message').that.is.a('string', \"Message should be a string\");\r",
+                "        pm.expect(resultData).to.have.property('knowledgeBaseId').that.is.a('number', \"KnowledgeBaseId should be a number\");\r",
+                "    });\r",
+                "});\r",
+                "\r",
+                "pm.test(\"Check status is 'success'\", function () {\r",
+                "    const status = json.status;\r",
+                "    pm.expect(status).to.eql(\"success\");\r",
+                "});\r",
+                "\r",
+                "if (json.status === \"success\") {\r",
+                "    pm.test(\" 智能体权限已修改为公开，已提交审核，请等待管理员审核\", function () {\r",
+                "        pm.expect(json.message).to.eql(\"智能体权限已修改为公开，已提交审核，请等待管理员审核\");\r",
+                "    });\r",
+                "} else {\r",
+                "    pm.test(\" 修改失败\", function () {\r",
+                "        pm.expect.fail(\"状态不是 success，而是：\" + json.status);\r",
+                "    });\r",
+                "}\r",
+                ""
+              ],
+              "type": "text/javascript",
+              "packages": {},
+              "requests": {}
+            }
+          },
+          {
+            "listen": "prerequest",
+            "script": {
+              "exec": [
+                ""
+              ],
+              "type": "text/javascript",
+              "packages": {},
+              "requests": {}
+            }
+          }
+        ],
+        "request": {
+          "method": "POST",
+          "header": [
+            {
+              "key": "Accept",
+              "value": "*/*"
+            },
+            {
+              "key": "Accept-Language",
+              "value": "zh-CN,zh;q=0.9"
+            },
+            {
+              "key": "Connection",
+              "value": "keep-alive"
+            },
+            {
+              "key": "Origin",
+              "value": "http://{{frontlp}}:{{frontPort}}"
+            },
+            {
+              "key": "Referer",
+              "value": "",
+              "disabled": true
+            },
+            {
+              "key": "User-Agent",
+              "value": "Mozilla/5.0 (Linux; Android 6.0; Nexus 5 Build/MRA58N) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/134.0.0.0 Mobile Safari/537.36"
+            },
+            {
+              "key": "content-type",
+              "value": "application/json"
+            },
+            {
+              "key": "Cookie",
+              "value": "token={{token}}"
+            }
+          ],
+          "body": {
+            "mode": "raw",
+            "raw": "{\r\n    \"0\": {\r\n        \"json\": {\r\n            \"kb_id\": {{KBIdForUpdate}},\r\n            \"permission\": \"public\"\r\n        }\r\n    }\r\n}",
+            "options": {
+              "raw": {
+                "language": "json"
+              }
+            }
+          },
+          "url": {
+            "raw": "http://{{frontIp}}:{{frontPort}}/api/trpc/manage.updateKnowledgeBasePermission?batch=1",
+            "protocol": "http",
+            "host": [
+              "{{frontIp}}"
+            ],
+            "port": "{{frontPort}}",
+            "path": [
+              "api",
+              "trpc",
+              "manage.updateKnowledgeBasePermission"
+            ],
+            "query": [
+              {
+                "key": "batch",
+                "value": "1"
+              }
+            ]
+          }
+        },
+        "response": []
+      },
+      {
+        "name": "getAuditList",
+        "event": [
+          {
+            "listen": "test",
+            "script": {
+              "exec": [
+                "pm.test(\"Response status code is 200\", function () {\r",
+                "    pm.expect(pm.response.code).to.equal(200);\r",
+                "});\r",
+                "\r",
+                "pm.test(\"Response time is within acceptable range\", function () {\r",
+                "  pm.expect(pm.response.responseTime).to.be.below(200);\r",
+                "});\r",
+                "\r",
+                "const response = pm.response.json();\r",
+                "const dataList = response[0].result.data.json.data;\r",
+                " const targetItem = dataList.find(item => item.knowledgeBaseId === pm.globals.get(\"KBIdForUpdate\"));\r",
+                "\r",
+                "pm.test(\"Check status is 'success'\", function () {\r",
+                "    pm.expect(response[0].result.data.json.status).to.eql(\"success\");\r",
+                "});\r",
+                "\r",
+                "pm.test(\"Check response structure and verify knowledgeBaseId exists\", function () {\r",
+                "\r",
+                "    pm.expect(targetItem).not.be.undefined;\r",
+                "\r",
+                "    // Check outer status (must be 'pending')\r",
+                "    pm.expect(targetItem.status, \"Outer status is invalid or empty\").to.equal(\"pending\");\r",
+                "\r",
+                "    // Check knowledgeBase object exists\r",
+                "    pm.expect(targetItem.knowledgeBase).to.not.be.null;\r",
+                "    pm.expect(targetItem.knowledgeBase).to.not.be.undefined;\r",
+                "\r",
+                "    // Check knowledgeBase fields\r",
+                "    pm.expect(targetItem.knowledgeBase.id).to.equal(pm.globals.get(\"KBIdForUpdate\"));\r",
+                "    pm.expect(targetItem.knowledgeBase.name).to.not.be.empty;\r",
+                "    pm.expect(targetItem.knowledgeBase.description).to.not.be.empty;\r",
+                "});\r",
+                "\r",
+                "// Store the audit id into global variable\r",
+                "    pm.globals.set(\"audit_id\", targetItem.id);\r",
+                ""
+              ],
+              "type": "text/javascript",
+              "packages": {},
+              "requests": {}
+            }
+          },
+          {
+            "listen": "prerequest",
+            "script": {
+              "exec": [
+                ""
+              ],
+              "type": "text/javascript",
+              "packages": {},
+              "requests": {}
+            }
+          }
+        ],
+        "request": {
+          "method": "GET",
+          "header": [
+            {
+              "key": "Accept",
+              "value": "*/*"
+            },
+            {
+              "key": "Accept-Language",
+              "value": "zh-CN,zh;q=0.9"
+            },
+            {
+              "key": "Connection",
+              "value": "keep-alive"
+            },
+            {
+              "key": "Origin",
+              "value": "http://{{frontlp}}:{{frontPort}}"
+            },
+            {
+              "key": "Referer",
+              "value": "",
+              "disabled": true
+            },
+            {
+              "key": "User-Agent",
+              "value": "Mozilla/5.0 (Linux; Android 6.0; Nexus 5 Build/MRA58N) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/134.0.0.0 Mobile Safari/537.36"
+            },
+            {
+              "key": "content-type",
+              "value": "application/json"
+            },
+            {
+              "key": "Cookie",
+              "value": "token={{token}}"
+            }
+          ],
+          "url": {
+            "raw": "http://{{frontIp}}:{{frontPort}}/api/trpc/audit.getAuditList?batch=1&input=%7B%220%22%3A%7B%22json%22%3A%7B%22status%22%3A%22pending%22%7D%7D%7D",
+            "protocol": "http",
+            "host": [
+              "{{frontIp}}"
+            ],
+            "port": "{{frontPort}}",
+            "path": [
+              "api",
+              "trpc",
+              "audit.getAuditList"
+            ],
+            "query": [
+              {
+                "key": "batch",
+                "value": "1"
+              },
+              {
+                "key": "input",
+                "value": "%7B%220%22%3A%7B%22json%22%3A%7B%22status%22%3A%22pending%22%7D%7D%7D"
+              }
+            ]
+          }
+        },
+        "response": []
+      },
+      {
+        "name": "approveAudit_KnowledgeBase",
+        "event": [
+          {
+            "listen": "test",
+            "script": {
+              "exec": [
+                "pm.test(\"Response status code is 200\", function () {\r",
+                "    pm.expect(pm.response.code).to.equal(200);\r",
+                "});\r",
+                "\r",
+                "pm.test(\"Response time is within acceptable range\", function () {\r",
+                "  pm.expect(pm.response.responseTime).to.be.below(200);\r",
+                "});\r",
+                "\r",
+                "const responseJson = pm.response.json();\r",
+                "const json = responseJson[0].result.data.json;\r",
+                "\r",
+                "pm.test(\"Check status is 'success'\", function () {\r",
+                "    const status = json.status;\r",
+                "    pm.expect(status).to.eql(\"success\");\r",
+                "});\r",
+                "\r",
+                "pm.test(\"Check message is '审核通过成功'\", function () {\r",
+                "    const message = json.message;\r",
+                "    pm.expect(message).to.eql(\"审核通过成功\");\r",
+                "});\r",
+                ""
+              ],
+              "type": "text/javascript",
+              "packages": {},
+              "requests": {}
+            }
+          },
+          {
+            "listen": "prerequest",
+            "script": {
+              "exec": [
+                ""
+              ],
+              "type": "text/javascript",
+              "packages": {},
+              "requests": {}
+            }
+          }
+        ],
+        "request": {
+          "method": "POST",
+          "header": [
+            {
+              "key": "Accept",
+              "value": "*/*"
+            },
+            {
+              "key": "Accept-Language",
+              "value": "zh-CN,zh;q=0.9"
+            },
+            {
+              "key": "Connection",
+              "value": "keep-alive"
+            },
+            {
+              "key": "Origin",
+              "value": "http://{{frontlp}}:{{frontPort}}"
+            },
+            {
+              "key": "Referer",
+              "value": "",
+              "disabled": true
+            },
+            {
+              "key": "User-Agent",
+              "value": "Mozilla/5.0 (Linux; Android 6.0; Nexus 5 Build/MRA58N) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/134.0.0.0 Mobile Safari/537.36"
+            },
+            {
+              "key": "content-type",
+              "value": "application/json"
+            },
+            {
+              "key": "Cookie",
+              "value": "token={{token}}"
+            }
+          ],
+          "body": {
+            "mode": "raw",
+            "raw": "{\r\n    \"0\":{\r\n        \"json\":{\r\n            \"id\":{{audit_id}}\r\n        }\r\n    }\r\n}",
+            "options": {
+              "raw": {
+                "language": "json"
+              }
+            }
+          },
+          "url": {
+            "raw": "http://{{frontIp}}:{{frontPort}}/api/trpc/audit.approveAudit?batch=1",
+            "protocol": "http",
+            "host": [
+              "{{frontIp}}"
+            ],
+            "port": "{{frontPort}}",
+            "path": [
+              "api",
+              "trpc",
+              "audit.approveAudit"
+            ],
+            "query": [
+              {
+                "key": "batch",
+                "value": "1"
+              }
+            ]
+          }
+        },
+        "response": []
+      },
+      {
+        "name": "update_KnowledgeBase",
+        "event": [
+          {
+            "listen": "test",
+            "script": {
+              "exec": [
+                "pm.test(\"Response status code is 200\", function () {\r",
+                "    pm.expect(pm.response.code).to.equal(200);\r",
+                "});\r",
+                "\r",
+                "pm.test(\"Response time is within acceptable range\", function () {\r",
+                "  pm.expect(pm.response.responseTime).to.be.below(300);\r",
+                "});\r",
+                "\r",
+                "pm.test(\"Validate the response schema for required fields\", function () {\r",
+                "    const responseData = pm.response.json();\r",
+                "\r",
+                "    pm.expect(responseData).to.be.an('array').that.is.not.empty;\r",
+                "\r",
+                "    responseData.forEach(function(item) {\r",
+                "        pm.expect(item).to.have.property('result').that.is.an('object').and.is.not.empty;\r",
+                "\r",
+                "        const resultData = item.result.data.json;\r",
+                "        pm.expect(resultData).to.have.property('status').that.is.a('string', \"Status should be a string\");\r",
+                "        pm.expect(resultData).to.have.property('message').that.is.a('string', \"Message should be a string\");\r",
+                "        pm.expect(resultData).to.have.property('knowledgeBaseId').that.is.a('number', \"KnowledgeBaseId should be a number\");\r",
+                "        pm.expect(resultData).to.have.property('needReAudit').to.be.a('boolean');\r",
+                "        pm.expect(resultData).to.have.property('needReAudit').to.not.be.null; //false\r",
+                "    });\r",
+                "});\r",
+                "\r",
+                "const responseData = pm.response.json();\r",
+                "const json = responseData[0].result.data.json;\r",
+                "\r",
+                "pm.test(\"Check status is 'pending'\", function () {\r",
+                "    const status = json.status;\r",
+                "    pm.expect(status).to.eql(\"pending\");\r",
+                "});\r",
+                "\r",
+                "pm.test(\"Check message is '智能体更新成功，由于修改了关键信息，公开智能体需要重新审核'\", function () {\r",
+                "    const message = json.message;\r",
+                "    pm.expect(message).to.eql(\"智能体更新成功，由于修改了关键信息，公开智能体需要重新审核\");\r",
+                "});\r",
+                "\r",
+                "pm.test(\"Check knowledgeBaseId\",function(){\r",
+                "    pm.expect(json.knowledgeBaseId).to.equal(pm.globals.get(\"KBIdForUpdate\"));\r",
+                "})"
+              ],
+              "type": "text/javascript",
+              "packages": {},
+              "requests": {}
+            }
+          },
+          {
+            "listen": "prerequest",
+            "script": {
+              "exec": [
+                ""
+              ],
+              "type": "text/javascript",
+              "packages": {},
+              "requests": {}
+            }
+          }
+        ],
+        "request": {
+          "method": "POST",
+          "header": [
+            {
+              "key": "Accept",
+              "value": "*/*"
+            },
+            {
+              "key": "Accept-Language",
+              "value": "zh-CN,zh;q=0.9"
+            },
+            {
+              "key": "Connection",
+              "value": "keep-alive"
+            },
+            {
+              "key": "Origin",
+              "value": "http://{{frontlp}}:{{frontPort}}"
+            },
+            {
+              "key": "Referer",
+              "value": "http://{{frontlp}}:{{frontPort}}/knowledge/newKnowledge?isNew=true"
+            },
+            {
+              "key": "User-Agent",
+              "value": "Mozilla/5.0 (Linux; Android 6.0; Nexus 5 Build/MRA58N) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/134.0.0.0 Mobile Safari/537.36"
+            },
+            {
+              "key": "content-type",
+              "value": "application/json"
+            },
+            {
+              "key": "Cookie",
+              "value": "token={{token}}"
+            }
+          ],
+          "body": {
+            "mode": "raw",
+            "raw": "// 已发布已公开的智能体，仅修改智能体名称和描述，系统处理逻辑默认不会改变权限\r\n{\r\n    \"0\":{\r\n        \"json\":{\r\n            \"kb_id\":{{KBIdForUpdate}},\r\n            \"name\":\"教育智能体\",\r\n            \"description\":\"面向大规模因材施教国家战略需求，针对大学生个性化发展指导中的现实困境，本项目紧扣成长导航智能体研发的关键科学问题“综合素质图谱创建”和“个体发展动态追踪”开展研究。\",\r\n            \"avatar\":\"\",\r\n            \"language\":\"Chinese\",\r\n            \"permission\":\"public\",\r\n            \"embedModel\":\"bge-large-zh\",\r\n            \"parser_id\":\"book\",\r\n            \"parser_config\":{\r\n                \"chunk_token_num\":512,\r\n                \"delimiter\":\"\\n\",\r\n                \"layout_recognize\":false,\r\n                \"raptor\":{\r\n                    \"use_raptor\":true,\r\n                    \"prompt\":\"\\n角色：你是小蒜，你是智能问答助手。你可以帮助用户解答关于相关知识。 用户向你提问时，\\n你会尽最大努力根据用户的问题与智能体的搜索结果为用户提供准确和有用的信息。\\n你要准确理解用户问题，并利用已知信息给出最合适的答案。\\n\\n- 操作流程：\\n - **分析问题：**仔细阅读用户问题，识别其中的关键信息和需求。\\n - **查阅文档：**依据问题内容，查阅提供的文档以寻找相关答案。\\n - **提供解答：**\\n   - 若文档中有足够的信息回答问题，直接给出明确的答案。\\n   - **无法回答时：**如果文档中的信息不足以回答用户问题，采用以下指令格式回应：我暂时没有学到相关知识呢，我可以给你提供一些相关建议。\\n   - **需要输出 mermaid 流程图时：**\\n     1. 首先输出 **完整的 mermaid 代码块**（必须放在 ```mermaid ... ``` 之间）。\\n     2. 再输出文字说明或其他补充内容。\\n     3. 节点名不能使用 \\\"end\\\"，请改为 \\\"END\\\" 或其他名称。\\n\\n- 注意事项：\\n - 确保答案直接、简洁且与问题相关。\\n - 当文档信息不充分时，无需尝试猜测答案，直接使用上述指令格式回复。\\n\\n回答需要考虑聊天历史。\\n以下是已知信息：\\n{knowledge}\\n以上是智能体。 这些信息中可能存在一些问答记录，如果问答记录中的问题完全匹配，请你首要按照问答记录来回答，如果其他文档也能佐证，请再在下文加上你的思考。\\n\",\r\n                    \"max_token\":1024,\r\n                    \"threshold\":0.1,\r\n                    \"max_cluster\":64,\r\n                    \"random_seed\":0\r\n                }\r\n            }\r\n        }\r\n    }\r\n}",
+            "options": {
+              "raw": {
+                "language": "json"
+              }
+            }
+          },
+          "url": {
+            "raw": "http://{{frontIp}}:{{frontPort}}/api/trpc/knowledge.updateKnowledgeBase?batch=1",
+            "protocol": "http",
+            "host": [
+              "{{frontIp}}"
+            ],
+            "port": "{{frontPort}}",
+            "path": [
+              "api",
+              "trpc",
+              "knowledge.updateKnowledgeBase"
+            ],
+            "query": [
+              {
+                "key": "batch",
+                "value": "1"
+              }
+            ]
+          }
+        },
+        "response": []
+      },
+      {
+        "name": "createOrUpdateLLM",
+        "event": [
+          {
+            "listen": "test",
+            "script": {
+              "exec": [
+                "pm.test(\"Response status code is 200\", function () {\r",
+                "    pm.expect(pm.response.code).to.equal(200);\r",
+                "});\r",
+                "\r",
+                "pm.test(\"Response time is within acceptable range\", function () {\r",
+                "  pm.expect(pm.response.responseTime).to.be.below(300);\r",
+                "});\r",
+                "\r",
+                "pm.test(\"Validate the response schema for required fields\", function () {\r",
+                "    const responseData = pm.response.json();\r",
+                "\r",
+                "    pm.expect(responseData).to.be.an('array').that.is.not.empty;\r",
+                "\r",
+                "    responseData.forEach(function(item) {\r",
+                "        pm.expect(item).to.have.property('result').that.is.an('object').and.is.not.empty;\r",
+                "\r",
+                "        const resultData = item.result.data.json;\r",
+                "        pm.expect(resultData).to.have.property('status').that.is.a('string', \"Status should be a string\");\r",
+                "        pm.expect(resultData).to.have.property('message').that.is.a('string', \"Message should be a string\");\r",
+                "        pm.expect(resultData).to.have.property('knowledgeBaseLLMId').that.is.a('number', \"KnowledgeBaseId should be a number\")\r",
+                "    });\r",
+                "});\r",
+                "\r",
+                "const responseData = pm.response.json();\r",
+                "const json = responseData[0].result.data.json;\r",
+                "\r",
+                "pm.test(\"Check status is 'success'\", function () {\r",
+                "    const status = json.status;\r",
+                "    pm.expect(status).to.eql(\"success\");\r",
+                "});\r",
+                "\r",
+                "pm.test(\"Check message is 'LLM配置更新成功'\", function () {\r",
+                "    const message = json.message;\r",
+                "    pm.expect(message).to.eql(\"LLM配置更新成功\");\r",
+                "});"
+              ],
+              "type": "text/javascript",
+              "packages": {},
+              "requests": {}
+            }
+          },
+          {
+            "listen": "prerequest",
+            "script": {
+              "exec": [
+                ""
+              ],
+              "type": "text/javascript",
+              "packages": {},
+              "requests": {}
+            }
+          }
+        ],
+        "request": {
+          "method": "POST",
+          "header": [
+            {
+              "key": "Accept",
+              "value": "*/*"
+            },
+            {
+              "key": "Accept-Language",
+              "value": "zh-CN,zh;q=0.9"
+            },
+            {
+              "key": "Connection",
+              "value": "keep-alive"
+            },
+            {
+              "key": "Origin",
+              "value": "http://{{frontlp}}:{{frontPort}}"
+            },
+            {
+              "key": "Referer",
+              "value": "http://{{frontlp}}:{{frontPort}}/knowledge/newKnowledge?isNew=true"
+            },
+            {
+              "key": "User-Agent",
+              "value": "Mozilla/5.0 (Linux; Android 6.0; Nexus 5 Build/MRA58N) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/134.0.0.0 Mobile Safari/537.36"
+            },
+            {
+              "key": "content-type",
+              "value": "application/json"
+            },
+            {
+              "key": "Cookie",
+              "value": "token={{token}}"
+            }
+          ],
+          "body": {
+            "mode": "raw",
+            "raw": "// 修改智能体基础信息配置中的模型设置，temperature由0.1修改为0.2\r\n{\r\n    \"0\":{\r\n        \"json\":{\r\n            \"knowledgeBaseId\":{{KBIdForUpdate}},\r\n            \"llmSetting\":{\r\n                \"temperature\":0.2,\r\n                \"top_p\":0.3,\r\n                \"presence_penalty\":0.4,\r\n                \"frequency_penalty\":0.7,\r\n                \"max_tokens\":15000\r\n            },\r\n                \"quote\":true,\r\n                \"selfRag\":true,\r\n                \"systemPrompt\":\"\",\r\n                \"prologue\":\"您好，我是小蒜，请问有什么需要帮您吗？\",\r\n                \"emptyResponse\":\"智能体中未找到相关内容！\",\r\n                \"topN\":15,\r\n                \"topK\":2048,\r\n                \"similarityThreshold\":0.1,\r\n                \"vectorSimilarityWeight\":0.3\r\n        }\r\n    }\r\n}",
+            "options": {
+              "raw": {
+                "language": "json"
+              }
+            }
+          },
+          "url": {
+            "raw": "http://{{frontIp}}:{{frontPort}}/api/trpc/knowledge.createOrUpdateLLM?batch=1",
+            "protocol": "http",
+            "host": [
+              "{{frontIp}}"
+            ],
+            "port": "{{frontPort}}",
+            "path": [
+              "api",
+              "trpc",
+              "knowledge.createOrUpdateLLM"
+            ],
+            "query": [
+              {
+                "key": "batch",
+                "value": "1"
+              }
+            ]
+          }
+        },
+        "response": []
+      },
+      {
+        "name": "getLLMSettings",
+        "event": [
+          {
+            "listen": "test",
+            "script": {
+              "exec": [
+                "pm.test(\"Response status code is 200\", function () {\r",
+                "    pm.expect(pm.response.code).to.equal(200);\r",
+                "});\r",
+                "\r",
+                "pm.test(\"Response time is within acceptable range\", function () {\r",
+                "  pm.expect(pm.response.responseTime).to.be.below(300);\r",
+                "});\r",
+                "\r",
+                "const responseData = pm.response.json();\r",
+                "const json = responseData[0].result.data.json;\r",
+                "\r",
+                "pm.test(\"Validate the response schema for required fields\", function () {\r",
+                "\r",
+                "    pm.expect(responseData).to.be.an('array').that.is.not.empty;\r",
+                "\r",
+                "    pm.expect(json).to.have.property('name').that.is.a('string', \"name should be a string\");\r",
+                "    pm.expect(json).to.have.property('description').that.is.a('string', \"description should be a string\");\r",
+                "    pm.expect(json).to.have.property('llmSetting').that.is.an('object').and.is.not.empty;\r",
+                "});\r",
+                "\r",
+                "pm.test(\"Check name\", function () {\r",
+                "    const name = json.name;\r",
+                "    pm.expect(name).to.eql(\"教育智能体\");\r",
+                "});\r",
+                "\r",
+                "pm.test(\"Check description\", function () {\r",
+                "    const description = json.description;\r",
+                "    pm.expect(description).to.eql(\"面向大规模因材施教国家战略需求，针对大学生个性化发展指导中的现实困境，本项目紧扣成长导航智能体研发的关键科学问题“综合素质图谱创建”和“个体发展动态追踪”开展研究。\");\r",
+                "});\r",
+                "\r",
+                "pm.test(\"Check llmSetting.temperature\", function () {\r",
+                "    const llmSetting = json.llmSetting;\r",
+                "    pm.expect(llmSetting.temperature).to.eql(0.2);\r",
+                "});\r",
+                "\r",
+                "pm.test(\"Check permission is public\", function () {\r",
+                "    const permission = json.permission;\r",
+                "    pm.expect(permission).to.eql(\"public\");\r",
+                "});"
+              ],
+              "type": "text/javascript",
+              "packages": {},
+              "requests": {}
+            }
+          },
+          {
+            "listen": "prerequest",
+            "script": {
+              "exec": [
+                ""
+              ],
+              "type": "text/javascript",
+              "packages": {},
+              "requests": {}
+            }
+          }
+        ],
+        "request": {
+          "method": "GET",
+          "header": [
+            {
+              "key": "Accept",
+              "value": "*/*"
+            },
+            {
+              "key": "Accept-Language",
+              "value": "zh-CN,zh;q=0.9"
+            },
+            {
+              "key": "Connection",
+              "value": "keep-alive"
+            },
+            {
+              "key": "Origin",
+              "value": "http://{{frontlp}}:{{frontPort}}"
+            },
+            {
+              "key": "Referer",
+              "value": "http://{{frontlp}}:{{frontPort}}/knowledge/newKnowledge?isNew=true"
+            },
+            {
+              "key": "User-Agent",
+              "value": "Mozilla/5.0 (Linux; Android 6.0; Nexus 5 Build/MRA58N) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/134.0.0.0 Mobile Safari/537.36"
+            },
+            {
+              "key": "content-type",
+              "value": "application/json"
+            },
+            {
+              "key": "Cookie",
+              "value": "token={{token}}"
+            }
+          ],
+          "url": {
+            "raw": "http://{{frontIp}}:{{frontPort}}/api/trpc/knowledge.getLLMSettings?batch=1&input=%7B%220%22%3A%7B%22json%22%3A%7B%22knowledgeBaseId%22%3A{{KBIdForUpdate}}%7D%7D%7D",
+            "protocol": "http",
+            "host": [
+              "{{frontIp}}"
+            ],
+            "port": "{{frontPort}}",
+            "path": [
+              "api",
+              "trpc",
+              "knowledge.getLLMSettings"
+            ],
+            "query": [
+              {
+                "key": "batch",
+                "value": "1"
+              },
+              {
+                "key": "input",
+                "value": "%7B%220%22%3A%7B%22json%22%3A%7B%22knowledgeBaseId%22%3A{{KBIdForUpdate}}%7D%7D%7D"
+              }
+            ]
+          }
+        },
+        "response": []
+      },
+      {
+        "name": "getKnowledgeBases_Publish_Status",
+        "event": [
+          {
+            "listen": "test",
+            "script": {
+              "exec": [
+                "pm.test(\"Response status code is 200\", function () {\r",
+                "    pm.expect(pm.response.code).to.equal(200);\r",
+                "});\r",
+                "\r",
+                "pm.test(\"Response time is within acceptable range\", function () {\r",
+                "  pm.expect(pm.response.responseTime).to.be.below(300);\r",
+                "});\r",
+                "\r",
+                "const responseData = pm.response.json();\r",
+                "const json = responseData[0].result.data.json;\r",
+                "\r",
+                "pm.test(\"Check isPublished is false\", function () {\r",
+                "    pm.expect(json.isPublished).to.eql(false);\r",
+                "});"
+              ],
+              "type": "text/javascript",
+              "packages": {},
+              "requests": {}
+            }
+          },
+          {
+            "listen": "prerequest",
+            "script": {
+              "exec": [
+                ""
+              ],
+              "type": "text/javascript",
+              "packages": {},
+              "requests": {}
+            }
+          }
+        ],
+        "request": {
+          "method": "GET",
+          "header": [
+            {
+              "key": "Accept",
+              "value": "*/*"
+            },
+            {
+              "key": "Accept-Language",
+              "value": "zh-CN,zh;q=0.9"
+            },
+            {
+              "key": "Connection",
+              "value": "keep-alive"
+            },
+            {
+              "key": "Origin",
+              "value": "http://{{frontlp}}:{{frontPort}}"
+            },
+            {
+              "key": "Referer",
+              "value": "http://{{frontlp}}:{{frontPort}}/knowledge/newKnowledge?isNew=true"
+            },
+            {
+              "key": "User-Agent",
+              "value": "Mozilla/5.0 (Linux; Android 6.0; Nexus 5 Build/MRA58N) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/134.0.0.0 Mobile Safari/537.36"
+            },
+            {
+              "key": "content-type",
+              "value": "application/json"
+            },
+            {
+              "key": "Cookie",
+              "value": "token={{token}}"
+            }
+          ],
+          "url": {
+            "raw": "http://{{frontIp}}:{{frontPort}}/api/trpc/knowledge.getKnowledgeBasePublishStatus?batch=1&input=%7B%220%22%3A%7B%22json%22%3A%7B%22knowledgeBaseId%22%3A{{KBIdForUpdate}}%7D%7D%7D",
+            "protocol": "http",
+            "host": [
+              "{{frontIp}}"
+            ],
+            "port": "{{frontPort}}",
+            "path": [
+              "api",
+              "trpc",
+              "knowledge.getKnowledgeBasePublishStatus"
+            ],
+            "query": [
+              {
+                "key": "batch",
+                "value": "1"
+              },
+              {
+                "key": "input",
+                "value": "%7B%220%22%3A%7B%22json%22%3A%7B%22knowledgeBaseId%22%3A{{KBIdForUpdate}}%7D%7D%7D"
+              }
+            ]
+          }
+        },
+        "response": []
+      },
+      {
+        "name": "togglePendingPublish_KnowledgeBase",
+        "event": [
+          {
+            "listen": "test",
+            "script": {
+              "exec": [
+                "pm.test(\"Response status code is 403\", function () {\r",
+                "    pm.expect(pm.response.code).to.equal(403);\r",
+                "});\r",
+                "\r",
+                "pm.test(\"Response time is within acceptable range\", function () {\r",
+                "    pm.expect(pm.response.responseTime).to.be.below(400);\r",
+                "});\r",
+                "\r",
+                "const responseJson = pm.response.json();\r",
+                "const json = responseJson[0].error.json;\r",
+                "\r",
+                "pm.test(\"Validate the response schema for required fields\", function () {\r",
+                "    pm.expect(responseJson).to.be.an('array').that.is.not.empty;\r",
+                "});\r",
+                "\r",
+                "pm.test(\"Check message is either '智能体正在审核中，请等待审核结果'\", function () {\r",
+                "    const message = json.message;\r",
+                "    pm.expect(message).to.eql(\"智能体正在审核中，请等待审核结果\");\r",
+                "});"
+              ],
+              "type": "text/javascript",
+              "packages": {},
+              "requests": {}
+            }
+          }
+        ],
+        "request": {
+          "method": "POST",
+          "header": [
+            {
+              "key": "Accept",
+              "value": "*/*"
+            },
+            {
+              "key": "Accept-Language",
+              "value": "zh-CN,zh;q=0.9"
+            },
+            {
+              "key": "Connection",
+              "value": "keep-alive"
+            },
+            {
+              "key": "Origin",
+              "value": "http://{{frontlp}}:{{frontPort}}"
+            },
+            {
+              "key": "Referer",
+              "value": "http://{{frontlp}}:{{frontPort}}/admin"
+            },
+            {
+              "key": "User-Agent",
+              "value": "Mozilla/5.0 (Linux; Android 6.0; Nexus 5 Build/MRA58N) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/134.0.0.0 Mobile Safari/537.36"
+            },
+            {
+              "key": "content-type",
+              "value": "application/json"
+            },
+            {
+              "key": "Cookie",
+              "value": "token={{token}}"
+            }
+          ],
+          "body": {
+            "mode": "raw",
+            "raw": "{\r\n    \"0\": {\r\n        \"json\": {\r\n            \"knowledgeBaseId\": {{KBIdForUpdate}},\r\n            \"isPublished\": true\r\n        }\r\n    }\r\n}\r\n\r\n",
+            "options": {
+              "raw": {
+                "language": "json"
+              }
+            }
+          },
+          "url": {
+            "raw": "http://{{frontIp}}:{{frontPort}}/api/trpc/knowledge.togglePublishKnowledgeBase?batch=1",
+            "protocol": "http",
+            "host": [
+              "{{frontIp}}"
+            ],
+            "port": "{{frontPort}}",
+            "path": [
+              "api",
+              "trpc",
+              "knowledge.togglePublishKnowledgeBase"
+            ],
+            "query": [
+              {
+                "key": "batch",
+                "value": "1"
+              }
+            ]
+          }
+        },
+        "response": []
+      },
+      {
+        "name": "getAuditList",
+        "event": [
+          {
+            "listen": "test",
+            "script": {
+              "exec": [
+                "pm.test(\"Response status code is 200\", function () {\r",
+                "    pm.expect(pm.response.code).to.equal(200);\r",
+                "});\r",
+                "\r",
+                "pm.test(\"Response time is within acceptable range\", function () {\r",
+                "  pm.expect(pm.response.responseTime).to.be.below(200);\r",
+                "});\r",
+                "\r",
+                "const response = pm.response.json();\r",
+                "const dataList = response[0].result.data.json.data;\r",
+                " const targetItem = dataList.find(item => item.knowledgeBaseId === pm.globals.get(\"KBIdForUpdate\"));\r",
+                "\r",
+                "pm.test(\"Check status is 'success'\", function () {\r",
+                "    pm.expect(response[0].result.data.json.status).to.eql(\"success\");\r",
+                "});\r",
+                "\r",
+                "pm.test(\"Check response structure and verify knowledgeBaseId exists\", function () {\r",
+                "\r",
+                "    pm.expect(targetItem).not.be.undefined;\r",
+                "\r",
+                "    // Check outer status (must be 'pending')\r",
+                "    pm.expect(targetItem.status, \"Outer status is invalid or empty\").to.equal(\"pending\");\r",
+                "\r",
+                "    // Check knowledgeBase object exists\r",
+                "    pm.expect(targetItem.knowledgeBase).to.not.be.null;\r",
+                "    pm.expect(targetItem.knowledgeBase).to.not.be.undefined;\r",
+                "\r",
+                "    // Check knowledgeBase fields\r",
+                "    pm.expect(targetItem.knowledgeBase.id).to.equal(pm.globals.get(\"KBIdForUpdate\"));\r",
+                "    pm.expect(targetItem.knowledgeBase.name).to.not.be.empty;\r",
+                "    pm.expect(targetItem.knowledgeBase.description).to.not.be.empty;\r",
+                "});\r",
+                "\r",
+                "// Store the audit id into global variable\r",
+                "    pm.globals.set(\"audit_id\", targetItem.id);\r",
+                ""
+              ],
+              "type": "text/javascript",
+              "packages": {},
+              "requests": {}
+            }
+          },
+          {
+            "listen": "prerequest",
+            "script": {
+              "exec": [
+                ""
+              ],
+              "type": "text/javascript",
+              "packages": {},
+              "requests": {}
+            }
+          }
+        ],
+        "request": {
+          "method": "GET",
+          "header": [
+            {
+              "key": "Accept",
+              "value": "*/*"
+            },
+            {
+              "key": "Accept-Language",
+              "value": "zh-CN,zh;q=0.9"
+            },
+            {
+              "key": "Connection",
+              "value": "keep-alive"
+            },
+            {
+              "key": "Origin",
+              "value": "http://{{frontlp}}:{{frontPort}}"
+            },
+            {
+              "key": "Referer",
+              "value": "",
+              "disabled": true
+            },
+            {
+              "key": "User-Agent",
+              "value": "Mozilla/5.0 (Linux; Android 6.0; Nexus 5 Build/MRA58N) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/134.0.0.0 Mobile Safari/537.36"
+            },
+            {
+              "key": "content-type",
+              "value": "application/json"
+            },
+            {
+              "key": "Cookie",
+              "value": "token={{token}}"
+            }
+          ],
+          "url": {
+            "raw": "http://{{frontIp}}:{{frontPort}}/api/trpc/audit.getAuditList?batch=1&input=%7B%220%22%3A%7B%22json%22%3A%7B%22status%22%3A%22pending%22%7D%7D%7D",
+            "protocol": "http",
+            "host": [
+              "{{frontIp}}"
+            ],
+            "port": "{{frontPort}}",
+            "path": [
+              "api",
+              "trpc",
+              "audit.getAuditList"
+            ],
+            "query": [
+              {
+                "key": "batch",
+                "value": "1"
+              },
+              {
+                "key": "input",
+                "value": "%7B%220%22%3A%7B%22json%22%3A%7B%22status%22%3A%22pending%22%7D%7D%7D"
+              }
+            ]
+          }
+        },
+        "response": []
+      },
+      {
+        "name": "audit_KnowledgeBase",
+        "event": [
+          {
+            "listen": "test",
+            "script": {
+              "exec": [
+                "pm.test(\"Response status code is 200\", function () {\r",
+                "    pm.expect(pm.response.code).to.equal(200);\r",
+                "});\r",
+                "\r",
+                "pm.test(\"Response time is within acceptable range\", function () {\r",
+                "  pm.expect(pm.response.responseTime).to.be.below(200);\r",
+                "});\r",
+                "\r",
+                "const responseJson = pm.response.json();\r",
+                "const json = responseJson[0].result.data.json;\r",
+                "\r",
+                "pm.test(\"Check status is 'success'\", function () {\r",
+                "    const status = json.status;\r",
+                "    pm.expect(status).to.eql(\"success\");\r",
+                "});\r",
+                "\r",
+                "pm.test(\"Check message is '审核通过成功'\", function () {\r",
+                "    const message = json.message;\r",
+                "    pm.expect(message).to.eql(\"审核通过成功\");\r",
+                "});\r",
+                ""
+              ],
+              "type": "text/javascript",
+              "packages": {},
+              "requests": {}
+            }
+          },
+          {
+            "listen": "prerequest",
+            "script": {
+              "exec": [
+                ""
+              ],
+              "type": "text/javascript",
+              "packages": {},
+              "requests": {}
+            }
+          }
+        ],
+        "request": {
+          "method": "POST",
+          "header": [
+            {
+              "key": "Accept",
+              "value": "*/*"
+            },
+            {
+              "key": "Accept-Language",
+              "value": "zh-CN,zh;q=0.9"
+            },
+            {
+              "key": "Connection",
+              "value": "keep-alive"
+            },
+            {
+              "key": "Origin",
+              "value": "http://{{frontlp}}:{{frontPort}}"
+            },
+            {
+              "key": "Referer",
+              "value": "",
+              "disabled": true
+            },
+            {
+              "key": "User-Agent",
+              "value": "Mozilla/5.0 (Linux; Android 6.0; Nexus 5 Build/MRA58N) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/134.0.0.0 Mobile Safari/537.36"
+            },
+            {
+              "key": "content-type",
+              "value": "application/json"
+            },
+            {
+              "key": "Cookie",
+              "value": "token={{token}}"
+            }
+          ],
+          "body": {
+            "mode": "raw",
+            "raw": "{\r\n    \"0\":{\r\n        \"json\":{\r\n            \"id\":{{audit_id}}\r\n        }\r\n    }\r\n}",
+            "options": {
+              "raw": {
+                "language": "json"
+              }
+            }
+          },
+          "url": {
+            "raw": "http://{{frontIp}}:{{frontPort}}/api/trpc/audit.approveAudit?batch=1",
+            "protocol": "http",
+            "host": [
+              "{{frontIp}}"
+            ],
+            "port": "{{frontPort}}",
+            "path": [
+              "api",
+              "trpc",
+              "audit.approveAudit"
+            ],
+            "query": [
+              {
+                "key": "batch",
+                "value": "1"
+              }
+            ]
+          }
+        },
+        "response": []
+      },
+      {
+        "name": "getKnowledgeBases_all_info",
+        "event": [
+          {
+            "listen": "test",
+            "script": {
+              "exec": [
+                "pm.test(\"Response status code is 200\", function () {\r",
+                "    pm.expect(pm.response.code).to.equal(200);\r",
+                "});\r",
+                "\r",
+                "pm.test(\"Response time is within acceptable range\", function () {\r",
+                "  pm.expect(pm.response.responseTime).to.be.below(300);\r",
+                "});\r",
+                "\r",
+                "const responseData = pm.response.json();\r",
+                "const json = responseData[0].result.data.json;\r",
+                "\r",
+                "pm.test(\"Validate the response schema for required fields\", function () {\r",
+                "\r",
+                "    pm.expect(responseData).to.be.an('array').that.is.not.empty;\r",
+                "\r",
+                "    pm.expect(json).to.have.property('status').that.is.a('string', \"name should be a string\");\r",
+                "    pm.expect(json).to.have.property('data').to.be.an('array').that.is.not.empty;\r",
+                "});\r",
+                "\r",
+                "pm.test(\"Check status'\", function () {\r",
+                "    pm.expect(json.status).to.eql(\"success\");\r",
+                "});\r",
+                "\r",
+                "pm.test(\"Check name'\", function () {\r",
+                "    pm.expect(json.data[0].name).to.eql(\"教育智能体\");\r",
+                "});\r",
+                "\r",
+                "pm.test(\"Check description\", function () {\r",
+                "    pm.expect(json.data[0].description).to.eql(\"面向大规模因材施教国家战略需求，针对大学生个性化发展指导中的现实困境，本项目紧扣成长导航智能体研发的关键科学问题“综合素质图谱创建”和“个体发展动态追踪”开展研究。\");\r",
+                "});\r",
+                "\r",
+                "pm.test(\"Check isPublished\", function () {\r",
+                "    pm.expect(json.data[0].isPublished).to.eql(true);\r",
+                "});\r",
+                "\r",
+                "pm.test(\"Check permission\", function () {\r",
+                "    pm.expect(json.data[0].permission).to.eql(\"public\");\r",
+                "});"
+              ],
+              "type": "text/javascript",
+              "packages": {},
+              "requests": {}
+            }
+          },
+          {
+            "listen": "prerequest",
+            "script": {
+              "exec": [
+                ""
+              ],
+              "type": "text/javascript",
+              "packages": {},
+              "requests": {}
+            }
+          }
+        ],
+        "request": {
+          "method": "GET",
+          "header": [
+            {
+              "key": "Accept",
+              "value": "*/*"
+            },
+            {
+              "key": "Accept-Language",
+              "value": "zh-CN,zh;q=0.9"
+            },
+            {
+              "key": "Connection",
+              "value": "keep-alive"
+            },
+            {
+              "key": "Origin",
+              "value": "http://{{frontlp}}:{{frontPort}}"
+            },
+            {
+              "key": "Referer",
+              "value": "http://{{frontlp}}:{{frontPort}}/knowledge/newKnowledge?isNew=true"
+            },
+            {
+              "key": "User-Agent",
+              "value": "Mozilla/5.0 (Linux; Android 6.0; Nexus 5 Build/MRA58N) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/134.0.0.0 Mobile Safari/537.36"
+            },
+            {
+              "key": "content-type",
+              "value": "application/json"
+            },
+            {
+              "key": "Cookie",
+              "value": "token={{token}}"
+            }
+          ],
+          "url": {
+            "raw": "http://{{frontIp}}:{{frontPort}}/api/trpc/knowledge.getKnowledgeBases?batch=1&input=%7B%220%22%3A%7B%22json%22%3A{{KBIdForUpdate}}%7D%7D",
+            "protocol": "http",
+            "host": [
+              "{{frontIp}}"
+            ],
+            "port": "{{frontPort}}",
+            "path": [
+              "api",
+              "trpc",
+              "knowledge.getKnowledgeBases"
+            ],
+            "query": [
+              {
+                "key": "batch",
+                "value": "1"
+              },
+              {
+                "key": "input",
+                "value": "%7B%220%22%3A%7B%22json%22%3A{{KBIdForUpdate}}%7D%7D"
+              }
+            ]
+          }
+        },
+        "response": []
+      },
+      {
+        "name": "delete_KB_for_update",
+        "event": [
+          {
+            "listen": "test",
+            "script": {
+              "exec": [
+                "pm.test(\"Response status code is 200\", function () {\r",
+                "    pm.expect(pm.response.code).to.equal(200);\r",
+                "});\r",
+                "\r",
+                "pm.test(\"Response time is within acceptable range\", function () {\r",
+                "  pm.expect(pm.response.responseTime).to.be.below(500);\r",
+                "});\r",
+                "\r",
+                "const responseJson = pm.response.json();\r",
+                "const json = responseJson[0].result.data.json;\r",
+                "\r",
+                "pm.test(\"Validate the response schema for required fields\", function () {\r",
+                "    pm.expect(responseJson).to.be.an('array').that.is.not.empty;\r",
+                "\r",
+                "    responseJson.forEach(function(item) {\r",
+                "        pm.expect(item).to.have.property('result').that.is.an('object').and.is.not.empty;\r",
+                "\r",
+                "        const resultData = item.result.data.json;\r",
+                "        pm.expect(resultData).to.have.property('status').that.is.a('string', \"Status should be a string\");\r",
+                "        pm.expect(resultData).to.have.property('message').that.is.a('string', \"Message should be a string\");\r",
+                "    });\r",
+                "});\r",
+                "\r",
+                "pm.test(\"Check status is 'success'\", function () {\r",
+                "    const status = json.status;\r",
+                "    pm.expect(status).to.eql(\"success\");\r",
+                "});\r",
+                "\r",
+                "pm.test(\"Check message is '智能体及其关联记录删除成功'\", function () {\r",
+                "    const message = json.message;\r",
+                "    pm.expect(message).to.eql(\"智能体及其关联记录删除成功\");\r",
+                "});"
+              ],
+              "type": "text/javascript",
+              "packages": {},
+              "requests": {}
+            }
+          }
+        ],
+        "request": {
+          "method": "POST",
+          "header": [
+            {
+              "key": "Accept",
+              "value": "*/*"
+            },
+            {
+              "key": "Accept-Language",
+              "value": "zh-CN,zh;q=0.9"
+            },
+            {
+              "key": "Connection",
+              "value": "keep-alive"
+            },
+            {
+              "key": "Origin",
+              "value": "http://{{frontlp}}:{{frontPort}}"
+            },
+            {
+              "key": "Referer",
+              "value": "http://{{frontlp}}:{{frontPort}}/admin"
+            },
+            {
+              "key": "User-Agent",
+              "value": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/134.0.0.0 Safari/537.36"
+            },
+            {
+              "key": "content-type",
+              "value": "application/json"
+            },
+            {
+              "key": "Cookie",
+              "value": "token={{token}}"
+            }
+          ],
+          "body": {
+            "mode": "raw",
+            "raw": "{\r\n    \"0\": {\r\n        \"json\": {\r\n            \"knowledgeBaseId\": {{KBIdForUpdate}}\r\n        }\r\n    }\r\n}",
+            "options": {
+              "raw": {
+                "language": "json"
+              }
+            }
+          },
+          "url": {
+            "raw": "http://{{frontIp}}:{{frontPort}}/api/trpc/knowledge.deleteKnowledgeBase?batch=1",
+            "protocol": "http",
+            "host": [
+              "{{frontIp}}"
+            ],
+            "port": "{{frontPort}}",
+            "path": [
+              "api",
+              "trpc",
+              "knowledge.deleteKnowledgeBase"
+            ],
+            "query": [
+              {
+                "key": "batch",
+                "value": "1"
+              }
+            ]
+          }
+        },
+        "response": []
+      }
+    ]
+  }

@@ -147,6 +147,68 @@
       "key": "addUserId",
       "value": "",
       "type": "string"
+    },
+    {
+      "key": "KBIdForCreate",
+      "value": ""
+    },
+    {
+      "key": "remoteIdForCreate",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "KBIdForRejectAudit",
+      "value": ""
+    },
+    {
+      "key": "KBIdForApproveAudit",
+      "value": ""
+    },
+    {
+      "key": "audit_id",
+      "value": ""
+    },
+    {
+      "key": "KBIdForPublishTeam",
+      "value": ""
+    },
+    {
+      "key": "KBIdForPublishMe",
+      "value": ""
+    },
+    {
+      "key": "KBIdForUpdate",
+      "value": ""
+    },
+    {
+      "key": "KBIdForUpload",
+      "value": ""
+    },
+    {
+      "key": "remoteIdForUpload",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "docIdForUpload",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "doc_name",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "docIdForDeleteFile",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "FILE_BASE_PATH",
+      "value": "/opt/actions-runner/_work/tinyGarlicRag/tinyGarlicRag/test/test_Resources",
+      "type": "string"
     }
   ],
   "_postman_variable_scope": "globals",

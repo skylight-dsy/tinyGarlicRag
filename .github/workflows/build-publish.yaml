@@ -363,8 +363,7 @@ jobs:
           run_cases() {
             local dir="$1"
 
-            # 按文件夹内 case_*.json 顺序执行
-            for file in $(find "$dir" -maxdepth 1 -type f -name 'case_*.json' | sort); do
+            find "$dir" -maxdepth 1 -type f -name 'TC*.json' | sort -V | while read -r file; do
               echo "=== Running $file ==="
               newman run "$file" \
                 -e "$ENV_FILE" \
@@ -374,8 +373,7 @@ jobs:
                 --export-globals "$TMP_GLOBALS"
             done
 
-            # 遍历子目录(按字母顺序递归执行)
-            for subdir in $(find "$dir" -mindepth 1 -maxdepth 1 -type d | sort); do
+            find "$dir" -mindepth 1 -maxdepth 1 -type d | sort | while read -r subdir; do
               run_cases "$subdir"
             done
           }

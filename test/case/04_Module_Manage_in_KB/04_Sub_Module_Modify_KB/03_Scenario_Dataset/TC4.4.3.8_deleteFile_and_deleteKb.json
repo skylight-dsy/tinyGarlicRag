@@ -1,0 +1,254 @@
+{
+    "info": {
+        "_postman_id": "8ce993f0-009c-4767-983c-98ec41f131f8",
+        "name": "Dataset delete file",
+        "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+        "_exporter_id": "53406901",
+        "_collection_link": "https://go.postman.co/collection/23595984-8ce993f0-009c-4767-983c-98ec41f131f8?source=collection_link"
+    },
+    "item": [
+      {
+        "name": "delete file",
+        "event": [
+          {
+            "listen": "test",
+            "script": {
+              "exec": [
+                "const responseJson = pm.response.json();\r",
+                "\r",
+                "const status = responseJson[0].result.data.json.status;\r",
+                "\r",
+                "pm.test(\"Response status code is 200\", function () {\r",
+                "    pm.expect(pm.response.code).to.equal(200);\r",
+                "});\r",
+                "\r",
+                "pm.test(\"Response time is within acceptable range\", function () {\r",
+                "  pm.expect(pm.response.responseTime).to.be.below(400);\r",
+                "});\r",
+                "\r",
+                "pm.test(\"Check status is 'success'\", function () {\r",
+                "    \r",
+                "    pm.expect(status).to.eql(\"success\");\r",
+                "});\r",
+                "\r",
+                "// 判断并输出结果\r",
+                "if (status === \"success\") {\r",
+                "    console.log(\"文件删除成功！\");\r",
+                "    // 你也可以用 Postman 的 test 断言输出成功提示\r",
+                "    pm.test(\"文件删除成功！\", function () {\r",
+                "        pm.expect(status).to.eql(\"success\");\r",
+                "    });\r",
+                "} else {\r",
+                "    console.log(\"文件删除失败！\");\r",
+                "    pm.test(\"文件删除失败！\", function () {\r",
+                "        pm.expect.fail(\"删除失败，status ≠ 'success'\");\r",
+                "    });\r",
+                "}"
+              ],
+              "type": "text/javascript",
+              "packages": {},
+              "requests": {}
+            }
+          },
+          {
+            "listen": "prerequest",
+            "script": {
+              "exec": [
+                ""
+              ],
+              "type": "text/javascript",
+              "packages": {},
+              "requests": {}
+            }
+          }
+        ],
+        "request": {
+          "method": "POST",
+          "header": [
+            {
+              "key": "Accept",
+              "value": "*/*"
+            },
+            {
+              "key": "Accept-Language",
+              "value": "zh-CN,zh;q=0.9"
+            },
+            {
+              "key": "Cache-Control",
+              "value": "no-cache"
+            },
+            {
+              "key": "Connection",
+              "value": "keep-alive"
+            },
+            {
+              "key": "Origin",
+              "value": "http://115.27.162.65:8028"
+            },
+            {
+              "key": "Pragma",
+              "value": "no-cache"
+            },
+            {
+              "key": "Referer",
+              "value": "http://115.27.162.65:8028/knowledge/configureKnowledge?remoteId=84eda2b2475911f093733473791730cd&id=259&name=ics"
+            },
+            {
+              "key": "User-Agent",
+              "value": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/137.0.0.0 Safari/537.36"
+            },
+            {
+              "key": "content-type",
+              "value": "application/json"
+            },
+            {
+              "key": "Cookie",
+              "value": "token={{token}}"
+            }
+          ],
+          "body": {
+            "mode": "raw",
+            "raw": "{\r\n    \"0\": {\r\n        \"json\": {\r\n            \"doc_id\": \"{{docIdForDeleteFile}}\"\r\n        }\r\n    }\r\n}",
+            "options": {
+              "raw": {
+                "language": "json"
+              }
+            }
+          },
+          "url": {
+            "raw": "http://{{frontIp}}:{{frontPort}}/api/trpc/knowledge.deleteKnowledgeBaseDocument?batch=1",
+            "protocol": "http",
+            "host": [
+              "{{frontIp}}"
+            ],
+            "port": "{{frontPort}}",
+            "path": [
+              "api",
+              "trpc",
+              "knowledge.deleteKnowledgeBaseDocument"
+            ],
+            "query": [
+              {
+                "key": "batch",
+                "value": "1"
+              }
+            ]
+          }
+        },
+        "response": []
+      },
+      {
+        "name": "delete_KB_for_upload",
+        "event": [
+          {
+            "listen": "test",
+            "script": {
+              "exec": [
+                "pm.test(\"Response status code is 200\", function () {\r",
+                "    pm.expect(pm.response.code).to.equal(200);\r",
+                "});\r",
+                "\r",
+                "pm.test(\"Response time is within acceptable range\", function () {\r",
+                "  pm.expect(pm.response.responseTime).to.be.below(500);\r",
+                "});\r",
+                "\r",
+                "const responseJson = pm.response.json();\r",
+                "const json = responseJson[0].result.data.json;\r",
+                "\r",
+                "pm.test(\"Validate the response schema for required fields\", function () {\r",
+                "    pm.expect(responseJson).to.be.an('array').that.is.not.empty;\r",
+                "\r",
+                "    responseJson.forEach(function(item) {\r",
+                "        pm.expect(item).to.have.property('result').that.is.an('object').and.is.not.empty;\r",
+                "\r",
+                "        const resultData = item.result.data.json;\r",
+                "        pm.expect(resultData).to.have.property('status').that.is.a('string', \"Status should be a string\");\r",
+                "        pm.expect(resultData).to.have.property('message').that.is.a('string', \"Message should be a string\");\r",
+                "    });\r",
+                "});\r",
+                "\r",
+                "pm.test(\"Check status is 'success'\", function () {\r",
+                "    const status = json.status;\r",
+                "    pm.expect(status).to.eql(\"success\");\r",
+                "});\r",
+                "\r",
+                "pm.test(\"Check message is '智能体及其关联记录删除成功'\", function () {\r",
+                "    const message = json.message;\r",
+                "    pm.expect(message).to.eql(\"智能体及其关联记录删除成功\");\r",
+                "});"
+              ],
+              "type": "text/javascript",
+              "packages": {},
+              "requests": {}
+            }
+          }
+        ],
+        "request": {
+          "method": "POST",
+          "header": [
+            {
+              "key": "Accept",
+              "value": "*/*"
+            },
+            {
+              "key": "Accept-Language",
+              "value": "zh-CN,zh;q=0.9"
+            },
+            {
+              "key": "Connection",
+              "value": "keep-alive"
+            },
+            {
+              "key": "Origin",
+              "value": "http://{{frontlp}}:{{frontPort}}"
+            },
+            {
+              "key": "Referer",
+              "value": "http://{{frontlp}}:{{frontPort}}/admin"
+            },
+            {
+              "key": "User-Agent",
+              "value": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/134.0.0.0 Safari/537.36"
+            },
+            {
+              "key": "content-type",
+              "value": "application/json"
+            },
+            {
+              "key": "Cookie",
+              "value": "token={{token}}"
+            }
+          ],
+          "body": {
+            "mode": "raw",
+            "raw": "{\r\n    \"0\": {\r\n        \"json\": {\r\n            \"knowledgeBaseId\": {{KBIdForUpload}}\r\n        }\r\n    }\r\n}",
+            "options": {
+              "raw": {
+                "language": "json"
+              }
+            }
+          },
+          "url": {
+            "raw": "http://{{frontIp}}:{{frontPort}}/api/trpc/knowledge.deleteKnowledgeBase?batch=1",
+            "protocol": "http",
+            "host": [
+              "{{frontIp}}"
+            ],
+            "port": "{{frontPort}}",
+            "path": [
+              "api",
+              "trpc",
+              "knowledge.deleteKnowledgeBase"
+            ],
+            "query": [
+              {
+                "key": "batch",
+                "value": "1"
+              }
+            ]
+          }
+        },
+        "response": []
+      }
+    ]
+  }
