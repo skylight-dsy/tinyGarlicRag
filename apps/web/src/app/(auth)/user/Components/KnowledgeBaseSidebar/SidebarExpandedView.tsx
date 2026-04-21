@@ -76,13 +76,13 @@ const SidebarExpandedView: React.FC<SidebarExpandedViewProps> = ({
     kb.name.toLowerCase().includes(searchValue.toLowerCase()),
   );
 
-  // ✅ 按钮样式：用 display block + margin auto 居中，不用 position/transform
+  // ✅ 按钮样式：保持 inline-flex，不覆盖按钮内部布局
   const buttonStyle: React.CSSProperties = {
     width: "9.57rem",
     height: "2.85rem",
-    display: "block",
-    marginLeft: "auto",
-    marginRight: "auto",
+    display: "inline-flex",
+    justifyContent: "center",
+    alignItems: "center",
     marginBottom: "16px",
     background: ICON_COLOR,
     color: DEFAULT_PRIMARY_COLOR,
@@ -92,36 +92,38 @@ const SidebarExpandedView: React.FC<SidebarExpandedViewProps> = ({
   return (
     // ✅ 普通块级容器，不加 height/overflow，滚动由父层统一处理
     <div style={{ width: "100%" }}>
-      <Button
-        type="primary"
-        icon={<CommentOutlined style={{ fontSize: 20 }} />}
-        style={{ ...buttonStyle, marginTop: "10px" }}
-        onClick={onNewChat}
-      >
-        和大模型对话
-      </Button>
-
-      <Button
-        type="primary"
-        icon={<KnowledgeIcon style={{ fontSize: 20 }} />}
-        style={buttonStyle}
-        onClick={onChatWithKB}
-      >
-        和智能体对话
-      </Button>
-
-      {hasReportAccess && (
+      <div style={{ display: "flex", flexDirection: "column", alignItems: "center" }}>
         <Button
           type="primary"
-          icon={<FileTextOutlined style={{ fontSize: 20 }} />}
-          style={buttonStyle}
-          onClick={onWithReport}
-          loading={knowledgeBaseStatus === "loading"}
-          disabled={knowledgeBaseStatus !== "success"}
+          icon={<CommentOutlined style={{ fontSize: 20 }} />}
+          style={{ ...buttonStyle, marginTop: "10px" }}
+          onClick={onNewChat}
         >
-          智慧报告
+          和大模型对话
         </Button>
-      )}
+
+        <Button
+          type="primary"
+          icon={<KnowledgeIcon style={{ fontSize: 20 }} />}
+          style={buttonStyle}
+          onClick={onChatWithKB}
+        >
+          和智能体对话
+        </Button>
+
+        {hasReportAccess && (
+          <Button
+            type="primary"
+            icon={<FileTextOutlined style={{ fontSize: 20 }} />}
+            style={buttonStyle}
+            onClick={onWithReport}
+            loading={knowledgeBaseStatus === "loading"}
+            disabled={knowledgeBaseStatus !== "success"}
+          >
+            智慧报告
+          </Button>
+        )}
+      </div>
 
       {/* ✅ 搜索框：固定宽度 + margin auto，不参与 flex stretch */}
       <div style={{ display: "flex", justifyContent: "center", marginBottom: "16px" }}>

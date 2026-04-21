@@ -75,6 +75,7 @@ const EditTitleReferencesModal: React.FC<EditTitleReferencesModalProps> = ({
     name: "file",
     multiple: true,
     showUploadList: false,
+    openFileDialogOnClick: false,
     beforeUpload: (file) => {
       const newFile: ReferenceFile = {
         id: `local-${file.name}`,
@@ -177,15 +178,25 @@ const EditTitleReferencesModal: React.FC<EditTitleReferencesModalProps> = ({
     message.success("知识库已更新");
   };
 
+  const uploadRef = useRef<any>(null);
+
+  const handleUploadClick = () => {
+    const input = uploadRef.current?.querySelector("input[type=\"file\"]");
+    input?.click();
+  };
+
   const uploadMenuItems: MenuProps["items"] = [
     {
       key: "local",
       icon: <FileOutlined />,
       label: (
-        <Upload {...uploadProps}>
-          <span>本地文件</span>
-        </Upload>
+        <div ref={uploadRef}>
+          <Upload {...uploadProps}>
+            <span>本地文件</span>
+          </Upload>
+        </div>
       ),
+      onClick: handleUploadClick,
     },
     {
       key: "knowledgeBase",

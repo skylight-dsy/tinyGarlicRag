@@ -14,7 +14,7 @@ const GenerateReportButton: React.FC<GenerateReportButtonProps> = ({ centerLeft,
       position: "fixed",
       left: centerLeft,
       transform: "translateX(-50%)",
-      bottom: "160px",
+      bottom: "180px",
       marginBottom: "8px",
       zIndex: 20,
     }}
