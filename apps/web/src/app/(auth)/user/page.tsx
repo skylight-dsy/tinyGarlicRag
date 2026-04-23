@@ -110,7 +110,10 @@ export default function UserPage() {
         chatState.setFullReportVisible(false);
         chatState.setIsKnowledgeSearch(false);
       }
-      chatState.setModelName(envVariables.LLM_V3 ?? "");
+      const savedModel = typeof window !== "undefined"
+        ? localStorage.getItem("xiaosuan_preferred_model")
+        : null;
+      if (!savedModel) chatState.setModelName(envVariables.LLM_V3 ?? "");
       if (chatState.selectedConversationId) {
         chatState.setIsFaqVisible(false);
       } else {
@@ -118,7 +121,10 @@ export default function UserPage() {
       }
     } else {
       if (envVariables.MODEL_V3) {
-        chatState.setModelName(envVariables.MODEL_V3);
+        const savedModel = typeof window !== "undefined"
+          ? localStorage.getItem("xiaosuan_preferred_model")
+          : null;
+        if (!savedModel) chatState.setModelName(envVariables.MODEL_V3);
       }
     }
   }, [chatState.selectedKnowledgeBase]);
@@ -368,15 +374,18 @@ export default function UserPage() {
     chatState.setCanGenerateReport]);
 
   const handleKnowledgeBaseChange = useCallback((id: number | null) => {
+    const savedModel = typeof window !== "undefined"
+      ? localStorage.getItem("xiaosuan_preferred_model")
+      : null;
     if (id !== null) {
-      chatState.setModelName(envVariables?.LLM_V3 ?? "");
+      if (!savedModel) chatState.setModelName(envVariables?.LLM_V3 ?? "");
       if (chatState.knowledgeBases.find((kb) => kb.id === id)?.name === "智慧报告") {
         chatState.setShowReport(true);
       } else {
         chatState.setShowReport(false);
       }
     } else {
-      chatState.setModelName(envVariables.MODEL_V3 ?? "");
+      if (!savedModel) chatState.setModelName(envVariables.MODEL_V3 ?? "");
     }
     chatState.setSelectedKnowledgeBase(id);
   }, [chatState.knowledgeBases,
@@ -551,10 +560,15 @@ export default function UserPage() {
     chatState.setSelectedKnowledgeBase(kbId);
     chatState.setSelectedConversationId(null);
     chatState.setFullReportVisible(false);
-    if (chatState.selectedKnowledgeBase !== null) {
-      chatState.setModelName(envVariables.LLM_V3 ?? "");
-    } else {
-      chatState.setModelName(envVariables.MODEL_V3 ?? "");
+    const saved = typeof window !== "undefined"
+      ? localStorage.getItem("xiaosuan_preferred_model")
+      : null;
+    if (!saved) {
+      if (chatState.selectedKnowledgeBase !== null) {
+        chatState.setModelName(envVariables.LLM_V3 ?? "");
+      } else {
+        chatState.setModelName(envVariables.MODEL_V3 ?? "");
+      }
     }
   }, [chatState.setSelectedKnowledgeBase, chatState.setSelectedConversationId,
     chatState.setFullReportVisible, chatState.setModelName,

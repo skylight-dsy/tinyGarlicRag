@@ -20,6 +20,7 @@ const Wrapper = styled.div`
   display: flex;
   flex-direction: column;
   height: 100%;
+  padding-top: 64px;
 `;
 
 // ✅ 占满 Header 以下的剩余高度，各页面在这里决定是否滚动

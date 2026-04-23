@@ -141,8 +141,9 @@ const AppHeader: React.FC = () => {
   return (
     <AntdHeader
       style={{
-        position: "sticky",
+        position: "fixed",
         top: 0,
+        left: 0,
         width: "100%",
         zIndex: 1000,
         display: "flex",

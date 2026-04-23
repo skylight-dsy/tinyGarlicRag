@@ -371,7 +371,8 @@ const MainChatArea: React.FC<MainChatAreaProps> = ({
       {showReport && !(isProcessing && !isPaused) && selectedConversationId && canGenerateReport && (
         <GenerateReportButton
           centerLeft={centerLeft}
-          onClick={() =>
+          onClick={() => {
+            handleScrollToBottom();
             handleGenerateReportClick({
               setFullReportVisible,
               setFullReportLoading,
@@ -389,8 +390,8 @@ const MainChatArea: React.FC<MainChatAreaProps> = ({
               saveEssay,
               putQuestion,
               updateMessagesCallback,
-            })
-          }
+            });
+          }}
         />
       )}
 

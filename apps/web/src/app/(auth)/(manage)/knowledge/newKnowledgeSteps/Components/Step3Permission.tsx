@@ -113,6 +113,7 @@ interface Step3PermissionProps {
   isNew: boolean;
   onPrev: () => void;
   onNext: () => void;
+  onPermissionChange?: (permission: "me" | "team" | "public") => void;
 }
 
 const Step3Permission: React.FC<Step3PermissionProps> = ({
@@ -120,6 +121,7 @@ const Step3Permission: React.FC<Step3PermissionProps> = ({
   isNew,
   onPrev,
   onNext,
+  onPermissionChange,
 }) => {
   // 权限类型
   const [permissionType, setPermissionType] = useState<"me" | "team" | "public">("me");
@@ -192,6 +194,7 @@ const Step3Permission: React.FC<Step3PermissionProps> = ({
   useEffect(() => {
     if (permissionData?.data?.permission) {
       setPermissionType(permissionData.data.permission);
+      onPermissionChange?.(permissionData.data.permission);
     }
   }, [permissionData]);
 
@@ -224,6 +227,7 @@ const Step3Permission: React.FC<Step3PermissionProps> = ({
       permission: type,
     });
     setPermissionType(type);
+    onPermissionChange?.(type);
     message.success("权限已更新");
     refetchMembers();
   };

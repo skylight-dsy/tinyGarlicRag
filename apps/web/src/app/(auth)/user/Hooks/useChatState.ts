@@ -137,7 +137,13 @@ export function useChatState() {
   const [showChatWithAgent, setShowChatWithAgent] = useState(false);
   const [isConversationSidebarVisible, setIsConversationSidebarVisible] = useState(false);
   const [isKnowledgeSearch, setIsKnowledgeSearch] = useState(false);
-  const [modelName, setModelName] = useState<string>(envVariables.MODEL_V3 ?? "");
+  const [modelName, setModelName] = useState<string>(() => {
+    if (typeof window !== "undefined") {
+      const saved = localStorage.getItem("xiaosuan_preferred_model");
+      if (saved) return saved;
+    }
+    return envVariables.MODEL_V3 ?? "";
+  });
   const [expanded, setExpanded] = useState<string | null>(null);
   const [hoveredCodeBlock, setHoveredCodeBlock] = useState<number | null>(null);
   const [isModalVisible, setIsModalVisible] = useState(false);
@@ -173,7 +179,10 @@ export function useChatState() {
 
   useEffect(() => {
     if (envVariables.MODEL_V3) {
-      setModelName(envVariables.MODEL_V3);
+      const saved = typeof window !== "undefined"
+        ? localStorage.getItem("xiaosuan_preferred_model")
+        : null;
+      if (!saved) setModelName(envVariables.MODEL_V3);
     }
   }, [envVariables.MODEL_V3]);
 

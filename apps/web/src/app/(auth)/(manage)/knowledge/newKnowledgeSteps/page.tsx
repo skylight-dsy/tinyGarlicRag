@@ -1,9 +1,10 @@
 "use client";
 
 import { LeftOutlined } from "@ant-design/icons";
-import { Button, message, Steps } from "antd";
+import { Button, message, Modal, Steps } from "antd";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useRef, useState } from "react";
+import { trpc } from "src/server/trpc/api";
 import styled from "styled-components";
 
 import Step1BasicInfo from "./Components/Step1BasicInfo/index";
@@ -127,6 +128,11 @@ export default function NewKnowledgeStepsPage() {
   const router = useRouter();
   const step1Ref = useRef<{ validate: () => Promise<any>; save: () => Promise<any> }>(null);
 
+  const [permissionType, setPermissionType] = useState<"me" | "team" | "public">("me");
+  const [showPublishModal, setShowPublishModal] = useState(false);
+
+  const togglePublishMutation = trpc.knowledge.togglePublishKnowledgeBase.useMutation();
+
   const [stepStatus, _setStepStatus] = useState<("wait" | "process" | "finish" | "error")[]>([
     "finish", "finish", "finish", "finish",
   ]);
@@ -157,16 +163,39 @@ export default function NewKnowledgeStepsPage() {
     }
   };
 
-  const handlePublish = async (_force?: boolean) => {
-    // 暂无别的发布逻辑
-    message.success("创建成功！");
-    // 跳转配置页面
-    const searchParams = new URLSearchParams({
+  const navigateToConfig = () => {
+    const params = new URLSearchParams({
       remoteId,
       id: knowledgeBaseId.toString(),
       name: step1FormData.name,
     });
-    router.push(`/knowledge/configureKnowledge?${searchParams.toString()}`);
+    router.push(`/knowledge/configureKnowledge?${params.toString()}`);
+  };
+
+  const handlePublish = async (_force?: boolean) => {
+    if (permissionType === "public") {
+      setShowPublishModal(true);
+      return;
+    }
+    message.success("创建成功！");
+    navigateToConfig();
+  };
+
+  const handleSaveWithoutPublish = () => {
+    setShowPublishModal(false);
+    message.success("创建成功！");
+    navigateToConfig();
+  };
+
+  const handleSubmitForAudit = async () => {
+    try {
+      await togglePublishMutation.mutateAsync({ knowledgeBaseId, isPublished: true });
+      setShowPublishModal(false);
+      message.success("已提交审核，请等待管理员审核。");
+      navigateToConfig();
+    } catch (error: any) {
+      message.error(error?.message || "提交审核失败");
+    }
   };
 
   return (
@@ -224,6 +253,7 @@ export default function NewKnowledgeStepsPage() {
             isNew={isNew}
             onPrev={() => setCurrentStep(1)}
             onNext={() => setCurrentStep(3)}
+            onPermissionChange={setPermissionType}
           />
         )}
         {currentStep === 3 && (
@@ -234,6 +264,30 @@ export default function NewKnowledgeStepsPage() {
           />
         )}
       </ContentWrapper>
+      <Modal
+        title="确认提交审核？"
+        open={showPublishModal}
+        onCancel={() => setShowPublishModal(false)}
+        footer={[
+          <Button key="cancel" onClick={() => setShowPublishModal(false)}>
+            取消
+          </Button>,
+          <Button key="save" onClick={handleSaveWithoutPublish}>
+            保存且暂不发布
+          </Button>,
+          <Button
+            key="submit"
+            type="primary"
+            loading={togglePublishMutation.isLoading}
+            onClick={handleSubmitForAudit}
+          >
+            提交审核
+          </Button>,
+        ]}
+      >
+        <p>提交后，智能体将进入审核流程，审核期间无法编辑。</p>
+        <p>审核通过后，智能体将自动发布。</p>
+      </Modal>
     </PageContainer>
   );
 }

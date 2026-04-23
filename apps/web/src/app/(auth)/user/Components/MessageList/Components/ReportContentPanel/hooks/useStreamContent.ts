@@ -36,6 +36,9 @@ export const useStreamContent = ({
 
   const isPageVisibleRef = usePageVisibility(handlePageHidden);
 
+  const CHUNK_SIZE = 80;
+  const FRAME_MS = 16;
+
   // 流式输出动画
   const streamContent = useCallback(async () => {
     if (streamingRef.current || !isMountedRef.current) {
@@ -61,15 +64,18 @@ export const useStreamContent = ({
         break;
       }
 
-      streamIndexRef.current++;
+      streamIndexRef.current = Math.min(
+        streamIndexRef.current + CHUNK_SIZE,
+        targetContentRef.current.length,
+      );
       if (isMountedRef.current) {
         setDisplayedContent(targetContentRef.current.slice(0, streamIndexRef.current));
       }
 
       const now = Date.now();
       const elapsed = now - lastTime;
-      if (elapsed < 30) {
-        await new Promise((resolve) => setTimeout(resolve, 30 - elapsed));
+      if (elapsed < FRAME_MS) {
+        await new Promise((resolve) => setTimeout(resolve, FRAME_MS - elapsed));
       }
       lastTime = Date.now();
     }

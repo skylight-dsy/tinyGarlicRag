@@ -31,7 +31,7 @@ export default function RootLayout({
         聊天页面自己用 overflow: hidden 固定高度
         管理页面自然撑开，body 滚动
       */}
-      <body style={{ margin: "0px", height: "100%" }}>
+      <body style={{ margin: "0px", height: "100%", overscrollBehavior: "none" }}>
         <ServerClientProvider>
           <ClientLayout>
             <Layout style={{ minHeight: "100%" }}>
