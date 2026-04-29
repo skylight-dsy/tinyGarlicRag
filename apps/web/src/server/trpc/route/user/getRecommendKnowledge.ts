@@ -88,7 +88,7 @@ export const scheduleKnowledge = authProcedure
     const dialogUrl = process.env.REMOTE_URL + "/v1/dialog/set";
     const dialogPayload = {
       name: "Default Conversation",
-      kb_ids: [remoteKnowledgeBaseId],
+      kb_ids: remoteKnowledgeBaseIds,
       llm_id: process.env.NEXT_PUBLIC_DEEPSEEKV3 || "gpt-4o",
     };
 
@@ -117,26 +117,22 @@ export const scheduleKnowledge = authProcedure
         knowledge_ids: remoteKnowledgeBaseIds,
       });
 
-
-      // ✅ 关键修改：正确解析嵌套的 data 对象
       const remoteData = response.data.data;
-      const { most_relevant_kb, related_kbs } = remoteData;
+      const { most_relevant_kb, most_relevant_name, related_kbs } = remoteData;
 
-      // ✅ 过滤掉 "无相关知识库" 这样的无效值
+      // 过滤掉 "无相关知识库" 这样的无效值
       const validRelatedKbs = related_kbs.filter(
         (kb) => kb && kb !== "无相关知识库" && kb.trim() !== "",
       );
 
-      console.log("最相关知识库ID:", most_relevant_kb);
-      console.log("相关知识库IDs:", validRelatedKbs);
-
-      // 根据 most_relevant_kb 和 related_kbs 查找对应的知识库对象
+      // 远程 API 的 related_kbs 可能返回知识库名称而非 UUID，
+      // 因此同时匹配 knowledgeBaseId（UUID）和 name（名称）
       const mostRelevantKnowledgeBase = knowledgeBases.find(
-        (kb) => kb.knowledgeBaseId === most_relevant_kb,
+        (kb) => kb.knowledgeBaseId === most_relevant_kb || kb.name === most_relevant_name,
       );
 
       const relatedKnowledgeBases = knowledgeBases.filter((kb) =>
-        validRelatedKbs.includes(kb.knowledgeBaseId || ""),
+        validRelatedKbs.includes(kb.knowledgeBaseId || "") || validRelatedKbs.includes(kb.name),
       );
 
       const relatedUserIds = relatedKnowledgeBases.map((kb) => kb.userId);
@@ -152,11 +148,23 @@ export const scheduleKnowledge = authProcedure
         };
       };
 
+      // 合并 mostRelevantKb 与 relatedKbs：best-match 优先放在第一位，
+      // 去重后一起返回，避免 related_kbs 为空时前端始终拿到空列表
+      const relatedSanitized = relatedKnowledgeBases.map(sanitizeKnowledgeBase);
+      let mergedKbs: SanitizedKnowledgeBase[];
+      if (mostRelevantKnowledgeBase) {
+        const bestMatch = sanitizeKnowledgeBase(mostRelevantKnowledgeBase);
+        const rest = relatedSanitized.filter((kb) => kb.id !== bestMatch.id);
+        mergedKbs = [bestMatch, ...rest];
+      } else {
+        mergedKbs = relatedSanitized;
+      }
+
       return {
         mostRelevantKb: mostRelevantKnowledgeBase
           ? sanitizeKnowledgeBase(mostRelevantKnowledgeBase)
           : undefined,
-        relatedKbs: relatedKnowledgeBases.map(sanitizeKnowledgeBase),
+        relatedKbs: mergedKbs,
       };
     } catch (error) {
       console.error("调度知识库出错:", error);

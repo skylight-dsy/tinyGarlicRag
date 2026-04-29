@@ -168,9 +168,9 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
       const knowledgeBase = await em.findOne(KnowledgeBase, { knowledgeBaseId: kbId });
 
       if (knowledgeBase) {
-        const isPublicAndPublished = knowledgeBase.permission === "public" && knowledgeBase.isPublished;
+        const isPublic = knowledgeBase.permission === "public";
 
-        if (isPublicAndPublished) {
+        if (isPublic) {
           // 获取上传的文件名
           const uploadedFileNames: string[] = [];
           for (const key in files) {

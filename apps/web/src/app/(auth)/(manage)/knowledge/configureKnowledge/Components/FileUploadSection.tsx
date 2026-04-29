@@ -155,7 +155,16 @@ export const FileUploadSection: React.FC<FileUploadSectionProps> = ({
           throw new Error(`文件上传到远程智能体失败: ${await response.text()}`);
         }
 
-        message.success(`${file.originFileObj?.name} 上传成功`);
+        const result = await response.json().catch(() => ({}));
+        if (result.retcode !== undefined && result.retcode !== 0) {
+          message.error(`${file.originFileObj?.name} 上传失败：${result.retmsg || "远程服务异常"}`, 8);
+          continue;
+        }
+        if (result.auditMessage) {
+          message.warning(result.auditMessage, 6);
+        } else {
+          message.success(`${file.originFileObj?.name} 上传成功`);
+        }
       }
 
       setPendingFiles([]);
