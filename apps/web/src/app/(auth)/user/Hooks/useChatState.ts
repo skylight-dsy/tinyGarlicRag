@@ -22,14 +22,15 @@ export function useChatState() {
   // 当前输入内容
   const inputValue = inputValuesMap.get(currentInputKey) ?? "";
 
-  const setInputValue = (valueOrUpdater: string | ((prev: string) => string)) => {
+  const setInputValue = (valueOrUpdater: string | ((prev: string) => string), inputKey?: string) => {
     setInputValuesMap((prev) => {
       const next = new Map(prev);
-      const prevVal = prev.get(currentInputKey) ?? "";
+      const key = inputKey ?? currentInputKey;
+      const prevVal = prev.get(key) ?? "";
       const nextVal = typeof valueOrUpdater === "function"
         ? (valueOrUpdater as (p: string) => string)(prevVal)
         : valueOrUpdater;
-      next.set(currentInputKey, nextVal);
+      next.set(key, nextVal);
       return next;
     });
   };

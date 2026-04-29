@@ -16,7 +16,7 @@ interface ReportWelcomeSectionProps {
   isKnowledgeSearch: boolean;
   setIsKnowledgeSearch: (v: boolean) => void;
   inputValue: string;
-  setInputValue: React.Dispatch<React.SetStateAction<string>>;
+  setInputValue: (value: string, inputKey?: string) => void;
   onSendMessage: () => void;
   handlePauseResume: () => void;
   isLoading: boolean;
@@ -41,6 +41,7 @@ interface ReportWelcomeSectionProps {
   modelName: string;
   richTemplate: TemplatePart[] | undefined;
   setRichTemplate: React.Dispatch<React.SetStateAction<TemplatePart[] | undefined>>;
+  isFaqVisible: boolean;
 }
 
 const ReportWelcomeSection: React.FC<ReportWelcomeSectionProps> = ({
@@ -73,6 +74,7 @@ const ReportWelcomeSection: React.FC<ReportWelcomeSectionProps> = ({
   modelName,
   richTemplate,
   setRichTemplate,
+  isFaqVisible,
 }) => (
   <ReportWelcomeContainer totalSidebarOffset={totalSidebarOffset}>
     <ReportWelcomeContent>
@@ -91,7 +93,7 @@ const ReportWelcomeSection: React.FC<ReportWelcomeSectionProps> = ({
           isKnowledgeSearch={isKnowledgeSearch}
           setIsKnowledgeSearch={setIsKnowledgeSearch}
           value={inputValue}
-          onChange={(value) => setInputValue(value)}
+          onChange={setInputValue}
           onPressEnter={onSendMessage}
           onButtonClick={onSendMessage}
           onPause={handlePauseResume}
@@ -116,6 +118,8 @@ const ReportWelcomeSection: React.FC<ReportWelcomeSectionProps> = ({
           modelName={modelName}
           showReport={true}
           richTemplate={richTemplate}
+          setRichTemplate={setRichTemplate}
+          isFaqVisible={isFaqVisible}
         />
       </InputWrapper>
       <ReportTypeButtons

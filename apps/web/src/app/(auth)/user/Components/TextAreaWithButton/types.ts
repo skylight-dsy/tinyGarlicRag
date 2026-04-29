@@ -21,7 +21,7 @@ export interface UploadedFile {
 
 export interface TextAreaWithButtonProps {
   value: string;
-  onChange: (e: string) => void;
+  onChange: (e: string, inputKey?: string) => void;
   onPressEnter: () => void;
   onButtonClick: () => void;
   onPause: () => void;
@@ -50,4 +50,6 @@ export interface TextAreaWithButtonProps {
   modelName: string;
   showReport: boolean;
   richTemplate?: TemplatePart[];
+  setRichTemplate: React.Dispatch<React.SetStateAction<TemplatePart[] | undefined>>;
+  isFaqVisible: boolean;
 }

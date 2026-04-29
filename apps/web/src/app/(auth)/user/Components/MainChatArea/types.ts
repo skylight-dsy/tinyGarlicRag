@@ -76,7 +76,7 @@ export interface Callbacks {
   setSelectedConversationId: React.Dispatch<React.SetStateAction<string | null>>;
   setSelectedKnowledgeBase: React.Dispatch<React.SetStateAction<number | null>>;
   setIsKnowledgeSearch: (isSearch: boolean) => void;
-  setInputValue: React.Dispatch<React.SetStateAction<string>>;
+  setInputValue: (value: string, inputKey?: string) => void;
   setHoveredCodeBlock: (index: number | null) => void;
   setUploadedFiles: React.Dispatch<React.SetStateAction<any[]>>;
   setMessages: React.Dispatch<React.SetStateAction<Map<string, Message[]>>>;

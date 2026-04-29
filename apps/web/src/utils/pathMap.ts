@@ -33,6 +33,7 @@ export const pathMap = new Map<string, string>([
   ["knowledge.retrievalTest","检索测试"],
   ["knowledge.getKnowledgeBasePublishStatus","查询智能体发布状态"],
   ["knowledge.togglePublishKnowledgeBase","发布或取消发布智能体"],
+  ["knowledge.getReportKnowledgeBaseId","获取智慧报告智能体ID"],
   ["statistics.getNewConversationsCount","获取新增对话数"],
   ["statistics.getActiveUsersCountByDay","按日期获取每日活跃用户数"],
   ["statistics.getOnlineUsersCount","获取当前在线用户"],

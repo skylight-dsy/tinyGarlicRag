@@ -207,11 +207,6 @@ const MainChatArea: React.FC<MainChatAreaProps> = ({
     if (fullReportVisible) setCanGenerateReport(false);
   }, [fullReportVisible]);
 
-  // 开始对话后清空快捷模板，避免新建对话时残留
-  useEffect(() => {
-    if (!isFaqVisible) setRichTemplate(undefined);
-  }, [isFaqVisible]);
-
   return (
     <ChatContainer>
       {/* 智慧报告欢迎页面 */}
@@ -246,6 +241,7 @@ const MainChatArea: React.FC<MainChatAreaProps> = ({
           modelName={modelName}
           richTemplate={richTemplate}
           setRichTemplate={setRichTemplate}
+          isFaqVisible={isFaqVisible}
         />
       )}
 
@@ -410,7 +406,7 @@ const MainChatArea: React.FC<MainChatAreaProps> = ({
               isKnowledgeSearch={isKnowledgeSearch}
               setIsKnowledgeSearch={setIsKnowledgeSearch}
               value={inputValue}
-              onChange={(value) => setInputValue(value)}
+              onChange={setInputValue}
               onPressEnter={() => handleSendMessage(inputValue, 0, selectedConversationId)}
               onButtonClick={() => handleSendMessage(inputValue, 0, selectedConversationId)}
               onPause={handlePauseResume}
@@ -435,6 +431,8 @@ const MainChatArea: React.FC<MainChatAreaProps> = ({
               modelName={modelName}
               showReport={showReport}
               richTemplate={richTemplate}
+              setRichTemplate={setRichTemplate}
+              isFaqVisible={isFaqVisible}
             />
           )}
         </StickyInputContainer>

@@ -14,6 +14,7 @@ import { getKnowledgeBaseCoverImages } from "./getKnowledgeBaseCoverImages";
 import { getKnowledgeBaseDocuments } from "./getKnowledgeBaseDocuments";
 import { getLLMSettings } from "./getKnowledgeLmmset";
 import { getKnowledgeBasePermission } from "./getKnowledgePression";
+import { getReportKnowledgeBaseId } from "./getReportKnowledgeBaseId";
 import { getUserConversation } from "./getUserConversation";
 import { getKnowledgeBaseQuestions } from "./getUserQuestion";
 import { getUserSatisfaction } from "./getUserSatisfactionRate";
@@ -57,4 +58,5 @@ export const knowledge = router({
   getKnowledgeBaseCoverImage,
   checkReportAccess,
   getKnowledgeBaseCoverImages,
+  getReportKnowledgeBaseId,
 });

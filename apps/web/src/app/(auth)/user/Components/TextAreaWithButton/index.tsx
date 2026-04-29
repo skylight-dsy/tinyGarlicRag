@@ -2,6 +2,7 @@ import { PauseCircleOutlined } from "@ant-design/icons";
 import { message, Tooltip, Upload } from "antd";
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { SendIcon, UploadIcon } from "src/icons/tinyGarlicIcon";
+import { trpc } from "src/server/trpc/api";
 import { useUserStore } from "src/store/userStore";
 import { uploadAndParseGetContentUrl } from "src/utils/fetchUrls";
 
@@ -45,6 +46,8 @@ const TextAreaWithButton: React.FC<TextAreaWithButtonProps> = ({
   modelName,
   showReport,
   richTemplate,
+  setRichTemplate,
+  isFaqVisible,
 }) => {
   const [internalValue, setInternalValue] = useState(value);
   const [_richValue, setRichValue] = useState("");
@@ -80,6 +83,9 @@ const TextAreaWithButton: React.FC<TextAreaWithButtonProps> = ({
 
   const selectValue = currentConversation?.llmId || modelName;
 
+  const { data } = trpc.knowledge.getReportKnowledgeBaseId.useQuery();
+  const reportKbId = data?.data;
+
   useEffect(() => {
     if (!modelName && selectOptions.length > 0) {
       const saved = localStorage.getItem("xiaosuan_preferred_model");
@@ -113,6 +119,29 @@ const TextAreaWithButton: React.FC<TextAreaWithButtonProps> = ({
       prevValueRef.current = value;
     }
   }, [value, showReport, selectedConversationId, richTemplate]);
+
+  // 开始对话后清空快捷模板与文本，避免新建对话时残留
+  useEffect(() => {
+    if (!isFaqVisible) {
+      setRichTemplate(undefined);
+      onChange("", "none-none");
+      onChange("", `${reportKbId}-none`);
+    }
+  }, [isFaqVisible]);
+
+  // 切换大模型或智慧报告时清空
+  useEffect(() => {
+    if (!selectedConversationId) {
+      setRichTemplate(undefined);
+      if (!selectedKnowledgeBase) {
+        onChange("", `${reportKbId}-none`);
+        richEditableRef.current?.clear();
+      } else if (selectedKnowledgeBase === reportKbId) {
+        onChange("", "none-none");
+        richEditableRef.current?.reset();
+      }
+    }
+  }, [selectedKnowledgeBase, selectedConversationId]);
 
   const handleRichValueChange = (newValue: string) => {
     setRichValue(newValue);
