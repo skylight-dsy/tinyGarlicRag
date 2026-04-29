@@ -142,6 +142,14 @@ const MainChatArea: React.FC<MainChatAreaProps> = ({
   const currentMessages = getMessages(selectedConversationId, messages);
   const showLoadingOverlay = isConversationLoading && currentMessages.length === 0;
 
+  // 切换对话时计算一次底部距离
+  useEffect(() => {
+    const el = scrollContainerRef.current;
+    if (!el) return;
+    const distFromBottom = el.scrollHeight - el.scrollTop - el.clientHeight;
+    setShowScrollBtn(distFromBottom > 150);
+  }, [selectedKnowledgeBase, selectedConversationId]);
+
   const handleFeedback = (query: string, answer: string, feedback: number) => {
     if (!selectedKnowledgeBase) {
       antMessage.success("反馈成功");
