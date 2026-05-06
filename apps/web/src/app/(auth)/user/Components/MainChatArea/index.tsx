@@ -69,6 +69,7 @@ const MainChatArea: React.FC<MainChatAreaProps> = ({
     canGenerateReport,
     sidebarWidth,
     isConversationLoading,
+    contextCutoffMap,
   } = state;
 
   const { titleColor, fontColor, textColor, iconColor, buttonColor, showReport } = ui;
@@ -83,6 +84,7 @@ const MainChatArea: React.FC<MainChatAreaProps> = ({
     handleSendMessage,
     handlePauseResume,
     handleNewConversation,
+    handleClearContext,
     handleSetUploadResult,
     handleDeleteFile,
     handleChangeConversationModel,
@@ -141,6 +143,7 @@ const MainChatArea: React.FC<MainChatAreaProps> = ({
 
   const currentMessages = getMessages(selectedConversationId, messages);
   const showLoadingOverlay = isConversationLoading && currentMessages.length === 0;
+  const currentContextCutoff = contextCutoffMap.get(selectedConversationId || "") ?? 0;
 
   // 切换对话时计算一次底部距离
   useEffect(() => {
@@ -356,6 +359,7 @@ const MainChatArea: React.FC<MainChatAreaProps> = ({
               setFullReportContent={setFullReportContent}
               updateMessages={updateMessages}
               selectedConversationId={selectedConversationId || ""}
+              contextCutoff={currentContextCutoff}
             />
           )}
         </div>
@@ -441,6 +445,7 @@ const MainChatArea: React.FC<MainChatAreaProps> = ({
               richTemplate={richTemplate}
               setRichTemplate={setRichTemplate}
               isFaqVisible={isFaqVisible}
+              onClearContext={() => handleClearContext(selectedConversationId)}
             />
           )}
         </StickyInputContainer>

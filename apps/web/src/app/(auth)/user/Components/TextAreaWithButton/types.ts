@@ -52,4 +52,5 @@ export interface TextAreaWithButtonProps {
   richTemplate?: TemplatePart[];
   setRichTemplate: React.Dispatch<React.SetStateAction<TemplatePart[] | undefined>>;
   isFaqVisible: boolean;
+  onClearContext?: () => void;
 }

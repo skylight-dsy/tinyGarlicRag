@@ -115,6 +115,37 @@ export const UploadButton = styled(Button)<{ $isSending?: boolean }>`
   top: ${(props) => (props.$isSending ? "5px" : "0")};
 `;
 
+export const ClearContextButton = styled(Button)<{ $isSending?: boolean }>`
+  &&& {
+    color: #595959;
+    background-color: transparent;
+    border: 1px solid #d9d9d9;
+    border-radius: 15px;
+    font-size: 12px;
+    height: 28px;
+    padding: 0 12px;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    transition: color 0.18s, border-color 0.18s, background-color 0.18s;
+    position: relative;
+    top: ${(props) => (props.$isSending ? "5px" : "0")};
+
+    &:hover:not(:disabled) {
+      color: #4A82EA;
+      border-color: #4A82EA;
+      background-color: #fff;
+    }
+
+    &:disabled {
+      color: #bfbfbf;
+      border-color: #f0f0f0;
+      background-color: transparent;
+      cursor: not-allowed;
+    }
+  }
+`;
+
 export const SendButton = styled.button`
   &&& {
     color: #4a82ea;

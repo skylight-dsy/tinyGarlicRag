@@ -37,6 +37,7 @@ export interface StateProps {
   canGenerateReport: boolean;
   sidebarWidth: number;
   isConversationLoading: boolean;
+  contextCutoffMap: Map<string, number>;
 }
 
 export interface Callbacks {
@@ -49,6 +50,7 @@ export interface Callbacks {
   handleSendMessage: (text: string, temp: number, conversationId: string | null) => void;
   handlePauseResume: () => void;
   handleNewConversation: () => void;
+  handleClearContext: (conversationId: string | null) => void;
   handleSetUploadResult: (text: string, index: number) => void;
   handleDeleteFile: (index: number) => void;
   handleChangeConversationModel: (params: {

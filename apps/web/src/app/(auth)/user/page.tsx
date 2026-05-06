@@ -243,6 +243,19 @@ export default function UserPage() {
     }
   }, [chatState.isProcessing]);
 
+  const handleClearContext = useCallback((conversationId: string | null) => {
+    if (!conversationId) {
+      antMessage.warning("请先选择一个会话");
+      return;
+    }
+    const current = chatState.messages.get(conversationId) || [];
+    if (current.length === 0) {
+      antMessage.info("当前会话暂无上下文可清除");
+      return;
+    }
+    chatState.setContextCutoff(conversationId, current.length);
+  }, [chatState.messages, chatState.setContextCutoff]);
+
   const handlePauseResume = useCallback((conversationId?: string) => {
     const convId = conversationId || chatState.selectedConversationId;
     if (!convId) return;
@@ -467,6 +480,7 @@ export default function UserPage() {
     sidebarWidth: chatState.sidebarWidth,
     // ✅ 使用重命名后的 isHistoryLoading
     isConversationLoading: isHistoryLoading,
+    contextCutoffMap: chatState.contextCutoffMap,
   }), [
     chatState.isFaqVisible,
     chatState.isKnowledgeSearch,
@@ -498,6 +512,7 @@ export default function UserPage() {
     chatState.sidebarWidth,
     // ✅ 使用重命名后的 isHistoryLoading
     isHistoryLoading,
+    chatState.contextCutoffMap,
   ]);
 
   const callbacksProps = useMemo(() => ({
@@ -510,6 +525,7 @@ export default function UserPage() {
     handleSendMessage,
     handlePauseResume,
     handleNewConversation,
+    handleClearContext,
     handleSetUploadResult,
     handleDeleteFile,
     handleChangeConversationModel,
@@ -537,6 +553,7 @@ export default function UserPage() {
     handleSendMessage,
     handlePauseResume,
     handleNewConversation,
+    handleClearContext,
     handleSetUploadResult,
     handleDeleteFile,
     handleChangeConversationModel,

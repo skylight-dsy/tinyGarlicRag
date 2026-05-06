@@ -44,6 +44,7 @@ interface MessageListContainerProps {
   onKbChange?: (chapterIdx: number, kbId: string, checked: boolean) => void;
   updateMessages: (conversationId: string, newMessages: Message[]) => void;
   selectedConversationId: string;
+  contextCutoff?: number;
 }
 
 const MessageListContainer: React.FC<MessageListContainerProps> = ({
@@ -70,6 +71,7 @@ const MessageListContainer: React.FC<MessageListContainerProps> = ({
   onKbChange,
   updateMessages,
   selectedConversationId,
+  contextCutoff = 0,
 }) => {
   // 当前编辑框index
   const [editIndex, setEditIndex] = useState<number | null>(null);
@@ -288,9 +290,16 @@ const MessageListContainer: React.FC<MessageListContainerProps> = ({
         isReportFile = true;
       }
 
+      // 在上下文 cutoff 处渲染分隔线（cutoff 之前的消息不会作为上下文发给大模型）
+      const showContextDivider =
+        contextCutoff > 0 && contextCutoff === index && contextCutoff < messages.length;
+
       if (message.report) {
         return (
           <div key={`report-${index}`}>
+            {showContextDivider && (
+              <ContextClearedDivider key={`divider-${index}`}>上下文已清除</ContextClearedDivider>
+            )}
             <ReportOutlineCard
               report={message.report}
               id={message.id ?? 0}
@@ -308,6 +317,7 @@ const MessageListContainer: React.FC<MessageListContainerProps> = ({
           onMouseEnter={() => setHoveredMessageIndex(index)}
           onMouseLeave={() => setHoveredMessageIndex(null)}
         >
+          {showContextDivider && <ContextClearedDivider>上下文已清除</ContextClearedDivider>}
           <ListItem
             style={{
               justifyContent: message.sender === "user" ? "flex-end" : "flex-start",
@@ -383,6 +393,7 @@ const MessageListContainer: React.FC<MessageListContainerProps> = ({
       onKbChange,
       fullReportLoading,
       handleReportChange,
+      contextCutoff,
     ],
   );
 
@@ -468,6 +479,40 @@ const MessageContainer = styled.div<{ $fullReportVisible?: boolean; $showReport?
 const ListItem = styled(List.Item)`
   & > .ant-list-item {
     border: none;
+  }
+`;
+
+const ContextClearedDivider = styled.div`
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 20px 0 12px;
+  color: #9aa3b0;
+  font-size: 12px;
+  user-select: none;
+
+  &::before,
+  &::after {
+    content: "";
+    flex: 1;
+    height: 1px;
+    background: linear-gradient(
+      to right,
+      transparent,
+      #d9dde4 20%,
+      #d9dde4 80%,
+      transparent
+    );
+  }
+
+  &::after {
+    background: linear-gradient(
+      to left,
+      transparent,
+      #d9dde4 20%,
+      #d9dde4 80%,
+      transparent
+    );
   }
 `;
 

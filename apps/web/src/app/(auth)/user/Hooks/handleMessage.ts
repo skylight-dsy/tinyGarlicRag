@@ -38,6 +38,10 @@ export interface HandleSendMessageDeps {
     getAbortController: (conversationId: string) => AbortController | null;
     setAbortController: (conversationId: string, controller: AbortController | null) => void;
 
+    // 上下文 cutoff：小于该下标的历史消息不会作为上下文发给大模型
+    getContextCutoff: (conversationId: string) => number;
+    setContextCutoff: (conversationId: string, cutoffIndex: number) => void;
+
     isFaqVisible: boolean;
     setIsFaqVisible: Dispatch<SetStateAction<boolean>>;
     isSidebarCollapsed: boolean;
@@ -311,7 +315,13 @@ export async function handleMessage(
     chatState.selectedKnowledgeBase,
   );
 
-  const history: History[] = currentMessages
+  // 应用上下文 cutoff：用户若点击过「清除上下文记忆」，则仅把 cutoff 之后新增的消息作为上下文
+  const contextCutoff = chatState.getContextCutoff(currentConversationId);
+  const effectiveMessages = contextCutoff > 0
+    ? currentMessages.slice(contextCutoff)
+    : currentMessages;
+
+  const history: History[] = effectiveMessages
     .filter((msg: any) => msg.sender !== "loading")
     .map((msg: any) => ({
       role: msg.sender === "user" ? "user" : "assistant",

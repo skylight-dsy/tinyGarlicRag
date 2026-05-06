@@ -1,5 +1,5 @@
-import { PauseCircleOutlined } from "@ant-design/icons";
-import { message, Tooltip, Upload } from "antd";
+import { ClearOutlined, PauseCircleOutlined } from "@ant-design/icons";
+import { message, Modal, Tooltip, Upload } from "antd";
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { SendIcon, UploadIcon } from "src/icons/tinyGarlicIcon";
 import { trpc } from "src/server/trpc/api";
@@ -13,6 +13,7 @@ import { useFileUpload } from "./hooks/useFileUpload";
 import { useModelOptions } from "./hooks/useModelOptions";
 import {
   ButtonContainer,
+  ClearContextButton,
   Container,
   RightButtonGroup,
   SendButton,
@@ -48,6 +49,7 @@ const TextAreaWithButton: React.FC<TextAreaWithButtonProps> = ({
   richTemplate,
   setRichTemplate,
   isFaqVisible,
+  onClearContext,
 }) => {
   const [internalValue, setInternalValue] = useState(value);
   const [_richValue, setRichValue] = useState("");
@@ -215,6 +217,22 @@ const TextAreaWithButton: React.FC<TextAreaWithButtonProps> = ({
 
   const isUploadDisabled = modelName === "MedSeek-o1-72B" || isKnowledgeSearch;
 
+  // 清除上下文记忆：会话历史仍在界面保留，但下一次发送给大模型的上下文不再包含之前消息
+  const canClearContext = !!selectedConversationId && !!onClearContext;
+  const handleClearContextClick = () => {
+    if (!canClearContext) return;
+    Modal.confirm({
+      title: "清除上下文记忆",
+      content: "清除后，会话历史仍保留在界面中，但下一次发送给大模型的消息将不再包含之前的对话内容。确定继续吗？",
+      okText: "确定清除",
+      cancelText: "取消",
+      onOk: () => {
+        onClearContext?.();
+        message.success("上下文记忆已清除，下一次对话将重新开始");
+      },
+    });
+  };
+
   return (
     <Container $isDarkMode={false}>
       <FileUploadList files={uploadedFiles} onDelete={handleDeleteFile} />
@@ -256,6 +274,18 @@ const TextAreaWithButton: React.FC<TextAreaWithButtonProps> = ({
         />
 
         <RightButtonGroup>
+          <Tooltip title={canClearContext ? "清除上下文记忆" : "当前无可清除的上下文"}>
+            <span>
+              <ClearContextButton
+                disabled={!canClearContext}
+                $isSending={isSending}
+                onClick={handleClearContextClick}
+                icon={<ClearOutlined />}
+              >
+                清除上下文
+              </ClearContextButton>
+            </span>
+          </Tooltip>
           {!showReport && (
             <Tooltip
               title={

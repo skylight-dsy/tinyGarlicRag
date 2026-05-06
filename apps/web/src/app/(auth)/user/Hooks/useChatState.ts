@@ -109,6 +109,25 @@ export function useChatState() {
 
   const isPausedRef = (conversationId: string) => pausedRefMap.current.get(conversationId) ?? false;
 
+  // ========== 按会话ID存储上下文 cutoff 下标 ==========
+  // cutoff 表示「有效上下文的起始下标」，小于 cutoff 的历史消息不会作为上下文发给大模型
+  const [contextCutoffMap, setContextCutoffMap] = useState<Map<string, number>>(new Map());
+
+  const getContextCutoff = (conversationId: string) =>
+    contextCutoffMap.get(conversationId) ?? 0;
+
+  const setContextCutoff = (conversationId: string, cutoffIndex: number) => {
+    setContextCutoffMap((prev) => {
+      const next = new Map(prev);
+      if (cutoffIndex > 0) {
+        next.set(conversationId, cutoffIndex);
+      } else {
+        next.delete(conversationId);
+      }
+      return next;
+    });
+  };
+
   // ========== 按会话ID存储 AbortController ==========
   const abortControllerMap = useRef<Map<string, AbortController>>(new Map());
 
@@ -211,6 +230,11 @@ export function useChatState() {
     getAbortController,
     setAbortController,
     abortControllerMap,
+
+    // 按会话ID的上下文 cutoff
+    contextCutoffMap,
+    getContextCutoff,
+    setContextCutoff,
 
     // 保留旧的（兼容性）
     abortControllerRef,
