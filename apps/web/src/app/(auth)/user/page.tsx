@@ -21,6 +21,7 @@ import { getMessages } from "src/utils/chat/findChat";
 import { createGlobalStyle } from "styled-components";
 
 import MainChatArea from "./Components/MainChatArea";
+import { useModelOptions } from "./Components/TextAreaWithButton/hooks/useModelOptions";
 import { handleMessage } from "./Hooks/handleMessage";
 import { useChatState } from "./Hooks/useChatState";
 import { useConversationActions } from "./Hooks/useConversationActions";
@@ -33,6 +34,18 @@ export default function UserPage() {
   const sidebarRef = useRef<{ handleKnowledgeBaseClick: (id: number) => void }>(null);
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const { username, envVariables } = useUserStore();
+
+  const { selectOptions, getDefaultModelValue } = useModelOptions({
+    envVariables,
+    selectedKnowledgeBase: chatState.selectedKnowledgeBase,
+    modelName: chatState.modelName,
+    showReport: chatState.showReport,
+  });
+
+  const setAvailablePreferredModel = (value: string) => {
+    const model = value && selectOptions.some((o) => o.value === value) ? value : getDefaultModelValue();
+    chatState.setModelName(model);
+  };
 
   // ✅ 重命名为 isHistoryLoading，避免与 chatState.isConversationLoading 冲突
   const {
@@ -109,25 +122,21 @@ export default function UserPage() {
         chatState.setShowChatWithAgent(false);
         chatState.setFullReportVisible(false);
         chatState.setIsKnowledgeSearch(false);
+        setAvailablePreferredModel(chatState.reportPreferredModel);
+      } else {
+        setAvailablePreferredModel(chatState.agentPreferredModel);
       }
-      const savedModel = typeof window !== "undefined"
-        ? localStorage.getItem("xiaosuan_preferred_model")
-        : null;
-      if (!savedModel) chatState.setModelName(envVariables.LLM_V3 ?? "");
       if (chatState.selectedConversationId) {
         chatState.setIsFaqVisible(false);
       } else {
         chatState.setIsFaqVisible(true);
       }
     } else {
-      if (envVariables.MODEL_V3) {
-        const savedModel = typeof window !== "undefined"
-          ? localStorage.getItem("xiaosuan_preferred_model")
-          : null;
-        if (!savedModel) chatState.setModelName(envVariables.MODEL_V3);
-      }
+      setAvailablePreferredModel(chatState.xiaosuanPreferredModel);
     }
-  }, [chatState.selectedKnowledgeBase]);
+  }, [chatState.selectedKnowledgeBase, chatState.reportPreferredModel,
+    chatState.agentPreferredModel, chatState.xiaosuanPreferredModel,
+  ]);
 
   const scrollToBottom = useCallback(() => {
     requestAnimationFrame(() => {
@@ -387,23 +396,23 @@ export default function UserPage() {
     chatState.setCanGenerateReport]);
 
   const handleKnowledgeBaseChange = useCallback((id: number | null) => {
-    const savedModel = typeof window !== "undefined"
-      ? localStorage.getItem("xiaosuan_preferred_model")
-      : null;
     if (id !== null) {
-      if (!savedModel) chatState.setModelName(envVariables?.LLM_V3 ?? "");
       if (chatState.knowledgeBases.find((kb) => kb.id === id)?.name === "智慧报告") {
         chatState.setShowReport(true);
+        setAvailablePreferredModel(chatState.reportPreferredModel);
       } else {
         chatState.setShowReport(false);
+        setAvailablePreferredModel(chatState.agentPreferredModel);
       }
     } else {
-      if (!savedModel) chatState.setModelName(envVariables.MODEL_V3 ?? "");
+      setAvailablePreferredModel(chatState.xiaosuanPreferredModel);
     }
     chatState.setSelectedKnowledgeBase(id);
   }, [chatState.knowledgeBases,
     chatState.setModelName,
     chatState.setShowReport, chatState.setSelectedKnowledgeBase,
+    chatState.reportPreferredModel, chatState.agentPreferredModel,
+    chatState.xiaosuanPreferredModel,
     envVariables]);
 
   const handleSendEdited = useCallback((text: string) => {
@@ -480,6 +489,11 @@ export default function UserPage() {
     sidebarWidth: chatState.sidebarWidth,
     // ✅ 使用重命名后的 isHistoryLoading
     isConversationLoading: isHistoryLoading,
+    preferredModel: {
+      xiaosuan: chatState.xiaosuanPreferredModel,
+      agent: chatState.agentPreferredModel,
+      report: chatState.reportPreferredModel,
+    },
     contextCutoffMap: chatState.contextCutoffMap,
   }), [
     chatState.isFaqVisible,
@@ -543,6 +557,11 @@ export default function UserPage() {
     setFullReportContent: chatState.setFullReportContent,
     setFullReportVisible: chatState.setFullReportVisible,
     setCanGenerateReport: chatState.setCanGenerateReport,
+    setPreferredModel: {
+      xiaosuan: chatState.setXiaosuanPreferredModel,
+      agent: chatState.setAgentPreferredModel,
+      report: chatState.setReportPreferredModel,
+    },
   }), [
     handleViewDetails,
     handleSendEdited,
@@ -574,22 +593,24 @@ export default function UserPage() {
   ]);
 
   const handleNewConversationCallback = useCallback((kbId: number) => {
+    console.log("chatState", chatState);
     chatState.setSelectedKnowledgeBase(kbId);
     chatState.setSelectedConversationId(null);
     chatState.setFullReportVisible(false);
-    const saved = typeof window !== "undefined"
-      ? localStorage.getItem("xiaosuan_preferred_model")
-      : null;
-    if (!saved) {
-      if (chatState.selectedKnowledgeBase !== null) {
-        chatState.setModelName(envVariables.LLM_V3 ?? "");
+    if (chatState.selectedKnowledgeBase !== null) {
+      if (chatState.knowledgeBases.find((kb) => kb.id === kbId)?.name === "智慧报告") {
+        setAvailablePreferredModel(chatState.reportPreferredModel);
       } else {
-        chatState.setModelName(envVariables.MODEL_V3 ?? "");
+        setAvailablePreferredModel(chatState.agentPreferredModel);
       }
+    } else {
+      setAvailablePreferredModel(chatState.xiaosuanPreferredModel);
     }
   }, [chatState.setSelectedKnowledgeBase, chatState.setSelectedConversationId,
     chatState.setFullReportVisible, chatState.setModelName,
-    chatState.selectedKnowledgeBase, envVariables]);
+    chatState.selectedKnowledgeBase, chatState.reportPreferredModel,
+    chatState.agentPreferredModel, chatState.xiaosuanPreferredModel,
+    envVariables]);
 
   return (
     <Layout

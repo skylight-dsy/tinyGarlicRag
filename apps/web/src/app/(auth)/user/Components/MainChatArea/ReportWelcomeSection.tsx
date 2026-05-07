@@ -41,6 +41,16 @@ interface ReportWelcomeSectionProps {
   modelName: string;
   richTemplate: TemplatePart[] | undefined;
   setRichTemplate: React.Dispatch<React.SetStateAction<TemplatePart[] | undefined>>;
+  preferredModel: {
+    xiaosuan: string;
+    agent: string;
+    report: string;
+  };
+  setPreferredModel: {
+    xiaosuan: React.Dispatch<React.SetStateAction<string>>;
+    agent: React.Dispatch<React.SetStateAction<string>>;
+    report: React.Dispatch<React.SetStateAction<string>>;
+  }
   isFaqVisible: boolean;
 }
 
@@ -74,6 +84,8 @@ const ReportWelcomeSection: React.FC<ReportWelcomeSectionProps> = ({
   modelName,
   richTemplate,
   setRichTemplate,
+  preferredModel,
+  setPreferredModel,
   isFaqVisible,
 }) => (
   <ReportWelcomeContainer totalSidebarOffset={totalSidebarOffset}>
@@ -118,6 +130,8 @@ const ReportWelcomeSection: React.FC<ReportWelcomeSectionProps> = ({
           modelName={modelName}
           showReport={true}
           richTemplate={richTemplate}
+          preferredModel={preferredModel}
+          setPreferredModel={setPreferredModel}
           setRichTemplate={setRichTemplate}
           isFaqVisible={isFaqVisible}
         />

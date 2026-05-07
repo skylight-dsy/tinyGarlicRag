@@ -50,6 +50,16 @@ export interface TextAreaWithButtonProps {
   modelName: string;
   showReport: boolean;
   richTemplate?: TemplatePart[];
+  preferredModel: {
+    xiaosuan: string;
+    agent: string;
+    report: string;
+  };
+  setPreferredModel: {
+    xiaosuan: React.Dispatch<React.SetStateAction<string>>;
+    agent: React.Dispatch<React.SetStateAction<string>>;
+    report: React.Dispatch<React.SetStateAction<string>>;
+  }
   setRichTemplate: React.Dispatch<React.SetStateAction<TemplatePart[] | undefined>>;
   isFaqVisible: boolean;
   onClearContext?: () => void;

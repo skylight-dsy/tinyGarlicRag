@@ -143,6 +143,30 @@ export function useChatState() {
     }
   };
 
+  const [xiaosuanPreferredModel, setXiaosuanPreferredModel] = useState<string>(
+    localStorage.getItem("xiaosuan_preferred_model") ??
+    envVariables.MODEL_V3 ?? "");
+
+  useEffect(() => {
+    localStorage.setItem("xiaosuan_preferred_model", xiaosuanPreferredModel);
+  }, [xiaosuanPreferredModel]);
+
+  const [agentPreferredModel, setAgentPreferredModel] = useState<string>(
+    localStorage.getItem("agent_preferred_model") ??
+    envVariables.LLM_V3 ?? "");
+
+  useEffect(() => {
+    localStorage.setItem("agent_preferred_model", agentPreferredModel);
+  }, [agentPreferredModel]);
+
+  const [reportPreferredModel, setReportPreferredModel] = useState<string>(
+    localStorage.getItem("report_preferred_model") ??
+    envVariables.LLM_V3 ?? "");
+
+  useEffect(() => {
+    localStorage.setItem("report_preferred_model", reportPreferredModel);
+  }, [reportPreferredModel]);
+
   // ========== 其他状态保持不变 ==========
   const [isFaqVisible, setIsFaqVisible] = useState(true);
   const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(false);
@@ -157,13 +181,7 @@ export function useChatState() {
   const [showChatWithAgent, setShowChatWithAgent] = useState(false);
   const [isConversationSidebarVisible, setIsConversationSidebarVisible] = useState(false);
   const [isKnowledgeSearch, setIsKnowledgeSearch] = useState(false);
-  const [modelName, setModelName] = useState<string>(() => {
-    if (typeof window !== "undefined") {
-      const saved = localStorage.getItem("xiaosuan_preferred_model");
-      if (saved) return saved;
-    }
-    return envVariables.MODEL_V3 ?? "";
-  });
+  const [modelName, setModelName] = useState<string>(xiaosuanPreferredModel);
   const [expanded, setExpanded] = useState<string | null>(null);
   const [hoveredCodeBlock, setHoveredCodeBlock] = useState<number | null>(null);
   const [isModalVisible, setIsModalVisible] = useState(false);
@@ -196,15 +214,6 @@ export function useChatState() {
       return updated;
     });
   };
-
-  useEffect(() => {
-    if (envVariables.MODEL_V3) {
-      const saved = typeof window !== "undefined"
-        ? localStorage.getItem("xiaosuan_preferred_model")
-        : null;
-      if (!saved) setModelName(envVariables.MODEL_V3);
-    }
-  }, [envVariables.MODEL_V3]);
 
   return {
     inputValue, setInputValue,
@@ -266,5 +275,8 @@ export function useChatState() {
     fullReportVisible, setFullReportVisible,
     canGenerateReport, setCanGenerateReport,
     sidebarWidth,setSidebarWidth,
+    xiaosuanPreferredModel, setXiaosuanPreferredModel,
+    agentPreferredModel, setAgentPreferredModel,
+    reportPreferredModel, setReportPreferredModel,
   };
 }

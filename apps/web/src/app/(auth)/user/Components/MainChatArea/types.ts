@@ -37,6 +37,11 @@ export interface StateProps {
   canGenerateReport: boolean;
   sidebarWidth: number;
   isConversationLoading: boolean;
+  preferredModel: {
+    xiaosuan: string;
+    agent: string;
+    report: string;
+  };
   contextCutoffMap: Map<string, number>;
 }
 
@@ -86,6 +91,11 @@ export interface Callbacks {
   setFullReportContent: React.Dispatch<React.SetStateAction<string>>;
   setFullReportVisible: React.Dispatch<React.SetStateAction<boolean>>;
   setCanGenerateReport: React.Dispatch<React.SetStateAction<boolean>>;
+  setPreferredModel: {
+    xiaosuan: React.Dispatch<React.SetStateAction<string>>;
+    agent: React.Dispatch<React.SetStateAction<string>>;
+    report: React.Dispatch<React.SetStateAction<string>>;
+  }
 }
 
 export interface MainChatAreaProps {

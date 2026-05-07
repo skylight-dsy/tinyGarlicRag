@@ -62,6 +62,8 @@ const TextAreaWithButton: React.FC<TextAreaWithButtonProps> = ({
   modelName,
   showReport,
   richTemplate,
+  preferredModel,
+  setPreferredModel,
   setRichTemplate,
   isFaqVisible,
   onClearContext,
@@ -105,11 +107,22 @@ const TextAreaWithButton: React.FC<TextAreaWithButtonProps> = ({
 
   useEffect(() => {
     if (!modelName && selectOptions.length > 0) {
-      const saved = localStorage.getItem("xiaosuan_preferred_model");
-      const preferred = saved && selectOptions.some((o) => o.value === saved)
-        ? saved
+      let currentPreferredModel = "";
+      if (selectedKnowledgeBase) {
+        const kb = knowledgeBases.find((kb) => kb.id === selectedKnowledgeBase);
+        if (kb && kb.name === "智慧报告") {
+          currentPreferredModel = preferredModel.report;
+        } else {
+          currentPreferredModel = preferredModel.agent;
+        }
+      } else {
+        currentPreferredModel = preferredModel.xiaosuan;
+      }
+      const availablePreferredModel = currentPreferredModel &&
+        selectOptions.some((o) => o.value === currentPreferredModel)
+        ? currentPreferredModel
         : getDefaultModelValue();
-      if (preferred) setModelName(preferred);
+      if (availablePreferredModel) setModelName(availablePreferredModel);
     }
   }, [selectOptions, modelName, setModelName, getDefaultModelValue]);
 
@@ -237,7 +250,16 @@ const TextAreaWithButton: React.FC<TextAreaWithButtonProps> = ({
   };
 
   const handleModelChange = (newModelValue: string) => {
-    localStorage.setItem("xiaosuan_preferred_model", newModelValue);
+    if (selectedKnowledgeBase) {
+      const kb = knowledgeBases.find((kb) => kb.id === selectedKnowledgeBase);
+      if (kb && kb.name === "智慧报告") {
+        setPreferredModel.report(newModelValue);
+      } else {
+        setPreferredModel.agent(newModelValue);
+      }
+    } else {
+      setPreferredModel.xiaosuan(newModelValue);
+    }
     setModelName(newModelValue);
     if (selectedConversationId) {
       handleChangeConversationModel({

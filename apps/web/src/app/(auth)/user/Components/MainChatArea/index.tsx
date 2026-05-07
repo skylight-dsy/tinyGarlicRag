@@ -69,6 +69,7 @@ const MainChatArea: React.FC<MainChatAreaProps> = ({
     canGenerateReport,
     sidebarWidth,
     isConversationLoading,
+    preferredModel,
     contextCutoffMap,
   } = state;
 
@@ -102,6 +103,7 @@ const MainChatArea: React.FC<MainChatAreaProps> = ({
     setFullReportContent,
     setFullReportVisible,
     setCanGenerateReport,
+    setPreferredModel,
   } = callbacks;
 
   const isMobile = useIsMobile();
@@ -252,6 +254,8 @@ const MainChatArea: React.FC<MainChatAreaProps> = ({
           modelName={modelName}
           richTemplate={richTemplate}
           setRichTemplate={setRichTemplate}
+          preferredModel={preferredModel}
+          setPreferredModel={setPreferredModel}
           isFaqVisible={isFaqVisible}
         />
       )}
@@ -443,6 +447,8 @@ const MainChatArea: React.FC<MainChatAreaProps> = ({
               modelName={modelName}
               showReport={showReport}
               richTemplate={richTemplate}
+              preferredModel={preferredModel}
+              setPreferredModel={setPreferredModel}
               setRichTemplate={setRichTemplate}
               isFaqVisible={isFaqVisible}
               onClearContext={() => handleClearContext(selectedConversationId)}

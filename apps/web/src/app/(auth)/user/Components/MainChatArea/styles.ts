@@ -4,6 +4,9 @@ export const ScrollFadeWrapper = styled.div`
   position: relative;
   flex: 1;
   min-height: 0;
+  & > :nth-child(1) {
+    padding-top: 40px;
+  }
 
   /* 顶部渐变遮罩 */
   &::before {
@@ -13,7 +16,7 @@ export const ScrollFadeWrapper = styled.div`
     top: 0;
     left: 0;
     right: 0;
-    height: 60px;
+    height: 50px;
     background: linear-gradient(to top, rgba(255, 255, 255, 0) 0%, rgba(255, 255, 255, 0.95) 100%);
     z-index: 1;
   }
