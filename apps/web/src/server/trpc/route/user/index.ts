@@ -8,6 +8,7 @@ import { checkUserIdentityUnique } from "./checkUserIdentityUnique";
 import { deleteUser } from "./deleteUser";
 import { findUserByIdentityAndName } from "./findUserByIdentityAndName";
 import { getCurrentUser } from "./getCurrentUser";
+import { getDeactivatedModelNames } from "./getDeactivatedModelNames";
 import { scheduleKnowledge } from "./getRecommendKnowledge";
 import { getUserAndTopKnowledgeBases } from "./getUserAndTopKnowledgeBases";
 import { getUserKnowledgeBaseConfig } from "./getUserKnowledgeBaseConfig";
@@ -38,6 +39,7 @@ export const user = router({
   getUserAndTopKnowledgeBases,
   findUserByIdentityAndName,
   getUserModels,
+  getDeactivatedModelNames,
   changeUserStatus,
   getCurrentUser,
 });

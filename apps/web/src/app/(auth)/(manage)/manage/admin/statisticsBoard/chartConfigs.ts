@@ -126,15 +126,15 @@ export const buildModelTokenBarChartConfig = (
     tooltip: { trigger: "axis", axisPointer: { type: "shadow" } },
     legend: {
       type: "scroll",
-      orient: "vertical",
-      right: 0,
-      top: "middle",
+      orient: "horizontal",
+      bottom: 0,
+      left: "center",
       textStyle: { fontSize: 11 },
     },
     xAxis: { type: "category", data: stats.map((d) => d.date), axisLabel: { rotate: 45 } },
     yAxis: { type: "value" },
     series: [...seriesData, totalSeries],
     color: [primaryColor, "#91CC75", "#FAC858", "#EE6666", "#73C0DE", "#3BA272", "#FC8452"],
-    grid: { bottom: 60, right: 120 },
+    grid: { bottom: 100, right: 20 },
   };
 };

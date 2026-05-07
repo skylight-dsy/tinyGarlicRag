@@ -35,25 +35,29 @@ export function useModelOptions({
   const { data: userLLMModels } = trpc.user.getUserModels.useQuery({ type: "llm" });
   const { data: userAgentModels } = trpc.user.getUserModels.useQuery({ type: "agent" });
   const { data: userReportModels } = trpc.user.getUserModels.useQuery({ type: "report" });
+  const { data: deactivatedData } = trpc.user.getDeactivatedModelNames.useQuery();
+
+  const deactivatedNames = useMemo(
+    () => new Set(deactivatedData?.names ?? []),
+    [deactivatedData],
+  );
 
   // 基础直接模型选项 - ✅ 修改顺序：MODEL_V3 > MODEL_R1 > LLM_R1
   const baseDirectOptions: OptionType[] = useMemo(() => {
     const options: OptionType[] = [];
 
-    // ✅ MODEL_V3 优先
-    if (envVariables.MODEL_V3) {
+    if (envVariables.MODEL_V3 && !deactivatedNames.has(envVariables.MODEL_V3)) {
       options.push({ value: envVariables.MODEL_V3, label: envVariables.MODEL_V3 });
     }
-    // ✅ MODEL_R1 其次
-    if (envVariables.MODEL_R1) {
+    if (envVariables.MODEL_R1 && !deactivatedNames.has(envVariables.MODEL_R1)) {
       options.push({ value: envVariables.MODEL_R1, label: envVariables.MODEL_R1 });
     }
-    if (envVariables.LLM_R1) {
+    if (envVariables.LLM_R1 && !deactivatedNames.has(envVariables.LLM_R1)) {
       options.push({ value: envVariables.LLM_R1, label: envVariables.LLM_R1 });
     }
 
     return options;
-  }, [envVariables.MODEL_V3, envVariables.MODEL_R1, envVariables.LLM_R1]);
+  }, [envVariables.MODEL_V3, envVariables.MODEL_R1, envVariables.LLM_R1, deactivatedNames]);
 
   // 动态模型选项 (MODEL3 - MODEL10)
   const dynamicModelOptions: OptionType[] = useMemo(() => {
@@ -61,28 +65,25 @@ export function useModelOptions({
     for (let i = 3; i <= 10; i++) {
       const key = `MODEL${i}`;
       const value = envVariables[key];
-      if (value) {
-        options.push({
-          value: value,
-          label: value,
-        });
+      if (value && !deactivatedNames.has(value)) {
+        options.push({ value, label: value });
       }
     }
     return options;
-  }, [envVariables]);
+  }, [envVariables, deactivatedNames]);
 
   // LLM 选项 (所有 LLM_ 开头的)
   const llmOptions: OptionType[] = useMemo(() => {
     const options: OptionType[] = [];
 
     Object.entries(envVariables).forEach(([key, value]) => {
-      if (key.startsWith("LLM_") && value) {
+      if (key.startsWith("LLM_") && value && !deactivatedNames.has(value)) {
         options.push({ value, label: value });
       }
     });
 
     return options;
-  }, [envVariables]);
+  }, [envVariables, deactivatedNames]);
 
   // 用户自定义 LLM 模型
   const userLLMOptions: OptionType[] = useMemo(() => {
