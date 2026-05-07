@@ -40,6 +40,7 @@ export const StyledTextArea = styled(TextArea)<{ $isDarkMode: boolean }>`
 export const ButtonContainer = styled.div`
   display: flex;
   justify-content: space-between;
+  align-items: center;
   width: 100%;
 `;
 
@@ -111,15 +112,31 @@ export const SearchButton = styled(Button)<{ $pressed: boolean; $isDarkMode: boo
 `;
 
 export const UploadButton = styled(Button)<{ $isSending?: boolean }>`
-  position: relative;
-  top: ${(props) => (props.$isSending ? "5px" : "0")};
+  &&& {
+    border: none;
+    position: relative;
+    top: ${(props) => (props.$isSending ? "5px" : "0")};
+  }
+`;
+
+export const TemplateButton = styled(Button)<{ $active?: boolean }>`
+  &:hover {
+    background-color: ${ICON_COLOR_HOVER} !important;
+    color: ${({ $active }) => ($active ? "#4A82EA" : "#595959")} !important;
+  }
+  &.ant-btn.ant-btn-text {
+    border-radius: 15px;
+    color: ${({ $active }) => ($active ? "#4A82EA" : "#595959")};
+    background-color: ${({ $active }) => ($active ? ICON_COLOR : "transparent")};
+    font-size: 12px;
+  }
 `;
 
 export const ClearContextButton = styled(Button)<{ $isSending?: boolean }>`
   &&& {
     color: #595959;
     background-color: transparent;
-    border: 1px solid #d9d9d9;
+    border: none;
     border-radius: 15px;
     font-size: 12px;
     height: 28px;
@@ -127,19 +144,17 @@ export const ClearContextButton = styled(Button)<{ $isSending?: boolean }>`
     display: inline-flex;
     align-items: center;
     gap: 4px;
-    transition: color 0.18s, border-color 0.18s, background-color 0.18s;
+    transition: color 0.18s, background-color 0.18s;
     position: relative;
     top: ${(props) => (props.$isSending ? "5px" : "0")};
 
     &:hover:not(:disabled) {
       color: #4A82EA;
-      border-color: #4A82EA;
-      background-color: #fff;
+      background-color: ${ICON_COLOR_HOVER};
     }
 
     &:disabled {
       color: #bfbfbf;
-      border-color: #f0f0f0;
       background-color: transparent;
       cursor: not-allowed;
     }

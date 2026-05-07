@@ -1,4 +1,4 @@
-import { ClearOutlined, PauseCircleOutlined } from "@ant-design/icons";
+import { ClearOutlined, CodeOutlined, PauseCircleOutlined, TranslationOutlined } from "@ant-design/icons";
 import { message, Modal, Tooltip, Upload } from "antd";
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { SendIcon, UploadIcon } from "src/icons/tinyGarlicIcon";
@@ -8,7 +8,7 @@ import { uploadAndParseGetContentUrl } from "src/utils/fetchUrls";
 
 import { FileUploadList } from "./components/FileUploadList";
 import { ModelSelector } from "./components/ModelSelector";
-import { RichEditableInput, RichEditableInputRef } from "./components/RichEditableInput";
+import { RichEditableInput, RichEditableInputRef, TemplatePart } from "./components/RichEditableInput";
 import { useFileUpload } from "./hooks/useFileUpload";
 import { useModelOptions } from "./hooks/useModelOptions";
 import {
@@ -18,9 +18,24 @@ import {
   RightButtonGroup,
   SendButton,
   StyledTextArea,
+  TemplateButton,
   UploadButton,
 } from "./styles";
 import { TextAreaWithButtonProps } from "./types";
+
+const TRANSLATE_TEMPLATE: TemplatePart[] = [
+  "请将以下内容翻译为",
+  { text: "【目标语言】", highlight: true },
+  "：\n",
+  { text: "【粘贴需要翻译的文字】", highlight: true },
+];
+
+const CODE_TEMPLATE: TemplatePart[] = [
+  "请用",
+  { text: "【编程语言】", highlight: true },
+  "实现以下功能：",
+  { text: "【功能描述】", highlight: true },
+];
 
 const TextAreaWithButton: React.FC<TextAreaWithButtonProps> = ({
   value,
@@ -154,6 +169,23 @@ const TextAreaWithButton: React.FC<TextAreaWithButtonProps> = ({
     }
   };
 
+  const handleTemplateClick = (template: TemplatePart[]) => {
+    if (!selectedConversationId) {
+      setRichTemplate(template);
+    } else {
+      const text = template
+        .map((part) => {
+          if (typeof part === "string") return part;
+          if ("highlight" in part) return part.text ?? "";
+          if ("placeholder" in part) return part.placeholder;
+          return "";
+        })
+        .join("");
+      setInternalValue(text);
+      onChange(text);
+    }
+  };
+
   // 处理发送按钮点击
   const handleSendClick = () => {
     if (isSending) {
@@ -273,8 +305,33 @@ const TextAreaWithButton: React.FC<TextAreaWithButtonProps> = ({
           showReport={showReport}
         />
 
+        {!showReport && (
+          <>
+            <TemplateButton
+              type="text"
+              icon={<TranslationOutlined />}
+              $active={richTemplate === TRANSLATE_TEMPLATE}
+              onClick={() => handleTemplateClick(TRANSLATE_TEMPLATE)}
+            >
+              翻译
+            </TemplateButton>
+            <TemplateButton
+              type="text"
+              icon={<CodeOutlined />}
+              $active={richTemplate === CODE_TEMPLATE}
+              onClick={() => handleTemplateClick(CODE_TEMPLATE)}
+            >
+              编程
+            </TemplateButton>
+          </>
+        )}
+
         <RightButtonGroup>
-          <Tooltip title={canClearContext ? "清除上下文记忆" : "当前无可清除的上下文"}>
+          <Tooltip
+            title={canClearContext ? "清除上下文记忆" : "当前无可清除的上下文"}
+            color="rgba(234, 239, 243, 0.95)"
+            overlayInnerStyle={{ color: "#1f1f1f" }}
+          >
             <span>
               <ClearContextButton
                 disabled={!canClearContext}
@@ -295,6 +352,8 @@ const TextAreaWithButton: React.FC<TextAreaWithButtonProps> = ({
                     ? "推荐智能体激活时不可上传文件"
                     : "上传文件"
               }
+              color="rgba(234, 239, 243, 0.95)"
+              overlayInnerStyle={{ color: "#1f1f1f" }}
             >
               <span>
                 <Upload
