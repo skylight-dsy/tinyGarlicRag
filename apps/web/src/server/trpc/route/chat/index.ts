@@ -20,6 +20,7 @@ import { createReport } from "./createReport";
 import { createReportConversation } from "./createReportConversation";
 import { deleteUserConversationsInKnowledgeBase } from "./deleteChatInKnowledge";
 import { deleteConversation } from "./deleteConversation";
+import { editReportText } from "./editReportText";
 import { sendFeedback } from "./feedback";
 import { generateChapterContent } from "./generateChapterContent";
 import { generateFullReport } from "./generateFullReport";
@@ -92,4 +93,5 @@ export const chat = router({
   getTitleReferences,
   saveSectionReferences,
   saveTitleReferences,
+  editReportText,
 });

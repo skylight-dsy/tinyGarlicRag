@@ -7,6 +7,7 @@ export interface ReportContentPanelProps {
   loadError?: string;
   onRetry?: () => void;
   messageId?: number;
+  modelName?: string;
 }
 
 export interface StreamContentState {

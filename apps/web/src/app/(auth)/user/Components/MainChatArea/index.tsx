@@ -364,6 +364,7 @@ const MainChatArea: React.FC<MainChatAreaProps> = ({
               updateMessages={updateMessages}
               selectedConversationId={selectedConversationId || ""}
               contextCutoff={currentContextCutoff}
+              modelName={modelName}
             />
           )}
         </div>

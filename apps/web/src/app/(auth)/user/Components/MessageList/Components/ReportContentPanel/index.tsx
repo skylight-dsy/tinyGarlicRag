@@ -22,6 +22,7 @@ const ReportContentPanel: React.FC<ReportContentPanelProps> = ({
   loadError,
   onRetry,
   messageId,
+  modelName,
 }) => {
   const { displayedContent, isStreaming } = useStreamContent({
     content: fullReportContent,
@@ -32,6 +33,8 @@ const ReportContentPanel: React.FC<ReportContentPanelProps> = ({
   const [isEditing, setIsEditing] = useState(false);
   // 保存编辑后的 HTML，null 表示未编辑过，显示原始 markdown
   const [editedHtml, setEditedHtml] = useState<string | null>(null);
+  // 通过选中工具栏替换文字后的 markdown 内容
+  const [localMarkdown, setLocalMarkdown] = useState<string | null>(null);
 
   // Fix 5: 调用后端 saveEssay 保存编辑内容
   const saveEssayMutation = trpc.chat.saveEssay.useMutation();
@@ -60,9 +63,26 @@ const ReportContentPanel: React.FC<ReportContentPanelProps> = ({
     }
   };
 
+  const handleReplaceText = (original: string, replacement: string) => {
+    const base = localMarkdown ?? fullReportContent ?? displayedContent;
+    const updated = base.replace(original, replacement);
+    if (updated === base) {
+      message.warning("无法自动定位所选文字，请切换到编辑模式手动修改");
+      return;
+    }
+    setLocalMarkdown(updated);
+    if (messageId) {
+      saveEssayMutation.mutateAsync({ messageId, essay: updated }).catch((err) => {
+        console.error("自动保存失败:", err);
+        message.error("自动保存失败，请手动保存");
+      });
+    }
+  };
+
   const handleClose = () => {
     setIsEditing(false);
     setEditedHtml(null);
+    setLocalMarkdown(null);
     onCloseReportContent?.();
   };
 
@@ -100,7 +120,12 @@ const ReportContentPanel: React.FC<ReportContentPanelProps> = ({
       ) : editedHtml ? (
         <EditedHtmlArea dangerouslySetInnerHTML={{ __html: editedHtml }} />
       ) : (
-        <ReportContent content={displayedContent} showLoading={showLoading} />
+        <ReportContent
+          content={localMarkdown ?? displayedContent}
+          showLoading={showLoading}
+          onReplaceText={!showLoading ? handleReplaceText : undefined}
+          modelName={modelName}
+        />
       )}
     </RightPanel>
   );

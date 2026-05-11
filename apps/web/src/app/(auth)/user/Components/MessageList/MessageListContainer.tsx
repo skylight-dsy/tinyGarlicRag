@@ -45,6 +45,7 @@ interface MessageListContainerProps {
   updateMessages: (conversationId: string, newMessages: Message[]) => void;
   selectedConversationId: string;
   contextCutoff?: number;
+  modelName?: string;
 }
 
 const MessageListContainer: React.FC<MessageListContainerProps> = ({
@@ -72,6 +73,7 @@ const MessageListContainer: React.FC<MessageListContainerProps> = ({
   updateMessages,
   selectedConversationId,
   contextCutoff = 0,
+  modelName,
 }) => {
   // 当前编辑框index
   const [editIndex, setEditIndex] = useState<number | null>(null);
@@ -420,6 +422,7 @@ const MessageListContainer: React.FC<MessageListContainerProps> = ({
           loadError={loadError}
           onRetry={handleRetryLoad}
           messageId={reportMessageId ?? undefined}
+          modelName={modelName}
         />
       </SplitLayout>
     );

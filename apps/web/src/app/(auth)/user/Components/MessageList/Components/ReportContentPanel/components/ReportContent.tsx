@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useRef } from "react";
 import Markdown from "react-markdown";
 import rehypeKatex from "rehype-katex";
 import remarkGfm from "remark-gfm";
@@ -6,6 +6,7 @@ import remarkMath from "remark-math";
 import styled, { keyframes } from "styled-components";
 
 import { ReportContentArea } from "../styles";
+import { SelectionToolbar } from "./SelectionToolbar";
 
 const shimmer = keyframes`
   0%   { background-position: -600px 0; }
@@ -65,27 +66,37 @@ const CursorLabel = styled.span`
 interface ReportContentProps {
   content: string;
   showLoading: boolean;
+  onReplaceText?: (original: string, replacement: string) => void;
+  modelName?: string;
 }
 
-export const ReportContent: React.FC<ReportContentProps> = ({ content, showLoading }) => (
-  <ReportContentArea>
-    <Markdown remarkPlugins={[remarkGfm, remarkMath]} rehypePlugins={[rehypeKatex]}>
-      {content}
-    </Markdown>
+export const ReportContent: React.FC<ReportContentProps> = ({ content, showLoading, onReplaceText, modelName }) => {
+  const contentRef = useRef<HTMLDivElement>(null);
 
-    {showLoading && (
-      <StreamingBlock>
-        <ShimmerLine $w="100%" $d="0s" />
-        <ShimmerLine $w="94%" $d="0.08s" />
-        <ShimmerLine $w="87%" $d="0.16s" />
-        <ShimmerLine $w="91%" $d="0.24s" />
-        <ShimmerLine $w="65%" $d="0.32s" $op={0.6} />
-        <ShimmerLine $w="40%" $d="0.40s" $op={0.35} />
-        <CursorLine>
-          <Cursor />
-          <CursorLabel>正在生成...</CursorLabel>
-        </CursorLine>
-      </StreamingBlock>
-    )}
-  </ReportContentArea>
-);
+  return (
+    <ReportContentArea ref={contentRef}>
+      <Markdown remarkPlugins={[remarkGfm, remarkMath]} rehypePlugins={[rehypeKatex]}>
+        {content}
+      </Markdown>
+
+      {showLoading && (
+        <StreamingBlock>
+          <ShimmerLine $w="100%" $d="0s" />
+          <ShimmerLine $w="94%" $d="0.08s" />
+          <ShimmerLine $w="87%" $d="0.16s" />
+          <ShimmerLine $w="91%" $d="0.24s" />
+          <ShimmerLine $w="65%" $d="0.32s" $op={0.6} />
+          <ShimmerLine $w="40%" $d="0.40s" $op={0.35} />
+          <CursorLine>
+            <Cursor />
+            <CursorLabel>正在生成...</CursorLabel>
+          </CursorLine>
+        </StreamingBlock>
+      )}
+
+      {onReplaceText && modelName && (
+        <SelectionToolbar containerRef={contentRef} onTextReplaced={onReplaceText} modelName={modelName} />
+      )}
+    </ReportContentArea>
+  );
+};
