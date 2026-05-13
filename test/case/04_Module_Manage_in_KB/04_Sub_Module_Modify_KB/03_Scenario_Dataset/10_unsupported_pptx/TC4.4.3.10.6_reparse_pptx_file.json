@@ -1,0 +1,120 @@
+{
+    "info": {
+        "_postman_id": "8ce993f0-009c-4767-983c-98ec41f131f8",
+        "name": "Dataset reparse file",
+        "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+        "_exporter_id": "53406901",
+        "_collection_link": "https://go.postman.co/collection/23595984-8ce993f0-009c-4767-983c-98ec41f131f8?source=collection_link"
+    },
+    "item": [
+      {
+        "name": "reparse_file",
+        "event": [
+          {
+            "listen": "test",
+            "script": {
+              "exec": [
+                "pm.test(\"Response status code is 200\", function () {\r",
+                "    pm.expect(pm.response.code).to.equal(200);\r",
+                "});\r",
+                "\r",
+                "pm.test(\"Response time is within acceptable range\", function () {\r",
+                "  pm.expect(pm.response.responseTime).to.be.below(300);\r",
+                "});\r",
+                "\r",
+                "const responseData = pm.response.json();\r",
+                "const json = responseData[0].result.data.json;\r",
+                "\r",
+                "pm.test(\"Validate business status\", function () {\r",
+                "    pm.expect(json.status).to.equal(\"success\");\r",
+                "});\r",
+                "\r",
+                "pm.test(\"Validate message\", function () {\r",
+                "    pm.expect(json.message).to.equal(\"文档解析成功\");\r",
+                "});\r",
+                "\r",
+                "pm.test(\"Validate data\", function () {\r",
+                "    pm.expect(json.data).to.equal(true);\r",
+                "});"
+              ],
+              "type": "text/javascript",
+              "packages": {},
+              "requests": {}
+            }
+          },
+          {
+            "listen": "prerequest",
+            "script": {
+              "exec": [
+                ""
+              ],
+              "type": "text/javascript",
+              "packages": {},
+              "requests": {}
+            }
+          }
+        ],
+        "request": {
+          "method": "POST",
+          "header": [
+            {
+              "key": "Accept",
+              "value": "*/*"
+            },
+            {
+              "key": "Accept-Language",
+              "value": "zh-CN,zh;q=0.9"
+            },
+            {
+              "key": "Connection",
+              "value": "keep-alive"
+            },
+            {
+              "key": "Origin",
+              "value": "http://{{frontlp}}:{{frontPort}}"
+            },
+            {
+              "key": "Referer",
+              "value": "http://{{frontlp}}:{{frontPort}}/knowledge/configureKnowledge?remoteId={{remoteIdForUpload}}"
+            },
+            {
+              "key": "User-Agent",
+              "value": "Mozilla/5.0 (Linux; Android 6.0; Nexus 5 Build/MRA58N) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/134.0.0.0 Mobile Safari/537.36"
+            },
+            {
+              "key": "content-type",
+              "value": "application/json"
+            },
+            {
+              "key": "Cookie",
+              "value": "token={{token}}"
+            }
+          ],
+          "body": {
+            "mode": "raw",
+            "raw": "{\r\n    \"0\":{\r\n        \"json\":{\r\n            \"doc_ids\":[\"{{docIdForUpload}}\"],\r\n            \"run\":\"1\"\r\n        }\r\n    }\r\n}"
+          },
+          "url": {
+            "raw": "http://{{frontIp}}:{{frontPort}}/api/trpc/knowledge.parseDocument?batch=1",
+            "protocol": "http",
+            "host": [
+              "{{frontIp}}"
+            ],
+            "port": "{{frontPort}}",
+            "path": [
+              "api",
+              "trpc",
+              "knowledge.parseDocument"
+            ],
+            "query": [
+              {
+                "key": "batch",
+                "value": "1"
+              }
+            ]
+          }
+        },
+        "response": []
+      }
+    ]
+  }

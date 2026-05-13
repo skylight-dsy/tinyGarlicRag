@@ -4,11 +4,11 @@
 
 | Module    | Module Name                  | Test Cases (TC) | Test Scenarios (TS) |
 |-----------|------------------------------|----------------:|--------------------:|
-| Module 1  | Query in LLM                 |               6 |                  30 |
-| Module 2  | Query in KB                  |               4 |                  16 |
-| Module 3  | Query in SmartReport         |               3 |                  33 |
-| Module 4  | Manage in KB                 |              21 |                 130 |
-| **Total** |                              |          **34** |             **209** |
+| Module 1  | Query in LLM                 |               8 |                  40 |
+| Module 2  | Query in KB                  |               6 |                  18 |
+| Module 3  | Query in SmartReport         |               5 |                  34 |
+| Module 4  | Manage in KB                 |             108 |                 136 |
+| **Total** |                              |         **127** |             **228** |
 
 ---
 
@@ -506,80 +506,178 @@ Update the configuration of an unpublished "team" KB and verify the changes.
 
 ---
 
-##### TC4.4.3.1: createKB_and_upload_file
-Create a KB for dataset scenarios, verify initial document list is empty, upload one file, and verify the uploaded document metadata.
+#### 4.4.3 Scenario_Dataset (`03_Scenario_Dataset`)
+
+Dataset scenario collections are stored under [`test/case/04_Module_Manage_in_KB/04_Sub_Module_Modify_KB/03_Scenario_Dataset/`](../case/04_Module_Manage_in_KB/04_Sub_Module_Modify_KB/03_Scenario_Dataset/). Each format group uses a numbered sub-folder (`01_TXT`, `02_PDF`, … `12_unsupported_png`) and filenames `TC4.4.3.{group}.{step}_*.json`. Cross-format flows (`TC4.4.3.13_*`, `TC4.4.3.14_*`) sit at the dataset root.
+
+Except for `TC4.4.3.1.1_createKB_and_upload_TXT.json`, which chains in an extra backend `POST /v1/chunk/list` check after upload, collections for groups `TC4.4.3.2.*` through `TC4.4.3.12.*` follow the same lifecycle as TXT (create KB → verify empty listing → upload → verify listing → change status → change parser → download → rename → re-parse → delete document → delete KB). Unsupported extensions still drive the documented TRPC/API surface using project fixtures.
+
+##### TC4.4.3: Scenario_Dataset_overview_by_group
+
+###### Group 01 — TXT (`01_TXT`): `TC4.4.3.1.1`–`TC4.4.3.1.7`
+
+| Step | File suffix | Highlights |
+|:-----|:------------|:-----------|
+| 1 | `createKB_and_upload_TXT` | Create KB; empty docs; TXT upload (`parser_id=book`); verify listing + `chunk/list` (`retcode=0`, non-empty chunks) |
+| 2 | `change_TXT_FileStatus` | Disable then enable TXT; observe `total` for enabled docs |
+| 3 | `change_TXT_parsingMethod` | Parser swap; observe `parser_id` |
+| 4 | `download_TXT_file` | Download succeeds (HTTP 200) |
+| 5 | `rename_TXT_file` | Rename doc |
+| 6 | `reparse_TXT_file` | Re-parse succeeds |
+| 7 | `deleteTXT_and_deleteKb` | Doc delete → KB delete |
+
+###### Group 02 — PDF (`02_PDF`): `TC4.4.3.2.1`–`TC4.4.3.2.7`
+
+| Step | File suffix |
+|:-----|:------------|
+| 1 | `createKB_and_upload_PDF` |
+| 2 | `change_PDF_FileStatus` |
+| 3 | `change_PDF_parsingMethod` |
+| 4 | `download_PDF_file` |
+| 5 | `rename_PDF_file` |
+| 6 | `reparse_PDF_file` |
+| 7 | `deletePDF_and_deleteKb` |
+
+###### Group 03 — DOCX (`03_DOCX`): `TC4.4.3.3.1`–`TC4.4.3.3.7`
+
+| Step | File suffix |
+|:-----|:------------|
+| 1 | `createKB_and_upload_DOCX` |
+| 2 | `change_DOCX_FileStatus` |
+| 3 | `change_DOCX_parsingMethod` |
+| 4 | `download_DOCX_file` |
+| 5 | `rename_DOCX_file` |
+| 6 | `reparse_DOCX_file` |
+| 7 | `deleteDOCX_and_deleteKb` |
+
+###### Group 04 — Markdown (`04_md`): `TC4.4.3.4.1`–`TC4.4.3.4.7`
+
+| Step | File suffix |
+|:-----|:------------|
+| 1 | `createKB_and_upload_md` |
+| 2 | `change_md_FileStatus` |
+| 3 | `change_md_parsingMethod` |
+| 4 | `download_md_file` |
+| 5 | `rename_md_file` |
+| 6 | `reparse_md_file` |
+| 7 | `deleteMd_and_deleteKb` |
+
+###### Group 05 — XLSX (`05_xlsx`): `TC4.4.3.5.1`–`TC4.4.3.5.7`
+
+| Step | File suffix |
+|:-----|:------------|
+| 1 | `createKB_and_upload_xlsx` |
+| 2 | `change_xlsx_FileStatus` |
+| 3 | `change_xlsx_parsingMethod` |
+| 4 | `download_xlsx_file` |
+| 5 | `rename_xlsx_file` |
+| 6 | `reparse_xlsx_file` |
+| 7 | `deleteXlsx_and_deleteKb` |
+
+###### Group 06 — CSV (`06_csv`): `TC4.4.3.6.1`–`TC4.4.3.6.7`
+
+| Step | File suffix |
+|:-----|:------------|
+| 1 | `createKB_and_upload_csv` |
+| 2 | `change_csv_FileStatus` |
+| 3 | `change_csv_parsingMethod` |
+| 4 | `download_csv_file` |
+| 5 | `rename_csv_file` |
+| 6 | `reparse_csv_file` |
+| 7 | `deleteCSV_and_deleteKb` |
+
+###### Group 07 — JSON (`07_json`): `TC4.4.3.7.1`–`TC4.4.3.7.7`
+
+| Step | File suffix |
+|:-----|:------------|
+| 1 | `createKB_and_upload_JSON` |
+| 2 | `change_JSON_FileStatus` |
+| 3 | `change_JSON_parsingMethod` |
+| 4 | `download_JSON_file` |
+| 5 | `rename_JSON_file` |
+| 6 | `reparse_JSON_file` |
+| 7 | `deleteJSON_and_deleteKb` |
+
+###### Group 08 — unsupported shell (`08_sh`): `TC4.4.3.8.1`–`TC4.4.3.8.7`
+
+| Step | File suffix |
+|:-----|:------------|
+| 1 | `createKB_and_upload_sh` |
+| 2 | `change_sh_FileStatus` |
+| 3 | `change_sh_parsingMethod` |
+| 4 | `download_sh_file` |
+| 5 | `rename_sh_file` |
+| 6 | `reparse_sh_file` |
+| 7 | `deleteSh_and_deleteKb` |
+
+###### Group 09 — DOC (`09_unsupported_DOC`): `TC4.4.3.9.1`–`TC4.4.3.9.7`
+
+| Step | File suffix |
+|:-----|:------------|
+| 1 | `createKB_and_upload_DOC` |
+| 2 | `change_DOC_FileStatus` |
+| 3 | `change_DOC_parsingMethod` |
+| 4 | `download_DOC_file` |
+| 5 | `rename_DOC_file` |
+| 6 | `reparse_DOC_file` |
+| 7 | `deleteDOC_and_deleteKb` |
+
+###### Group 10 — PPTX (`10_unsupported_pptx`): `TC4.4.3.10.1`–`TC4.4.3.10.7`
+
+| Step | File suffix |
+|:-----|:------------|
+| 1 | `createKB_and_upload_pptx` |
+| 2 | `change_pptx_FileStatus` |
+| 3 | `change_pptx_parsingMethod` |
+| 4 | `download_pptx_file` |
+| 5 | `rename_pptx_file` |
+| 6 | `reparse_pptx_file` |
+| 7 | `deletePPTX_and_deleteKb` |
+
+###### Group 11 — unsupported JPG (`11_unsupported_jpg`): `TC4.4.3.11.1`–`TC4.4.3.11.7`
+
+| Step | File suffix |
+|:-----|:------------|
+| 1 | `createKB_and_upload_JPG` |
+| 2 | `change_JPG_FileStatus` |
+| 3 | `change_JPG_parsingMethod` |
+| 4 | `download_JPG_file` |
+| 5 | `rename_JPG_file` |
+| 6 | `reparse_JPG_file` |
+| 7 | `deleteJPG_and_deleteKb` |
+
+###### Group 12 — unsupported PNG (`12_unsupported_png`): `TC4.4.3.12.1`–`TC4.4.3.12.7`
+
+| Step | File suffix |
+|:-----|:------------|
+| 1 | `createKB_and_upload_PNG` |
+| 2 | `change_PNG_FileStatus` |
+| 3 | `change_PNG_parsingMethod` |
+| 4 | `download_PNG_file` |
+| 5 | `rename_PNG_file` |
+| 6 | `reparse_PNG_file` |
+| 7 | `deletePNG_and_deleteKb` |
+
+##### TC4.4.3.13: upload_multiple_file_types_together (`TC4.4.3.13_upload_multiple_file_types_together.json`)
 
 **Test Scenarios:**
-- TC4.4.3.1-TS1: Create KB successfully (status=success, message=智能体创建成功, save KBIdForUpload and remoteIdForUpload)
-- TC4.4.3.1-TS2: Verify initial document list is empty (data=[], total=0, page=1, pageSize=15, totalPages=0, isSearchResult=false)
-- TC4.4.3.1-TS3: Upload file successfully (retcode=0, retmsg=success, kb_id matches, name=二十届三中全会.txt, save docIdForUpload)
-- TC4.4.3.1-TS4: Verify document list after upload (document count=1, id/name/kb_id/parser_id/status correct, total=1, pagination correct)
+
+- TC4.4.3.13-TS1: Create KB and persist globals (`KBIdForUpload`, `remoteIdForUpload`)
+- TC4.4.3.13-TS2: Upload TXT `二十届三中全会.txt` (`retcode=0`, `docIdForSearch1`)
+- TC4.4.3.13-TS3: Upload PDF `鹤思使用教程.pdf` (`docIdForSearch2`)
+- TC4.4.3.13-TS4: Upload `Linux 系统信息自动化脚本.sh` (`docIdForSearch3`)
+- TC4.4.3.13-TS5: Listing shows three documents with aligned ids/names/`parser_id=book`/`status=1`/`total=3`/`isSearchResult=false`
 
 ---
 
-##### TC4.4.3.2: change_FileStatus
-Change the enabled/disabled status of a file in the KB dataset and verify the status change.
+##### TC4.4.3.14: search_documents (`TC4.4.3.14_search_documents.json`)
+
+Depends on globals produced by TC4.4.3.13 for the search target document.
 
 **Test Scenarios:**
-- TC4.4.3.2-TS1: Disable file (status=success, message=文档状态更改成功, data=true)
-- TC4.4.3.2-TS2: Verify file list shows file status=0 (disabled) and total=0
-- TC4.4.3.2-TS3: Enable file (status=success, message=文档状态更改成功, data=true)
-- TC4.4.3.2-TS4: Verify file list shows file status=1 (enabled) and total=1
 
----
-
-##### TC4.4.3.3: change_parsingMethod
-Change the parsing method of a file in the KB dataset and verify the change.
-
-**Test Scenarios:**
-- TC4.4.3.3-TS1: Change parsing method (status=success, message=文档解析方式更改成功, success=true)
-- TC4.4.3.3-TS2: Verify file list shows updated parser_id=naive and file status=1
-
----
-
-##### TC4.4.3.4: download_file
-Download a file from the KB dataset and verify the download succeeds.
-
-**Test Scenarios:**
-- TC4.4.3.4-TS1: Download file returns status 200
-- TC4.4.3.4-TS2: Response time is within 5000ms
-
----
-
-##### TC4.4.3.5: rename_file
-Rename a file in the KB dataset and verify the rename succeeds.
-
-**Test Scenarios:**
-- TC4.4.3.5-TS1: Rename file (status=success, message=文档重命名成功, success=true)
-
----
-
-##### TC4.4.3.6: reparse_file
-Re-parse a file in the KB dataset and verify the re-parse succeeds.
-
-**Test Scenarios:**
-- TC4.4.3.6-TS1: Re-parse file (status=success, message=文档解析成功, data=true)
-- TC4.4.3.6-TS2: Verify file list shows file with updated parser_id and status=1
-
----
-
-##### TC4.4.3.7: search_documents
-Search for documents in the KB dataset and verify the search results.
-
-**Test Scenarios:**
-- TC4.4.3.7-TS1: Upload a second file to KB (kb_id matches, retcode=0)
-- TC4.4.3.7-TS2: Verify file list shows 2 documents with correct names and status
-- TC4.4.3.7-TS3: Search documents by keyword returns matching results (isSearchResult=true, total=1, doc name matches)
-- TC4.4.3.7-TS4: Verify search query field is correct
-
----
-
-##### TC4.4.3.8: deleteFile_and_deleteKb
-Delete the target file from KB dataset, then delete the KB, and verify both cleanup actions succeed.
-
-**Test Scenarios:**
-- TC4.4.3.8-TS1: Delete file successfully (status=success, response code=200, response time < 400ms)
-- TC4.4.3.8-TS2: Delete KB successfully (status=success, message=智能体及其关联记录删除成功, response code=200, response time < 500ms)
+- TC4.4.3.14-TS1: Query `二十` resolves to `docIdForSearch1`, filename `二十届三中全会.txt`, `isSearchResult=true`, `total=1`, pagination + parser/status checks per script
+- TC4.4.3.14-TS2: Response echo field `query` equals `二十`
 
 ---
 

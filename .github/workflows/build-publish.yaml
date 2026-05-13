@@ -361,21 +361,18 @@ jobs:
           cp "$GLOBALS_FILE" "$TMP_GLOBALS"
 
           run_cases() {
-            local dir="$1"
+              local dir="$1"
 
-            find "$dir" -maxdepth 1 -type f -name 'TC*.json' | sort -V | while read -r file; do
-              echo "=== Running $file ==="
-              newman run "$file" \
-                -e "$ENV_FILE" \
-                --globals "$TMP_GLOBALS" \
-                --reporters cli,json \
-                --reporter-json-export "$RESULT_DIR/newman-results-$(basename "$file" .json).json" \
-                --export-globals "$TMP_GLOBALS"
-            done
-
-            find "$dir" -mindepth 1 -maxdepth 1 -type d | sort | while read -r subdir; do
-              run_cases "$subdir"
-            done
+              # 先收集所有 TC*.json 文件（包含子目录）
+              find "$dir" -type f -name 'TC*.json' | sort -V | while read -r file; do
+                  echo "=== Running $file ==="
+                  newman run "$file" \
+                      -e "$ENV_FILE" \
+                      --globals "$TMP_GLOBALS" \
+                      --reporters cli,json \
+                      --reporter-json-export "$RESULT_DIR/newman-results-$(basename "$file" .json).json" \
+                      --export-globals "$TMP_GLOBALS"
+              done
           }
 
           # 从 test/case 开始执行

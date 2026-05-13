@@ -216,6 +216,11 @@
       "type": "string"
     },
     {
+      "key": "chunk_retry_count",
+      "value": "0",
+      "type": "string"
+    },
+    {
       "key": "FILE_BASE_PATH",
       "value": "/opt/actions-runner/_work/tinyGarlicRag/tinyGarlicRag/test/test_Resources",
       "type": "string"

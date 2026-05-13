@@ -1,49 +1,87 @@
 {
     "info": {
         "_postman_id": "8ce993f0-009c-4767-983c-98ec41f131f8",
-        "name": "Dataset delete file",
+        "name": "Dataset search file",
         "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
         "_exporter_id": "53406901",
         "_collection_link": "https://go.postman.co/collection/23595984-8ce993f0-009c-4767-983c-98ec41f131f8?source=collection_link"
     },
     "item": [
       {
-        "name": "delete file",
+        "name": "searchDocuments",
         "event": [
           {
             "listen": "test",
             "script": {
               "exec": [
-                "const responseJson = pm.response.json();\r",
-                "\r",
-                "const status = responseJson[0].result.data.json.status;\r",
-                "\r",
                 "pm.test(\"Response status code is 200\", function () {\r",
                 "    pm.expect(pm.response.code).to.equal(200);\r",
                 "});\r",
                 "\r",
                 "pm.test(\"Response time is within acceptable range\", function () {\r",
-                "  pm.expect(pm.response.responseTime).to.be.below(400);\r",
+                "    pm.expect(pm.response.responseTime).to.be.below(200);\r",
                 "});\r",
                 "\r",
-                "pm.test(\"Check status is 'success'\", function () {\r",
-                "    \r",
-                "    pm.expect(status).to.eql(\"success\");\r",
+                "const responseData = pm.response.json();\r",
+                "const json = responseData[0].result.data.json;\r",
+                "\r",
+                "pm.test(\"Validate status\",function(){\r",
+                "    pm.expect(json.status).to.equal(\"success\");\r",
                 "});\r",
                 "\r",
-                "// 判断并输出结果\r",
-                "if (status === \"success\") {\r",
-                "    console.log(\"文件删除成功！\");\r",
-                "    // 你也可以用 Postman 的 test 断言输出成功提示\r",
-                "    pm.test(\"文件删除成功！\", function () {\r",
-                "        pm.expect(status).to.eql(\"success\");\r",
-                "    });\r",
-                "} else {\r",
-                "    console.log(\"文件删除失败！\");\r",
-                "    pm.test(\"文件删除失败！\", function () {\r",
-                "        pm.expect.fail(\"删除失败，status ≠ 'success'\");\r",
-                "    });\r",
-                "}"
+                "pm.test(\"The number of documents is 1\",function(){\r",
+                "\tpm.expect(json.data.length).to.equal(1);\r",
+                "});\r",
+                "\r",
+                "pm.test(\"Validate doc_id\", function () {\r",
+                "    pm.expect(json.data[0].id).to.not.be.null;\r",
+                "    pm.expect(json.data[0].id).to.eql(pm.globals.get(\"docIdForSearch1\"));\r",
+                "});\r",
+                "\r",
+                "pm.test(\"Validate doc_name\", function () {\r",
+                "    pm.expect(json.data[0].name).to.eql(\"二十届三中全会.txt\");\r",
+                "});\r",
+                "pm.test(\"Validate kb_id\", function () {\r",
+                "    pm.expect(json.data[0].kb_id).to.not.be.null;\r",
+                "    pm.expect(json.data[0].kb_id).to.eql(pm.globals.get(\"remoteIdForUpload\"));\r",
+                "});\r",
+                "\r",
+                "pm.test(\"Validate parser_id is naive\", function () {\r",
+                "    pm.expect(json.data[0].parser_id).to.not.be.null;\r",
+                "    pm.expect(json.data[0].parser_id).to.eql(\"book\");\r",
+                "});\r",
+                "\r",
+                "pm.test(\"Validate file status is 1\", function () {\r",
+                "    pm.expect(json.data[0].status).to.not.be.null;\r",
+                "    pm.expect(json.data[0].status).to.eql(\"1\");\r",
+                "});\r",
+                "\r",
+                "pm.test(\"Validate total\", function () {\r",
+                "    pm.expect(json.total).to.eql(1);\r",
+                "});\r",
+                "// pm.test(\"Validate parseProgress\", function () {\r",
+                "//     pm.expect(json.parseProgress).to.eql(0);\r",
+                "// });\r",
+                "pm.test(\"Page number should be 1\", function () {\r",
+                "    pm.expect(json.page).to.eql(1);\r",
+                "});\r",
+                "\r",
+                "pm.test(\"Page size should be 15\", function () {\r",
+                "    pm.expect(json.pageSize).to.eql(15);\r",
+                "});\r",
+                "\r",
+                "pm.test(\"Total pages should be 1\", function () {\r",
+                "    pm.expect(json.totalPages).to.eql(1);\r",
+                "});\r",
+                "\r",
+                "pm.test(\"isSearchResult should be true\", function () {\r",
+                "    pm.expect(json.isSearchResult).to.be.true;\r",
+                "});\r",
+                "\r",
+                "pm.test(\"quer should be '二十‘ \", function () {\r",
+                "    pm.expect(json.query).to.equal(\"二十\");\r",
+                "});\r",
+                ""
               ],
               "type": "text/javascript",
               "packages": {},
@@ -63,7 +101,7 @@
           }
         ],
         "request": {
-          "method": "POST",
+          "method": "GET",
           "header": [
             {
               "key": "Accept",
@@ -74,28 +112,20 @@
               "value": "zh-CN,zh;q=0.9"
             },
             {
-              "key": "Cache-Control",
-              "value": "no-cache"
-            },
-            {
               "key": "Connection",
               "value": "keep-alive"
             },
             {
               "key": "Origin",
-              "value": "http://115.27.162.65:8028"
-            },
-            {
-              "key": "Pragma",
-              "value": "no-cache"
+              "value": "http://{{frontlp}}:{{frontPort}}"
             },
             {
               "key": "Referer",
-              "value": "http://115.27.162.65:8028/knowledge/configureKnowledge?remoteId=84eda2b2475911f093733473791730cd&id=259&name=ics"
+              "value": "http://{{frontlp}}:{{frontPort}}/knowledge/configureKnowledge?remoteId={{remoteIdForUpload}}"
             },
             {
               "key": "User-Agent",
-              "value": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/137.0.0.0 Safari/537.36"
+              "value": "Mozilla/5.0 (Linux; Android 6.0; Nexus 5 Build/MRA58N) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/134.0.0.0 Mobile Safari/537.36"
             },
             {
               "key": "content-type",
@@ -106,17 +136,8 @@
               "value": "token={{token}}"
             }
           ],
-          "body": {
-            "mode": "raw",
-            "raw": "{\r\n    \"0\": {\r\n        \"json\": {\r\n            \"doc_id\": \"{{docIdForDeleteFile}}\"\r\n        }\r\n    }\r\n}",
-            "options": {
-              "raw": {
-                "language": "json"
-              }
-            }
-          },
           "url": {
-            "raw": "http://{{frontIp}}:{{frontPort}}/api/trpc/knowledge.deleteKnowledgeBaseDocument?batch=1",
+            "raw": "http://{{frontIp}}:{{frontPort}}/api/trpc/knowledge.getKnowledgeBaseDocuments?batch=1&input=%7B%220%22%3A%7B%22json%22%3A%7B%22kbId%22%3A{{KBIdForUpload}}%2C%22page%22%3A1%2C%22page_size%22%3A15%2C%22query%22%3A%22二十%22%7D%7D%7D",
             "protocol": "http",
             "host": [
               "{{frontIp}}"
@@ -125,12 +146,16 @@
             "path": [
               "api",
               "trpc",
-              "knowledge.deleteKnowledgeBaseDocument"
+              "knowledge.getKnowledgeBaseDocuments"
             ],
             "query": [
               {
                 "key": "batch",
                 "value": "1"
+              },
+              {
+                "key": "input",
+                "value": "%7B%220%22%3A%7B%22json%22%3A%7B%22kbId%22%3A{{KBIdForUpload}}%2C%22page%22%3A1%2C%22page_size%22%3A15%2C%22query%22%3A%22二十%22%7D%7D%7D"
               }
             ]
           }

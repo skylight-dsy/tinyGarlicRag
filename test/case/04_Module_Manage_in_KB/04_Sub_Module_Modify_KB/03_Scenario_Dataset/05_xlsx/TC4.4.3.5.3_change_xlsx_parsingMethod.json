@@ -1,0 +1,298 @@
+{
+    "info": {
+        "_postman_id": "8ce993f0-009c-4767-983c-98ec41f131f8",
+        "name": "Change the file parsing method",
+        "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+        "_exporter_id": "53406901",
+        "_collection_link": "https://go.postman.co/collection/23595984-8ce993f0-009c-4767-983c-98ec41f131f8?source=collection_link"
+    },
+    "item": [
+      {
+        "name": "change_parser_method",
+        "event": [
+          {
+            "listen": "test",
+            "script": {
+              "exec": [
+                "pm.test(\"Response status code is 200\", function () {\r",
+                "    pm.expect(pm.response.code).to.equal(200);\r",
+                "});\r",
+                "\r",
+                "pm.test(\"Response time is within acceptable range\", function () {\r",
+                "    pm.expect(pm.response.responseTime).to.be.below(3500);\r",
+                "});\r",
+                "\r",
+                "pm.test(\"Validate the response schema for required fields\", function () {\r",
+                "    const responseData = pm.response.json();\r",
+                "    pm.expect(responseData).to.be.an('array').that.is.not.empty;\r",
+                "\r",
+                "    responseData.forEach(function(item) {\r",
+                "        pm.expect(item).to.have.property('result').that.is.an('object').and.is.not.empty;\r",
+                "\r",
+                "        const resultData = item.result.data.json;\r",
+                "        pm.expect(resultData).to.have.property('status').that.is.a('string', \"Status should be a string\");\r",
+                "        pm.expect(resultData).to.have.property('message').that.is.a('string', \"Message should be a string\");\r",
+                "        pm.expect(resultData).to.have.property('success').that.is.a('boolean', \"Success should be a boolean\");\r",
+                "    });\r",
+                "});\r",
+                "\r",
+                "pm.test(\"Check status is 'success'\", function () {\r",
+                "    const responseJson = pm.response.json();\r",
+                "    const status = responseJson[0].result.data.json.status;\r",
+                "    pm.expect(status).to.eql(\"success\");\r",
+                "});\r",
+                "\r",
+                "pm.test(\"Check message is '文档解析方式更改成功'\", function () {\r",
+                "    const responseJson = pm.response.json();\r",
+                "    const message = responseJson[0].result.data.json.message;\r",
+                "    pm.expect(message).to.eql(\"文档解析方式更改成功\");\r",
+                "});\r",
+                "\r",
+                "pm.test(\"Check success is true\", function () {\r",
+                "    const responseJson = pm.response.json();\r",
+                "    const success = responseJson[0].result.data.json.success;\r",
+                "    pm.expect(success).to.be.true;\r",
+                "});"
+              ],
+              "type": "text/javascript",
+              "packages": {},
+              "requests": {}
+            }
+          },
+          {
+            "listen": "prerequest",
+            "script": {
+              "exec": [
+                ""
+              ],
+              "type": "text/javascript",
+              "packages": {},
+              "requests": {}
+            }
+          }
+        ],
+        "request": {
+          "method": "POST",
+          "header": [
+            {
+              "key": "Accept",
+              "value": "*/*"
+            },
+            {
+              "key": "Accept-Language",
+              "value": "zh-CN,zh;q=0.9"
+            },
+            {
+              "key": "Connection",
+              "value": "keep-alive"
+            },
+            {
+              "key": "Origin",
+              "value": "http://115.27.162.65:8028"
+            },
+            {
+              "key": "Referer",
+              "value": "http://115.27.162.65:8028/knowledge/configureKnowledge?remoteId=9a7665d0ef5011ef83a33473791730cd&id=84&name=%E6%95%B0%E5%AD%97%E4%BA%BA%E6%96%87%E7%9F%A5%E8%AF%86%E5%BA%93"
+            },
+            {
+              "key": "User-Agent",
+              "value": "Mozilla/5.0 (Linux; Android 6.0; Nexus 5 Build/MRA58N) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/134.0.0.0 Mobile Safari/537.36"
+            },
+            {
+              "key": "content-type",
+              "value": "application/json"
+            },
+            {
+              "key": "Cookie",
+              "value": "token={{token}}"
+            }
+          ],
+          "body": {
+            "mode": "raw",
+            "raw": "{\r\n    \"0\":{\r\n        \"json\":{\r\n            \"docId\":\"{{docIdForUpload}}\",\r\n            \"parserId\":\"naive\",\r\n            \"parserConfig\":{\r\n                \"raptor\":{\r\n                    \"use_raptor\":true\r\n                },\r\n                \"chunk_token_num\":512,\r\n                \"delimiter\":\"\\n\",\r\n                \"layout_recognize\":true\r\n            }\r\n        }\r\n    }\r\n}",
+            "options": {
+              "raw": {
+                "language": "json"
+              }
+            }
+          },
+          "url": {
+            "raw": "http://{{frontIp}}:{{frontPort}}/api/trpc/docs.changeParserMethod?batch=1",
+            "protocol": "http",
+            "host": [
+              "{{frontIp}}"
+            ],
+            "port": "{{frontPort}}",
+            "path": [
+              "api",
+              "trpc",
+              "docs.changeParserMethod"
+            ],
+            "query": [
+              {
+                "key": "batch",
+                "value": "1"
+              }
+            ]
+          }
+        },
+        "response": []
+      },
+      {
+        "name": "getKnowledgeBaseDocuments",
+        "event": [
+          {
+            "listen": "test",
+            "script": {
+              "exec": [
+                "pm.test(\"Response status code is 200\", function () {\r",
+                "    pm.expect(pm.response.code).to.equal(200);\r",
+                "});\r",
+                "\r",
+                "pm.test(\"Response time is within acceptable range\", function () {\r",
+                "    pm.expect(pm.response.responseTime).to.be.below(200);\r",
+                "});\r",
+                "\r",
+                "const responseData = pm.response.json();\r",
+                "const json = responseData[0].result.data.json;\r",
+                "\r",
+                "pm.test(\"Validate status\",function(){\r",
+                "    pm.expect(json.status).to.equal(\"success\");\r",
+                "});\r",
+                "\r",
+                "pm.test(\"The number of documents is 1\",function(){\r",
+                "\tpm.expect(json.data.length).to.equal(1);\r",
+                "});\r",
+                "\r",
+                "pm.test(\"Validate doc_id\", function () {\r",
+                "    pm.expect(json.data[0].id).to.not.be.null;\r",
+                "    pm.expect(json.data[0].id).to.eql(pm.globals.get(\"docIdForUpload\"));\r",
+                "});\r",
+                "\r",
+                "pm.test(\"Validate doc_name\", function () {\r",
+                "    pm.expect(json.data[0].name).to.eql(\"功能测试.xlsx\");\r",
+                "});\r",
+                "pm.test(\"Validate kb_id\", function () {\r",
+                "    pm.expect(json.data[0].kb_id).to.not.be.null;\r",
+                "    pm.expect(json.data[0].kb_id).to.eql(pm.globals.get(\"remoteIdForUpload\"));\r",
+                "});\r",
+                "\r",
+                "pm.test(\"Validate parser_id is naive\", function () {\r",
+                "    pm.expect(json.data[0].parser_id).to.not.be.null;\r",
+                "    pm.expect(json.data[0].parser_id).to.eql(\"naive\");\r",
+                "});\r",
+                "\r",
+                "pm.test(\"Validate file status is 1\", function () {\r",
+                "    pm.expect(json.data[0].status).to.not.be.null;\r",
+                "    pm.expect(json.data[0].status).to.eql(\"1\");\r",
+                "});\r",
+                "\r",
+                "// pm.test(\"Validate progress_msg\", function () {\r",
+                "//     pm.expect(json.data[0].progress_msg).to.not.be.null;\r",
+                "//     pm.expect(json.data[0].progress_msg).to.eql(\"Task dispatched...\");\r",
+                "// });\r",
+                "\r",
+                "pm.test(\"Validate total\", function () {\r",
+                "    pm.expect(json.total).to.eql(1);\r",
+                "});\r",
+                "// pm.test(\"Validate parseProgress\", function () {\r",
+                "//     pm.expect(json.parseProgress).to.eql(0);\r",
+                "// });\r",
+                "pm.test(\"Page number should be 1\", function () {\r",
+                "    pm.expect(json.page).to.eql(1);\r",
+                "});\r",
+                "\r",
+                "pm.test(\"Page size should be 15\", function () {\r",
+                "    pm.expect(json.pageSize).to.eql(15);\r",
+                "});\r",
+                "\r",
+                "pm.test(\"Total pages should be 1\", function () {\r",
+                "    pm.expect(json.totalPages).to.eql(1);\r",
+                "});\r",
+                "\r",
+                "pm.test(\"isSearchResult should be false\", function () {\r",
+                "    pm.expect(json.isSearchResult).to.be.false;\r",
+                "});\r",
+                ""
+              ],
+              "type": "text/javascript",
+              "packages": {},
+              "requests": {}
+            }
+          },
+          {
+            "listen": "prerequest",
+            "script": {
+              "exec": [
+                ""
+              ],
+              "type": "text/javascript",
+              "packages": {},
+              "requests": {}
+            }
+          }
+        ],
+        "request": {
+          "method": "GET",
+          "header": [
+            {
+              "key": "Accept",
+              "value": "*/*"
+            },
+            {
+              "key": "Accept-Language",
+              "value": "zh-CN,zh;q=0.9"
+            },
+            {
+              "key": "Connection",
+              "value": "keep-alive"
+            },
+            {
+              "key": "Origin",
+              "value": "http://{{frontlp}}:{{frontPort}}"
+            },
+            {
+              "key": "Referer",
+              "value": "http://{{frontlp}}:{{frontPort}}/knowledge/configureKnowledge?remoteId={{remoteIdForUpload}}"
+            },
+            {
+              "key": "User-Agent",
+              "value": "Mozilla/5.0 (Linux; Android 6.0; Nexus 5 Build/MRA58N) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/134.0.0.0 Mobile Safari/537.36"
+            },
+            {
+              "key": "content-type",
+              "value": "application/json"
+            },
+            {
+              "key": "Cookie",
+              "value": "token={{token}}"
+            }
+          ],
+          "url": {
+            "raw": "http://{{frontIp}}:{{frontPort}}/api/trpc/knowledge.getKnowledgeBaseDocuments?batch=1&input=%7B%220%22%3A%7B%22json%22%3A%7B%22kbId%22%3A{{KBIdForUpload}}%7D%7D%7D",
+            "protocol": "http",
+            "host": [
+              "{{frontIp}}"
+            ],
+            "port": "{{frontPort}}",
+            "path": [
+              "api",
+              "trpc",
+              "knowledge.getKnowledgeBaseDocuments"
+            ],
+            "query": [
+              {
+                "key": "batch",
+                "value": "1"
+              },
+              {
+                "key": "input",
+                "value": "%7B%220%22%3A%7B%22json%22%3A%7B%22kbId%22%3A{{KBIdForUpload}}%7D%7D%7D"
+              }
+            ]
+          }
+        },
+        "response": []
+      }
+    ]
+  }

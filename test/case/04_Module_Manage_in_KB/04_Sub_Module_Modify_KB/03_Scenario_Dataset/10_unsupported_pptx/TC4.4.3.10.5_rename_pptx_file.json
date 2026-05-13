@@ -1,0 +1,160 @@
+{
+    "info": {
+        "_postman_id": "8ce993f0-009c-4767-983c-98ec41f131f8",
+        "name": "Dataset rename file",
+        "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+        "_exporter_id": "53406901",
+        "_collection_link": "https://go.postman.co/collection/23595984-8ce993f0-009c-4767-983c-98ec41f131f8?source=collection_link"
+    },
+    "item": [
+      {
+        "name": "renameFile",
+        "event": [
+          {
+            "listen": "test",
+            "script": {
+              "exec": [
+                "// 测试响应状态码是否为 200\r",
+                "pm.test(\"Response status code is 200\", function () {\r",
+                "    pm.expect(pm.response.code).to.equal(200);\r",
+                "});\r",
+                "\r",
+                "// 测试响应时间是否在可接受范围内\r",
+                "pm.test(\"Response time is within acceptable range\", function () {\r",
+                "    pm.expect(pm.response.responseTime).to.be.below(200);\r",
+                "});\r",
+                "\r",
+                "// 验证响应结构是否符合预期\r",
+                "pm.test(\"Validate the response structure\", function () {\r",
+                "    const responseJson = pm.response.json();\r",
+                "    \r",
+                "    // 验证响应是否是一个非空数组\r",
+                "    pm.expect(responseJson).to.be.an('array').that.is.not.empty;\r",
+                "    \r",
+                "    // 验证数组中的每个对象\r",
+                "    responseJson.forEach(function(item) {\r",
+                "        // 验证 `result` 是否存在且为对象\r",
+                "        pm.expect(item).to.have.property('result').that.is.an('object');\r",
+                "        \r",
+                "        // 验证 `result.data` 是否存在且为对象\r",
+                "        pm.expect(item.result).to.have.property('data').that.is.an('object');\r",
+                "        \r",
+                "        // 验证 `result.data.json` 是否存在且为对象\r",
+                "        pm.expect(item.result.data).to.have.property('json').that.is.an('object');\r",
+                "    });\r",
+                "});\r",
+                "\r",
+                "const responseJson = pm.response.json();\r",
+                "\r",
+                "// 验证 `status` 字段是否为 \"success\"\r",
+                "pm.test(\"Check status is 'success'\", function () {\r",
+                "    const status = responseJson[0].result.data.json.status;\r",
+                "    pm.expect(status).to.eql(\"success\");\r",
+                "});\r",
+                "\r",
+                "// 验证 `message` 字段是否为 \"文档重命名成功\"\r",
+                "pm.test(\"Check message is '文档重命名成功'\", function () {\r",
+                "    const message = responseJson[0].result.data.json.message;\r",
+                "    pm.expect(message).to.eql(\"文档重命名成功\");\r",
+                "});\r",
+                "\r",
+                "// 验证 `success` 字段是否为 true\r",
+                "pm.test(\"Check success is true\", function () {\r",
+                "    const success = responseJson[0].result.data.json.success;\r",
+                "    pm.expect(success).to.be.true;\r",
+                "});"
+              ],
+              "type": "text/javascript",
+              "packages": {},
+              "requests": {}
+            }
+          },
+          {
+            "listen": "prerequest",
+            "script": {
+              "exec": [
+                ""
+              ],
+              "type": "text/javascript",
+              "packages": {},
+              "requests": {}
+            }
+          }
+        ],
+        "request": {
+          "method": "POST",
+          "header": [
+            {
+              "key": "Accept",
+              "value": "*/*"
+            },
+            {
+              "key": "Accept-Language",
+              "value": "zh-CN,zh;q=0.9"
+            },
+            {
+              "key": "Cache-Control",
+              "value": "no-cache"
+            },
+            {
+              "key": "Connection",
+              "value": "keep-alive"
+            },
+            {
+              "key": "Origin",
+              "value": "http://115.27.162.65:8028"
+            },
+            {
+              "key": "Pragma",
+              "value": "no-cache"
+            },
+            {
+              "key": "Referer",
+              "value": "http://115.27.162.65:8028/knowledge/configureKnowledge?remoteId=ed41a1264a8111f098db3473791730cd&id=262&name=%E6%B5%8B%E8%AF%95%E5%88%9B%E5%BB%BA%E6%99%BA%E8%83%BD%E4%BD%93"
+            },
+            {
+              "key": "User-Agent",
+              "value": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/137.0.0.0 Safari/537.36"
+            },
+            {
+              "key": "content-type",
+              "value": "application/json"
+            },
+            {
+              "key": "Cookie",
+              "value": "token={{token}}"
+            }
+          ],
+          "body": {
+            "mode": "raw",
+            "raw": "{\r\n    \"0\": {\r\n        \"json\": {\r\n            \"docId\": \"{{docIdForUpload}}\",\r\n            \"newName\": \"SVM-机器学习基础与项目实战-简单版.pptx\"\r\n        }\r\n    }\r\n}",
+            "options": {
+              "raw": {
+                "language": "json"
+              }
+            }
+          },
+          "url": {
+            "raw": "http://{{frontIp}}:{{frontPort}}/api/trpc/docs.renameDocument?batch=1",
+            "protocol": "http",
+            "host": [
+              "{{frontIp}}"
+            ],
+            "port": "{{frontPort}}",
+            "path": [
+              "api",
+              "trpc",
+              "docs.renameDocument"
+            ],
+            "query": [
+              {
+                "key": "batch",
+                "value": "1"
+              }
+            ]
+          }
+        },
+        "response": []
+      }
+    ]
+  }
