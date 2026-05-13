@@ -305,7 +305,7 @@
 				],
 				"body": {
 					"mode": "raw",
-					"raw": "{\n    \"conversation_id\": \"{{conversationId}}\",\n    \"api_key\": \"{{api_key}}\",\n    \"messages\": [\n        {\n            \"role\": \"user\",\n            \"content\": \"你好，请帮我写一个关于风的作文，大约3000字左右\"\n        }\n    ],\n    \"history\": [],\n    \"uploadResult\": [\n        \"\"\n    ]\n}"
+					"raw": "{\n    \"conversation_id\": \"{{conversationId}}\",\n    \"api_key\": \"{{api_key}}\",\n    \"messages\": [\n        {\n            \"role\": \"user\",\n            \"content\": \"根据水资源重复利用研究报告，我国水资源现状如何？工业、农业和城市生活领域分别是怎么做水资源重复利用的？有哪些成功案例？请详细说明\"\n        }\n    ],\n    \"history\": [],\n    \"uploadResult\": [\n        \"\"\n    ]\n}"
 				},
 				"url": {
 					"raw": "http://{{frontIp}}:{{frontPort}}/api/sendQuery",
@@ -415,7 +415,7 @@
 					},
 					{
 						"key": "Origin",
-						"value": "http://115.27.162.65:8048"
+						"value": "http://{{frontIp}}:{{frontPort}}"
 					},
 					{
 						"key": "Pragma",
@@ -423,7 +423,7 @@
 					},
 					{
 						"key": "Referer",
-						"value": "http://115.27.162.65:8028/user"
+						"value": "http://{{frontIp}}:{{frontPort}}/user"
 					},
 					{
 						"key": "User-Agent",

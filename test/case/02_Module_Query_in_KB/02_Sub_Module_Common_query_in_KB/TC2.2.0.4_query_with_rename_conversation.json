@@ -305,7 +305,7 @@
 				],
 				"body": {
 					"mode": "raw",
-					"raw": "{\n    \"conversation_id\": \"{{conversationId}}\",\n    \"api_key\": \"{{api_key}}\",\n    \"messages\": [\n        {\n            \"role\": \"user\",\n            \"content\": \"你好，帮我生成测试报告\"\n        }\n    ],\n    \"history\": [],\n    \"uploadResult\": [\n        \"\"\n    ]\n}"
+					"raw": "{\n    \"conversation_id\": \"{{conversationId}}\",\n    \"api_key\": \"{{api_key}}\",\n    \"messages\": [\n        {\n            \"role\": \"user\",\n            \"content\": \"二十届三中全会的主要内容是什么\"\n        }\n    ],\n    \"history\": [],\n    \"uploadResult\": [\n        \"\"\n    ]\n}"
 				},
 				"url": {
 					"raw": "http://{{frontIp}}:{{frontPort}}/api/sendQuery",
@@ -541,7 +541,7 @@
 					},
 					{
 						"key": "Origin",
-						"value": "http://115.27.162.65:8048"
+						"value": "http://{{frontIp}}:{{frontPort}}"
 					},
 					{
 						"key": "Pragma",
@@ -549,7 +549,7 @@
 					},
 					{
 						"key": "Referer",
-						"value": "http://115.27.162.65:8028/user"
+						"value": "http://{{frontIp}}:{{frontPort}}/user"
 					},
 					{
 						"key": "User-Agent",

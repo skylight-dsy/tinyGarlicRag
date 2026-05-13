@@ -1,0 +1,658 @@
+{
+  "info": {
+    "_postman_id": "a1b2c3d4-5e6f-7a8b-9c0d-1e2f3a4b5c6d",
+    "name": "case_query_in_LLM_with_json",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "_exporter_id": "43526945"
+  },
+  "item": [
+    {
+      "name": "uploadAndParseGetContent",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "// === 1. 检查 HTTP 状态码 ===\r",
+              "pm.test(\"状态码为 200\", () => {\r",
+              "    pm.response.to.have.status(200);\r",
+              "});\r",
+              "\r",
+              "// === 2. 解析 JSON 响应 ===\r",
+              "let jsonData = {};\r",
+              "try {\r",
+              "    jsonData = pm.response.json();\r",
+              "} catch (e) {\r",
+              "    jsonData = {};\r",
+              "}\r",
+              "\r",
+              "// === 3. 检查上传结果 ===\r",
+              "pm.test(\"文件上传成功！\", () => {\r",
+              "    pm.expect(jsonData).to.have.property(\"retmsg\", \"Success\");\r",
+              "});\r",
+              "\r",
+              "// === 4. 提取 result 和 url ===\r",
+              "if (jsonData?.data) {\r",
+              "    const resultText = JSON.stringify(jsonData.data.result)\r",
+              "        .replace(/^\"|\"$/g, '')\r",
+              "        .replace(/\\\\n/g, '\\\\\\\\n');\r",
+              "    \r",
+              "    const fileUrl = jsonData.data.url;\r",
+              "\r",
+              "    pm.globals.set(\"file_content\", resultText);\r",
+              "    pm.globals.set(\"file_name\", fileUrl);\r",
+              "\r",
+              "    pm.test(\"变量保存成功且不为空\", () => {\r",
+              "        pm.expect(resultText).to.be.a(\"string\").and.not.empty;\r",
+              "        pm.expect(fileUrl).to.be.a(\"string\").and.not.empty;\r",
+              "    });\r",
+              "\r",
+              "    pm.test(\"文件解析成功（result 有内容）\", () => {\r",
+              "        pm.expect(jsonData.data.result).to.exist;\r",
+              "        pm.expect(jsonData.data.result).to.not.be.empty;\r",
+              "    });\r",
+              "\r",
+              "    pm.test(\"文件类型为 json\", () => {\r",
+              "        pm.expect(fileUrl).to.be.a(\"string\").and.not.empty;\r",
+              "        pm.expect(fileUrl).to.match(/\\.json$/i);\r",
+              "    });\r",
+              "\r",
+              "    // JSON 内容可读性检查\r",
+              "    const readableChars = (resultText.match(/[\\u4e00-\\u9fa5a-zA-Z0-9]/g) || []).length;\r",
+              "    const readableRatio = resultText.length > 0 ? readableChars / resultText.length : 0;\r",
+              "\r",
+              "    pm.test(`JSON 解析内容可读（可读率 ${(readableRatio * 100).toFixed(1)}% >= 30%）`, () => {\r",
+              "        pm.expect(readableRatio).to.be.at.least(0.3);\r",
+              "    });\r",
+              "\r",
+              "    console.log(\"file_content (保留换行):\", resultText.substring(0, 200));\r",
+              "    console.log(\"file_name:\", fileUrl);\r",
+              "    console.log(\"可读率:\", (readableRatio * 100).toFixed(1) + \"%\");\r",
+              "\r",
+              "} else {\r",
+              "    pm.test(\"data 字段不存在\", () => {\r",
+              "        pm.expect.fail(\"响应中未找到 data 字段\");\r",
+              "    });\r",
+              "}"
+            ],
+            "type": "text/javascript",
+            "packages": {},
+            "requests": {}
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "*/*"
+          },
+          {
+            "key": "Accept-Language",
+            "value": "zh-CN,zh;q=0.9"
+          },
+          {
+            "key": "Cache-Control",
+            "value": "no-cache"
+          },
+          {
+            "key": "Connection",
+            "value": "keep-alive"
+          },
+          {
+            "key": "Origin",
+            "value": "http://{{frontIp}}:{{frontPort}}"
+          },
+          {
+            "key": "Pragma",
+            "value": "no-cache"
+          },
+          {
+            "key": "Referer",
+            "value": "http://{{frontIp}}:{{frontPort}}/user"
+          },
+          {
+            "key": "User-Agent",
+            "value": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/141.0.0.0 Safari/537.36"
+          },
+          {
+            "key": "X-Requested-With",
+            "value": "XMLHttpRequest"
+          },
+          {
+            "key": "Cookie",
+            "value": "token={{token}}"
+          }
+        ],
+        "body": {
+          "mode": "formdata",
+          "formdata": [
+            {
+              "key": "file",
+              "type": "file",
+              "src": "{{FILE_BASE_PATH}}/用户信息数据集.json"
+            }
+          ]
+        },
+        "url": {
+          "raw": "http://{{frontIp}}:{{frontPort}}/api/uploadAndParseGetContent",
+          "protocol": "http",
+          "host": [
+            "{{frontIp}}"
+          ],
+          "port": "{{frontPort}}",
+          "path": [
+            "api",
+            "uploadAndParseGetContent"
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "create_Conversation_With_Model",
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "exec": [
+              ""
+            ],
+            "type": "text/javascript",
+            "packages": {},
+            "requests": {}
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "const resBody = pm.response.json();\r",
+              "\r",
+              "const conversationId = resBody[0].result.data.json.conversationId;\r",
+              "const llmId = resBody[0].result.data.json.llmId;\r",
+              "\r",
+              "pm.globals.set(\"conversationId\", conversationId);\r",
+              "pm.globals.set(\"llmId\", llmId);\r",
+              "\r",
+              "\r",
+              "console.log(\"conversationId:\", conversationId);\r",
+              "console.log(\"llmId:\", llmId);\r",
+              "\r",
+              "pm.test(\"Status code is 200\", function () {\r",
+              "    pm.response.to.have.status(200);\r",
+              "});\r",
+              "\r",
+              "pm.test(\"status is 'success'\", function () {\r",
+              "    pm.expect(resBody[0].result.data.json.status).to.equal(\"success\");\r",
+              "});\r",
+              "\r",
+              "pm.test(\"message is '会话创建成功'\", function () {\r",
+              "    pm.expect(resBody[0].result.data.json.message).to.equal(\"会话创建成功\");\r",
+              "});\r",
+              "\r",
+              "pm.test(`conversationId: ${conversationId}`, function () {\r",
+              "    pm.expect(conversationId).to.be.a(\"string\");\r",
+              "});\r",
+              "\r",
+              "pm.test(`llmId: ${llmId}`, function () {\r",
+              "    pm.expect(llmId).to.be.a(\"string\");\r",
+              "});\r",
+              "\r",
+              "const responseTimeMs = pm.response.responseTime;\r",
+              "\r",
+              "function formatMinSec(ms) {\r",
+              "    const totalSeconds = ms / 1000;\r",
+              "    const minutes = Math.floor(totalSeconds / 60);\r",
+              "    const seconds = totalSeconds - minutes * 60;\r",
+              "    return `${minutes}分 ${seconds.toFixed(2)}秒`;\r",
+              "}\r",
+              "\r",
+              "pm.test(`响应总时间: ${formatMinSec(responseTimeMs)}（${responseTimeMs} ms）`, function () {\r",
+              "    pm.expect(responseTimeMs).to.be.a(\"number\");\r",
+              "    pm.expect(responseTimeMs).to.be.above(0);\r",
+              "});"
+            ],
+            "type": "text/javascript",
+            "packages": {},
+            "requests": {}
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "*/*"
+          },
+          {
+            "key": "Accept-Language",
+            "value": "zh-CN,zh;q=0.9"
+          },
+          {
+            "key": "Cache-Control",
+            "value": "no-cache"
+          },
+          {
+            "key": "Connection",
+            "value": "keep-alive"
+          },
+          {
+            "key": "Origin",
+            "value": "http://{{frontIp}}:{{frontPort}}"
+          },
+          {
+            "key": "Pragma",
+            "value": "no-cache"
+          },
+          {
+            "key": "Referer",
+            "value": "http://{{frontIp}}:{{frontPort}}/user"
+          },
+          {
+            "key": "User-Agent",
+            "value": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/147.0.0.0 Safari/537.36"
+          },
+          {
+            "key": "content-type",
+            "value": "application/json"
+          },
+          {
+            "key": "Cookie",
+            "value": "token={{token}}"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\r\n    \"0\": {\r\n        \"json\": {\r\n            \"conversationName\": \"这个JSON数据中有几个用户，年龄最大的是谁\",\r\n            \"llmId\": \"deepseek-v3\"\r\n        }\r\n    }\r\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": {
+          "raw": "http://{{frontIp}}:{{frontPort}}/api/trpc/chat.createConversationWithModel?batch=1",
+          "protocol": "http",
+          "host": [
+            "{{frontIp}}"
+          ],
+          "port": "{{frontPort}}",
+          "path": [
+            "api",
+            "trpc",
+            "chat.createConversationWithModel"
+          ],
+          "query": [
+            {
+              "key": "batch",
+              "value": "1"
+            }
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "sendQueryToModel",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "// ================= 工具函数 =================\r",
+              "\r",
+              "function formatDuration(ms) {\r",
+              "    const s = ms / 1000;\r",
+              "    return s >= 60 ? (s / 60).toFixed(2) + \" 分钟\" : s.toFixed(2) + \" 秒\";\r",
+              "}\r",
+              "\r",
+              "function parseSSE(rawText) {\r",
+              "    const lines = rawText.split(\"\\n\");\r",
+              "    let content = \"\";\r",
+              "    let model = null;\r",
+              "\r",
+              "    lines.forEach(line => {\r",
+              "        if (!line.startsWith(\"data: \")) return;\r",
+              "        const jsonStr = line.replace(\"data: \", \"\").trim();\r",
+              "        if (jsonStr === \"[DONE]\") return;\r",
+              "        try {\r",
+              "            const obj = JSON.parse(jsonStr);\r",
+              "            if (obj.model && !model) model = obj.model;\r",
+              "            const delta = obj?.choices?.[0]?.delta?.content;\r",
+              "            if (delta) content += delta;\r",
+              "        } catch (e) {}\r",
+              "    });\r",
+              "    return { content, model };\r",
+              "}\r",
+              "\r",
+              "// ================= 1. 基础校验 =================\r",
+              "\r",
+              "pm.test(\"Status code is 200\", () => {\r",
+              "    pm.response.to.have.status(200);\r",
+              "});\r",
+              "\r",
+              "const responseTimeMs = pm.response.responseTime;\r",
+              "pm.test(\"响应时间: \" + formatDuration(responseTimeMs), () => {\r",
+              "    pm.expect(responseTimeMs).to.be.a(\"number\");\r",
+              "});\r",
+              "\r",
+              "// ================= 2. SSE 解析 =================\r",
+              "\r",
+              "const rawText = pm.response.text();\r",
+              "const { content: parsedContent, model: detectedModel } = parseSSE(rawText);\r",
+              "const fullContent = parsedContent || \"\";\r",
+              "\r",
+              "// ================= 3. 基础断言 =================\r",
+              "\r",
+              "pm.test(\"响应内容非空\", () => {\r",
+              "    pm.expect(fullContent.length).to.be.above(20);\r",
+              "});\r",
+              "\r",
+              "pm.test(\"模型校验（deepseek-v3）\", () => {\r",
+              "    pm.expect(detectedModel || \"\").to.include(\"deepseek-v3\");\r",
+              "});\r",
+              "\r",
+              "// ================= 4. JSON 内容关键词匹配 =================\r",
+              "\r",
+              "// JSON 文件包含：5个用户（张三22岁、李四28岁、王五35岁、赵六24岁、钱七30岁）\r",
+              "// 提问：有几个用户，年龄最大的是谁 → 答案应包含\"王五\"（35岁最大）和\"5\"个用户\r",
+              "const jsonKeywords = [\r",
+              "    \"王五\", \"35\", \"5\", \"用户\",\r",
+              "    \"张三\", \"李四\", \"赵六\", \"钱七\",\r",
+              "    \"北京\", \"上海\", \"广州\", \"深圳\", \"杭州\"\r",
+              "];\r",
+              "\r",
+              "const matchedKeywords = jsonKeywords.filter(kw => fullContent.includes(kw));\r",
+              "const matchRate = jsonKeywords.length > 0\r",
+              "    ? ((matchedKeywords.length / jsonKeywords.length) * 100).toFixed(1)\r",
+              "    : \"0\";\r",
+              "\r",
+              "// ================= 5. CI 评分 =================\r",
+              "\r",
+              "let score = 0;\r",
+              "const details = [];\r",
+              "\r",
+              "// 内容长度\r",
+              "if (fullContent.length > 200) {\r",
+              "    score += 20;\r",
+              "    details.push(\"内容充实 +20\");\r",
+              "} else if (fullContent.length > 20) {\r",
+              "    score += 10;\r",
+              "    details.push(\"内容基本 +10\");\r",
+              "}\r",
+              "\r",
+              "// 模型\r",
+              "if (detectedModel && detectedModel.includes(\"deepseek-v3\")) {\r",
+              "    score += 10;\r",
+              "    details.push(\"模型正确 +10\");\r",
+              "}\r",
+              "\r",
+              "// 核心答案命中（王五 + 35）\r",
+              "if (fullContent.includes(\"王五\") && fullContent.includes(\"35\")) {\r",
+              "    score += 30;\r",
+              "    details.push(\"核心答案命中（王五35岁） +30\");\r",
+              "} else if (fullContent.includes(\"王五\") || fullContent.includes(\"35\")) {\r",
+              "    score += 15;\r",
+              "    details.push(\"部分核心答案命中 +15\");\r",
+              "}\r",
+              "\r",
+              "// 关键词命中数\r",
+              "if (matchedKeywords.length >= 5) {\r",
+              "    score += 25;\r",
+              "    details.push(\"关键词强匹配 +25\");\r",
+              "} else if (matchedKeywords.length >= 3) {\r",
+              "    score += 15;\r",
+              "    details.push(\"关键词中匹配 +15\");\r",
+              "} else if (matchedKeywords.length > 0) {\r",
+              "    score += 8;\r",
+              "    details.push(\"关键词弱匹配 +8\");\r",
+              "}\r",
+              "\r",
+              "// 匹配率\r",
+              "const rate = parseFloat(matchRate);\r",
+              "if (rate >= 25) {\r",
+              "    score += 15;\r",
+              "    details.push(\"匹配率高 +15\");\r",
+              "} else if (rate >= 10) {\r",
+              "    score += 10;\r",
+              "    details.push(\"匹配率中 +10\");\r",
+              "} else if (rate > 0) {\r",
+              "    score += 5;\r",
+              "    details.push(\"匹配率低 +5\");\r",
+              "}\r",
+              "\r",
+              "// ================= 6. 日志 =================\r",
+              "\r",
+              "console.log(\"====== JSON CI 校验日志 ======\");\r",
+              "console.log(\"模型:\", detectedModel);\r",
+              "console.log(\"回答长度:\", fullContent.length);\r",
+              "console.log(\"关键词命中:\", matchedKeywords);\r",
+              "console.log(\"匹配率:\", matchRate + \"%\");\r",
+              "console.log(\"评分详情:\", details);\r",
+              "console.log(\"最终得分:\", score);\r",
+              "console.log(\"回答预览:\", fullContent.substring(0, 300));\r",
+              "\r",
+              "// ================= 7. 硬性校验 =================\r",
+              "\r",
+              "pm.test(\"必须命中至少1个关键词\", () => {\r",
+              "    pm.expect(matchedKeywords.length).to.be.above(0);\r",
+              "});\r",
+              "\r",
+              "pm.test(`CI 校验通过（评分 ≥ 50, 实际：${score}）`, () => {\r",
+              "    pm.expect(score).to.be.at.least(50);\r",
+              "});"
+            ],
+            "type": "text/javascript",
+            "packages": {},
+            "requests": {}
+          }
+        },
+        {
+          "listen": "prerequest",
+          "script": {
+            "exec": [
+              ""
+            ],
+            "type": "text/javascript",
+            "packages": {},
+            "requests": {}
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "*/*"
+          },
+          {
+            "key": "Accept-Language",
+            "value": "zh-CN,zh;q=0.9"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer 123456"
+          },
+          {
+            "key": "Cache-Control",
+            "value": "no-cache"
+          },
+          {
+            "key": "Connection",
+            "value": "keep-alive"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "Origin",
+            "value": "http://{{frontIp}}:{{frontPort}}"
+          },
+          {
+            "key": "Pragma",
+            "value": "no-cache"
+          },
+          {
+            "key": "Referer",
+            "value": "http://{{frontIp}}:{{frontPort}}/user"
+          },
+          {
+            "key": "User-Agent",
+            "value": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/142.0.0.0 Safari/537.36"
+          },
+          {
+            "key": "Cookie",
+            "value": "token={{token}}"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\r\n    \"conversation_id\": \"{{conversationId}}\",\r\n    \"api_key\": \"123456\",\r\n    \"messages\": [\r\n        {\r\n            \"role\": \"system\",\r\n            \"content\": \"你是AI助手,为用户提供帮助用户上传了1个文件。\\n文件1的文件名是：{{file_name}}\\n文件1的内容是：{{file_content}}\"\r\n        },\r\n        {\r\n            \"role\": \"user\",\r\n            \"content\": \"这个JSON数据中有几个用户，年龄最大的是谁\"\r\n        }\r\n    ],\r\n    \"model\": \"{{llmId}}\",\r\n    \"uploadResult\": [\r\n        \"{{file_content}}\"\r\n    ],\r\n    \"uploadedFiles\": [\r\n        {\r\n            \"uid\": \"rc-upload-1776653180832-9\",\r\n            \"name\": \"{{file_name}}\",\r\n            \"size\": 500,\r\n            \"status\": \"done\",\r\n            \"isImage\": false\r\n        }\r\n    ]\r\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": {
+          "raw": "http://{{frontIp}}:{{frontPort}}/api/sendQueryToModel",
+          "protocol": "http",
+          "host": [
+            "{{frontIp}}"
+          ],
+          "port": "{{frontPort}}",
+          "path": [
+            "api",
+            "sendQueryToModel"
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "deleteConversation",
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "exec": [
+              ""
+            ],
+            "type": "text/javascript",
+            "packages": {},
+            "requests": {}
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "const response = pm.response.json();\r",
+              "const result = response[0].result.data.json;\r",
+              "\r",
+              "pm.test(\"Status code is 200\", function () {\r",
+              "    pm.response.to.have.status(200);\r",
+              "});\r",
+              "\r",
+              "pm.test(\"Status is 'success'\", function () {\r",
+              "    pm.expect(result.status).to.eql(\"success\");\r",
+              "});\r",
+              "\r",
+              "console.log(\"Response Data:\", result);\r",
+              "\r",
+              "pm.test(`Response Status: ${result.status}`, function () {\r",
+              "    pm.expect(true).to.be.true;\r",
+              "});\r",
+              "\r",
+              "pm.test(`Response Message: ${result.message}`, function () {\r",
+              "    pm.expect(true).to.be.true;\r",
+              "});"
+            ],
+            "type": "text/javascript",
+            "packages": {},
+            "requests": {}
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "*/*"
+          },
+          {
+            "key": "Accept-Language",
+            "value": "zh-CN,zh;q=0.9"
+          },
+          {
+            "key": "Cache-Control",
+            "value": "no-cache"
+          },
+          {
+            "key": "Connection",
+            "value": "keep-alive"
+          },
+          {
+            "key": "Origin",
+            "value": "http://{{frontIp}}:{{frontPort}}"
+          },
+          {
+            "key": "Pragma",
+            "value": "no-cache"
+          },
+          {
+            "key": "Referer",
+            "value": "http://{{frontIp}}:{{frontPort}}/user"
+          },
+          {
+            "key": "User-Agent",
+            "value": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/137.0.0.0 Safari/537.36"
+          },
+          {
+            "key": "content-type",
+            "value": "application/json"
+          },
+          {
+            "key": "Cookie",
+            "value": "token={{token}}"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\r\n    \"0\": {\r\n        \"json\": {\r\n            \"conversationId\": \"{{conversationId}}\"\r\n        }\r\n    }\r\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": {
+          "raw": "http://{{frontIp}}:{{frontPort}}/api/trpc/chat.deleteConversation?batch=1",
+          "protocol": "http",
+          "host": [
+            "{{frontIp}}"
+          ],
+          "port": "{{frontPort}}",
+          "path": [
+            "api",
+            "trpc",
+            "chat.deleteConversation"
+          ],
+          "query": [
+            {
+              "key": "batch",
+              "value": "1"
+            }
+          ]
+        }
+      },
+      "response": []
+    }
+  ]
+}

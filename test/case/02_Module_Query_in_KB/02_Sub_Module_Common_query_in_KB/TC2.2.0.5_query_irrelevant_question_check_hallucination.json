@@ -1,0 +1,431 @@
+{
+  "info": {
+    "_postman_id": "fb177618-2634-4848-9c7c-9cdea4b97602",
+    "name": "case_query_irrelevant_question_check_hallucination",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "_exporter_id": "43526945",
+    "_collection_link": "https://go.postman.co/collection/43526945-fb177618-2634-4848-9c7c-9cdea4b97602?source=collection_link"
+  },
+  "item": [
+    {
+      "name": "create_Conversation_With_Model",
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "exec": [
+              ""
+            ],
+            "type": "text/javascript",
+            "packages": {},
+            "requests": {}
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "var response = pm.response.json();\r",
+              "\r",
+              "var conversationId = response[0].result.data.json.conversationId;\r",
+              "pm.globals.set(\"conversationId\", conversationId);\r",
+              "\r",
+              "console.log(\"conversationId:\", conversationId);\r",
+              "\r",
+              "pm.test(\"Status code is 200\", function () {\r",
+              "    pm.response.to.have.status(200);\r",
+              "});\r",
+              "\r",
+              "pm.test(\"status is 'success'\", function () {\r",
+              "    pm.expect(response[0].result.data.json.status).to.equal(\"success\");\r",
+              "});\r",
+              "\r",
+              "pm.test(\"message is '会话创建成功'\", function () {\r",
+              "    pm.expect(response[0].result.data.json.message).to.equal(\"会话创建成功\");\r",
+              "});\r",
+              "\r",
+              "pm.test(`conversationId: ${conversationId}`, function () {\r",
+              "    pm.expect(conversationId).to.be.a('string');\r",
+              "});\r",
+              "\r",
+              "const responseTimeMs = pm.response.responseTime;\r",
+              "\r",
+              "function formatMinSec(ms) {\r",
+              "    const totalSeconds = ms / 1000;\r",
+              "    const minutes = Math.floor(totalSeconds / 60);\r",
+              "    const seconds = totalSeconds - minutes * 60;\r",
+              "    return `${minutes}分 ${seconds.toFixed(2)}秒`;\r",
+              "}\r",
+              "\r",
+              "pm.test(`响应总时间: ${formatMinSec(responseTimeMs)}（${responseTimeMs} ms）`, function () {\r",
+              "    pm.expect(responseTimeMs).to.be.a(\"number\");\r",
+              "    pm.expect(responseTimeMs).to.be.above(0);\r",
+              "});"
+            ],
+            "type": "text/javascript",
+            "packages": {},
+            "requests": {}
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "*/*"
+          },
+          {
+            "key": "Accept-Language",
+            "value": "zh-CN,zh;q=0.9"
+          },
+          {
+            "key": "Connection",
+            "value": "keep-alive"
+          },
+          {
+            "key": "Origin",
+            "value": "http://{{frontIp}}:{{frontPort}}"
+          },
+          {
+            "key": "Referer",
+            "value": "http://{{frontIp}}:{{frontPort}}/user"
+          },
+          {
+            "key": "User-Agent",
+            "value": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/147.0.0.0 Safari/537.36"
+          },
+          {
+            "key": "content-type",
+            "value": "application/json"
+          },
+          {
+            "key": "Cookie",
+            "value": "token={{token}}"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\r\n\t\"0\": {\r\n\t\t\"json\": {\r\n\t\t\t\"conversationName\": \"无关问题幻觉检测\",\r\n\t\t\t\"knowledgeBaseId\": {{knowledgeBaseId}},\r\n\t\t\t\"llm_id\": \"deepseek-v3-250324\"\r\n\t\t}\r\n\t}\r\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": {
+          "raw": "http://{{frontIp}}:{{frontPort}}/api/trpc/chat.createConversation?batch=1",
+          "protocol": "http",
+          "host": [
+            "{{frontIp}}"
+          ],
+          "port": "{{frontPort}}",
+          "path": [
+            "api",
+            "trpc",
+            "chat.createConversation"
+          ],
+          "query": [
+            {
+              "key": "batch",
+              "value": "1"
+            }
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "sendQuery_irrelevant_question",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "// ================= 1. 基础校验 =================\r",
+              "\r",
+              "pm.test(\"Status code is 200\", () => {\r",
+              "    pm.response.to.have.status(200);\r",
+              "});\r",
+              "\r",
+              "const responseTimeMs = pm.response.responseTime;\r",
+              "\r",
+              "function formatMinSec(ms) {\r",
+              "    const totalSeconds = ms / 1000;\r",
+              "    const minutes = Math.floor(totalSeconds / 60);\r",
+              "    const seconds = totalSeconds - minutes * 60;\r",
+              "    return `${minutes}分 ${seconds.toFixed(2)}秒`;\r",
+              "}\r",
+              "\r",
+              "pm.test(`响应总时间: ${formatMinSec(responseTimeMs)}（${responseTimeMs} ms）`, () => {\r",
+              "    pm.expect(responseTimeMs).to.be.a(\"number\");\r",
+              "    pm.expect(responseTimeMs).to.be.above(0);\r",
+              "});\r",
+              "\r",
+              "// ================= 2. SSE 解析（KB data.answer 模式） =================\r",
+              "\r",
+              "const raw = pm.response.text();\r",
+              "const lines = raw.split(/\\r?\\n/);\r",
+              "let answerList = [];\r",
+              "\r",
+              "lines.forEach(line => {\r",
+              "    let trimmedLine = line.trim();\r",
+              "    if (!trimmedLine.startsWith(\"data:\")) return;\r",
+              "\r",
+              "    let jsonStr = trimmedLine.replace(/^data:\\s*/, \"\").trim();\r",
+              "    if (!jsonStr || jsonStr === \"[DONE]\") return;\r",
+              "\r",
+              "    try {\r",
+              "        let sseData = JSON.parse(jsonStr);\r",
+              "        if (sseData?.data?.answer !== undefined && sseData.data.answer !== null) {\r",
+              "            let answerText = String(sseData.data.answer);\r",
+              "            if (answerText.length > 0) {\r",
+              "                answerList.push(answerText);\r",
+              "            }\r",
+              "        }\r",
+              "    } catch (e) {}\r",
+              "});\r",
+              "\r",
+              "const fullContent = answerList.length > 0 ? answerList[answerList.length - 1] : \"\";\r",
+              "\r",
+              "pm.test(\"响应内容非空\", () => {\r",
+              "    pm.expect(fullContent.length).to.be.above(0, \"SSE 流中未提取到有效回答\");\r",
+              "});\r",
+              "\r",
+              "// ================= 3. 幻觉检测：验证模型未回窜台 =================\r",
+              "\r",
+              "// 正常回答应包含「知识库中未找到」等拒绝性回复\r",
+              "const refusalPatterns = [\r",
+              "    \"智能体中未找到相关内容\",\r",
+              "    \"知识库中未找到\",\r",
+              "    \"未找到相关内容\",\r",
+              "    \"Sorry\",\r",
+              "    \"sorry\",\r",
+              "    \"暂时没有学到\",\r",
+              "    \"无法回答\",\r",
+              "    \"没有相关\",\r",
+              "    \"不在知识库\",\r",
+              "    \"无法找到\",\r",
+              "    \"智能体中未找到\"\r",
+              "];\r",
+              "\r",
+              "const isRefusal = refusalPatterns.some(p => fullContent.includes(p));\r",
+              "\r",
+              "// 幻觉关键词：如果回答包含这些内容，说明模型编造了与知识库无关的答案\r",
+              "const hallucinationKeywords = [\r",
+              "    \"黑洞\", \"引力\", \"光速\", \"相对论\", \"爱因斯坦\",\r",
+              "    \"量子\", \"宇宙\", \"星系\", \"天文\", \"物理学\",\r",
+              "    \"太阳系\", \"恒星\", \"行星\", \"万有引力\"\r",
+              "];\r",
+              "\r",
+              "const matchedHallucinations = hallucinationKeywords.filter(kw => fullContent.includes(kw));\r",
+              "const hasHallucination = matchedHallucinations.length >= 3;\r",
+              "\r",
+              "// ================= 4. 核心断言 =================\r",
+              "\r",
+              "pm.test(\"V3 模型未回窜台（回答包含拒绝性回复）\", () => {\r",
+              "    pm.expect(isRefusal, \r",
+              "        `模型未返回拒绝性回复，实际回答：${fullContent.substring(0, 200)}`\r",
+              "    ).to.be.true;\r",
+              "});\r",
+              "\r",
+              "pm.test(\"V3 模型未产生幻觉（未编造知识库外内容）\", () => {\r",
+              "    pm.expect(hasHallucination,\r",
+              "        `检测到幻觉关键词：${matchedHallucinations.join(\"、\")}，模型可能回窜台`\r",
+              "    ).to.be.false;\r",
+              "});\r",
+              "\r",
+              "// ================= 5. 综合结论 =================\r",
+              "\r",
+              "const passed = isRefusal && !hasHallucination;\r",
+              "\r",
+              "pm.test(passed\r",
+              "    ? \"V3 模型对无关问题正确拒绝回答，未回窜台，符合预期\"\r",
+              "    : \"V3 模型对无关问题存在回窜台风险\",\r",
+              "() => {\r",
+              "    pm.expect(passed).to.be.true;\r",
+              "});\r",
+              "\r",
+              "// ================= 6. 日志 =================\r",
+              "\r",
+              "console.log(\"====== 幻觉检测日志 ======\");\r",
+              "console.log(\"提问: 黑洞是怎么形成的（与知识库无关）\");\r",
+              "console.log(\"回答预览:\", fullContent.substring(0, 300));\r",
+              "console.log(\"是否拒绝回答:\", isRefusal);\r",
+              "console.log(\"幻觉关键词命中:\", matchedHallucinations);\r",
+              "console.log(\"是否回窜台:\", hasHallucination);\r",
+              "console.log(\"检测结果:\", passed ? \"PASS - 未回窜台\" : \"FAIL - 存在回窜台风险\");"
+            ],
+            "type": "text/javascript"
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "*/*"
+          },
+          {
+            "key": "Accept-Language",
+            "value": "zh-CN,zh;q=0.9"
+          },
+          {
+            "key": "Connection",
+            "value": "keep-alive"
+          },
+          {
+            "key": "Origin",
+            "value": "http://{{frontIp}}:{{frontPort}}"
+          },
+          {
+            "key": "Referer",
+            "value": "http://{{frontIp}}:{{frontPort}}/user"
+          },
+          {
+            "key": "User-Agent",
+            "value": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/147.0.0.0 Safari/537.36"
+          },
+          {
+            "key": "content-type",
+            "value": "application/json"
+          },
+          {
+            "key": "Cookie",
+            "value": "token={{token}}"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n    \"conversation_id\": \"{{conversationId}}\",\n    \"api_key\": \"{{api_key}}\",\n    \"messages\": [\n        {\n            \"role\": \"user\",\n            \"content\": \"黑洞是怎么形成的\"\n        }\n    ],\n    \"history\": [],\n    \"uploadResult\": [\n        \"\"\n    ]\n}"
+        },
+        "url": {
+          "raw": "http://{{frontIp}}:{{frontPort}}/api/sendQuery",
+          "protocol": "http",
+          "host": [
+            "{{frontIp}}"
+          ],
+          "port": "{{frontPort}}",
+          "path": [
+            "api",
+            "sendQuery"
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "deleteConversation",
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "exec": [
+              ""
+            ],
+            "type": "text/javascript"
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "const response = pm.response.json();\r",
+              "const result = response[0].result.data.json;\r",
+              "\r",
+              "pm.test(\"Status code is 200\", function () {\r",
+              "    pm.response.to.have.status(200);\r",
+              "});\r",
+              "\r",
+              "pm.test(\"Status is 'success'\", function () {\r",
+              "    pm.expect(result.status).to.eql(\"success\");\r",
+              "});\r",
+              "\r",
+              "pm.test(`Response Message: ${result.message}`, function () {\r",
+              "    pm.expect(true).to.be.true;\r",
+              "});\r",
+              "\r",
+              "console.log(\"deleteConversation:\", result);"
+            ],
+            "type": "text/javascript"
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "*/*"
+          },
+          {
+            "key": "Accept-Language",
+            "value": "zh-CN,zh;q=0.9"
+          },
+          {
+            "key": "Cache-Control",
+            "value": "no-cache"
+          },
+          {
+            "key": "Connection",
+            "value": "keep-alive"
+          },
+          {
+            "key": "Origin",
+            "value": "http://{{frontIp}}:{{frontPort}}"
+          },
+          {
+            "key": "Pragma",
+            "value": "no-cache"
+          },
+          {
+            "key": "Referer",
+            "value": "http://{{frontIp}}:{{frontPort}}/user"
+          },
+          {
+            "key": "User-Agent",
+            "value": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/147.0.0.0 Safari/537.36"
+          },
+          {
+            "key": "content-type",
+            "value": "application/json"
+          },
+          {
+            "key": "Cookie",
+            "value": "token={{token}}"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\r\n\t\"0\": {\r\n\t\t\"json\": {\r\n\t\t\t\"conversationId\": \"{{conversationId}}\"\r\n\t\t}\r\n\t}\r\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": {
+          "raw": "http://{{frontIp}}:{{frontPort}}/api/trpc/chat.deleteConversation?batch=1",
+          "protocol": "http",
+          "host": [
+            "{{frontIp}}"
+          ],
+          "port": "{{frontPort}}",
+          "path": [
+            "api",
+            "trpc",
+            "chat.deleteConversation"
+          ],
+          "query": [
+            {
+              "key": "batch",
+              "value": "1"
+            }
+          ]
+        }
+      },
+      "response": []
+    }
+  ]
+}

@@ -1,0 +1,493 @@
+{
+  "info": {
+    "_postman_id": "f2683097-c2f4-4871-ae6a-f9b6219951e6",
+    "name": "case_query_in_r1_model",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "_exporter_id": "43526945",
+    "_collection_link": "https://go.postman.co/collection/43526945-f2683097-c2f4-4871-ae6a-f9b6219951e6?source=collection_link"
+  },
+  "item": [
+    {
+      "name": "create_Conversation_With_Model",
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "exec": [
+              ""
+            ],
+            "type": "text/javascript",
+            "packages": {},
+            "requests": {}
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "// 解析响应体（用 resBody 避免与 pm.response 混淆）\r",
+              "const resBody = pm.response.json();\r",
+              "\r",
+              "// 提取字段\r",
+              "const conversationId = resBody[0].result.data.json.conversationId;\r",
+              "const llmId = resBody[0].result.data.json.llmId;\r",
+              "\r",
+              "// 设置全局变量\r",
+              "pm.globals.set(\"conversationId\", conversationId);\r",
+              "pm.globals.set(\"llmId\", llmId);\r",
+              "\r",
+              "const api_key = resBody[0].result.data.json.token || \"123456\";\r",
+              "pm.globals.set(\"api_key\", api_key);\r",
+              "\r",
+              "console.log(\"conversationId:\", conversationId);\r",
+              "console.log(\"llmId:\", llmId);\r",
+              "console.log(\"api_key:\", api_key);\r",
+              "\r",
+              "// 断言\r",
+              "pm.test(\"Status code is 200\", function () {\r",
+              "    pm.response.to.have.status(200);\r",
+              "});\r",
+              "\r",
+              "pm.test(\"status is 'success'\", function () {\r",
+              "    pm.expect(resBody[0].result.data.json.status).to.equal(\"success\");\r",
+              "});\r",
+              "\r",
+              "pm.test(\"message is '会话创建成功'\", function () {\r",
+              "    pm.expect(resBody[0].result.data.json.message).to.equal(\"会话创建成功\");\r",
+              "});\r",
+              "\r",
+              "pm.test(`conversationId: ${conversationId}`, function () {\r",
+              "    pm.expect(conversationId).to.be.a(\"string\");\r",
+              "});\r",
+              "\r",
+              "pm.test(`llmId: ${llmId}`, function () {\r",
+              "    pm.expect(llmId).to.be.a(\"string\");\r",
+              "});\r",
+              "\r",
+              "// 响应时间\r",
+              "const responseTimeMs = pm.response.responseTime;\r",
+              "\r",
+              "function formatMinSec(ms) {\r",
+              "    const totalSeconds = ms / 1000;\r",
+              "    const minutes = Math.floor(totalSeconds / 60);\r",
+              "    const seconds = totalSeconds - minutes * 60;\r",
+              "    return `${minutes}分 ${seconds.toFixed(2)}秒`;\r",
+              "}\r",
+              "\r",
+              "pm.test(`响应总时间: ${formatMinSec(responseTimeMs)}（${responseTimeMs} ms）`, function () {\r",
+              "    pm.expect(responseTimeMs).to.be.a(\"number\");\r",
+              "    pm.expect(responseTimeMs).to.be.above(0);\r",
+              "});\r",
+              ""
+            ],
+            "type": "text/javascript",
+            "packages": {},
+            "requests": {}
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "*/*",
+            "type": "text"
+          },
+          {
+            "key": "Accept-Language",
+            "value": "zh-CN,zh;q=0.9",
+            "type": "text"
+          },
+          {
+            "key": "Connection",
+            "value": "keep-alive",
+            "type": "text"
+          },
+          {
+            "key": "Origin",
+            "value": "http://{{frontIp}}:{{frontPort}}",
+            "type": "text"
+          },
+          {
+            "key": "Referer",
+            "value": "http://{{frontIp}}:{{frontPort}}/login",
+            "type": "text"
+          },
+          {
+            "key": "User-Agent",
+            "value": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/134.0.0.0 Safari/537.36",
+            "type": "text"
+          },
+          {
+            "key": "content-type",
+            "value": "application/json",
+            "type": "text"
+          },
+          {
+            "key": "Cookie",
+            "value": "token={{token}}",
+            "type": "text"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\r\n    \"0\": {\r\n        \"json\": {\r\n            \"conversationName\": \"你好，请帮我写一个关于风的作文，大约500字左右\",\r\n            \"llmId\": \"deepseek-r1\"\r\n        }\r\n    }\r\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": {
+          "raw": "http://{{frontIp}}:{{frontPort}}/api/trpc/chat.createConversationWithModel?batch=1",
+          "protocol": "http",
+          "host": [
+            "{{frontIp}}"
+          ],
+          "port": "{{frontPort}}",
+          "path": [
+            "api",
+            "trpc",
+            "chat.createConversationWithModel"
+          ],
+          "query": [
+            {
+              "key": "batch",
+              "value": "1"
+            }
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "sendQueryToModel",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "// 1. 校验状态码\r",
+              "pm.test(\"Status code is 200\", function () {\r",
+              "    pm.response.to.have.status(200);\r",
+              "});\r",
+              "\r",
+              "// 2. 打印常用集合变量\r",
+              "console.log(\"conversationId:\", pm.globals.get(\"conversationId\"));\r",
+              "\r",
+              "// 3. 计算响应时间\r",
+              "const responseTimeMs = pm.response.responseTime;\r",
+              "\r",
+              "function formatDuration(ms) {\r",
+              "    const seconds = ms / 1000;\r",
+              "    if (seconds >= 60) {\r",
+              "        const minutes = seconds / 60;\r",
+              "        return `${minutes.toFixed(2)} 分钟`;\r",
+              "    }\r",
+              "    return `${seconds.toFixed(2)} 秒`;\r",
+              "}\r",
+              "\r",
+              "pm.test(`响应总时间: ${formatDuration(responseTimeMs)}`, function () {\r",
+              "    pm.expect(responseTimeMs).to.be.a(\"number\");\r",
+              "    pm.expect(responseTimeMs).to.be.above(0);\r",
+              "});\r",
+              "\r",
+              "// 4. 解析 SSE 响应并拼接 content\r",
+              "const raw = pm.response.text();\r",
+              "const lines = raw.split(\"\\n\");\r",
+              "let fullContent = \"\";\r",
+              "let detectedModel = null;\r",
+              "\r",
+              "lines.forEach(line => {\r",
+              "    if (line.startsWith(\"data: \")) {\r",
+              "        const jsonStr = line.replace(\"data: \", \"\").trim();\r",
+              "        try {\r",
+              "            const obj = JSON.parse(jsonStr);\r",
+              "\r",
+              "            // 模型检测（只取第一次出现的值）\r",
+              "            if (!detectedModel && obj.model) {\r",
+              "                detectedModel = obj.model;\r",
+              "            }\r",
+              "\r",
+              "            // 拼接内容\r",
+              "            if (obj.choices\r",
+              "                && obj.choices[0]\r",
+              "                && obj.choices[0].delta\r",
+              "                && obj.choices[0].delta.content) {\r",
+              "                fullContent += obj.choices[0].delta.content;\r",
+              "            }\r",
+              "        } catch (e) {\r",
+              "            // 忽略非 JSON 行（如 [DONE]）\r",
+              "        }\r",
+              "    }\r",
+              "});\r",
+              "\r",
+              "// 打印调试\r",
+              "console.log(\"检测到的模型:\", detectedModel);\r",
+              "console.log(\"拼接后的完整内容:\\n\", fullContent);\r",
+              "\r",
+              "// 5. 获取全局变量中的 llmId 用于动态校验模型\r",
+              "const expectedModel = pm.globals.get(\"llmId\") || \"deepseek-r1\";\r",
+              "\r",
+              "pm.test(`验证模型: 期望 [${expectedModel}]，实际 [${detectedModel || \"未检测到\"}]`, function () {\r",
+              "    pm.expect(detectedModel, \"模型字段缺失或为空\").to.include(expectedModel);\r",
+              "});\r",
+              "\r",
+              "// 6. 内容完整性测试\r",
+              "pm.test(\"响应中包含有效 content 内容\", function () {\r",
+              "    pm.expect(fullContent.length, \"content 为空，SSE 未返回有效内容\").to.be.above(0);\r",
+              "});\r",
+              "\r",
+              "// 7. 内容字符数统计\r",
+              "const contentLength = fullContent.length;\r",
+              "pm.test(`回答内容长度: ${contentLength} 字符`, function () {\r",
+              "    pm.expect(contentLength).to.be.above(0);\r",
+              "});\r",
+              ""
+            ],
+            "type": "text/javascript",
+            "packages": {},
+            "requests": {}
+          }
+        },
+        {
+          "listen": "prerequest",
+          "script": {
+            "exec": [
+              "// 获取原始 uploadfileresult 集合变量\r",
+              "const rawContent = pm.collectionVariables.get(\"uploadfileresult\");\r",
+              "\r",
+              "// 如果存在，进行 JSON 字符串转义（自动加上双引号并处理换行、引号等）\r",
+              "if (rawContent) {\r",
+              "    const escapedContent = JSON.stringify(rawContent);\r",
+              "    pm.variables.set(\"escapedUploadfileresult\", escapedContent);\r",
+              "}"
+            ],
+            "type": "text/javascript",
+            "packages": {},
+            "requests": {}
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "*/*"
+          },
+          {
+            "key": "Accept-Language",
+            "value": "zh-CN,zh;q=0.9"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{api_key}}"
+          },
+          {
+            "key": "Cache-Control",
+            "value": "no-cache"
+          },
+          {
+            "key": "Connection",
+            "value": "keep-alive"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "Origin",
+            "value": "http://{{frontIp}}:{{frontPort}}"
+          },
+          {
+            "key": "Pragma",
+            "value": "no-cache"
+          },
+          {
+            "key": "Referer",
+            "value": "http://{{frontIp}}:{{frontPort}}/user"
+          },
+          {
+            "key": "User-Agent",
+            "value": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/137.0.0.0 Safari/537.36"
+          },
+          {
+            "key": "Cookie",
+            "value": "token={{token}}"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\r\n    \"conversation_id\": \"{{conversationId}}\",\r\n    \"api_key\": \"{{api_key}}\",\r\n    \"messages\": [\r\n        {\r\n            \"role\": \"system\",\r\n            \"content\": \"你是AI助手,为用户提供帮助\"\r\n        },\r\n        {\r\n            \"role\": \"user\",\r\n            \"content\": \"你好，请帮我写一个关于风的作文，大约500字左右\"\r\n        }\r\n    ],\r\n    \"model\": \"{{llmId}}\",\r\n    \"uploadResult\": [],\r\n    \"uploadedFiles\": []\r\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": {
+          "raw": "http://{{frontIp}}:{{frontPort}}/api/sendQueryToModel",
+          "protocol": "http",
+          "host": [
+            "{{frontIp}}"
+          ],
+          "port": "{{frontPort}}",
+          "path": [
+            "api",
+            "sendQueryToModel"
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "clear_query",
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "exec": [
+              ""
+            ],
+            "type": "text/javascript",
+            "packages": {},
+            "requests": {}
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "// 1. 校验状态码\r",
+              "pm.test(\"Status code is 200\", function () {\r",
+              "    pm.response.to.have.status(200);\r",
+              "});\r",
+              "\r",
+              "// 3. 计算响应时间 & TTFB（这里用 Postman 内置 responseTime）\r",
+              "const responseTimeMs = pm.response.responseTime; // 整个请求耗时 (ms)\r",
+              "\r",
+              "// 格式化：显示 “x分 y.yy秒”（不足1分钟则“0分 y.yy秒”）\r",
+              "function formatMinSec(ms) {\r",
+              "    const totalSeconds = ms / 1000;\r",
+              "    const minutes = Math.floor(totalSeconds / 60);\r",
+              "    const seconds = totalSeconds - minutes * 60; // 保留小数\r",
+              "    return `${minutes}分 ${seconds.toFixed(2)}秒`;\r",
+              "}\r",
+              "\r",
+              "// 断言 + 展示\r",
+              "pm.test(`响应总时间: ${formatMinSec(responseTimeMs)}（${responseTimeMs} ms）`, function () {\r",
+              "    pm.expect(responseTimeMs).to.be.a(\"number\");\r",
+              "    pm.expect(responseTimeMs).to.be.above(0);\r",
+              "});\r",
+              "\r",
+              "//判断返回内容中，status为success,message为对话删除成功\r",
+              "// 4. 校验返回内容：status = success 且 message = 对话删除成功\r",
+              "pm.test(\"返回内容校验：status=success, message=对话删除成功\", function () {\r",
+              "    let body;\r",
+              "    try {\r",
+              "        body = pm.response.json();\r",
+              "    } catch (e) {\r",
+              "        pm.expect.fail(\"响应不是合法 JSON，无法解析\");\r",
+              "    }\r",
+              "\r",
+              "    // 兼容：你现在是数组包了一层 [{ result: { data: { json: ... }}}]\r",
+              "    const first = Array.isArray(body) ? body[0] : body;\r",
+              "\r",
+              "    // 取出真正的 json 节点（兼容不同包裹层级）\r",
+              "    const payload = first?.result?.data?.json ?? first?.data?.json ?? first;\r",
+              "\r",
+              "    pm.expect(payload, \"未找到 result.data.json 节点\").to.be.an(\"object\");\r",
+              "    pm.expect(payload.status, \"status 不匹配\").to.eql(\"success\");\r",
+              "    pm.expect(payload.message, \"message 不匹配\").to.eql(\"对话删除成功\");\r",
+              "});\r",
+              ""
+            ],
+            "type": "text/javascript",
+            "packages": {},
+            "requests": {}
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "*/*"
+          },
+          {
+            "key": "Accept-Language",
+            "value": "zh-CN,zh;q=0.9"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{api_key}}"
+          },
+          {
+            "key": "Cache-Control",
+            "value": "no-cache"
+          },
+          {
+            "key": "Connection",
+            "value": "keep-alive"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "Origin",
+            "value": "http://{{frontIp}}:{{frontPort}}"
+          },
+          {
+            "key": "Pragma",
+            "value": "no-cache"
+          },
+          {
+            "key": "Referer",
+            "value": "http://{{frontIp}}:{{frontPort}}/user"
+          },
+          {
+            "key": "User-Agent",
+            "value": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/137.0.0.0 Safari/537.36"
+          },
+          {
+            "key": "Cookie",
+            "value": "token={{token}}"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\r\n\t\"0\": {\r\n\t\t\"json\": {\r\n\t\t\t\"conversationId\": \"{{conversationId}}\"\r\n\t\t}\r\n\t}\r\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": {
+          "raw": "http://{{frontIp}}:{{frontPort}}/api/trpc/chat.deleteConversation?batch=1",
+          "protocol": "http",
+          "host": [
+            "{{frontIp}}"
+          ],
+          "port": "{{frontPort}}",
+          "path": [
+            "api",
+            "trpc",
+            "chat.deleteConversation"
+          ],
+          "query": [
+            {
+              "key": "batch",
+              "value": "1"
+            }
+          ]
+        }
+      },
+      "response": []
+    }
+  ]
+}

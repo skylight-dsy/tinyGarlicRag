@@ -1,0 +1,133 @@
+{
+  "info": {
+    "_postman_id": "d4e5f6a7-8b9c-0d1e-2f3a-4b5c6d7e8f9a",
+    "name": "case_query_in_LLM_with_unsupported_png",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "_exporter_id": "43526945"
+  },
+  "item": [
+    {
+      "name": "uploadAndParseGetContent_png",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "// === 1. HTTP 状态码为 200 ===\r",
+              "pm.test(\"状态码为 200\", () => {\r",
+              "    pm.response.to.have.status(200);\r",
+              "});\r",
+              "\r",
+              "// === 2. 解析 JSON 响应 ===\r",
+              "let jsonData = {};\r",
+              "try {\r",
+              "    jsonData = pm.response.json();\r",
+              "} catch (e) {\r",
+              "    jsonData = {};\r",
+              "}\r",
+              "\r",
+              "// === 3. 验证解析失败（PNG 不支持） ===\r",
+              "pm.test(\"retcode 为 101（解析失败）\", () => {\r",
+              "    pm.expect(jsonData.retcode).to.equal(101);\r",
+              "});\r",
+              "\r",
+              "pm.test(\"retmsg 为 'Parse failed'\", () => {\r",
+              "    pm.expect(jsonData.retmsg).to.equal(\"Parse failed\");\r",
+              "});\r",
+              "\r",
+              "// === 4. 验证 data 结构 ===\r",
+              "pm.test(\"data.result 为空字符串\", () => {\r",
+              "    pm.expect(jsonData.data).to.have.property(\"result\");\r",
+              "    pm.expect(jsonData.data.result).to.equal(\"\");\r",
+              "});\r",
+              "\r",
+              "pm.test(\"data.url 包含 .png\", () => {\r",
+              "    pm.expect(jsonData.data).to.have.property(\"url\");\r",
+              "    pm.expect(jsonData.data.url).to.match(/\\.png$/i);\r",
+              "});\r",
+              "\r",
+              "// === 5. 结论 ===\r",
+              "pm.test(\"deepseek-v3 不支持 PNG 图片解析，符合预期\", () => {\r",
+              "    pm.expect(jsonData.retcode).to.equal(101);\r",
+              "    pm.expect(jsonData.data.result).to.equal(\"\");\r",
+              "});\r",
+              "\r",
+              "console.log(\"PNG 上传响应:\", JSON.stringify(jsonData));"
+            ],
+            "type": "text/javascript",
+            "packages": {},
+            "requests": {}
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "*/*"
+          },
+          {
+            "key": "Accept-Language",
+            "value": "zh-CN,zh;q=0.9"
+          },
+          {
+            "key": "Cache-Control",
+            "value": "no-cache"
+          },
+          {
+            "key": "Connection",
+            "value": "keep-alive"
+          },
+          {
+            "key": "Origin",
+            "value": "http://{{frontIp}}:{{frontPort}}"
+          },
+          {
+            "key": "Pragma",
+            "value": "no-cache"
+          },
+          {
+            "key": "Referer",
+            "value": "http://{{frontIp}}:{{frontPort}}/user"
+          },
+          {
+            "key": "User-Agent",
+            "value": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/141.0.0.0 Safari/537.36"
+          },
+          {
+            "key": "X-Requested-With",
+            "value": "XMLHttpRequest"
+          },
+          {
+            "key": "Cookie",
+            "value": "token={{token}}"
+          }
+        ],
+        "body": {
+          "mode": "formdata",
+          "formdata": [
+            {
+              "key": "file",
+              "type": "file",
+              "src": "{{FILE_BASE_PATH}}/1682405980883837.png"
+            }
+          ]
+        },
+        "url": {
+          "raw": "http://{{frontIp}}:{{frontPort}}/api/uploadAndParseGetContent",
+          "protocol": "http",
+          "host": [
+            "{{frontIp}}"
+          ],
+          "port": "{{frontPort}}",
+          "path": [
+            "api",
+            "uploadAndParseGetContent"
+          ]
+        }
+      },
+      "response": []
+    }
+  ]
+}

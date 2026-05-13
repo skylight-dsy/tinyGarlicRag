@@ -520,7 +520,7 @@
 				],
 				"body": {
 					"mode": "raw",
-					"raw": "{\r\n    \"0\": {\r\n        \"json\": {\r\n            \"knowledgeBaseId\": {{knowledgeBaseId}},\r\n            \"llmId\": \"deepseek-v3-250324\",\r\n            \"llmSetting\": {\r\n                \"temperature\": 0.1,\r\n                \"top_p\": 0.3,\r\n                \"presence_penalty\": 0.4,\r\n                \"frequency_penalty\": 0.7,\r\n                \"max_tokens\": 15000\r\n            },\r\n            \"quote\": true,\r\n            \"systemPrompt\": \"\",\r\n            \"prologue\": \"您好，我是小蒜，请问有什么需要帮您吗？\",\r\n            \"emptyResponse\": \"\",\r\n            \"topN\": 15,\r\n            \"topK\": 2048,\r\n            \"similarityThreshold\": 0.1,\r\n            \"vectorSimilarityWeight\": 0.3\r\n        }\r\n    }\r\n}",
+					"raw": "{\r\n    \"0\": {\r\n        \"json\": {\r\n            \"knowledgeBaseId\": {{knowledgeBaseId}},\r\n            \"llmSetting\": {\r\n                \"temperature\": 0.1,\r\n                \"top_p\": 0.3,\r\n                \"presence_penalty\": 0.4,\r\n                \"frequency_penalty\": 0.7,\r\n                \"max_tokens\": 15000\r\n            },\r\n            \"quote\": true,\r\n            \"systemPrompt\": \"\",\r\n            \"prologue\": \"您好，我是小蒜，请问有什么需要帮您吗？\",\r\n            \"emptyResponse\": \"智能体中未找到相关内容！\",\r\n            \"topN\": 15,\r\n            \"topK\": 2048,\r\n            \"similarityThreshold\": 0.1,\r\n            \"vectorSimilarityWeight\": 0.3\r\n        }\r\n    }\r\n}",
 					"options": {
 						"raw": {
 							"language": "json"
@@ -668,6 +668,272 @@
 							"key": "batch",
 							"value": "1"
 						}
+					]
+				}
+			},
+			"response": []
+		},
+		{
+			"name": "uploadFile_pdf",
+			"event": [
+				{
+					"listen": "test",
+					"script": {
+						"exec": [
+							"pm.test(\"PDF上传成功\", () => { pm.response.to.have.status(200); });\r",
+							"const resp = pm.response.json();\r",
+							"pm.test(\"retcode=0\", () => { pm.expect(resp.retcode).to.equal(0); });\r",
+							"pm.globals.set(\"docId_pdf\", resp.data.id);\r",
+							"console.log(\"docId_pdf:\", resp.data.id, \"name:\", resp.data.name);"
+						],
+						"type": "text/javascript",
+						"packages": {},
+						"requests": {}
+					}
+				}
+			],
+			"request": {
+				"method": "POST",
+				"header": [
+					{"key": "Cookie", "value": "token={{token}}"}
+				],
+				"body": {
+					"mode": "formdata",
+					"formdata": [
+						{"key": "file", "type": "file", "src": "{{FILE_BASE_PATH}}/鹤思使用教程.pdf"},
+						{"key": "run", "value": "1", "type": "text"},
+						{"key": "parser_id", "value": "naive", "type": "text"},
+						{"key": "kb_id", "value": "{{remoteId}}", "type": "text"}
+					]
+				},
+				"url": {
+					"raw": "http://{{frontIp}}:{{frontPort}}/api/upload",
+					"protocol": "http",
+					"host": ["{{frontIp}}"],
+					"port": "{{frontPort}}",
+					"path": ["api", "upload"]
+				}
+			},
+			"response": []
+		},
+		{
+			"name": "uploadFile_java_md",
+			"event": [
+				{
+					"listen": "test",
+					"script": {
+						"exec": [
+							"pm.test(\"Java文档上传成功\", () => { pm.response.to.have.status(200); });\r",
+							"const resp = pm.response.json();\r",
+							"pm.test(\"retcode=0\", () => { pm.expect(resp.retcode).to.equal(0); });\r",
+							"console.log(\"Java doc uploaded:\", resp.data.name);"
+						],
+						"type": "text/javascript",
+						"packages": {},
+						"requests": {}
+					}
+				}
+			],
+			"request": {
+				"method": "POST",
+				"header": [
+					{"key": "Cookie", "value": "token={{token}}"}
+				],
+				"body": {
+					"mode": "formdata",
+					"formdata": [
+						{"key": "file", "type": "file", "src": "{{FILE_BASE_PATH}}/Java文件读取代码示例.md"},
+						{"key": "run", "value": "1", "type": "text"},
+						{"key": "parser_id", "value": "naive", "type": "text"},
+						{"key": "kb_id", "value": "{{remoteId}}", "type": "text"}
+					]
+				},
+				"url": {
+					"raw": "http://{{frontIp}}:{{frontPort}}/api/upload",
+					"protocol": "http",
+					"host": ["{{frontIp}}"],
+					"port": "{{frontPort}}",
+					"path": ["api", "upload"]
+				}
+			},
+			"response": []
+		},
+		{
+			"name": "uploadFile_water_txt",
+			"event": [
+				{
+					"listen": "test",
+					"script": {
+						"exec": [
+							"pm.test(\"水资源文档上传成功\", () => { pm.response.to.have.status(200); });\r",
+							"const resp = pm.response.json();\r",
+							"pm.test(\"retcode=0\", () => { pm.expect(resp.retcode).to.equal(0); });\r",
+							"console.log(\"Water doc uploaded:\", resp.data.name);"
+						],
+						"type": "text/javascript",
+						"packages": {},
+						"requests": {}
+					}
+				}
+			],
+			"request": {
+				"method": "POST",
+				"header": [
+					{"key": "Cookie", "value": "token={{token}}"}
+				],
+				"body": {
+					"mode": "formdata",
+					"formdata": [
+						{"key": "file", "type": "file", "src": "{{FILE_BASE_PATH}}/水资源重复利用研究报告.txt"},
+						{"key": "run", "value": "1", "type": "text"},
+						{"key": "parser_id", "value": "naive", "type": "text"},
+						{"key": "kb_id", "value": "{{remoteId}}", "type": "text"}
+					]
+				},
+				"url": {
+					"raw": "http://{{frontIp}}:{{frontPort}}/api/upload",
+					"protocol": "http",
+					"host": ["{{frontIp}}"],
+					"port": "{{frontPort}}",
+					"path": ["api", "upload"]
+				}
+			},
+			"response": []
+		},
+		{
+			"name": "uploadFile_report_md",
+			"event": [
+				{
+					"listen": "test",
+					"script": {
+						"exec": [
+							"pm.test(\"测试报告上传成功\", () => { pm.response.to.have.status(200); });\r",
+							"const resp = pm.response.json();\r",
+							"pm.test(\"retcode=0\", () => { pm.expect(resp.retcode).to.equal(0); });\r",
+							"console.log(\"Report doc uploaded:\", resp.data.name);"
+						],
+						"type": "text/javascript",
+						"packages": {},
+						"requests": {}
+					}
+				}
+			],
+			"request": {
+				"method": "POST",
+				"header": [
+					{"key": "Cookie", "value": "token={{token}}"}
+				],
+				"body": {
+					"mode": "formdata",
+					"formdata": [
+						{"key": "file", "type": "file", "src": "{{FILE_BASE_PATH}}/二十届三中全会.txt"},
+						{"key": "run", "value": "1", "type": "text"},
+						{"key": "parser_id", "value": "naive", "type": "text"},
+						{"key": "kb_id", "value": "{{remoteId}}", "type": "text"}
+					]
+				},
+				"url": {
+					"raw": "http://{{frontIp}}:{{frontPort}}/api/upload",
+					"protocol": "http",
+					"host": ["{{frontIp}}"],
+					"port": "{{frontPort}}",
+					"path": ["api", "upload"]
+				}
+			},
+			"response": []
+		},
+		{
+			"name": "pollDocumentParseStatus",
+			"event": [
+				{
+					"listen": "prerequest",
+					"script": {
+						"exec": [
+							"const frontIp = pm.globals.get(\"frontIp\") || pm.environment.get(\"frontIp\");\r",
+							"const frontPort = pm.globals.get(\"frontPort\") || pm.environment.get(\"frontPort\");\r",
+							"const token = pm.globals.get(\"token\");\r",
+							"const kbId = pm.globals.get(\"knowledgeBaseId\");\r",
+							"const expectedDocs = 4;\r",
+							"const maxRetries = 20;\r",
+							"const interval = 10000;\r",
+							"\r",
+							"function checkStatus(retryCount) {\r",
+							"    if (retryCount >= maxRetries) {\r",
+							"        console.error(\"轮询超时（\" + (maxRetries * interval / 1000) + \"秒），已解析文档数不足\");\r",
+							"        return;\r",
+							"    }\r",
+							"\r",
+							"    const inputParam = encodeURIComponent(JSON.stringify({\"0\":{\"json\":{\"kbId\":kbId}}}));\r",
+							"    const url = `http://${frontIp}:${frontPort}/api/trpc/knowledge.getKnowledgeBaseDocuments?batch=1&input=${inputParam}`;\r",
+							"\r",
+							"    pm.sendRequest({\r",
+							"        url: url,\r",
+							"        method: 'GET',\r",
+							"        header: { 'Cookie': 'token=' + token, 'Content-Type': 'application/json' }\r",
+							"    }, function (err, res) {\r",
+							"        if (err) {\r",
+							"            setTimeout(() => checkStatus(retryCount + 1), interval);\r",
+							"            return;\r",
+							"        }\r",
+							"        try {\r",
+							"            const body = res.json();\r",
+							"            const docs = body[0]?.result?.data?.json?.data || [];\r",
+							"            const parsedDocs = docs.filter(d => d.chunk_num > 0);\r",
+							"\r",
+							"            if (parsedDocs.length >= expectedDocs) {\r",
+							"                console.log(`文档解析完成：${parsedDocs.length}/${docs.length}，耗时约 ${retryCount * interval / 1000} 秒`);\r",
+							"                return;\r",
+							"            }\r",
+							"\r",
+							"            if (retryCount === 0 || retryCount % 5 === 0) {\r",
+							"                console.log(`等待解析中... ${parsedDocs.length}/${expectedDocs}（第 ${retryCount + 1} 次）`);\r",
+							"            }\r",
+							"            setTimeout(() => checkStatus(retryCount + 1), interval);\r",
+							"        } catch (e) {\r",
+							"            setTimeout(() => checkStatus(retryCount + 1), interval);\r",
+							"        }\r",
+							"    });\r",
+							"}\r",
+							"\r",
+							"checkStatus(0);"
+						],
+						"type": "text/javascript",
+						"packages": {},
+						"requests": {}
+					}
+				},
+				{
+					"listen": "test",
+					"script": {
+						"exec": [
+							"pm.test(\"状态码为 200\", () => { pm.response.to.have.status(200); });\r",
+							"const json = pm.response.json()[0].result.data.json;\r",
+							"pm.test(\"文档已全部上传\", () => { pm.expect(json.data.length).to.be.at.least(4); });\r",
+							"const parsed = json.data.filter(d => d.chunk_num > 0);\r",
+							"pm.test(`${parsed.length}/${json.data.length} 个文档已解析`, () => { pm.expect(parsed.length).to.be.at.least(4); });\r",
+							"console.log(\"文档列表:\", json.data.map(d => d.name + '(chunks:' + d.chunk_num + ')'));"
+						],
+						"type": "text/javascript",
+						"packages": {},
+						"requests": {}
+					}
+				}
+			],
+			"request": {
+				"method": "GET",
+				"header": [
+					{"key": "content-type", "value": "application/json"},
+					{"key": "Cookie", "value": "token={{token}}"}
+				],
+				"url": {
+					"raw": "http://{{frontIp}}:{{frontPort}}/api/trpc/knowledge.getKnowledgeBaseDocuments?batch=1&input=%7B%220%22%3A%7B%22json%22%3A%7B%22kbId%22%3A{{knowledgeBaseId}}%7D%7D%7D",
+					"protocol": "http",
+					"host": ["{{frontIp}}"],
+					"port": "{{frontPort}}",
+					"path": ["api", "trpc", "knowledge.getKnowledgeBaseDocuments"],
+					"query": [
+						{"key": "batch", "value": "1"},
+						{"key": "input", "value": "%7B%220%22%3A%7B%22json%22%3A%7B%22kbId%22%3A{{knowledgeBaseId}}%7D%7D%7D"}
 					]
 				}
 			},

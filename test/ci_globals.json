@@ -201,6 +201,16 @@
       "type": "string"
     },
     {
+      "key": "file_name",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "file_content",
+      "value": "",
+      "type": "string"
+    },
+    {
       "key": "docIdForDeleteFile",
       "value": "",
       "type": "string"

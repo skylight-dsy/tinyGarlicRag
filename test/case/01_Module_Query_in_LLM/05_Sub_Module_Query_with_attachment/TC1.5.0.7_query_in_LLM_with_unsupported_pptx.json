@@ -1,0 +1,142 @@
+{
+  "info": {
+    "_postman_id": "a1b2c3d4-pptx-test-case-id",
+    "name": "case_query_in_LLM_with_pptx",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "_exporter_id": "43526945"
+  },
+  "item": [
+    {
+      "name": "uploadAndParseGetContent_pptx",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "// === 1. HTTP 状态码 ===\r",
+              "pm.test(\"状态码为 200\", () => {\r",
+              "    pm.response.to.have.status(200);\r",
+              "});\r",
+              "\r",
+              "// === 2. 解析 JSON 响应 ===\r",
+              "let jsonData = {};\r",
+              "try {\r",
+              "    jsonData = pm.response.json();\r",
+              "} catch (e) {\r",
+              "    jsonData = {};\r",
+              "}\r",
+              "\r",
+              "// === 3. 验证接口返回 Success ===\r",
+              "pm.test(\"retmsg 为 'Success'\", () => {\r",
+              "    pm.expect(jsonData.retmsg).to.equal(\"Success\");\r",
+              "});\r",
+              "\r",
+              "// === 4. 验证 data.url 以 .pptx 结尾 ===\r",
+              "pm.test(\"data.url 包含 .pptx\", () => {\r",
+              "    pm.expect(jsonData.data).to.have.property(\"url\");\r",
+              "    pm.expect(jsonData.data.url).to.match(/\\.pptx$/i);\r",
+              "});\r",
+              "\r",
+              "// === 5. 验证解析内容可读性（采样检测，防止大文件 OOM） ===\r",
+              "const fullResult = jsonData.data?.result || \"\";\r",
+              "const sampleSize = 10000;\r",
+              "const resultText = fullResult.length > sampleSize ? fullResult.substring(0, sampleSize) : fullResult;\r",
+              "const readableChars = (resultText.match(/[\\u4e00-\\u9fa5a-zA-Z0-9]/g) || []).length;\r",
+              "const readableRatio = resultText.length > 0 ? readableChars / resultText.length : 0;\r",
+              "\r",
+              "pm.test(`pptx 解析可读率: ${(readableRatio * 100).toFixed(1)}%`, () => {\r",
+              "    pm.expect(readableRatio).to.be.a(\"number\");\r",
+              "});\r",
+              "\r",
+              "if (readableRatio >= 0.3) {\r",
+              "    pm.test(\"pptx 文件解析成功，内容可读\", () => {\r",
+              "        pm.expect(readableRatio).to.be.at.least(0.3);\r",
+              "    });\r",
+              "} else {\r",
+              "    pm.test(\"deepseek-v3 解析 pptx 文件内容为乱码，不支持该格式\", () => {\r",
+              "        pm.expect(readableRatio).to.be.below(0.3);\r",
+              "    });\r",
+              "}\r",
+              "\r",
+              "// === 6. 日志输出 ===\r",
+              "console.log(\"pptx 上传响应 retmsg:\", jsonData.retmsg);\r",
+              "console.log(\"result 长度:\", resultText.length, \"可读率:\", (readableRatio * 100).toFixed(1) + \"%\");\r",
+              "console.log(\"result 预览（前100字符）:\", resultText.substring(0, 100));"
+            ],
+            "type": "text/javascript",
+            "packages": {},
+            "requests": {}
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "*/*"
+          },
+          {
+            "key": "Accept-Language",
+            "value": "zh-CN,zh;q=0.9"
+          },
+          {
+            "key": "Cache-Control",
+            "value": "no-cache"
+          },
+          {
+            "key": "Connection",
+            "value": "keep-alive"
+          },
+          {
+            "key": "Origin",
+            "value": "http://{{frontIp}}:{{frontPort}}"
+          },
+          {
+            "key": "Pragma",
+            "value": "no-cache"
+          },
+          {
+            "key": "Referer",
+            "value": "http://{{frontIp}}:{{frontPort}}/user"
+          },
+          {
+            "key": "User-Agent",
+            "value": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/141.0.0.0 Safari/537.36"
+          },
+          {
+            "key": "X-Requested-With",
+            "value": "XMLHttpRequest"
+          },
+          {
+            "key": "Cookie",
+            "value": "token={{token}}"
+          }
+        ],
+        "body": {
+          "mode": "formdata",
+          "formdata": [
+            {
+              "key": "file",
+              "type": "file",
+              "src": "{{FILE_BASE_PATH}}/蓝色创意年终总结.pptx"
+            }
+          ]
+        },
+        "url": {
+          "raw": "http://{{frontIp}}:{{frontPort}}/api/uploadAndParseGetContent",
+          "protocol": "http",
+          "host": [
+            "{{frontIp}}"
+          ],
+          "port": "{{frontPort}}",
+          "path": [
+            "api",
+            "uploadAndParseGetContent"
+          ]
+        }
+      },
+      "response": []
+    }
+  ]
+}

@@ -26,7 +26,11 @@
 							"var conversationId = response[0].result.data.json.conversationId;\r",
 							"pm.globals.set(\"conversationId\", conversationId);\r",
 							"\r",
+							"var api_key = response[0].result.data.json.token || \"123456\";\r",
+							"pm.globals.set(\"api_key\", api_key);\r",
+							"\r",
 							"console.log(\"conversationId:\", conversationId);\r",
+							"console.log(\"api_key:\", api_key);\r",
 							"\r",
 							"pm.test(\"Status code is 200\", function () {\r",
 							"    pm.response.to.have.status(200);\r",
@@ -284,7 +288,7 @@
 					},
 					{
 						"key": "Authorization",
-						"value": "Bearer 123456"
+						"value": "Bearer {{api_key}}"
 					},
 					{
 						"key": "Cache-Control",
@@ -321,7 +325,7 @@
 				],
 				"body": {
 					"mode": "raw",
-					"raw": "{\r\n    \"conversation_id\": \"{{conversationId}}\",\r\n    \"api_key\": \"123456\",\r\n    \"messages\": [\r\n        {\r\n            \"role\": \"system\",\r\n            \"content\": \"你是AI助手,为用户提供帮助\"\r\n        },\r\n        {\r\n            \"role\": \"user\",\r\n            \"content\": \"我要做读取文本的操作，并验证是否为空等操作，生成相应的java代码\"\r\n        }\r\n    ],\r\n    \"model\": \"deepseek-r1\",\r\n    \"uploadResult\": [],\r\n    \"uploadedFiles\": []\r\n}",
+					"raw": "{\r\n    \"conversation_id\": \"{{conversationId}}\",\r\n    \"api_key\": \"{{api_key}}\",\r\n    \"messages\": [\r\n        {\r\n            \"role\": \"system\",\r\n            \"content\": \"你是AI助手,为用户提供帮助\"\r\n        },\r\n        {\r\n            \"role\": \"user\",\r\n            \"content\": \"我要做读取文本的操作，并验证是否为空等操作，生成相应的java代码\"\r\n        }\r\n    ],\r\n    \"model\": \"deepseek-r1\",\r\n    \"uploadResult\": [],\r\n    \"uploadedFiles\": []\r\n}",
 					"options": {
 						"raw": {
 							"language": "json"
@@ -420,7 +424,7 @@
 					},
 					{
 						"key": "Authorization",
-						"value": "Bearer 123456"
+						"value": "Bearer {{api_key}}"
 					},
 					{
 						"key": "Cache-Control",

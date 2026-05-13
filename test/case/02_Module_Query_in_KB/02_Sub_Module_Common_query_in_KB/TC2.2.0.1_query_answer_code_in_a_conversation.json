@@ -453,7 +453,7 @@
 					},
 					{
 						"key": "Origin",
-						"value": "http://115.27.162.65:8048"
+						"value": "http://{{frontIp}}:{{frontPort}}"
 					},
 					{
 						"key": "Pragma",
@@ -461,7 +461,7 @@
 					},
 					{
 						"key": "Referer",
-						"value": "http://115.27.162.65:8028/user"
+						"value": "http://{{frontIp}}:{{frontPort}}/user"
 					},
 					{
 						"key": "User-Agent",
