@@ -282,16 +282,15 @@ export const ChartCardHeader = styled.div`
 `;
 
 export const ChartCardTitle = styled.div`
-  font-size: 13px;
-  font-weight: 400;
-  color: #8c8c8c;
+  font-size: 0.875rem;
+  color: rgba(0, 0, 0, 0.88);
   margin-bottom: 6px;
 `;
 
 export const ChartCardAvg = styled.div`
-  font-size: 22px;
+  font-size: 1.05rem;
   font-weight: 700;
-  color: #262626;
+  color: rgba(0, 0, 0, 0.88);
 `;
 
 export const EmptyChart = styled.div`

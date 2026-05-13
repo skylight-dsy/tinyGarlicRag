@@ -1,8 +1,9 @@
 "use client";
 
-import { Line } from "@ant-design/charts";
-import { DatePicker } from "antd";
+import { DatePicker, theme } from "antd";
 import dayjs from "dayjs";
+import ReactECharts from "echarts-for-react";
+import React, { useEffect, useRef } from "react";
 
 import {
   ChartCard,
@@ -15,6 +16,8 @@ import {
   DateRangeRow,
   EmptyChart,
 } from "./styles";
+
+const { RangePicker } = DatePicker;
 
 interface UsageRecord {
   date: string;
@@ -30,29 +33,14 @@ interface UsageStatsSectionProps {
   setDateRange: (v: [string, string] | null) => void;
 }
 
-const LINE_CONFIG = (data: { date: string; value: number }[]) => ({
-  data,
-  xField: "date",
-  yField: "value",
-  height: 180,
-  smooth: true,
-  style: { stroke: "#1677ff", lineWidth: 2 },
-  point: { size: 3, shape: "circle" as const, style: { fill: "#fff", stroke: "#1677ff", lineWidth: 2 } },
-  axis: {
-    x: { label: { style: { fontSize: 12, fill: "#8c8c8c" } } },
-    y: { label: { style: { fontSize: 12, fill: "#8c8c8c" } }, grid: { line: { style: { stroke: "#f0f0f0" } } } },
-  },
-  tooltip: {
-    title: (d: { date: string; value: number }) => d.date,
-    items: [(d: { date: string; value: number }) => ({ name: "数值", value: d.value.toLocaleString() })],
-  },
-});
-
 export default function UsageStatsSection({
   usageHistory,
   dateRange,
   setDateRange,
 }: UsageStatsSectionProps) {
+  const { token } = theme.useToken();
+  const echartRefs = useRef<Record<string, any>>({}); // 每个图表一个 ref
+
   const totalTokenUsage = usageHistory.reduce((sum, item) => sum + item.tokenUsage, 0);
   const totalInputTokens = usageHistory.reduce((sum, item) => sum + item.inputTokens, 0);
   const totalOutputTokens = usageHistory.reduce((sum, item) => sum + item.outputTokens, 0);
@@ -108,11 +96,56 @@ export default function UsageStatsSection({
     },
   ];
 
+  const handleChartReady = (key: string) => {
+    const ref = echartRefs.current[key];
+    if (ref) {
+      const chartInstance = ref.getEchartsInstance();
+      chartInstance?.showLoading();
+    }
+  };
+
+  useEffect(() => {
+    charts.forEach((chart) => {
+      const ref = echartRefs.current[chart.title];
+      if (ref && chart.data.length > 0) {
+        const chartInstance = ref.getEchartsInstance();
+        chartInstance?.hideLoading();
+      }
+    });
+  }, [charts.map((c) => c.data)]);
+
+  const renderChartOption = (data: { date: string; value: number }[]) => ({
+    tooltip: { trigger: "axis" },
+    xAxis: {
+      type: "category",
+      data: data.map((d) => d.date),
+      axisLabel: { fontSize: "0.875rem", interval: "auto" },
+    },
+    yAxis: {
+      type: "value",
+      axisLabel: { fontSize: "0.875rem" },
+    },
+    series: [
+      {
+        type: "line",
+        data,
+        lineStyle: { color: token.colorPrimary, width: 4 },
+      },
+    ],
+    color: [token.colorPrimary],
+    toolbox: {
+      show: true,
+      feature: {
+        dataZoom: { yAxisIndex: "none" },
+      },
+    },
+  });
+
   return (
     <ContentArea>
       <DateRangeRow>
         <DateLabel>选择日期：</DateLabel>
-        <DatePicker.RangePicker
+        <RangePicker
           placeholder={["开始日期", "结束日期"]}
           format="YYYY-MM-DD"
           style={{ width: 300 }}
@@ -139,7 +172,14 @@ export default function UsageStatsSection({
               <ChartCardAvg>{chart.avg}</ChartCardAvg>
             </ChartCardHeader>
             {chart.data.length > 0 ? (
-              <Line {...LINE_CONFIG(chart.data)} />
+              <ReactECharts
+                ref={(el) => {
+                  echartRefs.current[chart.title] = el;
+                }}
+                option={renderChartOption(chart.data)}
+                onChartReady={() => handleChartReady(chart.title)}
+                style={{ height: "30vh" }}
+              />
             ) : (
               <EmptyChart>暂无数据</EmptyChart>
             )}
