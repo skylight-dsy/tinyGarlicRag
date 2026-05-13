@@ -11,6 +11,10 @@ export function useFileUpload(
   modelName: string,
 ) {
   const isImage = (file: any) => file.type?.startsWith("image/");
+  const isUnsupportedExt = (ext: string) => {
+    const unsupportedExt = ["xlsx", "xls", "pptx", "ppt"];
+    return unsupportedExt.includes(ext);
+  };
   const hasShownLimitWarning = useRef(false);
 
   const getBase64 = (file: File): Promise<string> => {
@@ -78,6 +82,12 @@ export function useFileUpload(
     }
 
     // 模型限制检查
+    const ext = file.name.split(".").pop();
+    if (isUnsupportedExt(ext!)) {
+      message.error(`当前模型不支持上传${ext}类型文件`);
+      return Upload.LIST_IGNORE;
+    }
+
     if (modelName === "Align-DS-V-72B-local" && !isImage(file)) {
       message.error("该模型只支持上传图片类型文件");
       return Upload.LIST_IGNORE;

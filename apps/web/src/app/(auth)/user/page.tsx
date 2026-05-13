@@ -47,6 +47,11 @@ export default function UserPage() {
     chatState.setModelName(model);
   };
 
+  // 初始化模型名
+  useEffect(() => {
+    setAvailablePreferredModel(chatState.xiaosuanPreferredModel);
+  }, []);
+
   // ✅ 重命名为 isHistoryLoading，避免与 chatState.isConversationLoading 冲突
   const {
     data: conversationMessages,
