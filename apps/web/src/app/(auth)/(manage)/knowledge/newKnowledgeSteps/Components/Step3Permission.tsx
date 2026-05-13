@@ -225,6 +225,7 @@ const Step3Permission: React.FC<Step3PermissionProps> = ({
     await updatePermissionMutation.mutateAsync({
       kb_id: knowledgeBaseId,
       permission: type,
+      skipAudit: true,
     });
     setPermissionType(type);
     onPermissionChange?.(type);

@@ -119,7 +119,7 @@ const PermissionManagementPage: React.FC<PermissionManagementPageProps> = ({
     let content = "";
     switch (selectedPermission) {
       case "me":
-        title = "确认更改权限为仅自己？";
+        title = "确认更改权限为个人？";
         content = "此操作将禁止其他用户访问该智能体，是否继续？";
         break;
       case "team":
@@ -165,7 +165,7 @@ const PermissionManagementPage: React.FC<PermissionManagementPageProps> = ({
       } else {
         const permissionText = {
           "team": "团队（仅团队成员可访问）",
-          "me": "仅自己（仅自己可访问）",
+          "me": "个人（仅自己可访问）",
         };
         message.success(`智能体权限已成功更新为【${permissionText[permission]}】`);
       }

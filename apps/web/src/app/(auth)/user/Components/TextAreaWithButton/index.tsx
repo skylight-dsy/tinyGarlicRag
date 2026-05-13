@@ -138,7 +138,7 @@ const TextAreaWithButton: React.FC<TextAreaWithButtonProps> = ({
 
   // 监听外部 value 变为空时，清空 RichEditableInput
   useEffect(() => {
-    const useRichInput = !selectedConversationId && (showReport || !!richTemplate);
+    const useRichInput = (showReport && !selectedConversationId) || !!richTemplate;
     if (useRichInput) {
       // 当外部 value 被清空时
       if (value === "" && prevValueRef.current !== "") {
@@ -180,23 +180,23 @@ const TextAreaWithButton: React.FC<TextAreaWithButtonProps> = ({
       prevRichValueRef.current = newValue;
       onChange(newValue);
     }
+    // 用户手动清空内容时同步取消模板激活状态
+    if (newValue === "" && richTemplate) {
+      setRichTemplate(undefined);
+    }
   };
 
   const handleTemplateClick = (template: TemplatePart[]) => {
-    if (!selectedConversationId) {
-      setRichTemplate(template);
-    } else {
-      const text = template
-        .map((part) => {
-          if (typeof part === "string") return part;
-          if ("highlight" in part) return part.text ?? "";
-          if ("placeholder" in part) return part.placeholder;
-          return "";
-        })
-        .join("");
-      setInternalValue(text);
-      onChange(text);
+    // 再次点击同一模板则取消
+    if (richTemplate === template) {
+      setRichTemplate(undefined);
+      richEditableRef.current?.clear();
+      setRichValue("");
+      setInternalValue("");
+      onChange("");
+      return;
     }
+    setRichTemplate(template);
   };
 
   // 处理发送按钮点击
@@ -204,7 +204,7 @@ const TextAreaWithButton: React.FC<TextAreaWithButtonProps> = ({
     if (isSending) {
       onPause();
     } else {
-      const useRichInput = !selectedConversationId && (showReport || !!richTemplate);
+      const useRichInput = (showReport && !selectedConversationId) || !!richTemplate;
       if (useRichInput) {
         richEditableRef.current?.clear();
         setRichValue("");
@@ -217,7 +217,7 @@ const TextAreaWithButton: React.FC<TextAreaWithButtonProps> = ({
 
   // 处理回车发送
   const handlePressEnter = () => {
-    const useRichInput = !selectedConversationId && (showReport || !!richTemplate);
+    const useRichInput = (showReport && !selectedConversationId) || !!richTemplate;
     if (useRichInput) {
       richEditableRef.current?.clear();
       setRichValue("");
@@ -291,7 +291,7 @@ const TextAreaWithButton: React.FC<TextAreaWithButtonProps> = ({
     <Container $isDarkMode={false}>
       <FileUploadList files={uploadedFiles} onDelete={handleDeleteFile} />
 
-      {!selectedConversationId && (showReport || richTemplate) ? (
+      {(showReport && !selectedConversationId) || !!richTemplate ? (
         <RichEditableInput
           ref={richEditableRef}
           setValue={handleRichValueChange}

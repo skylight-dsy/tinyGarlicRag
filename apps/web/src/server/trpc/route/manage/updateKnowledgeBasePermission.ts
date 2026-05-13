@@ -12,6 +12,7 @@ import { z } from "zod";
 export const UpdateKnowledgeBasePermissionSchema = z.object({
   kb_id: z.number().min(1, "智能体 ID 不能为空"),
   permission: z.enum(["team", "public","me"]),
+  skipAudit: z.boolean().optional(),
 });
 
 // **定义响应模式**
@@ -35,6 +36,7 @@ export const updateKnowledgeBasePermission = authProcedure
   .output(UpdateKnowledgeBasePermissionResponseSchema)
   .mutation(async ({ input, ctx: { user } }) => {
     const em: EntityManager = await forkEntityManager();
+    const { skipAudit = false } = input;
 
     // **1. 查找智能体**
     const knowledgeBase = await em.findOne(KnowledgeBase, { id: input.kb_id });
@@ -58,7 +60,7 @@ export const updateKnowledgeBasePermission = authProcedure
 
       return {
         status: "success",
-        message: "智能体权限已修改为仅自己",
+        message: "智能体权限已修改为个人",
         knowledgeBaseId: knowledgeBase.id,
       };
     }
@@ -95,18 +97,20 @@ export const updateKnowledgeBasePermission = authProcedure
       // 修改智能体权限状态
       knowledgeBase.permission = "public";
 
-      // 创建待审核记录（若已有待审核记录则跳过）
-      const existingPendingAudit = await em.findOne(KnowledgeBaseAudit, {
-        knowledgeBaseId: knowledgeBase.id,
-        status: AuditStatus.PENDING,
-      });
-      if (!existingPendingAudit) {
-        const audit = new KnowledgeBaseAudit({
+      // 创建待审核记录（若已有待审核记录则跳过；skipAudit=true 时不创建，由调用方显式提交审核）
+      if (!skipAudit) {
+        const existingPendingAudit = await em.findOne(KnowledgeBaseAudit, {
           knowledgeBaseId: knowledgeBase.id,
-          applicantId: user.id,
           status: AuditStatus.PENDING,
         });
-        em.persist(audit);
+        if (!existingPendingAudit) {
+          const audit = new KnowledgeBaseAudit({
+            knowledgeBaseId: knowledgeBase.id,
+            applicantId: user.id,
+            status: AuditStatus.PENDING,
+          });
+          em.persist(audit);
+        }
       }
 
       await em.flush();
