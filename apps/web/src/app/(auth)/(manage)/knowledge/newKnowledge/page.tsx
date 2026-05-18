@@ -25,6 +25,7 @@ import { trpc } from "src/server/trpc/api";
 import { useUserStore } from "src/store/userStore";
 import { downloadFileUrl, uploadUrl } from "src/utils/fetchUrls";
 import { BOOK_PLACEHOLDER_BASE64 } from "src/utils/imgs";
+import { isSupportedKnowledgeFile } from "src/utils/supportedFileTypes";
 
 interface FileData {
   name: string;
@@ -270,6 +271,11 @@ const KnowledgeBaseEditPage = () => {
   };
 
   const handleReparse = async (docId: string) => {
+    const target = fileList.find((f) => f.id === docId);
+    if (target && !isSupportedKnowledgeFile(target.name)) {
+      message.error(`重新解析失败：不支持解析的文件类型（${target.name}）`);
+      return;
+    }
     try {
       // 调用后端的 parseDocument API
       await parseDocumentMutation.mutateAsync({
@@ -449,12 +455,18 @@ const KnowledgeBaseEditPage = () => {
   const handleFileChange = (options) => {
     const { file } = options;
 
+    const fileName = file.name || file.originFileObj?.name || "未知文件名";
+    if (!isSupportedKnowledgeFile(fileName)) {
+      message.error(`不支持解析的文件类型：${fileName}`);
+      return;
+    }
+
     // 设置初始状态为 "待上传"
     const fileWithStatus = {
       ...file,
       originFileObj: file.originFileObj || file,
       status: "done",
-      name: file.name || file.originFileObj?.name || "未知文件名", // 使用文件名或默认名称
+      name: fileName,
     };
 
     setPendingFiles((prevFiles) => [...prevFiles, fileWithStatus]); // 将新文件追加到待上传文件列表

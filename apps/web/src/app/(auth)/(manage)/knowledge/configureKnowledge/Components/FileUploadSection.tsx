@@ -5,6 +5,7 @@ import { Button, message, Upload, UploadFile } from "antd";
 import React, { useState } from "react";
 import { trpc } from "src/server/trpc/api";
 import { uploadUrl } from "src/utils/fetchUrls";
+import { isSupportedKnowledgeFile, SUPPORTED_KNOWLEDGE_FILE_ACCEPT } from "src/utils/supportedFileTypes";
 import styled from "styled-components";
 
 const UploadTip = styled.div`
@@ -78,7 +79,7 @@ const UploadBtnRow = styled.div`
 interface FileUploadSectionProps {
   remoteId: string;
   isInvalidId: boolean;
-  onUploadSuccess: () => void;
+  onUploadSuccess: (successCount: number) => void;
 }
 
 export const FileUploadSection: React.FC<FileUploadSectionProps> = ({
@@ -110,7 +111,12 @@ export const FileUploadSection: React.FC<FileUploadSectionProps> = ({
       message.warning("一次最多只能上传8个文件");
       return;
     }
-    setPendingFiles(fileList);
+    const unsupported = fileList.filter((f: UploadFile) => !isSupportedKnowledgeFile(f.name ?? ""));
+    if (unsupported.length > 0) {
+      const names = unsupported.map((f: UploadFile) => f.name).join("、");
+      message.error(`不支持解析的文件类型，已忽略：${names}`);
+    }
+    setPendingFiles(fileList.filter((f: UploadFile) => isSupportedKnowledgeFile(f.name ?? "")));
   };
 
   const handleFileUploadClick = async () => {
@@ -124,6 +130,7 @@ export const FileUploadSection: React.FC<FileUploadSectionProps> = ({
     }
 
     setIsUploading(true);
+    let successCount = 0;
     try {
       // ✅ 优先使用缓存的 parserData.parserId，没有就 refetch 一下
       let parserId = parserData?.parserId;
@@ -165,10 +172,11 @@ export const FileUploadSection: React.FC<FileUploadSectionProps> = ({
         } else {
           message.success(`${file.originFileObj?.name} 上传成功`);
         }
+        successCount++;
       }
 
       setPendingFiles([]);
-      onUploadSuccess();
+      onUploadSuccess(successCount);
     } catch (error: any) {
       message.error("上传失败" + error.message);
     }
@@ -179,12 +187,19 @@ export const FileUploadSection: React.FC<FileUploadSectionProps> = ({
     <div>
       <Upload.Dragger
         multiple
+        accept={SUPPORTED_KNOWLEDGE_FILE_ACCEPT}
         customRequest={customRequest}
         fileList={pendingFiles}
         onChange={handleFileChangeNew}
         onRemove={handleRemove}
         disabled={isInvalidId}
-        beforeUpload={() => false}
+        beforeUpload={(file) => {
+          if (!isSupportedKnowledgeFile(file.name)) {
+            message.error(`不支持解析的文件类型：${file.name}`);
+            return Upload.LIST_IGNORE;
+          }
+          return false;
+        }}
         style={{ padding: 0 }}
         showUploadList={false}
       >
@@ -195,7 +210,7 @@ export const FileUploadSection: React.FC<FileUploadSectionProps> = ({
           点击或将文件拖拽到此处上传
         </div>
         <UploadTip>
-          支持扩展名：.rar .zip .doc .docx .pdf .jpg...
+          支持扩展名：.rar .zip .docx .pdf .jpg...
         </UploadTip>
       </Upload.Dragger>
 

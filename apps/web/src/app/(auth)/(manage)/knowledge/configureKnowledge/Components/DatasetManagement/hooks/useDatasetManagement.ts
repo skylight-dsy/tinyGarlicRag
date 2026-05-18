@@ -3,12 +3,14 @@ import { message } from "antd";
 import { useEffect, useState } from "react";
 import { trpc } from "src/server/trpc/api";
 import { FileData } from "src/types/Files";
+import { isSupportedKnowledgeFile } from "src/utils/supportedFileTypes";
 
 interface UseDatasetManagementProps {
   id: string;
   currentPage: number;
   pageSize: number;
   searchTerm: string;
+  setCurrentPage: (page: number) => void;
 }
 
 export const useDatasetManagement = ({
@@ -16,6 +18,7 @@ export const useDatasetManagement = ({
   currentPage,
   pageSize,
   searchTerm,
+  setCurrentPage,
 }: UseDatasetManagementProps) => {
   const [autoRefreshEnabled, setAutoRefreshEnabled] = useState(true);
   const [selectedRowKeys, setSelectedRowKeys] = useState<React.Key[]>([]);
@@ -59,6 +62,30 @@ export const useDatasetManagement = ({
     refetch();
   };
 
+  // 上传成功后：刷新数据并跳转到包含新文件的最后一页
+  // 列表默认按 create_date 升序，最新上传文件位于最后一页
+  // RAGFlow 的 count_status 接口存在短暂滞后，需要轮询直到总数刷新
+  const handleUploadSuccess = async (successCount: number = 1) => {
+    const preTotal = data?.total ?? 0;
+    const expectedTotal = preTotal + successCount;
+    let newTotal = preTotal;
+
+    // 最多轮询 ~8 秒，等待后端总数追上预期
+    for (let i = 0; i < 8; i++) {
+      const result = await refetch();
+      newTotal = result?.data?.total ?? 0;
+      if (newTotal >= expectedTotal) break;
+      await new Promise((resolve) => setTimeout(resolve, 1000));
+    }
+
+    if (newTotal > 0) {
+      const lastPage = Math.max(1, Math.ceil(newTotal / pageSize));
+      if (lastPage !== currentPage) {
+        setCurrentPage(lastPage);
+      }
+    }
+  };
+
   const handleEnableChange = async (docId: string, enabled: boolean) => {
     const newStatus = enabled ? "0" : "1";
     try {
@@ -83,6 +110,11 @@ export const useDatasetManagement = ({
   };
 
   const handleReparse = async (docId: string) => {
+    const target = (data?.data || []).find((doc: any) => doc.id === docId);
+    if (target && !isSupportedKnowledgeFile(target.name)) {
+      message.error(`重新解析失败：不支持解析的文件类型（${target.name}）`);
+      return;
+    }
     try {
       await parseDocumentMutation.mutateAsync({
         doc_ids: [docId],
@@ -173,6 +205,7 @@ export const useDatasetManagement = ({
     setIsParserModalVisible,
     isChunkViewVisible,
     handleRefresh,
+    handleUploadSuccess,
     handleEnableChange,
     handleDelete,
     handleReparse,

@@ -36,6 +36,7 @@ export const DatasetManagement: React.FC<DatasetManagementProps> = ({
     currentPage,
     pageSize,
     searchTerm,
+    setCurrentPage,
   });
 
   // 仅用于 loading 时保持 total 稳定显示
@@ -114,7 +115,7 @@ export const DatasetManagement: React.FC<DatasetManagementProps> = ({
       <FileUploadSection
         remoteId={remoteId}
         isInvalidId={isInvalidId}
-        onUploadSuccess={datasetManagement.handleRefresh}
+        onUploadSuccess={datasetManagement.handleUploadSuccess}
       />
 
       <BatchOperations

@@ -3,6 +3,7 @@ import { message, Modal } from "antd";
 import React from "react";
 import { trpc } from "src/server/trpc/api";
 import { FileData } from "src/types/Files";
+import { isSupportedKnowledgeFile } from "src/utils/supportedFileTypes";
 
 interface UseBatchOperationsProps {
   selectedRowKeys: React.Key[];
@@ -199,12 +200,20 @@ export const useBatchOperations = ({
     }
 
     try {
-      const docIds = selectedRowKeys.map((key) => String(key));
+      const selectedFiles = (data || []).filter((file) => selectedRowKeys.includes(file.id));
+      const unsupportedFiles = selectedFiles.filter((file) => !isSupportedKnowledgeFile(file.name));
+      const supportedFiles = selectedFiles.filter((file) => isSupportedKnowledgeFile(file.name));
 
-      if (docIds.length === 0) {
+      if (unsupportedFiles.length > 0) {
+        const names = unsupportedFiles.map((f) => f.name).join("、");
+        message.error(`以下文件不支持解析，已跳过：${names}`);
+      }
+
+      if (supportedFiles.length === 0) {
         return;
       }
 
+      const docIds = supportedFiles.map((file) => String(file.id));
       const nonEmptyDocIds: [string, ...string[]] = [docIds[0], ...docIds.slice(1)];
 
       await parseDocumentMutation.mutateAsync({
@@ -212,7 +221,7 @@ export const useBatchOperations = ({
         run: "1",
       });
 
-      message.success(`已提交 ${selectedRowKeys.length} 个文件的重新解析任务`);
+      message.success(`已提交 ${supportedFiles.length} 个文件的重新解析任务`);
       setSelectedRowKeys([]);
 
       if (!autoRefreshEnabled) {
