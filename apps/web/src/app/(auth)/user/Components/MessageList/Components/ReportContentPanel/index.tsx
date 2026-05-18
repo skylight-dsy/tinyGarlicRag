@@ -1,5 +1,5 @@
 import { message } from "antd";
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { trpc } from "src/server/trpc/api";
 import styled from "styled-components";
 
@@ -38,6 +38,29 @@ const ReportContentPanel: React.FC<ReportContentPanelProps> = ({
 
   // Fix 5: 调用后端 saveEssay 保存编辑内容
   const saveEssayMutation = trpc.chat.saveEssay.useMutation();
+
+  // Bug 2 fix: 从后端拉取已保存的编辑稿，避免切页/刷新后丢失编辑样式
+  trpc.chat.getEssay.useQuery(
+    { messageId: messageId! },
+    {
+      enabled: !!messageId,
+      // 只在初次拉取时 seed 本地状态，后续编辑期间以本地状态为准
+      onSuccess: (data) => {
+        if (data?.essay && editedHtml === null && !isEditing) {
+          setEditedHtml(data.essay);
+        }
+      },
+      // 历史会话首次进入时无 essay 记录会 404，不需要弹错
+      retry: false,
+    },
+  );
+
+  // 切换到不同的报告会话时，重置本地编辑状态，避免串号
+  useEffect(() => {
+    setEditedHtml(null);
+    setLocalMarkdown(null);
+    setIsEditing(false);
+  }, [messageId]);
 
   const hasContent = displayedContent || fullReportContent;
   const showLoading = fullReportLoading || isStreaming;

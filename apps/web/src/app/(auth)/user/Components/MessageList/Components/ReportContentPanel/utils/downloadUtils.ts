@@ -1,6 +1,7 @@
 import { message } from "antd";
 import { saveAs } from "file-saver";
 
+import { generateDocxBufferFromHtml } from "./htmlToDocx";
 import { generateDocxBuffer } from "./markdownToDocx";
 
 export const sanitizeFilename = (filename: string): string => {
@@ -93,11 +94,25 @@ export const downloadDocx = async (content: string, title: string): Promise<void
   }
 };
 
-/** Fix 6: 从编辑后的 HTML 生成 DOCX 并下载 */
+/** Fix 6: 从编辑后的 HTML 生成 DOCX 并下载
+ *  Bug 1 fix: 直接 HTML → DOCX，保留 Quill 工具栏设置的字号、加粗、斜体等行内样式，
+ *  不再绕 markdown（markdown 没有字号语义，会丢失）。 */
 export const downloadHtmlAsDocx = async (html: string, title: string): Promise<void> => {
-  // 将 HTML 转成简易 markdown，再用已有的 markdown → docx 管线
-  const markdown = htmlToSimpleMarkdown(html);
-  await downloadDocx(markdown, title);
+  try {
+    message.loading("正在生成 DOCX 文件...", 0);
+    const buffer = await generateDocxBufferFromHtml(html, title);
+    const blob = new Blob([buffer as unknown as ArrayBuffer], {
+      type: "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+    });
+    const filename = sanitizeFilename(title || "报告");
+    saveAs(blob, `${filename}.docx`);
+    message.destroy();
+    message.success("DOCX 文件下载成功");
+  } catch (error) {
+    message.destroy();
+    message.error("DOCX 生成失败，请稍后重试");
+    console.error("DOCX generation error:", error);
+  }
 };
 
 /* ————— 内部工具函数 ————— */
