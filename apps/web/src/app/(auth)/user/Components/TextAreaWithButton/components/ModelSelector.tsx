@@ -218,7 +218,9 @@ export const ModelSelector: React.FC<ModelSelectorProps> = ({
     [selectOptions, selectValue],
   );
 
-  const displayLabel = selectedOption ? getLabelString(selectedOption) : (selectValue ?? "请选择模型");
+  // 不再回退到原始 selectValue：当前 selectValue 不在可用列表时，
+  // 说明该模型已被下线，应给出"请选择模型"的明确提示，避免在 trigger 上展示已下线模型名。
+  const displayLabel = selectedOption ? getLabelString(selectedOption) : "请选择模型";
 
   const dropdownContent = (
     <DropdownPanel>

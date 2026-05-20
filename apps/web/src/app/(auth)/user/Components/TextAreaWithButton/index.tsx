@@ -126,6 +126,33 @@ const TextAreaWithButton: React.FC<TextAreaWithButtonProps> = ({
     }
   }, [selectOptions, modelName, setModelName, getDefaultModelValue]);
 
+  // 当前会话保存的 llmId 指向一个已下线的模型时，自动迁移到默认可用模型，
+  // 避免下次发送仍走死链路，同时持久化回后端。
+  useEffect(() => {
+    if (selectOptions.length === 0) return;
+    if (!selectValue) return;
+    const stillAvailable = selectOptions.some((o) => o.value === selectValue);
+    if (stillAvailable) return;
+
+    const fallback = getDefaultModelValue();
+    if (!fallback || fallback === selectValue) return;
+
+    setModelName(fallback);
+    if (selectedConversationId) {
+      handleChangeConversationModel({
+        modelName: fallback,
+        conversationId: selectedConversationId,
+      });
+    }
+  }, [
+    selectValue,
+    selectOptions,
+    getDefaultModelValue,
+    setModelName,
+    selectedConversationId,
+    handleChangeConversationModel,
+  ]);
+
   // 同步外部 value 到 internalValue
   useEffect(() => {
     if (!showReport || selectedConversationId) {

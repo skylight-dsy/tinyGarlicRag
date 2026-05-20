@@ -86,40 +86,48 @@ export function useModelOptions({
   }, [envVariables, deactivatedNames]);
 
   // 用户自定义 LLM 模型
+  // 注：getUserModels 服务端已按 activate=true 过滤，但客户端缓存可能滞后于停用动作，
+  // 这里再叠加一道 deactivatedNames 拦截，保证停用后立刻在 UI 上消失。
   const userLLMOptions: OptionType[] = useMemo(() => {
     if (!userLLMModels?.models) return [];
 
-    return userLLMModels.models.map((model) => ({
-      value: model.modelName,
-      label: model.name,
-      icon: model.coverImage ?? null,
-      desc: model.desc ?? null,
-    }));
-  }, [userLLMModels]);
+    return userLLMModels.models
+      .filter((model) => !deactivatedNames.has(model.modelName))
+      .map((model) => ({
+        value: model.modelName,
+        label: model.name,
+        icon: model.coverImage ?? null,
+        desc: model.desc ?? null,
+      }));
+  }, [userLLMModels, deactivatedNames]);
 
   // 用户自定义 Agent 模型
   const userAgentOptions: OptionType[] = useMemo(() => {
     if (!userAgentModels?.models) return [];
 
-    return userAgentModels.models.map((model) => ({
-      value: model.modelName,
-      label: model.name,
-      icon: model.coverImage ?? null,
-      desc: model.desc ?? null,
-    }));
-  }, [userAgentModels]);
+    return userAgentModels.models
+      .filter((model) => !deactivatedNames.has(model.modelName))
+      .map((model) => ({
+        value: model.modelName,
+        label: model.name,
+        icon: model.coverImage ?? null,
+        desc: model.desc ?? null,
+      }));
+  }, [userAgentModels, deactivatedNames]);
 
   // 用户自定义 Report 模型
   const userReportOptions: OptionType[] = useMemo(() => {
     if (!userReportModels?.models) return [];
 
-    return userReportModels.models.map((model) => ({
-      value: model.modelName,
-      label: model.name,
-      icon: model.coverImage ?? null,
-      desc: model.desc ?? null,
-    }));
-  }, [userReportModels]);
+    return userReportModels.models
+      .filter((model) => !deactivatedNames.has(model.modelName))
+      .map((model) => ({
+        value: model.modelName,
+        label: model.name,
+        icon: model.coverImage ?? null,
+        desc: model.desc ?? null,
+      }));
+  }, [userReportModels, deactivatedNames]);
 
   // 最终选项
   const selectOptions: OptionType[] = useMemo(() => {
