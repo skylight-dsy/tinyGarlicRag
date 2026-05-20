@@ -4,11 +4,11 @@
 
 | Module    | Module Name                  | Test Cases (TC) | Test Scenarios (TS) |
 |-----------|------------------------------|----------------:|--------------------:|
-| Module 1  | Query in LLM                 |               8 |                  40 |
-| Module 2  | Query in KB                  |               6 |                  18 |
-| Module 3  | Query in SmartReport         |               5 |                  34 |
+| Module 1  | Query in LLM                 |              21 |                  55 |
+| Module 2  | Query in KB                  |               8 |                  22 |
+| Module 3  | Query in SmartReport         |               3 |                  22 |
 | Module 4  | Manage in KB                 |             108 |                 136 |
-| **Total** |                              |         **127** |             **228** |
+| **Total** |                              |         **140** |             **235** |
 
 ---
 
@@ -127,18 +127,201 @@ Send three consecutive short-text queries in the same conversation and verify mu
 
 ---
 
+### 1.3 Sub_Module_Query_in_diff_model
+
+##### TC1.3.0.1: query_in_v3_model
+Query the LLM using the DeepSeek-V3 model and verify the response.
+
+**Test Scenarios:**
+- TC1.3.0.1-TS1: Create conversation with DeepSeek-V3 model successfully
+- TC1.3.0.1-TS2: Send query and receive SSE streaming response with non-empty content
+- TC1.3.0.1-TS3: Validate LLM anomaly detection
+- TC1.3.0.1-TS4: Delete conversation successfully
+
+---
+
+##### TC1.3.0.2: query_in_r1_model
+Query the LLM using the DeepSeek-R1 model and verify the response.
+
+**Test Scenarios:**
+- TC1.3.0.2-TS1: Create conversation with DeepSeek-R1 model successfully
+- TC1.3.0.2-TS2: Send query and receive SSE streaming response with non-empty content
+- TC1.3.0.2-TS3: Validate LLM anomaly detection
+- TC1.3.0.2-TS4: Delete conversation successfully
+
+---
+
+### 1.4 Sub_Module_LLM_history
+
+##### TC1.4.0.1: LLM_history
+Verify LLM conversation history retrieval and management.
+
+**Test Scenarios:**
+- TC1.4.0.1-TS1: Create conversation successfully
+- TC1.4.0.1-TS2: Send multiple queries and receive responses with non-empty content
+- TC1.4.0.1-TS3: Validate LLM anomaly detection
+- TC1.4.0.1-TS4: Retrieve conversation history and verify all queries are present
+- TC1.4.0.1-TS5: Delete conversation successfully
+
+---
+
+### 1.5 Sub_Module_Query_with_attachment
+
+##### TC1.5.0.1: query_in_LLM_with_doc
+Query the LLM with a .doc file attachment and verify the response.
+
+**Test Scenarios:**
+- TC1.5.0.1-TS1: Create conversation successfully
+- TC1.5.0.1-TS2: Upload .doc file attachment
+- TC1.5.0.1-TS3: Send query with attachment and receive SSE response with non-empty content
+- TC1.5.0.1-TS4: Validate LLM anomaly detection
+- TC1.5.0.1-TS5: Delete conversation successfully
+
+---
+
+##### TC1.5.0.2: query_in_LLM_with_pdf
+Query the LLM with a .pdf file attachment and verify the response.
+
+**Test Scenarios:**
+- TC1.5.0.2-TS1: Create conversation successfully
+- TC1.5.0.2-TS2: Upload .pdf file attachment
+- TC1.5.0.2-TS3: Send query with attachment and receive SSE response with non-empty content
+- TC1.5.0.2-TS4: Validate LLM anomaly detection
+- TC1.5.0.2-TS5: Delete conversation successfully
+
+---
+
+##### TC1.5.0.3: query_in_LLM_with_txt
+Query the LLM with a .txt file attachment and verify the response.
+
+**Test Scenarios:**
+- TC1.5.0.3-TS1: Create conversation successfully
+- TC1.5.0.3-TS2: Upload .txt file attachment
+- TC1.5.0.3-TS3: Send query with attachment and receive SSE response with non-empty content
+- TC1.5.0.3-TS4: Validate LLM anomaly detection
+- TC1.5.0.3-TS5: Delete conversation successfully
+
+---
+
+##### TC1.5.0.4: query_in_LLM_with_unsupported_png
+Query the LLM with an unsupported .png file attachment and verify appropriate error handling.
+
+**Test Scenarios:**
+- TC1.5.0.4-TS1: Create conversation successfully
+- TC1.5.0.4-TS2: Attempt to upload .png file attachment (expect error or rejection)
+- TC1.5.0.4-TS3: Verify appropriate error message returned
+- TC1.5.0.4-TS4: Delete conversation successfully
+
+---
+
+##### TC1.5.0.5: query_in_LLM_with_unsupported_xlsx
+Query the LLM with an unsupported .xlsx file attachment and verify appropriate error handling.
+
+**Test Scenarios:**
+- TC1.5.0.5-TS1: Create conversation successfully
+- TC1.5.0.5-TS2: Attempt to upload .xlsx file attachment (expect error or rejection)
+- TC1.5.0.5-TS3: Verify appropriate error message returned
+- TC1.5.0.5-TS4: Delete conversation successfully
+
+---
+
+##### TC1.5.0.6: query_in_LLM_with_csv
+Query the LLM with a .csv file attachment and verify the response.
+
+**Test Scenarios:**
+- TC1.5.0.6-TS1: Create conversation successfully
+- TC1.5.0.6-TS2: Upload .csv file attachment
+- TC1.5.0.6-TS3: Send query with attachment and receive SSE response with non-empty content
+- TC1.5.0.6-TS4: Validate LLM anomaly detection
+- TC1.5.0.6-TS5: Delete conversation successfully
+
+---
+
+##### TC1.5.0.7: query_in_LLM_with_unsupported_pptx
+Query the LLM with an unsupported .pptx file attachment and verify appropriate error handling.
+
+**Test Scenarios:**
+- TC1.5.0.7-TS1: Create conversation successfully
+- TC1.5.0.7-TS2: Attempt to upload .pptx file attachment (expect error or rejection)
+- TC1.5.0.7-TS3: Verify appropriate error message returned
+- TC1.5.0.7-TS4: Delete conversation successfully
+
+---
+
+##### TC1.5.0.8: query_in_LLM_with_json
+Query the LLM with a .json file attachment and verify the response.
+
+**Test Scenarios:**
+- TC1.5.0.8-TS1: Create conversation successfully
+- TC1.5.0.8-TS2: Upload .json file attachment
+- TC1.5.0.8-TS3: Send query with attachment and receive SSE response with non-empty content
+- TC1.5.0.8-TS4: Validate LLM anomaly detection
+- TC1.5.0.8-TS5: Delete conversation successfully
+
+---
+
+##### TC1.5.0.9: query_in_LLM_with_md
+Query the LLM with a .md file attachment and verify the response.
+
+**Test Scenarios:**
+- TC1.5.0.9-TS1: Create conversation successfully
+- TC1.5.0.9-TS2: Upload .md file attachment
+- TC1.5.0.9-TS3: Send query with attachment and receive SSE response with non-empty content
+- TC1.5.0.9-TS4: Validate LLM anomaly detection
+- TC1.5.0.9-TS5: Delete conversation successfully
+
+---
+
+##### TC1.5.0.10: query_in_LLM_with_sh
+Query the LLM with a .sh file attachment and verify the response.
+
+**Test Scenarios:**
+- TC1.5.0.10-TS1: Create conversation successfully
+- TC1.5.0.10-TS2: Upload .sh file attachment
+- TC1.5.0.10-TS3: Send query with attachment and receive SSE response with non-empty content
+- TC1.5.0.10-TS4: Validate LLM anomaly detection
+- TC1.5.0.10-TS5: Delete conversation successfully
+
+---
+
+##### TC1.5.0.11: query_in_LLM_with_xml
+Query the LLM with a .xml file attachment and verify the response.
+
+**Test Scenarios:**
+- TC1.5.0.11-TS1: Create conversation successfully
+- TC1.5.0.11-TS2: Upload .xml file attachment
+- TC1.5.0.11-TS3: Send query with attachment and receive SSE response with non-empty content
+- TC1.5.0.11-TS4: Validate LLM anomaly detection
+- TC1.5.0.11-TS5: Delete conversation successfully
+
+---
+
+### 1.6 Sub_Module_Query_with_search_KB
+
+##### TC1.6.0.1: Query_with_search_KB
+Query the LLM with knowledge base search integration and verify the response includes KB context.
+
+**Test Scenarios:**
+- TC1.6.0.1-TS1: Create conversation successfully
+- TC1.6.0.1-TS2: Send query with KB search enabled and receive SSE response with non-empty content
+- TC1.6.0.1-TS3: Validate LLM anomaly detection
+- TC1.6.0.1-TS4: Verify KB context is included in the response
+- TC1.6.0.1-TS5: Delete conversation successfully
+
+---
+
 ## Module 2: Query in KB
 
 ### 2.2 Sub_Module_Common_query_in_KB
 
-##### TC2.2.0.1: query_answer_code_in_a_conversation
-Query the KB agent to generate Java code and verify the response contains valid Java code.
+##### TC2.2.0.1: query_answer_in_conversation
+Query the KB agent to answer a question based on uploaded document and verify the response contains the expected answer.
 
 **Test Scenarios:**
 - TC2.2.0.1-TS1: Create KB conversation successfully (status=success, conversationId and api_key not empty)
 - TC2.2.0.1-TS2: Send query and receive SSE response with non-empty answer
 - TC2.2.0.1-TS3: Validate LLM anomaly detection
-- TC2.2.0.1-TS4: Validate Java code identified via Markdown tag or syntax features (≥2 features matched)
+- TC2.2.0.1-TS4: Validate answer contains correct result (e.g., "深化党和国家机构改革" for the question "十九届三中全会的主题是什么？")
 - TC2.2.0.1-TS5: Delete conversation successfully
 
 ---
@@ -177,6 +360,56 @@ Query the KB agent and then rename the conversation, verifying the rename succee
 
 ---
 
+##### TC2.2.0.5: query_irrelevant_question_check_hallucination
+Query the KB agent with an irrelevant question and verify hallucination detection.
+
+**Test Scenarios:**
+- TC2.2.0.5-TS1: Create KB conversation successfully
+- TC2.2.0.5-TS2: Send irrelevant query and receive SSE response
+- TC2.2.0.5-TS3: Validate LLM anomaly detection for irrelevant content
+- TC2.2.0.5-TS4: Verify response contains appropriate "knowledge not found" indication
+- TC2.2.0.5-TS5: Delete conversation successfully
+
+---
+
+### 2.3 Sub_Module_Query_with_attachment
+
+##### TC2.3.0.1: query_in_KB_with_attachment_txt
+Query the KB agent with a .txt file attachment and verify the response includes attachment context.
+
+**Test Scenarios:**
+- TC2.3.0.1-TS1: Create KB conversation successfully
+- TC2.3.0.1-TS2: Upload .txt file attachment
+- TC2.3.0.1-TS3: Send query with attachment and receive SSE response with non-empty answer
+- TC2.3.0.1-TS4: Validate LLM anomaly detection
+- TC2.3.0.1-TS5: Delete conversation successfully
+
+---
+
+##### TC2.3.0.2: query_in_KB_with_attachment_docx
+Query the KB agent with a .docx file attachment and verify the response includes attachment context.
+
+**Test Scenarios:**
+- TC2.3.0.2-TS1: Create KB conversation successfully
+- TC2.3.0.2-TS2: Upload .docx file attachment
+- TC2.3.0.2-TS3: Send query with attachment and receive SSE response with non-empty answer
+- TC2.3.0.2-TS4: Validate LLM anomaly detection
+- TC2.3.0.2-TS5: Delete conversation successfully
+
+---
+
+##### TC2.3.0.3: query_in_KB_with_attachment_pdf
+Query the KB agent with a .pdf file attachment and verify the response includes attachment context.
+
+**Test Scenarios:**
+- TC2.3.0.3-TS1: Create KB conversation successfully
+- TC2.3.0.3-TS2: Upload .pdf file attachment
+- TC2.3.0.3-TS3: Send query with attachment and receive SSE response with non-empty answer
+- TC2.3.0.3-TS4: Validate LLM anomaly detection
+- TC2.3.0.3-TS5: Delete conversation successfully
+
+---
+
 ## Module 3: Query in SmartReport
 
 ### 3.2 Sub_SmartReport_Query_with_V3
@@ -191,12 +424,6 @@ Use DeepSeek-V3 to generate a smart report and add a new sub-chapter ("研究结
 - TC3.2.0.1-TS4: Validate section content (second-level titles and content non-empty, content length > 10)
 - TC3.2.0.1-TS5: Validate core chapters exist (引言 and 结论 must be present)
 - TC3.2.0.1-TS6: Validate outline depth (≥5 first-level chapters)
-- TC3.2.0.1-TS7: Save conversation record (status=success, messageId returned)
-- TC3.2.0.1-TS8: Add sub-chapter to introduction (success=true, response time < 300ms)
-- TC3.2.0.1-TS9: Generate chapter content for all sub-sections including new "研究结论" (all non-empty, response time < 50s)
-- TC3.2.0.1-TS10: Markdown format conversion completed
-- TC3.2.0.1-TS11: Save essay (success=true, response time < 200ms)
-- TC3.2.0.1-TS12: Delete conversation successfully
 
 ---
 
@@ -209,12 +436,6 @@ Use DeepSeek-V3 to complete the standard full smart report generation workflow.
 - TC3.2.0.2-TS3: Validate outline structure (titles unique, sections non-empty, content length > 10)
 - TC3.2.0.2-TS4: Validate core chapters exist (引言 and 结论)
 - TC3.2.0.2-TS5: Validate outline depth (≥5 first-level chapters)
-- TC3.2.0.2-TS6: Save conversation record (status=success, messageId returned)
-- TC3.2.0.2-TS7: Save report outline edit (success=true, response time < 300ms)
-- TC3.2.0.2-TS8: Generate chapter content (研究背景/问题陈述/研究目标 all non-empty, response time < 50s)
-- TC3.2.0.2-TS9: Markdown format conversion completed
-- TC3.2.0.2-TS10: Save essay (success=true, response time < 200ms)
-- TC3.2.0.2-TS11: Delete conversation successfully
 
 ---
 
@@ -229,12 +450,6 @@ Use DeepSeek-R1 to complete the full smart report generation workflow.
 - TC3.3.0.1-TS3: Validate outline structure (titles unique, sections non-empty, content length > 10)
 - TC3.3.0.1-TS4: Validate core chapters exist (引言 and 结论)
 - TC3.3.0.1-TS5: Validate outline depth (≥5 first-level chapters)
-- TC3.3.0.1-TS6: Save conversation record (status=success, messageId returned)
-- TC3.3.0.1-TS7: Save report outline edit (success=true, response time < 300ms)
-- TC3.3.0.1-TS8: Generate chapter content (研究背景/问题陈述/研究目标 all non-empty, response time < 50s)
-- TC3.3.0.1-TS9: Markdown format conversion completed
-- TC3.3.0.1-TS10: Save essay (success=true, response time < 200ms)
-- TC3.3.0.1-TS11: Delete conversation successfully
 
 ---
 
@@ -528,135 +743,135 @@ Except for `TC4.4.3.1.1_createKB_and_upload_TXT.json`, which chains in an extra 
 
 ###### Group 02 — PDF (`02_PDF`): `TC4.4.3.2.1`–`TC4.4.3.2.7`
 
-| Step | File suffix |
-|:-----|:------------|
-| 1 | `createKB_and_upload_PDF` |
-| 2 | `change_PDF_FileStatus` |
-| 3 | `change_PDF_parsingMethod` |
-| 4 | `download_PDF_file` |
-| 5 | `rename_PDF_file` |
-| 6 | `reparse_PDF_file` |
-| 7 | `deletePDF_and_deleteKb` |
+| Step | File suffix | Highlights |
+|:-----|:------------|:-----------|
+| 1 | `createKB_and_upload_PDF` | Create KB; empty docs; PDF upload (`parser_id=book`); verify listing |
+| 2 | `change_PDF_FileStatus` | Disable then enable PDF; observe `total` for enabled docs |
+| 3 | `change_PDF_parsingMethod` | Parser swap; observe `parser_id` |
+| 4 | `download_PDF_file` | Download succeeds (HTTP 200) |
+| 5 | `rename_PDF_file` | Rename doc |
+| 6 | `reparse_PDF_file` | Re-parse succeeds |
+| 7 | `deletePDF_and_deleteKb` | Doc delete → KB delete |
 
 ###### Group 03 — DOCX (`03_DOCX`): `TC4.4.3.3.1`–`TC4.4.3.3.7`
 
-| Step | File suffix |
-|:-----|:------------|
-| 1 | `createKB_and_upload_DOCX` |
-| 2 | `change_DOCX_FileStatus` |
-| 3 | `change_DOCX_parsingMethod` |
-| 4 | `download_DOCX_file` |
-| 5 | `rename_DOCX_file` |
-| 6 | `reparse_DOCX_file` |
-| 7 | `deleteDOCX_and_deleteKb` |
+| Step | File suffix | Highlights |
+|:-----|:------------|:-----------|
+| 1 | `createKB_and_upload_DOCX` | Create KB; empty docs; DOCX upload (`parser_id=book`); verify listing |
+| 2 | `change_DOCX_FileStatus` | Disable then enable DOCX; observe `total` for enabled docs |
+| 3 | `change_DOCX_parsingMethod` | Parser swap; observe `parser_id` |
+| 4 | `download_DOCX_file` | Download succeeds (HTTP 200) |
+| 5 | `rename_DOCX_file` | Rename doc |
+| 6 | `reparse_DOCX_file` | Re-parse succeeds |
+| 7 | `deleteDOCX_and_deleteKb` | Doc delete → KB delete |
 
 ###### Group 04 — Markdown (`04_md`): `TC4.4.3.4.1`–`TC4.4.3.4.7`
 
-| Step | File suffix |
-|:-----|:------------|
-| 1 | `createKB_and_upload_md` |
-| 2 | `change_md_FileStatus` |
-| 3 | `change_md_parsingMethod` |
-| 4 | `download_md_file` |
-| 5 | `rename_md_file` |
-| 6 | `reparse_md_file` |
-| 7 | `deleteMd_and_deleteKb` |
+| Step | File suffix | Highlights |
+|:-----|:------------|:-----------|
+| 1 | `createKB_and_upload_md` | Create KB; empty docs; Markdown upload (`parser_id=book`); verify listing |
+| 2 | `change_md_FileStatus` | Disable then enable Markdown; observe `total` for enabled docs |
+| 3 | `change_md_parsingMethod` | Parser swap; observe `parser_id` |
+| 4 | `download_md_file` | Download succeeds (HTTP 200) |
+| 5 | `rename_md_file` | Rename doc |
+| 6 | `reparse_md_file` | Re-parse succeeds |
+| 7 | `deleteMd_and_deleteKb` | Doc delete → KB delete |
 
 ###### Group 05 — XLSX (`05_xlsx`): `TC4.4.3.5.1`–`TC4.4.3.5.7`
 
-| Step | File suffix |
-|:-----|:------------|
-| 1 | `createKB_and_upload_xlsx` |
-| 2 | `change_xlsx_FileStatus` |
-| 3 | `change_xlsx_parsingMethod` |
-| 4 | `download_xlsx_file` |
-| 5 | `rename_xlsx_file` |
-| 6 | `reparse_xlsx_file` |
-| 7 | `deleteXlsx_and_deleteKb` |
+| Step | File suffix | Highlights |
+|:-----|:------------|:-----------|
+| 1 | `createKB_and_upload_xlsx` | Create KB; empty docs; XLSX upload (`parser_id=book`); verify listing |
+| 2 | `change_xlsx_FileStatus` | Disable then enable XLSX; observe `total` for enabled docs |
+| 3 | `change_xlsx_parsingMethod` | Parser swap; observe `parser_id` |
+| 4 | `download_xlsx_file` | Download succeeds (HTTP 200) |
+| 5 | `rename_xlsx_file` | Rename doc |
+| 6 | `reparse_xlsx_file` | Re-parse succeeds |
+| 7 | `deleteXlsx_and_deleteKb` | Doc delete → KB delete |
 
 ###### Group 06 — CSV (`06_csv`): `TC4.4.3.6.1`–`TC4.4.3.6.7`
 
-| Step | File suffix |
-|:-----|:------------|
-| 1 | `createKB_and_upload_csv` |
-| 2 | `change_csv_FileStatus` |
-| 3 | `change_csv_parsingMethod` |
-| 4 | `download_csv_file` |
-| 5 | `rename_csv_file` |
-| 6 | `reparse_csv_file` |
-| 7 | `deleteCSV_and_deleteKb` |
+| Step | File suffix | Highlights |
+|:-----|:------------|:-----------|
+| 1 | `createKB_and_upload_csv` | Create KB; empty docs; CSV upload (`parser_id=book`); verify listing |
+| 2 | `change_csv_FileStatus` | Disable then enable CSV; observe `total` for enabled docs |
+| 3 | `change_csv_parsingMethod` | Parser swap; observe `parser_id` |
+| 4 | `download_csv_file` | Download succeeds (HTTP 200) |
+| 5 | `rename_csv_file` | Rename doc |
+| 6 | `reparse_csv_file` | Re-parse succeeds |
+| 7 | `deleteCSV_and_deleteKb` | Doc delete → KB delete |
 
 ###### Group 07 — JSON (`07_json`): `TC4.4.3.7.1`–`TC4.4.3.7.7`
 
-| Step | File suffix |
-|:-----|:------------|
-| 1 | `createKB_and_upload_JSON` |
-| 2 | `change_JSON_FileStatus` |
-| 3 | `change_JSON_parsingMethod` |
-| 4 | `download_JSON_file` |
-| 5 | `rename_JSON_file` |
-| 6 | `reparse_JSON_file` |
-| 7 | `deleteJSON_and_deleteKb` |
+| Step | File suffix | Highlights |
+|:-----|:------------|:-----------|
+| 1 | `createKB_and_upload_JSON` | Create KB; empty docs; JSON upload (`parser_id=book`); verify listing |
+| 2 | `change_JSON_FileStatus` | Disable then enable JSON; observe `total` for enabled docs |
+| 3 | `change_JSON_parsingMethod` | Parser swap; observe `parser_id` |
+| 4 | `download_JSON_file` | Download succeeds (HTTP 200) |
+| 5 | `rename_JSON_file` | Rename doc |
+| 6 | `reparse_JSON_file` | Re-parse succeeds |
+| 7 | `deleteJSON_and_deleteKb` | Doc delete → KB delete |
 
 ###### Group 08 — unsupported shell (`08_sh`): `TC4.4.3.8.1`–`TC4.4.3.8.7`
 
-| Step | File suffix |
-|:-----|:------------|
-| 1 | `createKB_and_upload_sh` |
-| 2 | `change_sh_FileStatus` |
-| 3 | `change_sh_parsingMethod` |
-| 4 | `download_sh_file` |
-| 5 | `rename_sh_file` |
-| 6 | `reparse_sh_file` |
-| 7 | `deleteSh_and_deleteKb` |
+| Step | File suffix | Highlights |
+|:-----|:------------|:-----------|
+| 1 | `createKB_and_upload_sh` | Create KB; empty docs; SH upload (`parser_id=book`); verify listing |
+| 2 | `change_sh_FileStatus` | Disable then enable SH; observe `total` for enabled docs |
+| 3 | `change_sh_parsingMethod` | Parser swap; observe `parser_id` |
+| 4 | `download_sh_file` | Download succeeds (HTTP 200) |
+| 5 | `rename_sh_file` | Rename doc |
+| 6 | `reparse_sh_file` | Re-parse succeeds |
+| 7 | `deleteSh_and_deleteKb` | Doc delete → KB delete |
 
 ###### Group 09 — DOC (`09_unsupported_DOC`): `TC4.4.3.9.1`–`TC4.4.3.9.7`
 
-| Step | File suffix |
-|:-----|:------------|
-| 1 | `createKB_and_upload_DOC` |
-| 2 | `change_DOC_FileStatus` |
-| 3 | `change_DOC_parsingMethod` |
-| 4 | `download_DOC_file` |
-| 5 | `rename_DOC_file` |
-| 6 | `reparse_DOC_file` |
-| 7 | `deleteDOC_and_deleteKb` |
+| Step | File suffix | Highlights |
+|:-----|:------------|:-----------|
+| 1 | `createKB_and_upload_DOC` | Create KB; empty docs; DOC upload (`parser_id=book`); verify listing |
+| 2 | `change_DOC_FileStatus` | Disable then enable DOC; observe `total` for enabled docs |
+| 3 | `change_DOC_parsingMethod` | Parser swap; observe `parser_id` |
+| 4 | `download_DOC_file` | Download succeeds (HTTP 200) |
+| 5 | `rename_DOC_file` | Rename doc |
+| 6 | `reparse_DOC_file` | Re-parse succeeds |
+| 7 | `deleteDOC_and_deleteKb` | Doc delete → KB delete |
 
 ###### Group 10 — PPTX (`10_unsupported_pptx`): `TC4.4.3.10.1`–`TC4.4.3.10.7`
 
-| Step | File suffix |
-|:-----|:------------|
-| 1 | `createKB_and_upload_pptx` |
-| 2 | `change_pptx_FileStatus` |
-| 3 | `change_pptx_parsingMethod` |
-| 4 | `download_pptx_file` |
-| 5 | `rename_pptx_file` |
-| 6 | `reparse_pptx_file` |
-| 7 | `deletePPTX_and_deleteKb` |
+| Step | File suffix | Highlights |
+|:-----|:------------|:-----------|
+| 1 | `createKB_and_upload_pptx` | Create KB; empty docs; PPTX upload (`parser_id=book`); verify listing |
+| 2 | `change_pptx_FileStatus` | Disable then enable PPTX; observe `total` for enabled docs |
+| 3 | `change_pptx_parsingMethod` | Parser swap; observe `parser_id` |
+| 4 | `download_pptx_file` | Download succeeds (HTTP 200) |
+| 5 | `rename_pptx_file` | Rename doc |
+| 6 | `reparse_pptx_file` | Re-parse succeeds |
+| 7 | `deletePPTX_and_deleteKb` | Doc delete → KB delete |
 
 ###### Group 11 — unsupported JPG (`11_unsupported_jpg`): `TC4.4.3.11.1`–`TC4.4.3.11.7`
 
-| Step | File suffix |
-|:-----|:------------|
-| 1 | `createKB_and_upload_JPG` |
-| 2 | `change_JPG_FileStatus` |
-| 3 | `change_JPG_parsingMethod` |
-| 4 | `download_JPG_file` |
-| 5 | `rename_JPG_file` |
-| 6 | `reparse_JPG_file` |
-| 7 | `deleteJPG_and_deleteKb` |
+| Step | File suffix | Highlights |
+|:-----|:------------|:-----------|
+| 1 | `createKB_and_upload_JPG` | Create KB; empty docs; JPG upload (`parser_id=book`); verify listing |
+| 2 | `change_JPG_FileStatus` | Disable then enable JPG; observe `total` for enabled docs |
+| 3 | `change_JPG_parsingMethod` | Parser swap; observe `parser_id` |
+| 4 | `download_JPG_file` | Download succeeds (HTTP 200) |
+| 5 | `rename_JPG_file` | Rename doc |
+| 6 | `reparse_JPG_file` | Re-parse succeeds |
+| 7 | `deleteJPG_and_deleteKb` | Doc delete → KB delete |
 
 ###### Group 12 — unsupported PNG (`12_unsupported_png`): `TC4.4.3.12.1`–`TC4.4.3.12.7`
 
-| Step | File suffix |
-|:-----|:------------|
-| 1 | `createKB_and_upload_PNG` |
-| 2 | `change_PNG_FileStatus` |
-| 3 | `change_PNG_parsingMethod` |
-| 4 | `download_PNG_file` |
-| 5 | `rename_PNG_file` |
-| 6 | `reparse_PNG_file` |
-| 7 | `deletePNG_and_deleteKb` |
+| Step | File suffix | Highlights |
+|:-----|:------------|:-----------|
+| 1 | `createKB_and_upload_PNG` | Create KB; empty docs; PNG upload (`parser_id=book`); verify listing |
+| 2 | `change_PNG_FileStatus` | Disable then enable PNG; observe `total` for enabled docs |
+| 3 | `change_PNG_parsingMethod` | Parser swap; observe `parser_id` |
+| 4 | `download_PNG_file` | Download succeeds (HTTP 200) |
+| 5 | `rename_PNG_file` | Rename doc |
+| 6 | `reparse_PNG_file` | Re-parse succeeds |
+| 7 | `deletePNG_and_deleteKb` | Doc delete → KB delete |
 
 ##### TC4.4.3.13: upload_multiple_file_types_together (`TC4.4.3.13_upload_multiple_file_types_together.json`)
 

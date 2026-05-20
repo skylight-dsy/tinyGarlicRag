@@ -1,0 +1,315 @@
+{
+	"info": {
+		"_postman_id": "e8e7e061-73f8-42f4-a5c3-08d034d44dee",
+		"name": "single_question",
+		"schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+	},
+	"item": [
+		{
+			"name": "create_conversation",
+			"event": [
+				{
+					"listen": "prerequest",
+					"script": {
+						"exec": [""],
+						"type": "text/javascript"
+					}
+				},
+				{
+					"listen": "test",
+					"script": {
+						"exec": [
+							"var response = pm.response.json();",
+							"",
+							"var conversationId = response[0].result.data.json.conversationId;",
+							"pm.globals.set(\"conversationId\", conversationId);",
+							"",
+							"var api_key = response[0].result.data.json.token;",
+							"pm.globals.set(\"api_key\", api_key);",
+							"",
+							"console.log(\"conversationId:\", conversationId);",
+							"",
+							"pm.test(\"Status code is 200\", function () {",
+							"    pm.response.to.have.status(200);",
+							"});",
+							"",
+							"pm.test(\"status is 'success'\", function () {",
+							"    pm.expect(response[0].result.data.json.status).to.equal(\"success\");",
+							"});",
+							"",
+							"pm.test(\"message is '会话创建成功'\", function () {",
+							"    pm.expect(response[0].result.data.json.message).to.equal(\"会话创建成功\");",
+							"});",
+							"",
+							"pm.test(`conversationId: ${conversationId}`, function () {",
+							"    pm.expect(conversationId).to.be.a('string');",
+							"});",
+							"",
+							"const responseTimeMs = pm.response.responseTime;",
+							"function formatMinSec(ms) {",
+							"    const totalSeconds = ms / 1000;",
+							"    const minutes = Math.floor(totalSeconds / 60);",
+							"    const seconds = totalSeconds - minutes * 60;",
+							"    return `${minutes}分 ${seconds.toFixed(2)}秒`;",
+							"}",
+							"",
+							"pm.test(`响应总时间: ${formatMinSec(responseTimeMs)}（${responseTimeMs} ms）`, function () {",
+							"    pm.expect(responseTimeMs).to.be.a(\"number\");",
+							"    pm.expect(responseTimeMs).to.be.above(0);",
+							"});"
+						],
+						"type": "text/javascript"
+					}
+				}
+			],
+			"request": {
+				"method": "POST",
+				"header": [
+					{
+						"key": "Accept",
+						"value": "*/*",
+						"type": "text"
+					},
+					{
+						"key": "content-type",
+						"value": "application/json",
+						"type": "text"
+					},
+					{
+						"key": "Cookie",
+						"value": "token={{token}}",
+						"type": "text"
+					}
+				],
+				"body": {
+					"mode": "raw",
+					"raw": "{\n\t\"0\": {\n\t\t\"json\": {\n\t\t\t\"conversationName\": \"三中全会知识问答测试\",\n\t\t\t\"knowledgeBaseId\": {{knowledgeBaseId}},\n\t\t\t\"llm_id\": \"deepseek-v3-250324\"\n\t\t}\n\t}\n}",
+					"options": {
+						"raw": {
+							"language": "json"
+						}
+					}
+				},
+				"url": {
+					"raw": "http://{{frontIp}}:{{frontPort}}/api/trpc/chat.createConversation?batch=1",
+					"protocol": "http",
+					"host": ["{{frontIp}}"],
+					"port": "{{frontPort}}",
+					"path": ["api", "trpc", "chat.createConversation"],
+					"query": [
+						{
+							"key": "batch",
+							"value": "1"
+						}
+					]
+				}
+			},
+			"response": []
+		},
+		{
+			"name": "ask_question",
+			"event": [
+				{
+					"listen": "test",
+					"script": {
+						"exec": [
+							"pm.test(\"Status code is 200\", function () {",
+							"    pm.response.to.have.status(200);",
+							"});",
+							"",
+							"console.log(\"conversationId:\", pm.globals.get(\"conversationId\"));",
+							"",
+							"const responseTimeMs = pm.response.responseTime;",
+							"function formatMinSec(ms) {",
+							"    const totalSeconds = ms / 1000;",
+							"    const minutes = Math.floor(totalSeconds / 60);",
+							"    const seconds = totalSeconds - minutes * 60;",
+							"    return `${minutes}分 ${seconds.toFixed(2)}秒`;",
+							"}",
+							"",
+							"pm.test(`响应总时间: ${formatMinSec(responseTimeMs)}（${responseTimeMs} ms）`, function () {",
+							"    pm.expect(responseTimeMs).to.be.a(\"number\");",
+							"    pm.expect(responseTimeMs).to.be.above(0);",
+							"});",
+							"",
+							"let raw = pm.response.text();",
+							"let lines = raw.split(/\\r?\\n/);",
+							"let answerList = [];",
+							"",
+							"console.log(\"开始解析SSE，总行数：\", lines.length);",
+							"",
+							"lines.forEach((line, index) => {",
+							"    let trimmedLine = line.trim();",
+							"    ",
+							"    if (trimmedLine.startsWith(\"data:\")) {",
+							"        try {",
+							"            let jsonStr = trimmedLine.replace(/^data:\\s*/, \"\").trim();",
+							"            if (!jsonStr || jsonStr === \"[DONE]\") return;",
+							"            ",
+							"            let sseData = JSON.parse(jsonStr);",
+							"            ",
+							"            if (sseData && sseData.data && sseData.data.answer !== undefined && sseData.data.answer !== null) {",
+							"                let answerText = String(sseData.data.answer);",
+							"                if (answerText.length > 0) {",
+							"                    answerList.push(answerText);",
+							"                }",
+							"            }",
+							"        } catch (error) {",
+							"            if (trimmedLine !== \"data:\") {",
+							"                console.log(`第${index+1}行解析失败: ${error.message}`);",
+							"            }",
+							"        }",
+							"    }",
+							"});",
+							"",
+							"let fullContent = \"\";",
+							"if (answerList.length > 0) {",
+							"    fullContent = answerList[answerList.length - 1];",
+							"    console.log(\"最终回答:\", fullContent);",
+							"} else {",
+							"    console.error(\"未找到有效回答\");",
+							"}",
+							"",
+							"pm.globals.set(\"answer_response\", fullContent);",
+							"",
+							"pm.test(\"SSE响应解析成功，有返回内容\", function () {",
+							"    pm.expect(answerList.length).to.be.above(0, \"未能从SSE流中提取到有效数据\");",
+							"});",
+							"",
+							"pm.test(\"回答内容非空\", function () {",
+							"    pm.expect(fullContent).to.not.be.empty;",
+							"});",
+							"",
+							"pm.test(\"回答包含正确答案（机构改革相关）\", function () {",
+							"    const hasCorrectAnswer = fullContent.includes('深化党和国家机构改革') || fullContent.includes('机构改革');",
+							"    pm.expect(hasCorrectAnswer, `实际回答内容: ${fullContent}`).to.be.true;",
+							"});"
+						],
+						"type": "text/javascript"
+					}
+				}
+			],
+			"request": {
+				"method": "POST",
+				"header": [
+					{
+						"key": "Accept",
+						"value": "*/*",
+						"type": "text"
+					},
+					{
+						"key": "content-type",
+						"value": "application/json",
+						"type": "text"
+					},
+					{
+						"key": "Cookie",
+						"value": "token={{token}}",
+						"type": "text"
+					}
+				],
+				"body": {
+					"mode": "raw",
+					"raw": "{\n    \"conversation_id\": \"{{conversationId}}\",\n    \"api_key\": \"{{api_key}}\",\n    \"messages\": [\n        {\n            \"role\": \"user\",\n            \"content\": \"十九届三中全会的主题是什么？\"\n        }\n    ],\n    \"history\": [],\n    \"uploadResult\": [\"\"]\n}"
+				},
+				"url": {
+					"raw": "http://{{frontIp}}:{{frontPort}}/api/sendQuery",
+					"protocol": "http",
+					"host": ["{{frontIp}}"],
+					"port": "{{frontPort}}",
+					"path": ["api", "sendQuery"]
+				}
+			},
+			"response": []
+		},
+		{
+			"name": "clear_conversation",
+			"event": [
+				{
+					"listen": "prerequest",
+					"script": {
+						"exec": [""],
+						"type": "text/javascript"
+					}
+				},
+				{
+					"listen": "test",
+					"script": {
+						"exec": [
+							"pm.test(\"Status code is 200\", function () {",
+							"    pm.response.to.have.status(200);",
+							"});",
+							"",
+							"const responseTimeMs = pm.response.responseTime;",
+							"function formatMinSec(ms) {",
+							"    const totalSeconds = ms / 1000;",
+							"    const minutes = Math.floor(totalSeconds / 60);",
+							"    const seconds = totalSeconds - minutes * 60;",
+							"    return `${minutes}分 ${seconds.toFixed(2)}秒`;",
+							"}",
+							"",
+							"pm.test(`响应总时间: ${formatMinSec(responseTimeMs)}（${responseTimeMs} ms）`, function () {",
+							"    pm.expect(responseTimeMs).to.be.a(\"number\");",
+							"    pm.expect(responseTimeMs).to.be.above(0);",
+							"});",
+							"",
+							"pm.test(\"对话删除成功\", function () {",
+							"    let body;",
+							"    try {",
+							"        body = pm.response.json();",
+							"    } catch (e) {",
+							"        pm.expect.fail(\"响应不是合法JSON\");",
+							"    }",
+							"    ",
+							"    const first = Array.isArray(body) ? body[0] : body;",
+							"    const payload = first?.result?.data?.json ?? first?.data?.json ?? first;",
+							"    ",
+							"    pm.expect(payload, \"未找到result.data.json节点\").to.be.an(\"object\");",
+							"    pm.expect(payload.status, \"status不匹配\").to.eql(\"success\");",
+							"    pm.expect(payload.message, \"message不匹配\").to.eql(\"对话删除成功\");",
+							"});",
+							""
+						],
+						"type": "text/javascript"
+					}
+				}
+			],
+			"request": {
+				"method": "POST",
+				"header": [
+					{
+						"key": "Content-Type",
+						"value": "application/json"
+					},
+					{
+						"key": "Cookie",
+						"value": "token={{token}}"
+					}
+				],
+				"body": {
+					"mode": "raw",
+					"raw": "{\n\t\"0\": {\n\t\t\"json\": {\n\t\t\t\"conversationId\": \"{{conversationId}}\"\n\t\t}\n\t}\n}",
+					"options": {
+						"raw": {
+							"language": "json"
+						}
+					}
+				},
+				"url": {
+					"raw": "http://{{frontIp}}:{{frontPort}}/api/trpc/chat.deleteConversation?batch=1",
+					"protocol": "http",
+					"host": ["{{frontIp}}"],
+					"port": "{{frontPort}}",
+					"path": ["api", "trpc", "chat.deleteConversation"],
+					"query": [
+						{
+							"key": "batch",
+							"value": "1"
+						}
+					]
+				}
+			},
+			"response": []
+		}
+	]
+}
