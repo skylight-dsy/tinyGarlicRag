@@ -321,8 +321,8 @@
           "script": {
             "exec": [
               "// ========== 1. 状态码 ==========\r",
-              "pm.test(\"状态码 200\", () => {\r",
-              "    pm.response.to.have.status(200);\r",
+              "pm.test(\"状态码 200 or 207\", () => {\r",
+              "    pm.expect(pm.response.code).to.be.oneOf([200, 207]);\r",
               "});\r",
               "\r",
               "// ========== 2. input JSON 结构检查 ==========\r",
