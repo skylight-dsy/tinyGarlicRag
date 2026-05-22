@@ -392,13 +392,18 @@ export default function UserPage() {
   }, [chatState.setUploadedFiles, chatState.setUploadResult]);
 
   const handleConversationChange = useCallback((id: string | null) => {
+    if (chatState.richTemplate) {
+      chatState.setInputValue("");
+    }
     chatState.setSelectedConversationId(id);
+    chatState.setRichTemplate(undefined);
     chatState.setRecommendedKnowledgeBases(null);
     chatState.setFullReportVisible(false);
     chatState.setCanGenerateReport(true);
   }, [chatState.setSelectedConversationId,
     chatState.setRecommendedKnowledgeBases, chatState.setFullReportVisible,
-    chatState.setCanGenerateReport]);
+    chatState.setCanGenerateReport, chatState.setInputValue,
+    chatState.richTemplate, chatState.setRichTemplate]);
 
   const handleKnowledgeBaseChange = useCallback((id: number | null) => {
     if (id !== null) {
@@ -500,6 +505,7 @@ export default function UserPage() {
       report: chatState.reportPreferredModel,
     },
     contextCutoffMap: chatState.contextCutoffMap,
+    richTemplate: chatState.richTemplate,
   }), [
     chatState.isFaqVisible,
     chatState.isKnowledgeSearch,
@@ -532,6 +538,7 @@ export default function UserPage() {
     // ✅ 使用重命名后的 isHistoryLoading
     isHistoryLoading,
     chatState.contextCutoffMap,
+    chatState.richTemplate,
   ]);
 
   const callbacksProps = useMemo(() => ({
@@ -567,6 +574,7 @@ export default function UserPage() {
       agent: chatState.setAgentPreferredModel,
       report: chatState.setReportPreferredModel,
     },
+    setRichTemplate: chatState.setRichTemplate,
   }), [
     handleViewDetails,
     handleSendEdited,
@@ -595,6 +603,7 @@ export default function UserPage() {
     chatState.setFullReportContent,
     chatState.setFullReportVisible,
     chatState.setCanGenerateReport,
+    chatState.setRichTemplate,
   ]);
 
   const handleNewConversationCallback = useCallback((kbId: number) => {

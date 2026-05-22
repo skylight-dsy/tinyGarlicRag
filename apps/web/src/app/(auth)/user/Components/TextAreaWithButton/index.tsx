@@ -186,20 +186,6 @@ const TextAreaWithButton: React.FC<TextAreaWithButtonProps> = ({
     }
   }, [isFaqVisible]);
 
-  // 切换大模型或智慧报告时清空
-  useEffect(() => {
-    if (!selectedConversationId) {
-      setRichTemplate(undefined);
-      if (!selectedKnowledgeBase) {
-        onChange("", `${reportKbId}-none`);
-        richEditableRef.current?.clear();
-      } else if (selectedKnowledgeBase === reportKbId) {
-        onChange("", "none-none");
-        richEditableRef.current?.reset();
-      }
-    }
-  }, [selectedKnowledgeBase, selectedConversationId]);
-
   const handleRichValueChange = (newValue: string) => {
     setRichValue(newValue);
     setInternalValue(newValue);

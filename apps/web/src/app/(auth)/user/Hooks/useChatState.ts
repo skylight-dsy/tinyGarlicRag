@@ -4,6 +4,8 @@ import type { SanitizedKnowledgeBase } from "src/server/trpc/route/user/getRecom
 import { useUserStore } from "src/store/userStore";
 import type { Conversation, KnowledgeBase } from "src/types/knowledgeBase";
 
+import { TemplatePart } from "../Components/TextAreaWithButton/components/RichEditableInput";
+
 export function useChatState() {
   const { envVariables } = useUserStore();
 
@@ -192,6 +194,8 @@ export function useChatState() {
   const [sidebarWidth, setSidebarWidth] = useState(250);
   const [queuedMessages, setQueuedMessages] = useState<Message[]>([]);
   const [fullReportVisible, setFullReportVisible] = useState(false);
+  // 新增
+  const [richTemplate, setRichTemplate] = useState<TemplatePart[] | undefined>(undefined);
 
   // 保留旧的 ref（兼容性）
   const abortControllerRef = useRef<AbortController | null>(null);
@@ -278,5 +282,6 @@ export function useChatState() {
     xiaosuanPreferredModel, setXiaosuanPreferredModel,
     agentPreferredModel, setAgentPreferredModel,
     reportPreferredModel, setReportPreferredModel,
+    richTemplate, setRichTemplate,
   };
 }

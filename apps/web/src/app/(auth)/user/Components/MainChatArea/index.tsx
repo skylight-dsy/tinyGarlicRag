@@ -13,7 +13,6 @@ import { getMessages } from "src/utils/chat/findChat";
 
 import { useIsMobile } from "../../Hooks/useIsMobile";
 import KnowledgeBaseList from "../KnowledgeRecommendList";
-import { TemplatePart } from "../TextAreaWithButton/components/RichEditableInput";
 import GenerateReportButton from "./GenerateReportButton";
 import ReportWelcomeSection from "./ReportWelcomeSection";
 import {
@@ -71,6 +70,7 @@ const MainChatArea: React.FC<MainChatAreaProps> = ({
     isConversationLoading,
     preferredModel,
     contextCutoffMap,
+    richTemplate,
   } = state;
 
   const { titleColor, fontColor, textColor, iconColor, buttonColor, showReport } = ui;
@@ -104,6 +104,7 @@ const MainChatArea: React.FC<MainChatAreaProps> = ({
     setFullReportVisible,
     setCanGenerateReport,
     setPreferredModel,
+    setRichTemplate,
   } = callbacks;
 
   const isMobile = useIsMobile();
@@ -118,7 +119,6 @@ const MainChatArea: React.FC<MainChatAreaProps> = ({
   const [fullReportLoading, setFullReportLoading] = useState(false);
   const [showScrollBtn, setShowScrollBtn] = useState(false);
   const [selectedKbIdMap, setSelectedKbIdMap] = useState<Record<number, Set<string>>>({});
-  const [richTemplate, setRichTemplate] = useState<TemplatePart[] | undefined>(undefined);
   const fullReportTaskIdRef = useRef(0);
   const scrollContainerRef = useRef<HTMLDivElement>(null);
 

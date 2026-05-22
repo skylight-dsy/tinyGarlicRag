@@ -94,6 +94,8 @@ export const CollectButton = styled.button`
   gap: 4px;
   padding: 4px 8px;
   border-radius: 4px;
+  white-space: nowrap;
+
   &:hover {
     background: #f5f5f5;
   }

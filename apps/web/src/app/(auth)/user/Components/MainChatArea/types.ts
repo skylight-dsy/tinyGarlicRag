@@ -3,6 +3,8 @@ import { Message } from "src/models/message";
 import { SanitizedKnowledgeBase } from "src/server/trpc/route/user/getRecommendKnowledge";
 import { Conversation, KnowledgeBase } from "src/types/knowledgeBase";
 
+import { TemplatePart } from "../TextAreaWithButton/components/RichEditableInput";
+
 export interface UIProps {
   titleColor: string;
   fontColor: string;
@@ -43,6 +45,7 @@ export interface StateProps {
     report: string;
   };
   contextCutoffMap: Map<string, number>;
+  richTemplate: TemplatePart[] | undefined;
 }
 
 export interface Callbacks {
@@ -95,7 +98,8 @@ export interface Callbacks {
     xiaosuan: React.Dispatch<React.SetStateAction<string>>;
     agent: React.Dispatch<React.SetStateAction<string>>;
     report: React.Dispatch<React.SetStateAction<string>>;
-  }
+  };
+  setRichTemplate: React.Dispatch<React.SetStateAction<TemplatePart[] | undefined>>;
 }
 
 export interface MainChatAreaProps {
