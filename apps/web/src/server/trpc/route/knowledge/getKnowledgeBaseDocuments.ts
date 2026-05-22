@@ -225,39 +225,10 @@ async function handleListDocuments(
   orderby: string,
   desc: boolean,
 ) {
-  // ✅ 先获取文档总数和解析进度
-  const countUrl = new URL(COUNT_STATUS_URL);
-  countUrl.searchParams.append("kb_id", knowledgeBaseID);
-
-  const countResponse = await fetch(countUrl.toString(), {
-    method: "GET",
-    headers: {
-      Authorization: `Bearer ${API_KEY}`,
-    },
-  });
-
-  if (!countResponse.ok) {
-    throw new TRPCError({
-      code: "INTERNAL_SERVER_ERROR",
-      message: "获取文档状态失败",
-    });
-  }
-
-  const countData = (await countResponse.json()) as CountStatusResponse;
-  const { parsed, unparsed } = countData.data;
-  const totalDocs = parsed + unparsed;
-
-  // ✅ 验证页码有效性
-  const totalPages = Math.ceil(totalDocs / pageSize);
-
-  if (page > totalPages && totalDocs > 0) {
-    throw new TRPCError({
-      code: "BAD_REQUEST",
-      message: `页码超出范围，总共 ${totalPages} 页`,
-    });
-  }
-
-  // ✅ 构建文档列表 API 请求 URL
+  // 先调用 /document/list 拿到真实总数与当前页文档。
+  // 不再用 count_status 的 parsed+unparsed 作为 total —— 该接口对部分文档
+  // （例如问答记录导入的专家答复文件）不会计入，会出现实际总数比统计值大、
+  // 导致分页验证误判（BAD_REQUEST）以及上传后总数不增长的问题。
   const url = new URL(API_URL);
   url.searchParams.append("kb_id", knowledgeBaseID);
   url.searchParams.append("user_id", userId.toString());
@@ -290,6 +261,40 @@ async function handleListDocuments(
     });
   }
 
+  const totalDocs = data.data.total ?? 0;
+  const totalPages = Math.ceil(totalDocs / pageSize);
+
+  // count_status 仅用于解析进度展示，调用失败也不影响主流程
+  let parsed = 0;
+  let unparsed = 0;
+  try {
+    const countUrl = new URL(COUNT_STATUS_URL);
+    countUrl.searchParams.append("kb_id", knowledgeBaseID);
+
+    const countResponse = await fetch(countUrl.toString(), {
+      method: "GET",
+      headers: {
+        Authorization: `Bearer ${API_KEY}`,
+      },
+    });
+
+    if (countResponse.ok) {
+      const countData = (await countResponse.json()) as CountStatusResponse;
+      parsed = countData.data?.parsed ?? 0;
+      unparsed = countData.data?.unparsed ?? 0;
+    }
+  } catch {
+    // 进度信息缺失不阻塞文档列表展示
+  }
+
+  // 不在 count_status 视野内的文档默认视作已解析（多为问答记录导入的专家答复文件，
+  // 入库时已带 chunk，不需要再走解析流程），避免进度被低估
+  const effectiveUnparsed = Math.min(unparsed, totalDocs);
+  const effectiveParsed = Math.max(0, totalDocs - effectiveUnparsed);
+  const parseProgress = totalDocs > 0
+    ? Math.round((effectiveParsed / totalDocs) * 100)
+    : 0;
+
   return {
     status: "success",
     data: data.data.docs,
@@ -297,9 +302,9 @@ async function handleListDocuments(
     page,
     pageSize,
     totalPages,
-    parsed,
-    unparsed,
-    parseProgress: totalDocs > 0 ? Math.round((parsed / totalDocs) * 100) : 0,
+    parsed: effectiveParsed,
+    unparsed: effectiveUnparsed,
+    parseProgress,
     orderby,
     desc,
     isSearchResult: false, // ✅ 标记这不是搜索结果

@@ -113,10 +113,12 @@ function buildParagraphsFromBlock(el: HTMLElement, paragraphs: Paragraph[]): voi
       if (child.nodeType !== Node.ELEMENT_NODE) return;
       const liEl = child as HTMLElement;
       if (liEl.tagName.toLowerCase() !== "li") return;
+      // li 自身可能带 ql-size-* 或行内 style，作为子级 run 的基础样式
+      const liStyle = mergeStyle({}, liEl);
       const prefix = isOrdered ? `${idx}. ` : "• ";
-      const runs: TextRun[] = [makeRun(prefix, {})];
+      const runs: TextRun[] = [makeRun(prefix, liStyle)];
       liEl.childNodes.forEach((sub) => {
-        runs.push(...collectRuns(sub, {}));
+        runs.push(...collectRuns(sub, liStyle));
       });
       paragraphs.push(new Paragraph({ children: runs }));
       idx++;
@@ -126,7 +128,8 @@ function buildParagraphsFromBlock(el: HTMLElement, paragraphs: Paragraph[]): voi
 
   if (HEADING_LEVELS[tag]) {
     const baseSize = HEADING_SIZES[tag] ?? BASE_SIZE;
-    const baseStyle: InlineStyle = { bold: true, size: baseSize };
+    // heading 标签自身若带 ql-size-* 或 style="font-size"，需要合并到基础字号上
+    const baseStyle = mergeStyle({ bold: true, size: baseSize }, el);
     const runs: TextRun[] = [];
     el.childNodes.forEach((child) => {
       runs.push(...collectRuns(child, baseStyle));
@@ -134,16 +137,18 @@ function buildParagraphsFromBlock(el: HTMLElement, paragraphs: Paragraph[]): voi
     paragraphs.push(
       new Paragraph({
         heading: HEADING_LEVELS[tag],
-        children: runs.length > 0 ? runs : [new TextRun({ text: "", size: baseSize })],
+        children: runs.length > 0 ? runs : [new TextRun({ text: "", size: baseStyle.size ?? baseSize })],
       }),
     );
     return;
   }
 
   // p / div / blockquote / 其它块级：作为普通段落
+  // 块级元素自身可能带 ql-size-* 类（Quill 偶尔会这样输出）
+  const blockStyle = mergeStyle({}, el);
   const runs: TextRun[] = [];
   el.childNodes.forEach((child) => {
-    runs.push(...collectRuns(child, {}));
+    runs.push(...collectRuns(child, blockStyle));
   });
   paragraphs.push(new Paragraph({ children: runs.length > 0 ? runs : [new TextRun("")]}));
 }

@@ -21,6 +21,23 @@ function _MarkDownContent({ content }: { content: string }) {
         code: CodeRenderer,
         p: (pProps) => <p {...pProps} dir="auto" />,
         img: ({ alt, src }) => <div className="image-caption">{`[${alt}](${src})`}</div>,
+        // 答案中的链接强制新开标签页：避免回答还在流式输出时，
+        // 用户点链接跳走再回退，未结束的会话因未保存而丢失。
+        // 锚点链接（#xxx）保持在当前页跳转，避免破坏页内导航。
+        a: ({ href, children, ...rest }) => {
+          const isAnchor = typeof href === "string" && href.startsWith("#");
+          return (
+            <a
+              {...rest}
+              href={href}
+              {...(isAnchor
+                ? {}
+                : { target: "_blank", rel: "noopener noreferrer" })}
+            >
+              {children}
+            </a>
+          );
+        },
       }}
     >
       {finalContent}

@@ -1,5 +1,10 @@
 import { message } from "antd";
 import React, { useEffect, useState } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import Markdown from "react-markdown";
+import rehypeKatex from "rehype-katex";
+import remarkGfm from "remark-gfm";
+import remarkMath from "remark-math";
 import { trpc } from "src/server/trpc/api";
 import styled from "styled-components";
 
@@ -12,6 +17,20 @@ import { ReportHeader } from "./components/ReportHeader";
 import { useStreamContent } from "./hooks/useStreamContent";
 import { RightPanel } from "./styles";
 import { ReportContentPanelProps } from "./types";
+
+// 选中工具栏改写后，将更新后的 markdown 同步渲染成 HTML 再落库，
+// 避免历史落库的纯 markdown 在重新加载时被 dangerouslySetInnerHTML 当 HTML 直出导致样式丢失。
+// 不带 remarkMath/rehypeKatex 是为了让产物保持简单 HTML，下载 DOCX 时 htmlToDocx 能正确解析。
+function markdownToHtml(md: string): string {
+  return renderToStaticMarkup(
+    <Markdown remarkPlugins={[remarkGfm]}>{md}</Markdown>,
+  );
+}
+
+// 兼容历史数据：早期版本会把 markdown 直接存进 essay 字段，识别后走 Markdown 组件渲染。
+function looksLikeHtml(s: string): boolean {
+  return /<\/?(p|h[1-6]|div|span|ul|ol|li|strong|em|u|br|table|blockquote|pre|code|img|a)\b/i.test(s);
+}
 
 const ReportContentPanel: React.FC<ReportContentPanelProps> = ({
   reportTitle,
@@ -36,48 +55,43 @@ const ReportContentPanel: React.FC<ReportContentPanelProps> = ({
   // 通过选中工具栏替换文字后的 markdown 内容
   const [localMarkdown, setLocalMarkdown] = useState<string | null>(null);
 
-  // Fix 5: 调用后端 saveEssay 保存编辑内容
+  const utils = trpc.useUtils();
   const saveEssayMutation = trpc.chat.saveEssay.useMutation();
 
-  // Bug 2 fix: 从后端拉取已保存的编辑稿，避免切页/刷新后丢失编辑样式
-  trpc.chat.getEssay.useQuery(
+  // 拉取已保存的编辑稿
+  const { data: essayData } = trpc.chat.getEssay.useQuery(
     { messageId: messageId! },
     {
       enabled: !!messageId,
-      // 只在初次拉取时 seed 本地状态，后续编辑期间以本地状态为准
-      onSuccess: (data) => {
-        if (data?.essay && editedHtml === null && !isEditing) {
-          setEditedHtml(data.essay);
-        }
-      },
-      // 历史会话首次进入时无 essay 记录会 404，不需要弹错
+      // 历史会话首次进入时无 essay 记录会 404，不需要重试
       retry: false,
     },
   );
 
-  // 切换到不同的报告会话时，重置本地编辑状态，避免串号
+  // 切换 messageId 或服务端编辑稿变化时，同步本地状态。
+  // 合并 reset 与 sync 到同一个 effect，避免两个 effect 相互覆盖造成切回会话样式丢失。
   useEffect(() => {
-    setEditedHtml(null);
     setLocalMarkdown(null);
     setIsEditing(false);
-  }, [messageId]);
+    setEditedHtml(essayData?.essay ?? null);
+  }, [messageId, essayData?.essay]);
 
   const hasContent = displayedContent || fullReportContent;
   const showLoading = fullReportLoading || isStreaming;
   const contentToUse = fullReportContent || displayedContent;
 
   const handleSave = async (html: string) => {
-    // 先更新本地状态
     setEditedHtml(html);
     setIsEditing(false);
 
-    // Fix 5: 保存到后端
     if (messageId) {
       try {
         await saveEssayMutation.mutateAsync({
           messageId,
           essay: html,
         });
+        // 同步 react-query 缓存，否则切换会话再切回来时会拿到旧的缓存内容
+        utils.chat.getEssay.setData({ messageId }, { essay: html });
         message.success("报告已保存");
       } catch (err) {
         console.error("保存报告失败:", err);
@@ -95,10 +109,18 @@ const ReportContentPanel: React.FC<ReportContentPanelProps> = ({
     }
     setLocalMarkdown(updated);
     if (messageId) {
-      saveEssayMutation.mutateAsync({ messageId, essay: updated }).catch((err) => {
-        console.error("自动保存失败:", err);
-        message.error("自动保存失败，请手动保存");
-      });
+      // 把 markdown 渲染成 HTML 再存，保证 essay 字段统一是 HTML，
+      // 重开会话时能直接走 EditedHtmlArea 的富文本渲染，且 DOCX 下载也能正确读取。
+      const html = markdownToHtml(updated);
+      saveEssayMutation
+        .mutateAsync({ messageId, essay: html })
+        .then(() => {
+          utils.chat.getEssay.setData({ messageId }, { essay: html });
+        })
+        .catch((err) => {
+          console.error("自动保存失败:", err);
+          message.error("自动保存失败，请手动保存");
+        });
     }
   };
 
@@ -121,6 +143,21 @@ const ReportContentPanel: React.FC<ReportContentPanelProps> = ({
     return <EmptyState onClose={handleClose} />;
   }
 
+  const renderSavedEssay = () => {
+    if (!editedHtml) return null;
+    if (looksLikeHtml(editedHtml)) {
+      return <EditedHtmlArea dangerouslySetInnerHTML={{ __html: editedHtml }} />;
+    }
+    // 历史数据可能是纯 markdown，走 Markdown 组件渲染，避免出现裸字符
+    return (
+      <EditedHtmlArea>
+        <Markdown remarkPlugins={[remarkGfm, remarkMath]} rehypePlugins={[rehypeKatex]}>
+          {editedHtml}
+        </Markdown>
+      </EditedHtmlArea>
+    );
+  };
+
   return (
     <RightPanel>
       <ReportHeader
@@ -141,7 +178,7 @@ const ReportContentPanel: React.FC<ReportContentPanelProps> = ({
           saving={saveEssayMutation.isLoading}
         />
       ) : editedHtml ? (
-        <EditedHtmlArea dangerouslySetInnerHTML={{ __html: editedHtml }} />
+        renderSavedEssay()
       ) : (
         <ReportContent
           content={localMarkdown ?? displayedContent}
@@ -172,7 +209,7 @@ const EditedHtmlArea = styled.div`
   em { font-style: italic; }
   u { text-decoration: underline; }
 
-  /* Fix 2: EditedHtmlArea 也需要支持 Quill 的 size class */
+  /* Quill 工具栏字号映射，与 EditorWrapper / htmlToDocx 三处保持一致 */
   .ql-size-small { font-size: 0.75em; }
   .ql-size-large { font-size: 1.5em; }
   .ql-size-huge  { font-size: 2.5em; }
