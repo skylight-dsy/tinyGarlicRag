@@ -120,7 +120,7 @@ export const UploadButton = styled(Button)<{ $isSending?: boolean }>`
 `;
 
 export const TemplateButton = styled(Button)<{ $active?: boolean }>`
-  &:hover {
+  &:not([disabled]):hover {
     background-color: ${ICON_COLOR_HOVER} !important;
     color: ${({ $active }) => ($active ? "#4A82EA" : "#595959")} !important;
   }

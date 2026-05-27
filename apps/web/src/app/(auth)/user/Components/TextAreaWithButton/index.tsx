@@ -199,14 +199,18 @@ const TextAreaWithButton: React.FC<TextAreaWithButtonProps> = ({
     }
   };
 
+  const cancelTemplate = () => {
+    setRichTemplate(undefined);
+    richEditableRef.current?.clear();
+    setRichValue("");
+    setInternalValue("");
+    onChange("");
+  };
+
   const handleTemplateClick = (template: TemplatePart[]) => {
     // 再次点击同一模板则取消
     if (richTemplate === template) {
-      setRichTemplate(undefined);
-      richEditableRef.current?.clear();
-      setRichValue("");
-      setInternalValue("");
-      onChange("");
+      cancelTemplate();
       return;
     }
     setRichTemplate(template);
@@ -338,6 +342,7 @@ const TextAreaWithButton: React.FC<TextAreaWithButtonProps> = ({
           setIsKnowledgeSearch={setIsKnowledgeSearch}
           hasKnowledgeBase={hasKnowledgeBase}
           showReport={showReport}
+          cancelTemplate={cancelTemplate}
         />
 
         {!showReport && (
@@ -346,6 +351,7 @@ const TextAreaWithButton: React.FC<TextAreaWithButtonProps> = ({
               type="text"
               icon={<TranslationOutlined />}
               $active={richTemplate === TRANSLATE_TEMPLATE}
+              disabled={isKnowledgeSearch}
               onClick={() => handleTemplateClick(TRANSLATE_TEMPLATE)}
             >
               翻译
@@ -354,6 +360,7 @@ const TextAreaWithButton: React.FC<TextAreaWithButtonProps> = ({
               type="text"
               icon={<CodeOutlined />}
               $active={richTemplate === CODE_TEMPLATE}
+              disabled={isKnowledgeSearch}
               onClick={() => handleTemplateClick(CODE_TEMPLATE)}
             >
               编程
@@ -368,14 +375,16 @@ const TextAreaWithButton: React.FC<TextAreaWithButtonProps> = ({
             overlayInnerStyle={{ color: "#1f1f1f" }}
           >
             <span>
-              <ClearContextButton
-                disabled={!canClearContext}
-                $isSending={isSending}
-                onClick={handleClearContextClick}
-                icon={<ClearOutlined />}
-              >
-                清除上下文
-              </ClearContextButton>
+              {!showReport && (
+                <ClearContextButton
+                  disabled={!canClearContext}
+                  $isSending={isSending}
+                  onClick={handleClearContextClick}
+                  icon={<ClearOutlined />}
+                >
+                  清除上下文
+                </ClearContextButton>
+              )}
             </span>
           </Tooltip>
           {!showReport && (

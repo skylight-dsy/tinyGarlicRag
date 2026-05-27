@@ -200,6 +200,7 @@ interface ModelSelectorProps {
   setIsKnowledgeSearch: (value: boolean) => void;
   hasKnowledgeBase: boolean;
   showReport: boolean;
+  cancelTemplate: () => void;
 }
 
 export const ModelSelector: React.FC<ModelSelectorProps> = ({
@@ -210,6 +211,7 @@ export const ModelSelector: React.FC<ModelSelectorProps> = ({
   setIsKnowledgeSearch,
   hasKnowledgeBase,
   showReport,
+  cancelTemplate,
 }) => {
   const [open, setOpen] = useState(false);
 
@@ -312,7 +314,12 @@ export const ModelSelector: React.FC<ModelSelectorProps> = ({
         <Tooltip title={hasKnowledgeBase ? "" : "当前系统没有分配给您智能体"}>
           <SearchButton
             type="text"
-            onClick={() => setIsKnowledgeSearch(!isKnowledgeSearch)}
+            onClick={() => {
+              if (!isKnowledgeSearch) {
+                cancelTemplate();
+              }
+              setIsKnowledgeSearch(!isKnowledgeSearch);
+            }}
             icon={<AdminIcon />}
             $pressed={isKnowledgeSearch}
             $isDarkMode={false}
