@@ -9,11 +9,8 @@ import React from "react";
 
 import { ButtonGroup, ReportContentHeader } from "../styles";
 import {
-  copyHtmlToClipboard,
   copyToClipboard,
   downloadDocx,
-  downloadHtmlAsDocx,
-  downloadHtmlAsMarkdown,
   downloadMarkdown,
 } from "../utils/downloadUtils";
 
@@ -24,8 +21,6 @@ interface ReportHeaderProps {
   isEditing: boolean;
   onEdit: () => void;
   onClose?: () => void;
-  /** Fix 6: 如果有编辑后的 HTML，复制/下载优先使用它 */
-  editedHtml?: string | null;
 }
 
 export const ReportHeader: React.FC<ReportHeaderProps> = ({
@@ -35,25 +30,15 @@ export const ReportHeader: React.FC<ReportHeaderProps> = ({
   isEditing,
   onEdit,
   onClose,
-  editedHtml,
 }) => {
   const handleCopy = async () => {
-    if (editedHtml) {
-      // Fix 6: 有编辑内容时，复制富文本 HTML
-      await copyHtmlToClipboard(editedHtml);
-    } else if (content) {
+    if (content) {
       await copyToClipboard(content);
     }
   };
 
   const handleDownload = (format: "markdown" | "docx") => {
-    if (editedHtml) {
-      // Fix 6: 有编辑内容时，使用 HTML 转换
-      switch (format) {
-        case "markdown": downloadHtmlAsMarkdown(editedHtml, reportTitle); break;
-        case "docx": downloadHtmlAsDocx(editedHtml, reportTitle); break;
-      }
-    } else if (content) {
+    if (content) {
       switch (format) {
         case "markdown": downloadMarkdown(content, reportTitle); break;
         case "docx": downloadDocx(content, reportTitle); break;

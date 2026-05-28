@@ -2,7 +2,6 @@ import { Button,Card, Image,Input,Tooltip } from "antd";
 import React from "react";
 import { DEFAULT_BACKGROUND_COLOR } from "src/app/clientLayout";
 import { Message } from "src/models/message";
-import { downloadUrl } from "src/utils/fetchUrls";
 import { default_file_background_png } from "src/utils/fetchUrls";
 import styled from "styled-components";
 
@@ -19,7 +18,9 @@ interface UserMessageCardContainerProps {
   setEditIndex: React.Dispatch<React.SetStateAction<number | null>>;
   textAreaRef: (el: any) => void;
   debouncedSend: (index: number) => void;
+  onPreviewFile?: (file: { fileName: string; fileSize?: number; fileType?: string }) => void;
 }
+
 
 function isImageUrl(url) {
   return url && (
@@ -39,6 +40,7 @@ const UserMessageCardContainer: React.FC<UserMessageCardContainerProps> = ({
   setEditIndex,
   textAreaRef,
   debouncedSend,
+  onPreviewFile,
 }) => {
   return message.isEditing ? (
     <EditArea>
@@ -97,19 +99,23 @@ const UserMessageCardContainer: React.FC<UserMessageCardContainerProps> = ({
                   preview={true}
                 />
               ) : (
-                <>
+                <UserFilePillButton
+                  type="button"
+                  onClick={() =>
+                    onPreviewFile?.({
+                      fileName: file.fileName,
+                      fileSize: (file as any)?.fileSize,
+                      fileType: (file as any)?.fileType,
+                    })
+                  }
+                  title={file.fileName}
+                  aria-label={`预览文件 ${file.fileName}`}
+                >
                   <FileIcon />
                   <FileInfo>
-                    <a
-                      href={`${downloadUrl}?file=${encodeURIComponent(file.fileName)}`}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      title={file.fileName}
-                    >
-                      <FileName title={file.fileName}>{file.fileName}</FileName>
-                    </a>
+                    <FileName title={file.fileName}>{file.fileName}</FileName>
                   </FileInfo>
-                </>
+                </UserFilePillButton>
               )}
             </UserFileItem>
           ))}
@@ -250,6 +256,24 @@ const UserFileItem = styled.div`
   max-width: 220px;
   position: relative;
   box-shadow: 0 2px 8px #e6eaf0;
+`;
+const UserFilePillButton = styled.button`
+  display: flex;
+  align-items: center;
+  background: #f5f8fd;
+  border: none;
+  border-radius: 12px;
+  padding: 6px 14px 6px 8px;
+  min-width: 120px;
+  max-width: 220px;
+  box-shadow: 0 2px 8px #e6eaf0;
+  cursor: pointer;
+  transition: background 0.15s, box-shadow 0.15s;
+  text-align: left;
+  &:hover {
+    background: #eaf0fb;
+    box-shadow: 0 2px 10px #dbe3ef;
+  }
 `;
 const FileIcon = styled.div`
   width: 28px;

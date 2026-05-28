@@ -35,14 +35,15 @@ export const ScrollFadeWrapper = styled.div`
   }
 `;
 
-export const ChatContainer = styled.div`
+export const ChatContainer = styled.div<{ $previewWidth?: number }>`
   display: flex;
   flex-direction: column;
   flex-grow: 1;
   overflow: hidden;
   height: 100%;
-  transition: height 0.3s ease;
+  transition: padding-right 0.15s ease, height 0.3s ease;
   margin: 0 auto;
+  padding-right: ${({ $previewWidth }) => ($previewWidth ? `${$previewWidth}px` : "0")};
 
   @media (max-width: 768px) {
     width: auto;

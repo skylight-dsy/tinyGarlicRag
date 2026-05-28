@@ -1,10 +1,6 @@
 import { message } from "antd";
 import React, { useEffect, useState } from "react";
-import { renderToStaticMarkup } from "react-dom/server";
-import Markdown from "react-markdown";
-import rehypeKatex from "rehype-katex";
-import remarkGfm from "remark-gfm";
-import remarkMath from "remark-math";
+import { MarkdownFc } from "src/app/(auth)/user/Components/Markdown";
 import { trpc } from "src/server/trpc/api";
 import styled from "styled-components";
 
@@ -18,19 +14,17 @@ import { useStreamContent } from "./hooks/useStreamContent";
 import { RightPanel } from "./styles";
 import { ReportContentPanelProps } from "./types";
 
-// 选中工具栏改写后，将更新后的 markdown 同步渲染成 HTML 再落库，
-// 避免历史落库的纯 markdown 在重新加载时被 dangerouslySetInnerHTML 当 HTML 直出导致样式丢失。
-// 不带 remarkMath/rehypeKatex 是为了让产物保持简单 HTML，下载 DOCX 时 htmlToDocx 能正确解析。
-function markdownToHtml(md: string): string {
-  return renderToStaticMarkup(
-    <Markdown remarkPlugins={[remarkGfm]}>{md}</Markdown>,
-  );
-}
 
-// 兼容历史数据：早期版本会把 markdown 直接存进 essay 字段，识别后走 Markdown 组件渲染。
-function looksLikeHtml(s: string): boolean {
-  return /<\/?(p|h[1-6]|div|span|ul|ol|li|strong|em|u|br|table|blockquote|pre|code|img|a)\b/i.test(s);
-}
+const looksLikeHtml = (content?: string | null) => {
+  if (!content) return false;
+  return /<\/?[a-z][\s\S]*>/i.test(content);
+};
+
+const normalizeReportMarkdown = (content: string) => {
+  return content
+    .replace(/(^|\n)(#{1,6})([^#\s\n])/g, "$1$2 $3")
+    .replace(/(^|\n)(#{1,6}\s+[^\n]+)\n(?!\n)/g, "$1$2\n\n");
+};
 
 const ReportContentPanel: React.FC<ReportContentPanelProps> = ({
   reportTitle,
@@ -50,9 +44,7 @@ const ReportContentPanel: React.FC<ReportContentPanelProps> = ({
   });
 
   const [isEditing, setIsEditing] = useState(false);
-  // 保存编辑后的 HTML，null 表示未编辑过，显示原始 markdown
-  const [editedHtml, setEditedHtml] = useState<string | null>(null);
-  // 通过选中工具栏替换文字后的 markdown 内容
+  const [savedMarkdown, setSavedMarkdown] = useState<string | null>(null);
   const [localMarkdown, setLocalMarkdown] = useState<string | null>(null);
 
   const utils = trpc.useUtils();
@@ -73,25 +65,28 @@ const ReportContentPanel: React.FC<ReportContentPanelProps> = ({
   useEffect(() => {
     setLocalMarkdown(null);
     setIsEditing(false);
-    setEditedHtml(essayData?.essay ?? null);
+    setSavedMarkdown(essayData?.essay ?? null);
   }, [messageId, essayData?.essay]);
 
   const hasContent = displayedContent || fullReportContent;
   const showLoading = fullReportLoading || isStreaming;
   const contentToUse = fullReportContent || displayedContent;
+  const editorInitialMarkdown = looksLikeHtml(savedMarkdown)
+    ? localMarkdown ?? contentToUse
+    : (savedMarkdown ?? localMarkdown ?? contentToUse);
 
-  const handleSave = async (html: string) => {
-    setEditedHtml(html);
+  const handleSave = async (markdown: string) => {
+    setSavedMarkdown(markdown);
+    setLocalMarkdown(markdown);
     setIsEditing(false);
 
     if (messageId) {
       try {
         await saveEssayMutation.mutateAsync({
           messageId,
-          essay: html,
+          essay: markdown,
         });
-        // 同步 react-query 缓存，否则切换会话再切回来时会拿到旧的缓存内容
-        utils.chat.getEssay.setData({ messageId }, { essay: html });
+        utils.chat.getEssay.setData({ messageId }, { essay: markdown });
         message.success("报告已保存");
       } catch (err) {
         console.error("保存报告失败:", err);
@@ -109,13 +104,11 @@ const ReportContentPanel: React.FC<ReportContentPanelProps> = ({
     }
     setLocalMarkdown(updated);
     if (messageId) {
-      // 把 markdown 渲染成 HTML 再存，保证 essay 字段统一是 HTML，
-      // 重开会话时能直接走 EditedHtmlArea 的富文本渲染，且 DOCX 下载也能正确读取。
-      const html = markdownToHtml(updated);
       saveEssayMutation
-        .mutateAsync({ messageId, essay: html })
+        .mutateAsync({ messageId, essay: updated })
         .then(() => {
-          utils.chat.getEssay.setData({ messageId }, { essay: html });
+          setSavedMarkdown(updated);
+          utils.chat.getEssay.setData({ messageId }, { essay: updated });
         })
         .catch((err) => {
           console.error("自动保存失败:", err);
@@ -126,7 +119,7 @@ const ReportContentPanel: React.FC<ReportContentPanelProps> = ({
 
   const handleClose = () => {
     setIsEditing(false);
-    setEditedHtml(null);
+    setSavedMarkdown(null);
     setLocalMarkdown(null);
     onCloseReportContent?.();
   };
@@ -144,17 +137,15 @@ const ReportContentPanel: React.FC<ReportContentPanelProps> = ({
   }
 
   const renderSavedEssay = () => {
-    if (!editedHtml) return null;
-    if (looksLikeHtml(editedHtml)) {
-      return <EditedHtmlArea dangerouslySetInnerHTML={{ __html: editedHtml }} />;
-    }
-    // 历史数据可能是纯 markdown，走 Markdown 组件渲染，避免出现裸字符
+    if (!savedMarkdown) return null;
     return (
-      <EditedHtmlArea>
-        <Markdown remarkPlugins={[remarkGfm, remarkMath]} rehypePlugins={[rehypeKatex]}>
-          {editedHtml}
-        </Markdown>
-      </EditedHtmlArea>
+      <EditedMarkdownArea>
+        {looksLikeHtml(savedMarkdown) ? (
+          <div dangerouslySetInnerHTML={{ __html: savedMarkdown }} />
+        ) : (
+          <MarkdownFc content={normalizeReportMarkdown(savedMarkdown)} />
+        )}
+      </EditedMarkdownArea>
     );
   };
 
@@ -162,22 +153,20 @@ const ReportContentPanel: React.FC<ReportContentPanelProps> = ({
     <RightPanel>
       <ReportHeader
         reportTitle={reportTitle}
-        content={contentToUse}
+        content={savedMarkdown ?? localMarkdown ?? contentToUse}
         hasContent={!!hasContent}
         isEditing={isEditing}
         onEdit={() => setIsEditing(true)}
         onClose={handleClose}
-        editedHtml={editedHtml}
       />
       {isEditing ? (
         <ReportEditor
-          initialMarkdown={editedHtml ? undefined : (contentToUse || "")}
-          initialHtml={editedHtml ?? undefined}
+          initialMarkdown={editorInitialMarkdown || ""}
           onSave={handleSave}
           onCancel={() => setIsEditing(false)}
           saving={saveEssayMutation.isLoading}
         />
-      ) : editedHtml ? (
+      ) : savedMarkdown ? (
         renderSavedEssay()
       ) : (
         <ReportContent
@@ -193,7 +182,7 @@ const ReportContentPanel: React.FC<ReportContentPanelProps> = ({
 
 export default ReportContentPanel;
 
-const EditedHtmlArea = styled.div`
+const EditedMarkdownArea = styled.div`
   flex: 1 1 0;
   overflow-y: auto;
   font-size: 15px;

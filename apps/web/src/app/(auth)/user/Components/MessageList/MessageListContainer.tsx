@@ -46,6 +46,7 @@ interface MessageListContainerProps {
   selectedConversationId: string;
   contextCutoff?: number;
   modelName?: string;
+  onPreviewFile?: (file: { fileName: string; fileSize?: number; fileType?: string }) => void;
 }
 
 const MessageListContainer: React.FC<MessageListContainerProps> = ({
@@ -74,6 +75,7 @@ const MessageListContainer: React.FC<MessageListContainerProps> = ({
   selectedConversationId,
   contextCutoff = 0,
   modelName,
+  onPreviewFile,
 }) => {
   // 当前编辑框index
   const [editIndex, setEditIndex] = useState<number | null>(null);
@@ -348,6 +350,12 @@ const MessageListContainer: React.FC<MessageListContainerProps> = ({
                 setFullReportVisible={setFullReportVisible}
                 handleShowFullReport={handleShowFullReport}
                 setReportTitle={setReportTitle}
+                sourceFiles={
+                  index > 0 && messages[index - 1].sender === "user"
+                    ? messages[index - 1].fileNames
+                    : undefined
+                }
+                onPreviewFile={onPreviewFile}
               />
             )}
 
@@ -365,6 +373,7 @@ const MessageListContainer: React.FC<MessageListContainerProps> = ({
                   textAreaRefs.current[index] = el;
                 }}
                 debouncedSend={debouncedSend}
+                onPreviewFile={onPreviewFile}
               />
             )}
           </ListItem>
@@ -396,6 +405,7 @@ const MessageListContainer: React.FC<MessageListContainerProps> = ({
       fullReportLoading,
       handleReportChange,
       contextCutoff,
+      onPreviewFile,
     ],
   );
 

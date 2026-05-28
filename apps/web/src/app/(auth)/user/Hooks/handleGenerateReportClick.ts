@@ -166,10 +166,12 @@ export async function handleGenerateReportClick({
       finalContent = partialContent;
       setFullReportContent(partialContent);
       try {
-        await saveEssay.mutateAsync({
-          messageId: currentMessages[currentMessages.length - 1].id ?? 0,
-          essay: partialContent,
-        });
+        if (putRes?.id) {
+          await saveEssay.mutateAsync({
+            messageId: putRes.id,
+            essay: partialContent,
+          });
+        }
       } catch (e) {
         console.error(e);
       }
@@ -177,10 +179,10 @@ export async function handleGenerateReportClick({
   });
 
   // 3. 生成完毕后再保存一次最终全文
-  if (finalContent && parentDialogId) {
+  if (finalContent && putRes?.id) {
     try {
       await saveEssay.mutateAsync({
-        messageId: currentMessages[currentMessages.length - 1].id ?? 0,
+        messageId: putRes.id,
         essay: finalContent,
       });
       antMessage.success("文档已保存到服务器");

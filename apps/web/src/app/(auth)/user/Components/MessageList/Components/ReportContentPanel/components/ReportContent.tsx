@@ -1,8 +1,5 @@
-import React, { useRef } from "react";
-import Markdown from "react-markdown";
-import rehypeKatex from "rehype-katex";
-import remarkGfm from "remark-gfm";
-import remarkMath from "remark-math";
+import React, { useMemo, useRef } from "react";
+import { MarkdownFc } from "src/app/(auth)/user/Components/Markdown";
 import styled, { keyframes } from "styled-components";
 
 import { ReportContentArea } from "../styles";
@@ -70,14 +67,19 @@ interface ReportContentProps {
   modelName?: string;
 }
 
+function normalizeReportMarkdown(content: string) {
+  return content
+    .replace(/(^|\n)(#{1,6})([^#\s\n])/g, "$1$2 $3")
+    .replace(/(^|\n)(#{1,6}\s+[^\n]+)\n(?!\n)/g, "$1$2\n\n");
+}
+
 export const ReportContent: React.FC<ReportContentProps> = ({ content, showLoading, onReplaceText, modelName }) => {
   const contentRef = useRef<HTMLDivElement>(null);
+  const normalizedContent = useMemo(() => normalizeReportMarkdown(content), [content]);
 
   return (
     <ReportContentArea ref={contentRef}>
-      <Markdown remarkPlugins={[remarkGfm, remarkMath]} rehypePlugins={[rehypeKatex]}>
-        {content}
-      </Markdown>
+      <MarkdownFc content={normalizedContent} />
 
       {showLoading && (
         <StreamingBlock>

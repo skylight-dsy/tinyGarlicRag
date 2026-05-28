@@ -1,4 +1,4 @@
-import { CheckOutlined, DownOutlined, UpOutlined } from "@ant-design/icons";
+import { CheckOutlined, DownOutlined, EyeOutlined, FileTextOutlined, UpOutlined } from "@ant-design/icons";
 import { Avatar, Button, Card, Image, Spin, Tag, Tooltip } from "antd";
 import React, { useEffect, useState } from "react";
 import Markdown from "react-markdown";
@@ -7,7 +7,7 @@ import remarkGfm from "remark-gfm";
 import remarkMath from "remark-math";
 import { DEFAULT_BACKGROUND_COLOR, DEFAULT_PRIMARY_COLOR } from "src/app/clientLayout";
 import TinyGarlicIcon from "src/icons/tinyGarlicIcon";
-import type { DocItem as DocItemType } from "src/models/message";
+import type { DocItem as DocItemType, FileNameWithUrl } from "src/models/message";
 import { Message } from "src/models/message";
 import { fetchImageUrl } from "src/utils/fetchUrls";
 import styled from "styled-components";
@@ -35,6 +35,8 @@ interface AssistantMessageCardProps {
   setFullReportVisible: React.Dispatch<React.SetStateAction<boolean>>;
   handleShowFullReport: (title: string, messageId: number) => void;
   setReportTitle: React.Dispatch<React.SetStateAction<string>>;
+  sourceFiles?: FileNameWithUrl[];
+  onPreviewFile?: (file: { fileName: string; fileSize?: number; fileType?: string }) => void;
 }
 
 // 单个图片组件：支持从 img_id 加载图片
@@ -153,6 +155,8 @@ const AssistantMessageCard: React.FC<AssistantMessageCardProps> = ({
   setFullReportVisible: _setFullReportVisible,
   handleShowFullReport,
   setReportTitle,
+  sourceFiles,
+  onPreviewFile,
 }) => {
   const [copied, setCopied] = useState(false);
 
@@ -486,6 +490,51 @@ const AssistantMessageCard: React.FC<AssistantMessageCardProps> = ({
             )}
           </>
         )}
+
+        {message.sender === "assistant" && !message.error && message.isEnd && (() => {
+          const nonImageSources = (sourceFiles || []).filter((f) => {
+            if (!f.url) return true;
+            return !(
+              f.url.startsWith("data:image/") ||
+              /\.(jpg|jpeg|png|gif|webp|bmp|svg)$/i.test(f.url)
+            );
+          });
+          if (nonImageSources.length === 0 || !onPreviewFile) return null;
+          return (
+            <SourceSection>
+              <SourceDivider />
+              <SourceHeader>
+                <SourceHeaderLeft>
+                  <FileTextOutlined style={{ color: "#f59e0b" }} />
+                  <SourceTitle>来源</SourceTitle>
+                </SourceHeaderLeft>
+                <SourceCount>{nonImageSources.length} 个来源</SourceCount>
+              </SourceHeader>
+              <SourceList>
+                {nonImageSources.map((file, i) => (
+                  <SourceItem key={`src-${index}-${i}-${file.fileName}`}>
+                    <SourceBadge>{i + 1}</SourceBadge>
+                    <SourceName
+                      title={file.fileName}
+                      onClick={() => onPreviewFile({ fileName: file.fileName })}
+                    >
+                      {file.fileName}
+                    </SourceName>
+                    <Tooltip title="预览文件" {...tooltipProps}>
+                      <SourceEyeButton
+                        type="button"
+                        aria-label="预览文件"
+                        onClick={() => onPreviewFile({ fileName: file.fileName })}
+                      >
+                        <EyeOutlined />
+                      </SourceEyeButton>
+                    </Tooltip>
+                  </SourceItem>
+                ))}
+              </SourceList>
+            </SourceSection>
+          );
+        })()}
       </MessageCard>
     </div>
   );
@@ -593,6 +642,103 @@ const ImagePlaceholder = styled.div`
   background-color: #f5f5f5;
   border-radius: 10px;
   border: 1px dashed #d9d9d9;
+`;
+
+const SourceSection = styled.div`
+  margin-top: 24px;
+`;
+
+const SourceDivider = styled.div`
+  height: 1px;
+  background: #ececec;
+  margin-bottom: 16px;
+`;
+
+const SourceHeader = styled.div`
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 10px;
+`;
+
+const SourceHeaderLeft = styled.div`
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 14px;
+`;
+
+const SourceTitle = styled.span`
+  color: #f59e0b;
+  font-weight: 500;
+`;
+
+const SourceCount = styled.span`
+  color: #9ca3af;
+  font-size: 12px;
+`;
+
+const SourceList = styled.div`
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+`;
+
+const SourceItem = styled.div`
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 4px;
+  border-radius: 6px;
+  &:hover {
+    background: #fafbfc;
+  }
+`;
+
+const SourceBadge = styled.span`
+  flex-shrink: 0;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: #fff4d6;
+  color: #b58200;
+  font-size: 12px;
+  font-weight: 500;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+`;
+
+const SourceName = styled.span`
+  flex: 1;
+  min-width: 0;
+  font-size: 14px;
+  color: #1f1f1f;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  cursor: pointer;
+  &:hover {
+    color: #4a82ea;
+  }
+`;
+
+const SourceEyeButton = styled.button`
+  border: none;
+  background: transparent;
+  color: #9ca3af;
+  cursor: pointer;
+  font-size: 16px;
+  padding: 4px;
+  border-radius: 4px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: background 0.15s, color 0.15s;
+  &:hover {
+    background: #f3f4f6;
+    color: #4a82ea;
+  }
 `;
 
 export default AssistantMessageCard;

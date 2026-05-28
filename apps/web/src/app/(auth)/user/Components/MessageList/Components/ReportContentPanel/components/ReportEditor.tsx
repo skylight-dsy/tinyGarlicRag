@@ -5,6 +5,7 @@ import React, { useEffect, useState } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
+import showdown from "showdown";
 import styled from "styled-components";
 
 const ReactQuill = dynamic(() => import("react-quill"), {
@@ -43,25 +44,31 @@ const TOOLBAR_SELECT_TOOLTIPS: Record<string, string> = {
 
 interface ReportEditorProps {
   initialMarkdown?: string;
-  initialHtml?: string;
-  onSave: (html: string) => void;
+  onSave: (markdown: string) => void;
   onCancel: () => void;
   saving?: boolean;
 }
 
-const ReportEditor: React.FC<ReportEditorProps> = ({ initialMarkdown, initialHtml, onSave, onCancel, saving }) => {
+const ReportEditor: React.FC<ReportEditorProps> = ({ initialMarkdown, onSave, onCancel, saving }) => {
   const [value, setValue] = useState("");
+  const converter = new showdown.Converter({
+    ghCompatibleHeaderId: false,
+    simpleLineBreaks: true,
+    tables: true,
+    strikethrough: true,
+    tasklists: true,
+  });
 
   useEffect(() => {
-    if (initialHtml) {
-      setValue(initialHtml);
-    } else if (initialMarkdown) {
+    if (initialMarkdown) {
       const html = renderToStaticMarkup(
         <ReactMarkdown remarkPlugins={[remarkGfm]}>{initialMarkdown}</ReactMarkdown>,
       );
       setValue(html);
+    } else {
+      setValue("");
     }
-  }, [initialMarkdown, initialHtml]);
+  }, [initialMarkdown]);
 
   // Fix 1: mount 后给工具栏按钮添加 title 浮动提示
   useEffect(() => {
@@ -91,7 +98,11 @@ const ReportEditor: React.FC<ReportEditorProps> = ({ initialMarkdown, initialHtm
       {/* Fix 4: 底部按钮清晰展示，无渐变遮挡 */}
       <ActionRow>
         <Button onClick={onCancel} disabled={saving}>取消</Button>
-        <Button type="primary" onClick={() => onSave(value)} loading={saving}>保存</Button>
+        <Button
+          type="primary"
+          onClick={() => onSave(converter.makeMarkdown(value))}
+          loading={saving}
+        >保存</Button>
       </ActionRow>
     </EditorWrapper>
   );

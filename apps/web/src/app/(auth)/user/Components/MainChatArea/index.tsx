@@ -3,6 +3,7 @@ import { message as antMessage } from "antd";
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import MessageListContainer from "src/app/(auth)/user/Components/MessageList/MessageListContainer";
 import FaqSection from "src/app/(auth)/user/Components/QuestionSection";
+import { FilePreviewPanel } from "src/app/(auth)/user/Components/TextAreaWithButton/components/FilePreviewDrawer";
 import TextAreaWithButton from "src/app/(auth)/user/Components/TextAreaWithButton/index";
 import { handleGenerateFullReport } from "src/app/(auth)/user/Hooks/handleGenerateFullReport";
 import { handleGenerateReportClick } from "src/app/(auth)/user/Hooks/handleGenerateReportClick";
@@ -122,6 +123,21 @@ const MainChatArea: React.FC<MainChatAreaProps> = ({
   const fullReportTaskIdRef = useRef(0);
   const scrollContainerRef = useRef<HTMLDivElement>(null);
 
+  // 文件预览面板状态
+  const [previewFile, setPreviewFile] = useState<{
+    fileName: string;
+    fileSize?: number;
+    fileType?: string;
+  } | null>(null);
+  const [previewPanelWidth, setPreviewPanelWidth] = useState(420);
+  const handlePreviewFile = useCallback(
+    (file: { fileName: string; fileSize?: number; fileType?: string }) => {
+      setPreviewFile(file);
+    },
+    [],
+  );
+  const handleClosePreview = useCallback(() => setPreviewFile(null), []);
+
   // 监听滚动，超过阈值时显示回底部按钮
   useEffect(() => {
     const el = scrollContainerRef.current;
@@ -141,7 +157,11 @@ const MainChatArea: React.FC<MainChatAreaProps> = ({
 
   const mainSidebarWidth = isSidebarCollapsed ? 80 : sidebarWidth;
   const totalSidebarOffset = mainSidebarWidth + (isConversationSidebarVisible ? CONVERSATION_SIDEBAR_WIDTH : 0);
-  const centerLeft = isMobile ? "50%" : `calc(50% + ${totalSidebarOffset / 2}px)`;
+  const previewOpen = previewFile !== null;
+  const previewOffset = previewOpen ? previewPanelWidth : 0;
+  const centerLeft = isMobile
+    ? "50%"
+    : `calc(50% + ${totalSidebarOffset / 2}px - ${previewOffset / 2}px)`;
 
   const currentMessages = getMessages(selectedConversationId, messages);
   const showLoadingOverlay = isConversationLoading && currentMessages.length === 0;
@@ -221,7 +241,7 @@ const MainChatArea: React.FC<MainChatAreaProps> = ({
   }, [fullReportVisible]);
 
   return (
-    <ChatContainer>
+    <ChatContainer $previewWidth={previewOffset}>
       {/* 智慧报告欢迎页面 */}
       {showReport && isFaqVisible && (
         <ReportWelcomeSection
@@ -365,6 +385,7 @@ const MainChatArea: React.FC<MainChatAreaProps> = ({
               selectedConversationId={selectedConversationId || ""}
               contextCutoff={currentContextCutoff}
               modelName={modelName}
+              onPreviewFile={handlePreviewFile}
             />
           )}
         </div>
@@ -466,6 +487,18 @@ const MainChatArea: React.FC<MainChatAreaProps> = ({
       >
         内容由AI生成，请仔细甄别
       </StickyDisclaimerContainer>
+
+      {/* 文件预览面板 */}
+      <FilePreviewPanel
+        open={previewFile !== null}
+        width={previewPanelWidth}
+        onWidthChange={setPreviewPanelWidth}
+        onClose={handleClosePreview}
+        fileName={previewFile?.fileName}
+        fileSize={previewFile?.fileSize}
+        fileType={previewFile?.fileType}
+        onFillInput={(text) => setInputValue(text)}
+      />
     </ChatContainer>
   );
 };
