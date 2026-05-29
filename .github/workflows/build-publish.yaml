@@ -349,6 +349,7 @@ jobs:
           echo "10.Test data inserted into MySQL"
 
       - name: Run API tests
+        shell: bash
         run: |
           echo "Starting API test"
           http_proxy="" https_proxy=""
@@ -358,28 +359,30 @@ jobs:
           RESULT_DIR="newman_results"
 
           mkdir -p "$RESULT_DIR"
+          mkdir -p "$RESULT_DIR/html-reports"
           cp "$GLOBALS_FILE" "$TMP_GLOBALS"
 
           run_cases() {
-              local dir="$1"
+            local dir="$1"
 
-              # 先收集所有 TC*.json 文件（包含子目录）
-              find "$dir" -type f -name 'TC*.json' | sort -V | while read -r file; do
-                  echo "=== Running $file ==="
-                  newman run "$file" \
-                      -e "$ENV_FILE" \
-                      --globals "$TMP_GLOBALS" \
-                      --reporters cli,json \
-                      --reporter-json-export "$RESULT_DIR/newman-results-$(basename "$file" .json).json" \
-                      --export-globals "$TMP_GLOBALS"
-              done
+            # 先收集所有 TC*.json 文件（包含子目录）
+            find "$dir" -type f -name 'TC*.json' | sort -V | while read -r file; do
+              echo "=== Running $file ==="
+              result_name=$(basename "$file" .json)
+              mkdir -p "$RESULT_DIR/html-reports"
+              newman run "$file" \
+                -e "$ENV_FILE" \
+                --globals "$TMP_GLOBALS" \
+                --reporters json,cli,htmlextra \
+                --reporter-json-export "$RESULT_DIR/newman-results-${result_name}.json" \
+                --reporter-htmlextra-export "$RESULT_DIR/html-reports/${result_name}.html" \
+                --reporter-htmlextra-logs \
+                --export-globals "$TMP_GLOBALS"
+            done
           }
 
           # 从 test/case 开始执行
           run_cases "test/case"
-
-          echo "=== All Newman tests completed ==="
-          cp "$TMP_GLOBALS" "$RESULT_DIR/final_globals.json"
 
       - name: Stop log capture and get final logs
         if: always()
@@ -408,6 +411,13 @@ jobs:
           fi
 
           echo "Backup completed at $backup_dir"
+
+      - name: Upload test reports
+        uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: newman-reports
+          path: newman_results/html-reports/
 
       - name: Stop test container
         if: always()
