@@ -2,6 +2,7 @@
 
 import { ArrowLeftOutlined } from "@ant-design/icons";
 import { Button, message, Modal, Steps } from "antd";
+import dayjs from "dayjs";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
 import { trpc } from "src/server/trpc/api";
@@ -77,8 +78,11 @@ export default function ConfigModelPage() {
   const [isApiKeyEncrypted, setIsApiKeyEncrypted] = useState(false);
   const [validatedApiKey, setValidatedApiKey] = useState("");
 
-  // 使用统计
-  const [dateRange, setDateRange] = useState<[string, string] | null>(null);
+  // 使用统计：默认展示最近一周（含今天共 7 天）
+  const [dateRange, setDateRange] = useState<[string, string] | null>([
+    dayjs().subtract(6, "day").format("YYYY-MM-DD"),
+    dayjs().format("YYYY-MM-DD"),
+  ]);
 
   // ── Queries & mutations ──────────────────────────────────────────────────────
 

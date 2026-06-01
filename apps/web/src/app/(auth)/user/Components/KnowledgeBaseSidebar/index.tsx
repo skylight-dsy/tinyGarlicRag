@@ -252,6 +252,7 @@ const KnowledgeBaseSidebar = forwardRef<KnowledgeBaseSidebarRef, KnowledgeBaseSi
             boxSizing: "border-box",
             paddingTop: 36,
             paddingLeft: isSidebarCollapsed ? 0 : 20,
+            paddingRight: isSidebarCollapsed ? 0 : 20,
           }}
         >
           <Button

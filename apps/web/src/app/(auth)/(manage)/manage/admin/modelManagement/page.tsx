@@ -21,9 +21,10 @@ const ModelManagement: React.FC = () => {
   const [selectedTags, setSelectedTags] = useState<string[]>([]);
 
   const { data: modelsData, isLoading } = trpc.manage.getModels.useQuery();
+  const { data: usageSummaryData } = trpc.manage.getModelsUsageSummary.useQuery({ days: 7 });
   const models = modelsData?.data || [];
 
-  const totalUsage = models.reduce((sum, model) => sum + model.tokenUsage, 0);
+  const weeklyTotalUsage = usageSummaryData?.data.totalTokenUsage ?? 0;
   const activeModels = models.filter((model) => model.status === "使用中").length;
   const errorModels = models.filter((model) => model.status === "异常").length;
   const stoppedModels = models.filter((model) => model.status === "停用").length;
@@ -103,8 +104,8 @@ const ModelManagement: React.FC = () => {
         <Col xs={24} sm={12} md={6}>
           <StatsCard>
             <Statistic
-              title="总用量"
-              value={(totalUsage / 10000).toFixed(1)}
+              title="近7日总用量"
+              value={(weeklyTotalUsage / 10000).toFixed(1)}
               suffix="万tokens"
               valueStyle={{ color: DEFAULT_PRIMARY_COLOR, fontSize: 24, fontWeight: 400 }}
             />
