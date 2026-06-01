@@ -1,4 +1,5 @@
 import { Button } from "antd";
+import { DEFAULT_PRIMARY_COLOR } from "src/app/clientLayout";
 import styled from "styled-components";
 
 export const PRIMARY_COLOR = "#2597fe";
@@ -20,6 +21,16 @@ export const Sidebar = styled.div`
   align-self: flex-start;
   position: sticky;
   top: 0;
+`;
+
+export const ModelTitle = styled.div`
+  padding-bottom: 16px;
+  font-size: 16px;
+  text-align: center;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: ${DEFAULT_PRIMARY_COLOR};
 `;
 
 export const SidebarTitle = styled.h2`

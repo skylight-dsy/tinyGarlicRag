@@ -19,6 +19,7 @@ import {
   MenuItem,
   MenuList,
   MenuSection,
+  ModelTitle,
   PageTitle,
   PageWrapper,
   SectionHeader,
@@ -330,6 +331,7 @@ export default function ConfigModelPage() {
   return (
     <PageWrapper>
       <Sidebar>
+        <ModelTitle>{name}</ModelTitle>
         <SidebarTitle>模型配置</SidebarTitle>
         <MenuList>
           {["config", "stats", "actions"].map((section) => (
