@@ -1,6 +1,7 @@
+import { DownOutlined, UpOutlined } from "@ant-design/icons";
 import { Button,Card, Image,Input,Tooltip } from "antd";
-import React from "react";
-import { DEFAULT_BACKGROUND_COLOR } from "src/app/clientLayout";
+import React, { useEffect, useState } from "react";
+import { DEFAULT_BACKGROUND_COLOR, DEFAULT_PRIMARY_COLOR } from "src/app/clientLayout";
 import { Message } from "src/models/message";
 import { default_file_background_png } from "src/utils/fetchUrls";
 import styled from "styled-components";
@@ -21,12 +22,20 @@ interface UserMessageCardContainerProps {
   onPreviewFile?: (file: { fileName: string; fileSize?: number; fileType?: string }) => void;
 }
 
+const USER_MESSAGE_COLLAPSED_LINES = 5;
+const USER_MESSAGE_COLLAPSED_CHARS = 180;
+
 
 function isImageUrl(url) {
   return url && (
     url.startsWith("data:image/") ||
     /\.(jpg|jpeg|png|gif|webp|bmp|svg)$/i.test(url)
   );
+}
+
+function shouldCollapseMessage(text: string) {
+  const lineCount = text.split("\n").length;
+  return text.length > USER_MESSAGE_COLLAPSED_CHARS || lineCount > USER_MESSAGE_COLLAPSED_LINES;
 }
 
 const UserMessageCardContainer: React.FC<UserMessageCardContainerProps> = ({
@@ -42,6 +51,13 @@ const UserMessageCardContainer: React.FC<UserMessageCardContainerProps> = ({
   debouncedSend,
   onPreviewFile,
 }) => {
+  const [expanded, setExpanded] = useState(false);
+  const shouldCollapse = shouldCollapseMessage(message.text);
+
+  useEffect(() => {
+    setExpanded(false);
+  }, [message.id, message.text]);
+
   return message.isEditing ? (
     <EditArea>
       <StyledTextArea
@@ -150,12 +166,31 @@ const UserMessageCardContainer: React.FC<UserMessageCardContainerProps> = ({
             </Tooltip>
           </UserButtonGroup>
         )}
-        {message.text.split("\n").map((line: string, i: number, lines: string[]) => (
-          <React.Fragment key={i}>
-            {line}
-            {i < lines.length - 1 && <br />}
-          </React.Fragment>
-        ))}
+        <UserMessageTextWrapper>
+          <UserMessageText $collapsed={shouldCollapse && !expanded}>
+            {message.text.split("\n").map((line: string, i: number, lines: string[]) => (
+              <React.Fragment key={i}>
+                {line}
+                {i < lines.length - 1 && <br />}
+              </React.Fragment>
+            ))}
+          </UserMessageText>
+          {shouldCollapse && !expanded && <CollapsedFadeMask aria-hidden="true" />}
+        </UserMessageTextWrapper>
+        {shouldCollapse && (
+          <ExpandToggleButton
+            type="button"
+            onClick={() => setExpanded((prev) => !prev)}
+            aria-expanded={expanded}
+          >
+            <ExpandToggleLabel>
+              {expanded ? "收起全文" : "展开全文"}
+            </ExpandToggleLabel>
+            <ExpandToggleIcon $expanded={expanded}>
+              {expanded ? <UpOutlined /> : <DownOutlined />}
+            </ExpandToggleIcon>
+          </ExpandToggleButton>
+        )}
       </UserMessageCard>
     </div>
   );
@@ -166,11 +201,92 @@ const UserMessageCard = styled(Card)`
   background: ${DEFAULT_BACKGROUND_COLOR} !important;
   box-shadow: none !important;
   border: none !important;
+  position: relative;
   & > .ant-card-body {
     padding: 12px !important;
     & > p {
       margin-block-end: 0px;
     }
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+`;
+const UserMessageTextWrapper = styled.div`
+  position: relative;
+`;
+const UserMessageText = styled.div<{ $collapsed: boolean }>`
+  line-height: 1.75;
+  color: #1f1f1f;
+  white-space: pre-wrap;
+  word-break: break-word;
+  overflow: hidden;
+  max-height: ${({ $collapsed }) => ($collapsed ? "8.75em" : "none")};
+  transition: max-height 0.24s ease;
+`;
+const CollapsedFadeMask = styled.div`
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 48px;
+  pointer-events: none;
+  background: linear-gradient(180deg, rgba(230, 243, 255, 0) 0%, ${DEFAULT_BACKGROUND_COLOR} 72%);
+`;
+const ExpandToggleButton = styled.button`
+  position: relative;
+  align-self: flex-end;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 10px 6px 14px;
+  border: 1px solid rgba(24, 144, 255, 0.16);
+  border-radius: 999px;
+  background: linear-gradient(135deg, rgba(255, 255, 255, 0.96) 0%, rgba(237, 247, 255, 0.9) 100%);
+  color: ${DEFAULT_PRIMARY_COLOR};
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 20px;
+  cursor: pointer;
+  box-shadow: 0 6px 18px rgba(24, 144, 255, 0.08);
+  backdrop-filter: blur(8px);
+  transition: transform 0.18s ease, box-shadow 0.18s ease, border-color 0.18s ease, background 0.18s ease;
+
+  &:hover {
+    background: linear-gradient(135deg, rgba(255, 255, 255, 1) 0%, rgba(230, 244, 255, 1) 100%);
+    border-color: rgba(24, 144, 255, 0.32);
+    box-shadow: 0 10px 22px rgba(24, 144, 255, 0.14);
+    transform: translateY(-1px);
+  }
+
+  &:active {
+    transform: translateY(0);
+    box-shadow: 0 6px 14px rgba(24, 144, 255, 0.1);
+  }
+
+  &:focus-visible {
+    outline: none;
+    box-shadow: 0 0 0 3px rgba(24, 144, 255, 0.16), 0 8px 18px rgba(24, 144, 255, 0.12);
+  }
+`;
+const ExpandToggleLabel = styled.span`
+  letter-spacing: 0.01em;
+`;
+const ExpandToggleIcon = styled.span<{ $expanded: boolean }>`
+  width: 22px;
+  height: 22px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  background: rgba(24, 144, 255, 0.12);
+  color: ${DEFAULT_PRIMARY_COLOR};
+  transform: ${({ $expanded }) => ($expanded ? "rotate(0deg)" : "rotate(0deg)")};
+  transition: transform 0.18s ease, background 0.18s ease;
+
+  ${ExpandToggleButton}:hover & {
+    background: rgba(24, 144, 255, 0.18);
+    transform: translateY(${({ $expanded }) => ($expanded ? "-1px" : "1px")});
   }
 `;
 const UserButtonGroup = styled.div`
