@@ -39,7 +39,7 @@ function KnowledgeBaseList({
       <Row gutter={[24, 24]}>
         {Array.from({ length: 8 }).map((_, idx) => (
           <Col key={idx} xs={24} sm={12} md={8} lg={6}>
-            <Card style={{ height: 220 }}>
+            <Card style={{ minHeight: 240 }}>
               <div style={{ display: "flex", gap: 12 }}>
                 <Skeleton.Avatar active size={80} shape="square" />
                 <div style={{ flex: 1 }}>

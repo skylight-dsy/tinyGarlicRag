@@ -5,6 +5,7 @@ import styled from "styled-components";
 interface PageWrapperProps {
   title: string;
   after?: React.ReactNode;
+  rightExtra?: React.ReactNode;
   rightButton?: RightButton;
   children: React.ReactNode;
 }
@@ -15,17 +16,22 @@ interface RightButton {
   onClick: () => void;
 }
 
-const PageWrapper: React.FC<PageWrapperProps> = ({ title, after, rightButton, children }) => {
+const THEME_CONFIG = {
+  components: {
+    Input: { borderRadius: 10 },
+    Select: { borderRadius: 10 },
+    DatePicker: { borderRadius: 10 },
+    Table: { headerBg: "rgba(230, 243, 255, 0.4)" },
+  },
+};
+
+const WAVE_CONFIG = { disabled: true };
+
+const PageWrapper: React.FC<PageWrapperProps> = ({ title, after, rightExtra, rightButton, children }) => {
   return (
     <ConfigProvider
-      theme={{
-        components: {
-          Input: { borderRadius: 10 },
-          Select: { borderRadius: 10 },
-          DatePicker: { borderRadius: 10 },
-          Table: { headerBg: "rgba(230, 243, 255, 0.4)" },
-        },
-      }}
+      theme={THEME_CONFIG}
+      wave={WAVE_CONFIG}
     >
       {/*
         ✅ 不需要 height: 100% 和 overflowY: auto
@@ -37,11 +43,14 @@ const PageWrapper: React.FC<PageWrapperProps> = ({ title, after, rightButton, ch
             <span>{title}</span>
             {after}
           </TitleWrapper>
-          {rightButton && (
-            <Button type="primary" icon={rightButton.icon} onClick={rightButton.onClick}>
-              {rightButton.content}
-            </Button>
-          )}
+          <RightActions>
+            {rightExtra}
+            {rightButton && (
+              <Button type="primary" icon={rightButton.icon} onClick={rightButton.onClick}>
+                {rightButton.content}
+              </Button>
+            )}
+          </RightActions>
         </Header>
         <Content>
           {children}
@@ -51,7 +60,7 @@ const PageWrapper: React.FC<PageWrapperProps> = ({ title, after, rightButton, ch
   );
 };
 
-const Header = styled.h2`
+const Header = styled.div`
   display: flex;
   justify-content: space-between;
   align-items: center;
@@ -65,6 +74,12 @@ const Header = styled.h2`
 const TitleWrapper = styled.div`
   display: flex;
   align-items: center;
+`;
+
+const RightActions = styled.div`
+  display: flex;
+  align-items: center;
+  gap: 12px;
 `;
 
 const Content = styled.div`

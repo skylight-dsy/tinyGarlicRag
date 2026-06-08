@@ -2,11 +2,12 @@
 "use client";
 
 import { StarOutlined } from "@ant-design/icons";
+import { Space, Tag } from "antd";
 import { formatDate } from "src/utils/dayjs";
 import { default_agent_jpg } from "src/utils/fetchUrls";
 
 import EllipsisText from "../../configureKnowledge/Components/EllipsisText";
-import { KnowledgeBase } from "../../types";
+import { KnowledgeBase, PublishStatus, publishStatusConfig } from "../../types";
 import { CardImage } from "../common/styles";
 import {
   BottomSection,
@@ -37,9 +38,11 @@ function KnowledgeBaseCard({
   onFavorite,
   onUnfavorite,
 }: KnowledgeBaseCardProps) {
+  const isBanned = kb.publishStatus === PublishStatus.BANNED;
   return (
     <StyledCard
       bordered={false}
+      $banned={isBanned}
       onClick={() => onEdit(kb.id, kb.name, kb.knowledgeBaseId ?? "")}
     >
       <CardContent>
@@ -73,6 +76,22 @@ function KnowledgeBaseCard({
                 {kb.isFavorite ? "已收藏" : "收藏"}
               </CollectButton>
             </TitleRow>
+            <Space size={4} style={{ marginBottom: 4, flexWrap: "wrap" }}>
+              {kb.publishStatus && (
+                <Tag
+                  color={publishStatusConfig[kb.publishStatus]?.color}
+                  bordered={false}
+                >
+                  {publishStatusConfig[kb.publishStatus]?.text}
+                </Tag>
+              )}
+              {kb.hasPendingAudit && (
+                <Tag color="#1677ff" bordered={false}>审核中</Tag>
+              )}
+              {!kb.hasPendingAudit && kb.hasRejectedAudit && (
+                <Tag color="#ff4d4f" bordered={false}>已驳回</Tag>
+              )}
+            </Space>
             <Description>
               <EllipsisText text={kb.description} length={20} />
             </Description>

@@ -1,11 +1,11 @@
 import { EntityManager } from "@mikro-orm/core";
 import { TRPCError } from "@trpc/server";
-import { KnowledgeBase } from "src/server/db/entities/knowledgeBase";
-import { AuditStatus, KnowledgeBaseAudit } from "src/server/db/entities/KnowledgeBaseAudit";
+import { KnowledgeBase, PublishStatus } from "src/server/db/entities/knowledgeBase";
 import { KnowledgeBaseLLM } from "src/server/db/entities/knowledgeBaseLLM";
 import { KnowledgeBaseUserRelation } from "src/server/db/entities/knowledgeBaseUserRelation";
 import { Role, User } from "src/server/db/entities/user";
 import { authProcedure } from "src/server/trpc/procedure/base";
+import { overlayForEndUser } from "src/server/utils/overlayPublishedSnapshot";
 import { forkEntityManager } from "src/utils/getOrm";
 import { z } from "zod";
 
@@ -29,39 +29,24 @@ export const getKnowledgeBases = authProcedure
       throw new TRPCError({ code: "NOT_FOUND", message: "用户未找到" });
     }
 
-    // 获取所有审核记录，用于判断智能体的审核状态
-    const allAudits = await em.find(KnowledgeBaseAudit, {}, {
-      orderBy: { createTime: "DESC" },
-    });
-
-    // 创建一个 Map，key 是 knowledgeBaseId，value 是最新的审核状态
-    const auditStatusMap = new Map<number, AuditStatus>();
-    allAudits.forEach((audit) => {
-      if (!auditStatusMap.has(audit.knowledgeBaseId)) {
-        auditStatusMap.set(audit.knowledgeBaseId, audit.status);
-      }
-    });
-
     // 判断智能体是否可以显示
+    // Phase 1 双版本语义：可见性以 publishStatus 为准，审核流是正交的。
+    // 作者本人无论何种状态都可见；其他人需 publishStatus === PUBLISHED。
+    // （存在 pending 审核时，端用户通过 overlayForEndUser 看到的是上一已批准版本）
     const canShowKnowledgeBase = (kb: KnowledgeBase): boolean => {
-      const auditStatus = auditStatusMap.get(kb.id);
-
-      // 没有审核记录（管理员直接创建的），检查是否已发布
-      if (!auditStatus) {
-        return kb.isPublished === true;
-      }
-
-      // 有审核记录，必须是审核通过且已发布
-      if (auditStatus === AuditStatus.APPROVED && kb.isPublished === true) {
+      if (kb.userId === foundUser.id) {
         return true;
       }
-
-      // 其他情况不显示
-      return false;
+      if (kb.publishStatus) {
+        return kb.publishStatus === PublishStatus.PUBLISHED;
+      }
+      // 兜底：历史数据 publishStatus 缺失时回退到 isPublished
+      return kb.isPublished === true;
     };
 
-    // 定义返回结果格式化函数
-    const formatKnowledgeBase = async (kb: KnowledgeBase) => {
+    // 定义返回结果格式化函数：端用户视角先 overlay publishedSnapshot
+    const formatKnowledgeBase = async (kbRaw: KnowledgeBase) => {
+      const kb = overlayForEndUser(kbRaw, { id: foundUser.id, role: foundUser.role });
       const creator = await em.findOne(User, { id: kb.userId }, { populate: ["department"]});
       const kbLlm = await em.findOne(KnowledgeBaseLLM, { knowledgeBase: kb.id });
       return {

@@ -9,6 +9,7 @@ interface BasicInfoSectionProps extends SectionProps {
   fileList: UploadFile[];
   setFileList: (files: UploadFile[]) => void;
   isPublicAndPublished?: boolean; // 是否是公开且已发布的智能体
+  disableAuditFields?: boolean; // 作者在 pending 时，审核字段需只读
 }
 
 const BasicInfoSection: React.FC<BasicInfoSectionProps> = ({
@@ -16,6 +17,7 @@ const BasicInfoSection: React.FC<BasicInfoSectionProps> = ({
   fileList,
   setFileList,
   isPublicAndPublished = false,
+  disableAuditFields = false,
 }) => {
   const [previewVisible, setPreviewVisible] = useState(false);
   const [previewImage, setPreviewImage] = useState("");
@@ -101,7 +103,7 @@ const BasicInfoSection: React.FC<BasicInfoSectionProps> = ({
         ]}
         extra={isPublicAndPublished ? "修改名称将触发重新审核" : undefined}
       >
-        <Input maxLength={15} showCount autoComplete="off" />
+        <Input maxLength={15} showCount autoComplete="off" disabled={disableAuditFields} />
       </Form.Item>
 
       <Form.Item
@@ -113,7 +115,13 @@ const BasicInfoSection: React.FC<BasicInfoSectionProps> = ({
         ]}
         extra={isPublicAndPublished ? "修改描述将触发重新审核" : undefined}
       >
-        <Input.TextArea placeholder="请输入智能体描述" rows={4} maxLength={200} showCount />
+        <Input.TextArea
+          placeholder="请输入智能体描述"
+          rows={4}
+          maxLength={200}
+          showCount
+          disabled={disableAuditFields}
+        />
       </Form.Item>
 
       <Form.Item
@@ -126,6 +134,7 @@ const BasicInfoSection: React.FC<BasicInfoSectionProps> = ({
           fileList={fileList}
           onPreview={handlePreview}
           onChange={handleCoverUpload}
+          disabled={disableAuditFields}
           beforeUpload={(file) => {
             const isImage = file.type === "image/jpeg" || file.type === "image/png";
             if (!isImage) {

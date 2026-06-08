@@ -2,12 +2,18 @@ import {
   ReloadOutlined,
 } from "@ant-design/icons";
 import {
-  Button, Checkbox, Image, Popconfirm,
+  Button, Checkbox, Popconfirm,
   Progress, Switch, Table, Tooltip,
 } from "antd";
 import React from "react";
 import { FileData, GetKnowledgeBaseDocumentsResponse } from "src/types/Files";
-import { BOOK_PLACEHOLDER_BASE64 } from "src/utils/imgs";
+
+import { FileThumb } from "./DatasetManagement/components/FileTypeIcon";
+import EllipsisText from "./EllipsisText";
+
+// 与 EllipsisText 统一的 Tooltip 样式：浅灰底 + 深色文本
+const TOOLTIP_COLOR = "rgba(234, 239, 243, 0.95)";
+const TOOLTIP_INNER_STYLE: React.CSSProperties = { color: "#1f1f1f" };
 
 interface FileTableProps {
   data: GetKnowledgeBaseDocumentsResponse | null | undefined;
@@ -39,7 +45,23 @@ export const FileTable: React.FC<FileTableProps> = ({
   onRowClick,
 }) => {
   const tableData = (data?.data || []).map((doc: any) => {
-    const progress = Math.round(Number(doc.progress.toFixed(2)) * 100);
+    const rawProgress = Number((doc.progress ?? 0).toFixed(2));
+    let progress = Math.round(rawProgress * 100);
+    // RAGFlow run 状态机：0 待解析 / 1 解析中 / 2 已取消 / 3 完成 / 4 失败。
+    const runStr = String(doc.run);
+    const runDone = runStr === "3";
+    const runRunning = runStr === "1";
+    const hasChunks = Number(doc.chunk_num ?? 0) > 0;
+    // 兜底：已完成解析 (run=DONE 或已带 chunk) 但 progress=0 时按 100% 显示。
+    // 多为问答记录导入的专家答复文件 —— 入库即带 chunk，不走解析流程，progress 字段始终为 0。
+    if (progress === 0 && (runDone || hasChunks)) {
+      progress = 100;
+    }
+    // 兜底：仍在 run=1（如 RAPTOR Task Queued 阶段）但 progress 已被服务端置为 1，
+    // 此时 count_status 仍视该文档为未完成，UI 行也应保持 <100% 以匹配整体进度。
+    if (runRunning && progress >= 100) {
+      progress = 99;
+    }
     let status: "normal" | "active" | "exception" | "success" = "normal";
     if (progress === 0) {
       status = "normal";
@@ -48,14 +70,18 @@ export const FileTable: React.FC<FileTableProps> = ({
     } else if (progress === 100) {
       status = "success";
     }
+    if (runStr === "4") {
+      status = "exception";
+    }
     return {
       key: doc.id,
       id: doc.id,
       name: doc.name,
       enabled: doc.status === "1",
+      isPendingAudit: !!doc.isPendingAudit,
       progress,
       status,
-      thumbnail: doc.thumbnail || BOOK_PLACEHOLDER_BASE64,
+      thumbnail: doc.thumbnail || "",
       processBeginAt: doc.process_begin_at,
       processDuration: doc.process_duation,
       progressMsg: doc.progress_msg,
@@ -107,37 +133,47 @@ export const FileTable: React.FC<FileTableProps> = ({
       width: 180,
       render: (text: string, record: FileData) => (
         <div style={{ display: "flex", alignItems: "center" }}>
-          <Image
-            src={record.thumbnail}
-            width={30}
-            height={30}
-            preview={false}
-            style={{ marginRight: 8 }}
-            onError={(e: any) => {
-              e.currentTarget.src = BOOK_PLACEHOLDER_BASE64;
-            }}
-          />
-          <span
-            onClick={(e) => {
+          <div style={{ marginRight: 10, display: "flex", alignItems: "center" }}>
+            <FileThumb thumbnail={record.thumbnail} name={record.name} size={32} />
+          </div>
+          <EllipsisText
+            text={text}
+            length={20}
+            style={{ cursor: "pointer", flex: 1, minWidth: 0 }}
+            onClick={(e: React.MouseEvent) => {
               e.stopPropagation();
               onRowClick(record);
             }}
-            style={{ cursor: "pointer" }}
-          >
-            {text}
-          </span>
+          />
         </div>
       ),
     },
     {
       title: "是否启用",
       dataIndex: "enabled",
-      render: (_: any, record: any) => (
-        <Switch
-          checked={record.enabled}
-          onChange={() => onEnableChange(record.id, record.enabled)}
-        />
-      ),
+      render: (_: any, record: FileData) => {
+        const switchNode = (
+          <Switch
+            checked={record.enabled}
+            disabled={record.isPendingAudit}
+            onChange={() => onEnableChange(record.id, record.enabled)}
+          />
+        );
+
+        if (!record.isPendingAudit) {
+          return switchNode;
+        }
+
+        return (
+          <Tooltip
+            color={TOOLTIP_COLOR}
+            overlayInnerStyle={TOOLTIP_INNER_STYLE}
+            title="该文件正在审核中，审核通过后将自动启用"
+          >
+            <span>{switchNode}</span>
+          </Tooltip>
+        );
+      },
       width: 100,
     },
     {
@@ -145,6 +181,8 @@ export const FileTable: React.FC<FileTableProps> = ({
         <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
           <span>文件解析进度</span>
           <Tooltip
+            color={TOOLTIP_COLOR}
+            overlayInnerStyle={TOOLTIP_INNER_STYLE}
             title={(
               <>
                 <div>已解析: {parsedCount} 个</div>
@@ -168,6 +206,8 @@ export const FileTable: React.FC<FileTableProps> = ({
       render: (progress: number, record: any) => (
         <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
           <Tooltip
+            color={TOOLTIP_COLOR}
+            overlayInnerStyle={TOOLTIP_INNER_STYLE}
             title={(
               <>
                 <div>流程开始于: {record.processBeginAt || "-"}</div>
@@ -183,7 +223,11 @@ export const FileTable: React.FC<FileTableProps> = ({
               style={{ width: 100 }}
             />
           </Tooltip>
-          <Tooltip title="重新解析">
+          <Tooltip
+            color={TOOLTIP_COLOR}
+            overlayInnerStyle={TOOLTIP_INNER_STYLE}
+            title="重新解析"
+          >
             <Button
               type="link"
               icon={<ReloadOutlined />}

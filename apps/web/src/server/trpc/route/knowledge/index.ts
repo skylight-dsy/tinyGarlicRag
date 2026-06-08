@@ -1,4 +1,5 @@
 import { router } from "../../def";
+import { banKnowledge } from "./banKnowledge";
 import { changeDocumentStatus } from "./changeFileStatus";
 import { createOrUpdateLLM } from "./changeKnowledgeDialogSet";
 import { checkReportAccess } from "./checkReportAccess";
@@ -24,7 +25,10 @@ import { saveUserConversation } from "./putQuestion";
 import { getKnowledgeBasePublishStatus } from "./queryPublish";
 import { deleteKnowledgeBaseDocument } from "./removeFile";
 import { parseDocument } from "./reparseFile";
+import { restoreKnowledge } from "./restoreKnowledge";
 import { retrievalTest } from "./retrieval";
+import { setPublishStatus } from "./setPublishStatus";
+import { takedownKnowledge } from "./takedownKnowledge";
 import { updateKnowledgeBase } from "./updateKnowledge";
 import { updateUserConversation } from "./updateUserConversation";
 import { uploadFileToKnowledgeBase } from "./uploadFile";
@@ -59,4 +63,8 @@ export const knowledge = router({
   checkReportAccess,
   getKnowledgeBaseCoverImages,
   getReportKnowledgeBaseId,
+  setPublishStatus,
+  takedownKnowledge,
+  restoreKnowledge,
+  banKnowledge,
 });

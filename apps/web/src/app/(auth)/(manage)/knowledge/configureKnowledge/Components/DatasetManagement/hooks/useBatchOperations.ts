@@ -6,6 +6,7 @@ import { FileData } from "src/types/Files";
 import { isSupportedKnowledgeFile } from "src/utils/supportedFileTypes";
 
 interface UseBatchOperationsProps {
+  id: string;
   selectedRowKeys: React.Key[];
   setSelectedRowKeys: (keys: React.Key[]) => void;
   data: any[];
@@ -17,6 +18,7 @@ interface UseBatchOperationsProps {
 }
 
 export const useBatchOperations = ({
+  id,
   selectedRowKeys,
   setSelectedRowKeys,
   data,
@@ -75,16 +77,29 @@ export const useBatchOperations = ({
       return;
     }
 
+    const selectedFiles = (data || []).filter((file) => selectedRowKeys.includes(file.id));
+    const pendingAuditFiles = selectedFiles.filter((file) => file.isPendingAudit);
+    const enableableFiles = selectedFiles.filter((file) => !file.isPendingAudit);
+
+    if (pendingAuditFiles.length > 0) {
+      message.warning("该文件正在审核中，审核通过后将自动启用");
+    }
+
+    if (enableableFiles.length === 0) {
+      return;
+    }
+
     try {
-      const promises = selectedRowKeys.map((key) =>
+      const promises = enableableFiles.map((file) =>
         changeDocumentStatusMutation.mutateAsync({
-          doc_id: String(key),
+          doc_id: String(file.id),
           status: "1",
+          kbLocalId: Number(id),
         }),
       );
 
       await Promise.all(promises);
-      message.success(`成功启用 ${selectedRowKeys.length} 个文件`);
+      message.success(`成功启用 ${enableableFiles.length} 个文件`);
       setSelectedRowKeys([]);
       handleRefresh();
     } catch (error) {
@@ -104,6 +119,7 @@ export const useBatchOperations = ({
         changeDocumentStatusMutation.mutateAsync({
           doc_id: String(key),
           status: "0",
+          kbLocalId: Number(id),
         }),
       );
 
@@ -131,14 +147,29 @@ export const useBatchOperations = ({
       okType: "danger",
       onOk: async () => {
         try {
-          const promises = selectedRowKeys.map((key) =>
-            deleteDocumentMutation.mutateAsync({ doc_id: String(key) }),
+          const nameByKey = new Map(
+            (data || []).map((f) => [String(f.id), f.name as string | undefined]),
+          );
+          const results = await Promise.all(
+            selectedRowKeys.map((key) =>
+              deleteDocumentMutation.mutateAsync({
+                doc_id: String(key),
+                kbLocalId: Number(id),
+                docName: nameByKey.get(String(key)),
+              }),
+            ),
           );
 
-          await Promise.all(promises);
-          message.success(`成功删除 ${selectedRowKeys.length} 个文件`);
+          const auditedCount = results.filter((r) => r?.needAudit).length;
           setSelectedRowKeys([]);
           handleRefresh();
+          if (auditedCount > 0 && auditedCount === results.length) {
+            message.success(`已提交 ${auditedCount} 个文件的删除审核，待通过后真正删除`);
+          } else if (auditedCount > 0) {
+            message.success(`成功删除 ${results.length - auditedCount} 个文件；${auditedCount} 个已提交审核`);
+          } else {
+            message.success(`成功删除 ${selectedRowKeys.length} 个文件`);
+          }
         } catch (error) {
           const errorMessage = error instanceof Error ? error.message : "未知错误";
           message.error(`批量删除失败: ${errorMessage}`);

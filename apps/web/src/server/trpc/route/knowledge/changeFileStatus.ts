@@ -1,7 +1,9 @@
 import { EntityManager } from "@mikro-orm/core";
 import { TRPCError } from "@trpc/server";
 import fetch from "node-fetch"; // 使用 fetch 发送 HTTP 请求
+import { KnowledgeBase, PublishStatus } from "src/server/db/entities/knowledgeBase";
 import { libraryAdminAuthProcedure } from "src/server/trpc/procedure/base";
+import { getPendingAuditAddedDocIds } from "src/server/utils/pendingDocumentAudit";
 import { forkEntityManager } from "src/utils/getOrm";
 import { z } from "zod";
 
@@ -9,6 +11,7 @@ import { z } from "zod";
 export const ChangeDocumentStatusSchema = z.object({
   doc_id: z.string().min(1, "文档ID不能为空"),
   status: z.enum(["0", "1"]), // 0表示不启用，1表示启用
+  kbLocalId: z.number().optional(),
 });
 
 // 定义响应模式
@@ -38,7 +41,22 @@ export const changeDocumentStatus = libraryAdminAuthProcedure
   .input(ChangeDocumentStatusSchema)
   .output(ChangeDocumentStatusResponseSchema)
   .mutation(async ({ input }) => {
-    const _em: EntityManager = await forkEntityManager();
+    const em: EntityManager = await forkEntityManager();
+
+    if (input.status === "1" && input.kbLocalId !== undefined) {
+      const knowledgeBase = await em.findOne(KnowledgeBase, { id: input.kbLocalId });
+
+      if (knowledgeBase?.publishStatus === PublishStatus.PUBLISHED) {
+        const pendingAuditDocIds = await getPendingAuditAddedDocIds(em, knowledgeBase.id);
+
+        if (pendingAuditDocIds.has(input.doc_id)) {
+          throw new TRPCError({
+            code: "BAD_REQUEST",
+            message: "该文件正在审核中，审核通过后将自动启用",
+          });
+        }
+      }
+    }
 
     // 调用远程后端 API 更改文档状态
     const remoteResponse = await fetch(process.env.REMOTE_URL + "/v1/document/change_status", {

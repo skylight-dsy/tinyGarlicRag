@@ -1,6 +1,13 @@
 import { EntitySchema } from "@mikro-orm/core";
 import { CURRENT_TIMESTAMP, DATETIME_TYPE } from "src/utils/orm";
 
+export enum PublishStatus {
+  DRAFT = "draft",
+  PUBLISHED = "published",
+  TAKEDOWN = "takedown",
+  BANNED = "banned",
+}
+
 // 定义 KnowledgeBase 类，用于表示智能体实体
 export class KnowledgeBase {
   id!: number; // 智能体的唯一标识符
@@ -10,7 +17,19 @@ export class KnowledgeBase {
   createTime?: Date; // 智能体的创建时间，自动设置为当前时间
   coverImage?: string; // 智能体封面图片，Base64格式
   updateTime?: Date; // 智能体的更新时间
-  isPublished: boolean = true; // 标记是否已发布，默认值为 true
+  isPublished: boolean = true; // 标记是否已发布（保留与 publishStatus 双写）
+  publishStatus: PublishStatus = PublishStatus.DRAFT; // 发布状态：草稿/已发布/已下架/已封禁
+  publishedSnapshot?: string; // 最近一次审核通过时的「审核字段」JSON 快照，端用户读取时回退到此
+  lastRejectReason?: string; // 最近一次审核被驳回的理由（用于 banner 留痕）
+  lastRejectTime?: Date; // 最近一次审核被驳回的时间
+  // ↓ Phase 2/3 占位（字段已迁但功能未上线）
+  takedownReason?: string;
+  takedownBy?: number;
+  takedownTime?: Date;
+  takedownActor?: "self" | "admin";
+  bannedReason?: string;
+  bannedBy?: number;
+  bannedTime?: Date;
   knowledgeBaseId?: string; // 远程后端返回的智能体唯一ID
   permission: "team" | "public" | "me"; // 智能体的权限类型
   favoriteCount: number = 0; // 用户收藏该知识库的次数，默认值为 0
@@ -24,6 +43,10 @@ export class KnowledgeBase {
     createTime?: Date;
     updateTime?: Date;
     isPublished?: boolean;
+    publishStatus?: PublishStatus;
+    publishedSnapshot?: string;
+    lastRejectReason?: string;
+    lastRejectTime?: Date;
     knowledgeBaseId?: string;
     permission?: "team" | "public" | "me";
     favoriteCount?: number;
@@ -34,7 +57,11 @@ export class KnowledgeBase {
     this.coverImage = init.coverImage;
     this.createTime = init.createTime || new Date();
     this.updateTime = init.updateTime || new Date();
-    this.isPublished = init.isPublished ?? true; // 默认为 true
+    this.isPublished = init.isPublished ?? false; // 默认为 false（草稿态）
+    this.publishStatus = init.publishStatus ?? PublishStatus.DRAFT;
+    this.publishedSnapshot = init.publishedSnapshot;
+    this.lastRejectReason = init.lastRejectReason;
+    this.lastRejectTime = init.lastRejectTime;
     this.knowledgeBaseId = init.knowledgeBaseId;
     this.permission = init.permission ?? "team";
     this.favoriteCount = init.favoriteCount ?? 0; // 默认为 0
@@ -82,6 +109,64 @@ knowledgeBaseEntitySchema.addProperty("updateTime", Date, {
 // 添加 isPublished 字段，类型为 Boolean，默认值为 true
 knowledgeBaseEntitySchema.addProperty("isPublished", Boolean, {
   default: true,
+});
+
+knowledgeBaseEntitySchema.addProperty("publishStatus", String, {
+  default: PublishStatus.DRAFT,
+  fieldName: "publish_status",
+});
+
+knowledgeBaseEntitySchema.addProperty("publishedSnapshot", "text", {
+  nullable: true,
+  columnType: "text",
+  fieldName: "published_snapshot",
+});
+
+knowledgeBaseEntitySchema.addProperty("lastRejectReason", String, {
+  nullable: true,
+  length: 500,
+  fieldName: "last_reject_reason",
+});
+
+knowledgeBaseEntitySchema.addProperty("lastRejectTime", Date, {
+  nullable: true,
+  columnType: DATETIME_TYPE,
+  fieldName: "last_reject_time",
+});
+
+// Phase 2/3 占位字段
+knowledgeBaseEntitySchema.addProperty("takedownReason", String, {
+  nullable: true,
+  length: 500,
+  fieldName: "takedown_reason",
+});
+knowledgeBaseEntitySchema.addProperty("takedownBy", Number, {
+  nullable: true,
+  fieldName: "takedown_by",
+});
+knowledgeBaseEntitySchema.addProperty("takedownTime", Date, {
+  nullable: true,
+  columnType: DATETIME_TYPE,
+  fieldName: "takedown_time",
+});
+knowledgeBaseEntitySchema.addProperty("takedownActor", String, {
+  nullable: true,
+  length: 16,
+  fieldName: "takedown_actor",
+});
+knowledgeBaseEntitySchema.addProperty("bannedReason", String, {
+  nullable: true,
+  length: 500,
+  fieldName: "banned_reason",
+});
+knowledgeBaseEntitySchema.addProperty("bannedBy", Number, {
+  nullable: true,
+  fieldName: "banned_by",
+});
+knowledgeBaseEntitySchema.addProperty("bannedTime", Date, {
+  nullable: true,
+  columnType: DATETIME_TYPE,
+  fieldName: "banned_time",
 });
 
 // 添加 permission 字段，类型为 String，默认值为 team

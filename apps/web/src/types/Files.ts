@@ -19,6 +19,7 @@ export interface FileData {
   name: string;
   id: string;
   enabled: boolean;
+  isPendingAudit?: boolean;
   status: string;
   progress: number;
   thumbnail: string;

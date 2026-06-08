@@ -54,31 +54,37 @@ export const getManageableKnowledgeBases = libraryAdminAuthProcedure
       }
     });
 
-    // ✅ 修改：判断智能体是否可以显示
-    // 可以显示的条件：
-    // 1. 有审核记录且审核已通过（无论是否发布）
-    // 2. 没有审核记录且已发布（管理员直接创建的）
-    const canShowKnowledgeBase = (kb: KnowledgeBase): boolean => {
-      const auditStatus = auditStatusMap.get(kb.id);
-
-      // 如果有审核记录，必须是审核通过
-      if (auditStatus !== undefined) {
-        return auditStatus === AuditStatus.APPROVED;
+    // 计算每个 KB 的 pending 审核
+    const pendingAuditMap = new Map<number, AuditStatus>();
+    allAudits.forEach((audit) => {
+      if (audit.status === AuditStatus.PENDING && !pendingAuditMap.has(audit.knowledgeBaseId)) {
+        pendingAuditMap.set(audit.knowledgeBaseId, audit.status);
       }
+    });
+    const latestTerminalAuditMap = new Map<number, AuditStatus>();
+    allAudits.forEach((audit) => {
+      if (audit.status !== AuditStatus.PENDING && !latestTerminalAuditMap.has(audit.knowledgeBaseId)) {
+        latestTerminalAuditMap.set(audit.knowledgeBaseId, audit.status);
+      }
+    });
 
-      // 如果没有审核记录，只有已发布的才显示（管理员直接创建的）
-      return kb.isPublished === true;
-    };
+    // 管理面板：作者/管理员视角应可见全部状态（包括草稿/审核中/已驳回）。
+    // 这里不再以 isPublished 过滤；交由前端按 tab 自行筛选。
+    const canShowKnowledgeBase = (_kb: KnowledgeBase): boolean => true;
 
     // 定义返回结果格式化函数
     const formatKnowledgeBase = async (kb: KnowledgeBase) => {
       const creator = await em.findOne(User, { id: kb.userId }, { populate: ["department.parent.parent.parent"]});
+      const latestAuditStatus = auditStatusMap.get(kb.id) ?? null;
+      const hasPending = pendingAuditMap.has(kb.id);
+      const hasRejected = latestTerminalAuditMap.get(kb.id) === AuditStatus.REJECTED;
 
       return {
         id: kb.id,
         name: kb.name,
         description: kb.description || "无描述",
         isPublished: kb.isPublished,
+        publishStatus: kb.publishStatus,
         createTime: kb.createTime,
         updateTime: kb.updateTime,
         coverImage: null,
@@ -89,6 +95,11 @@ export const getManageableKnowledgeBases = libraryAdminAuthProcedure
           department: getDepartmentFullName(creator?.department) || "未知",
         },
         permission: kb.permission,
+        latestAuditStatus,
+        hasPendingAudit: hasPending,
+        hasRejectedAudit: hasRejected,
+        lastRejectReason: kb.lastRejectReason ?? null,
+        lastRejectTime: kb.lastRejectTime ?? null,
       };
     };
 
@@ -121,10 +132,8 @@ export const getManageableKnowledgeBases = libraryAdminAuthProcedure
       manageableKnowledgeBases = adminRelations.map((rel) => rel.knowledgeBase);
     }
 
-    // ADMIN 可管理全部智能体（含未发布）；LIBRARY_ADMIN 只显示已审核通过的
-    const filteredKnowledgeBases = user.role === Role.ADMIN
-      ? manageableKnowledgeBases
-      : manageableKnowledgeBases.filter(canShowKnowledgeBase);
+    // 管理面板：均显示全部状态，由前端 tab 控制
+    const filteredKnowledgeBases = manageableKnowledgeBases.filter(canShowKnowledgeBase);
 
     const result = await Promise.all(filteredKnowledgeBases.map(formatKnowledgeBase));
 

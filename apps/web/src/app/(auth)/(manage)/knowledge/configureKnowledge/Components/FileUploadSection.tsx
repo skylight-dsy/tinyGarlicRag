@@ -8,6 +8,8 @@ import { uploadUrl } from "src/utils/fetchUrls";
 import { isSupportedKnowledgeFile, SUPPORTED_KNOWLEDGE_FILE_ACCEPT } from "src/utils/supportedFileTypes";
 import styled from "styled-components";
 
+import EllipsisText from "./EllipsisText";
+
 const UploadTip = styled.div`
   color: #aaa;
   font-size: 13px;
@@ -49,9 +51,6 @@ const FileName = styled.div`
   font-size: 15px;
   font-weight: 500;
   color: #333;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
 `;
 
 const FileSize = styled.div`
@@ -221,7 +220,9 @@ export const FileUploadSection: React.FC<FileUploadSectionProps> = ({
               <UploadOutlined />
             </FileIcon>
             <FileInfo>
-              <FileName title={file.name}>{file.name}</FileName>
+              <FileName>
+                <EllipsisText text={file.name ?? ""} length={16} />
+              </FileName>
               <FileSize>
                 {file.size ? `${(file.size / 1024).toFixed(2)}kb` : ""}
               </FileSize>

@@ -6,6 +6,7 @@ import React, { useEffect, useState } from "react";
 import useResponsiveTable from "src/hooks/useResponsiveTable";
 import { trpc } from "src/server/trpc/api"; // 调用 trpc API
 
+import EllipsisText from "../../../knowledge/configureKnowledge/Components/EllipsisText";
 import InputWithPrefix from "../Components/InputWithPrefix";
 import PageWrapper from "../Components/PageWrapper";
 
@@ -36,6 +37,7 @@ const columns = [
     title: "请求路径",
     dataIndex: "path",
     key: "path",
+    render: (text: string) => <EllipsisText text={text ?? ""} length={40} />,
   },
   // {
   //   title: "请求类型",
@@ -49,7 +51,7 @@ const columns = [
     title: "输入",
     dataIndex: "input",
     key: "input",
-    ellipsis: true,
+    render: (text: string) => <EllipsisText text={text ?? ""} length={30} />,
   },
   // {
   //   title: "输出",

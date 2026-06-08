@@ -23,6 +23,7 @@ export const DatasetManagement: React.FC<DatasetManagementProps> = ({
   id,
   remoteId,
   name: _name,
+  isActive = true,
 }) => {
   const [searchTerm, setSearchTerm] = useState("");
 
@@ -37,6 +38,7 @@ export const DatasetManagement: React.FC<DatasetManagementProps> = ({
     pageSize,
     searchTerm,
     setCurrentPage,
+    isActive,
   });
 
   // 仅用于 loading 时保持 total 稳定显示
@@ -56,6 +58,7 @@ export const DatasetManagement: React.FC<DatasetManagementProps> = ({
 
   // 批量操作 hook
   const batchOperations = useBatchOperations({
+    id,
     selectedRowKeys: datasetManagement.selectedRowKeys,
     setSelectedRowKeys: datasetManagement.setSelectedRowKeys,
     data: datasetManagement.data?.data || [],

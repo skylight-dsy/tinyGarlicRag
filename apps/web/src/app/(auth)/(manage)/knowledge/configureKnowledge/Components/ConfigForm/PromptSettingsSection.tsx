@@ -2,7 +2,11 @@ import { Form, Input, Slider,Switch } from "antd";
 
 import { SectionProps } from "./types";
 
-const PromptSettingsSection: React.FC<SectionProps> = () => {
+interface PromptSettingsSectionProps extends SectionProps {
+  disableAuditFields?: boolean;
+}
+
+const PromptSettingsSection: React.FC<PromptSettingsSectionProps> = ({ disableAuditFields = false }) => {
   return (
     <>
       <Form.Item
@@ -30,11 +34,11 @@ const PromptSettingsSection: React.FC<SectionProps> = () => {
       </Form.Item>
 
       <Form.Item name="systemPrompt" label="系统提示">
-        <Input.TextArea rows={4} />
+        <Input.TextArea rows={4} disabled={disableAuditFields} />
       </Form.Item>
 
       <Form.Item name="prologue" label="对话开始提示">
-        <Input />
+        <Input disabled={disableAuditFields} />
       </Form.Item>
 
       <Form.Item
@@ -45,6 +49,7 @@ const PromptSettingsSection: React.FC<SectionProps> = () => {
         <Input.TextArea
           rows={4}
           placeholder="设置智能体未找到相关内容时的回复"
+          disabled={disableAuditFields}
         />
       </Form.Item>
     </>

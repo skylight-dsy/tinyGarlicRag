@@ -72,6 +72,7 @@ export const getMyAuditList = authProcedure
           } : null,
         },
         status: audit.status,
+        triggerReason: audit.triggerReason,
         createTime: audit.createTime ?? null,
         auditTime: audit.auditTime ?? null,
         rejectReason: audit.rejectReason ?? null,

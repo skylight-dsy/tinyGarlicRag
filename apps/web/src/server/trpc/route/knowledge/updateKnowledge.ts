@@ -1,12 +1,19 @@
 import { EntityManager } from "@mikro-orm/core";
 import { TRPCError } from "@trpc/server";
 import fetch from "node-fetch";
-import { KnowledgeBase } from "src/server/db/entities/knowledgeBase";
-import { AuditStatus, KnowledgeBaseAudit } from "src/server/db/entities/KnowledgeBaseAudit";
+import { KnowledgeBase, PublishStatus } from "src/server/db/entities/knowledgeBase";
+import { AuditStatus, AuditTriggerReason, KnowledgeBaseAudit } from "src/server/db/entities/KnowledgeBaseAudit";
 import { KnowledgeBaseLLM } from "src/server/db/entities/knowledgeBaseLLM";
 import { KnowledgeBaseUserRelation } from "src/server/db/entities/knowledgeBaseUserRelation";
-import { User } from "src/server/db/entities/user";
+import { Role, User } from "src/server/db/entities/user";
 import { libraryAdminAuthProcedure } from "src/server/trpc/procedure/base";
+import {
+  buildSnapshot,
+  diffSnapshots,
+  parseSnapshot,
+  serializeSnapshot,
+} from "src/server/utils/auditFields";
+import { fetchKbDocuments } from "src/server/utils/fetchKbDocuments";
 import { forkEntityManager } from "src/utils/getOrm";
 import { z } from "zod";
 
@@ -79,62 +86,163 @@ export const updateKnowledgeBase = libraryAdminAuthProcedure
       throw new TRPCError({ code: "NOT_FOUND", message: "智能体未找到" });
     }
 
+    // spec 5.12：已封禁智能体不允许任何编辑
+    if (knowledgeBase.publishStatus === PublishStatus.BANNED) {
+      throw new TRPCError({ code: "FORBIDDEN", message: "该智能体已被永久封禁，无法编辑" });
+    }
+
+    const isAdmin = foundUser.role === Role.ADMIN;
+    const isAuthor = knowledgeBase.userId === foundUser.id;
+    // 已发布 + 作者编辑（非系统管理员代提）→ 审核字段延后到通过时才生效
+    const isPublishedBefore = knowledgeBase.publishStatus === PublishStatus.PUBLISHED;
+    const isAdminDirectEdit = isAdmin && !isAuthor;
+    const shouldDeferAuditFields = isPublishedBefore && !isAdminDirectEdit;
+
     // 不允许改成已有的同名的智能体
     const foundKnowledgeBase = await em.findOne(KnowledgeBase, { name: input.name });
     if (foundKnowledgeBase && foundKnowledgeBase.id !== input.kb_id) {
       throw new TRPCError({ code: "CONFLICT", message: "不允许创建同名的智能体" });
     }
 
-    // ========== 检查是否需要重新审核 ==========
+    // spec 3.3：作者在 PENDING 状态下不能再改审核字段（必须先撤回）
+    if (isAuthor && !isAdmin) {
+      const pendingAudit = await em.findOne(KnowledgeBaseAudit, {
+        knowledgeBaseId: knowledgeBase.id,
+        status: AuditStatus.PENDING,
+      });
+      if (pendingAudit) {
+        const auditFieldChanged =
+          knowledgeBase.name !== input.name
+          || (knowledgeBase.description ?? "") !== (input.description ?? "")
+          || (knowledgeBase.coverImage ?? "") !== (input.avatar ?? "")
+          || (input.permission && knowledgeBase.permission !== input.permission);
+        if (auditFieldChanged) {
+          throw new TRPCError({
+            code: "BAD_REQUEST",
+            message: "该智能体有正在进行的审核，请先撤回审核后再修改审核字段",
+          });
+        }
+      }
+    }
+
+    // ========== 在修改前捕获 before 快照（用于审核 diff）==========
+    // before 优先取 publishedSnapshot（最近一次审核通过的版本）；若 KB 从未审核通过则取当前 DB 值。
+    // 文档清单：updateKnowledge 不动数据集，before/after 用同一份；为已发布 KB 才拉取以减小开销。
+    const currentLLMForBefore = await em.findOne(KnowledgeBaseLLM, { knowledgeBase });
+    const currentDocs = isPublishedBefore
+      ? await fetchKbDocuments(knowledgeBase.knowledgeBaseId)
+      : null;
+    const persistedBefore = parseSnapshot(knowledgeBase.publishedSnapshot);
+    // 若 publishedSnapshot 已有 documents 用它的；否则用现拉取（兼容老数据无 documents 的情况）
+    const beforeDocs = persistedBefore?.documents ?? currentDocs ?? undefined;
+    const beforeSnapshot = persistedBefore
+      ? { ...persistedBefore, documents: beforeDocs }
+      : buildSnapshot(knowledgeBase, currentLLMForBefore ?? undefined, currentDocs ?? undefined);
+
+    // ========== 更新智能体信息 ==========
+    // 仅在「草稿态」或「系统管理员代提」时才直接落库审核字段；
+    // 已发布 + 作者编辑 → 审核字段延后到通过时落库，仅写入 afterSnapshot。
+    if (!shouldDeferAuditFields) {
+      knowledgeBase.name = input.name;
+      knowledgeBase.description = input.description;
+      knowledgeBase.coverImage = input.avatar;
+      if (input.permission) {
+        knowledgeBase.permission = input.permission;
+      }
+      await em.persistAndFlush(knowledgeBase);
+    }
+
+    // ========== 计算 after 快照并按需创建/更新待审核记录 ==========
+    // 已发布的智能体若审核字段有变更，自动创建（或刷新）pending 审核；
+    // 草稿态智能体的编辑不触发审核（由作者显式提交）。
     let needReAudit = false;
     let auditId: number | undefined;
 
-    // 检查是否是公开智能体且已发布
-    const isPublicAndPublished = knowledgeBase.permission === "public" && knowledgeBase.isPublished;
+    if (isPublishedBefore) {
+      // after 快照按「input 想要的状态」计算（无论是否实际落库），
+      // 用于 diff 与审核记录，approveAudit 通过时再回写 KB。
+      const afterSnapshot = buildSnapshot(
+        {
+          ...knowledgeBase,
+          name: input.name,
+          description: input.description,
+          coverImage: input.avatar,
+          permission: input.permission ?? knowledgeBase.permission,
+        },
+        currentLLMForBefore ?? undefined,
+        currentDocs ?? undefined,
+      );
+      const changed = diffSnapshots(beforeSnapshot, afterSnapshot);
 
-    // 检查关键字段是否发生变化
-    const nameChanged = knowledgeBase.name !== input.name;
-    const descriptionChanged = knowledgeBase.description !== input.description;
-    const avatarChanged = knowledgeBase.coverImage !== input.avatar;
+      if (changed.length > 0) {
+        if (isAdminDirectEdit) {
+          // spec 5.9：系统管理员代提编辑 — 直接生效 + 留痕（不走待审流程）
+          // 若该 KB 已存在待审版本（作者刚提交未审），管理员的代提覆盖之，
+          // 将旧 pending 标记为 cancelled 以释放唯一约束 unique_pending_kb（每 KB 最多一条 pending）
+          const existingPending = await em.findOne(KnowledgeBaseAudit, {
+            knowledgeBaseId: knowledgeBase.id,
+            status: AuditStatus.PENDING,
+          });
+          if (existingPending) {
+            existingPending.status = AuditStatus.CANCELLED;
+            existingPending.remark = (existingPending.remark ?? "") + "（被管理员代提编辑覆盖）";
+            existingPending.updateTime = new Date();
+            await em.persistAndFlush(existingPending);
+          }
 
-    // 如果是公开且已发布的智能体，且关键字段发生变化，需要重新审核
-    if (isPublicAndPublished && (nameChanged || descriptionChanged || avatarChanged)) {
-      // 取消发布状态
-      knowledgeBase.isPublished = false;
+          knowledgeBase.publishedSnapshot = serializeSnapshot(afterSnapshot);
+          const approvedAudit = new KnowledgeBaseAudit({
+            knowledgeBaseId: knowledgeBase.id,
+            applicantId: foundUser.id,
+            status: AuditStatus.APPROVED,
+            remark: `管理员代提编辑（${changed.join("、")}）`,
+            triggerReason: AuditTriggerReason.ADMIN_EDIT,
+            beforeSnapshot: serializeSnapshot(beforeSnapshot),
+            afterSnapshot: serializeSnapshot(afterSnapshot),
+          });
+          approvedAudit.auditorId = foundUser.id;
+          approvedAudit.auditTime = new Date();
+          await em.persistAndFlush([knowledgeBase, approvedAudit]);
+          auditId = approvedAudit.id;
+        } else {
+          const existingPending = await em.findOne(KnowledgeBaseAudit, {
+            knowledgeBaseId: knowledgeBase.id,
+            status: AuditStatus.PENDING,
+          });
 
-      // 创建新的审核记录
-      const changedFields: string[] = [];
-      if (nameChanged) changedFields.push("名称");
-      if (descriptionChanged) changedFields.push("描述");
-      if (avatarChanged) changedFields.push("封面");
-
-      const newAudit = new KnowledgeBaseAudit({
-        knowledgeBaseId: knowledgeBase.id,
-        applicantId: foundUser.id,
-        status: AuditStatus.PENDING,
-        remark: `更新公开智能体信息（${changedFields.join("、")}），需要重新审核`,
-      });
-
-      await em.persistAndFlush(newAudit);
-
-      needReAudit = true;
-      auditId = newAudit.id;
+          if (existingPending) {
+            // 同一 KB 反复编辑：仅刷新 afterSnapshot，并清空管理员的内联编辑（若有），
+            // 因为作者重新提交意味着覆盖之前的待审版本。
+            existingPending.afterSnapshot = serializeSnapshot(afterSnapshot);
+            existingPending.editedAfterSnapshot = undefined;
+            existingPending.updateTime = new Date();
+            await em.persistAndFlush(existingPending);
+            auditId = existingPending.id;
+            needReAudit = true;
+          } else {
+            const triggerReason = knowledgeBase.publishedSnapshot
+              ? AuditTriggerReason.UPDATE
+              : AuditTriggerReason.CREATE;
+            const newAudit = new KnowledgeBaseAudit({
+              knowledgeBaseId: knowledgeBase.id,
+              applicantId: foundUser.id,
+              status: AuditStatus.PENDING,
+              remark: `更新公开智能体的审核字段（${changed.join("、")}）`,
+              triggerReason,
+              beforeSnapshot: serializeSnapshot(beforeSnapshot),
+              afterSnapshot: serializeSnapshot(afterSnapshot),
+            });
+            await em.persistAndFlush(newAudit);
+            auditId = newAudit.id;
+            needReAudit = true;
+          }
+        }
+      }
     }
-
-    // ========== 更新智能体信息 ==========
-    knowledgeBase.name = input.name;
-    knowledgeBase.description = input.description;
-    knowledgeBase.coverImage = input.avatar;
-
-    // 更新权限字段
-    if (input.permission) {
-      knowledgeBase.permission = input.permission;
-    }
-
-    await em.persistAndFlush(knowledgeBase);
 
     // 如果权限是 'team'，为所有用户添加使用权，并设置管理员
-    if (input.permission === "team") {
+    // permission 是审核字段：已发布 + 作者编辑场景下延后到审核通过时再扩张团队成员
+    if (input.permission === "team" && !shouldDeferAuditFields) {
       const allUsers = await em.find(User, {});
       const relations: KnowledgeBaseUserRelation[] = [];
 
@@ -180,13 +288,29 @@ export const updateKnowledgeBase = libraryAdminAuthProcedure
       };
 
     // 准备远程更新请求的 payload
+    // 已发布 + 作者编辑 → 审核字段（name/avatar/description/permission）发送 publishedSnapshot 值，
+    // 避免端用户走 RAGFlow 路径时立即看到新值；非审核字段（parser/embed）正常同步。
+    const remoteAuditValues = shouldDeferAuditFields
+      ? {
+        name: persistedBefore?.name ?? knowledgeBase.name,
+        avatar: persistedBefore?.coverImage ?? knowledgeBase.coverImage ?? "",
+        description: persistedBefore?.description ?? knowledgeBase.description ?? null,
+        permission: (persistedBefore?.permission ?? knowledgeBase.permission ?? "me"),
+      }
+      : {
+        name: input.name,
+        avatar: input.avatar || "",
+        description: input.description || null,
+        permission: input.permission || "me",
+      };
+
     const remotePayload = {
       kb_id: knowledgeBase.knowledgeBaseId,
-      name: input.name,
-      avatar: input.avatar || "",
-      description: input.description || null,
+      name: remoteAuditValues.name,
+      avatar: remoteAuditValues.avatar,
+      description: remoteAuditValues.description,
       language: input.language || "English",
-      permission: input.permission || "me",
+      permission: remoteAuditValues.permission,
       embd_id: input.embedModel,
       parser_id: input.parser_id,
       parser_config: {
@@ -231,7 +355,10 @@ export const updateKnowledgeBase = libraryAdminAuthProcedure
     llm.randomSeed = raptorConfig.random_seed;
     llm.updateTime = new Date();
     llm.embedModel = input.embedModel;
-    llm.permission = input.permission;
+    // permission 是审核字段：已发布 + 作者编辑场景下延后到审核通过时再落库
+    if (!shouldDeferAuditFields) {
+      llm.permission = input.permission;
+    }
 
     await em.flush();
 
@@ -242,6 +369,16 @@ export const updateKnowledgeBase = libraryAdminAuthProcedure
         message: "智能体更新成功，由于修改了关键信息，公开智能体需要重新审核",
         knowledgeBaseId: knowledgeBase.id,
         needReAudit: true,
+        auditId,
+      };
+    }
+
+    if (isAdmin && !isAuthor && auditId) {
+      return {
+        status: "success",
+        message: "管理员代提编辑已直接生效",
+        knowledgeBaseId: knowledgeBase.id,
+        needReAudit: false,
         auditId,
       };
     }

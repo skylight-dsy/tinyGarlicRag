@@ -32,5 +32,6 @@ export const getKnowledgeBasePublishStatus = libraryAdminAuthProcedure
     // 返回发布状态
     return {
       isPublished: knowledgeBase.isPublished,
+      publishStatus: knowledgeBase.publishStatus,
     };
   });

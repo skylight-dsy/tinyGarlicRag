@@ -1,13 +1,21 @@
 // pages/api/upload.ts
 
+import { EntityManager } from "@mikro-orm/core";
 import FormData from "form-data";
 import formidable from "formidable";
 import fs from "fs";
 import type { NextApiRequest, NextApiResponse } from "next";
 import fetch from "node-fetch";
-import { KnowledgeBase } from "src/server/db/entities/knowledgeBase";
-import { AuditStatus, KnowledgeBaseAudit } from "src/server/db/entities/KnowledgeBaseAudit";
+import { KnowledgeBase, PublishStatus } from "src/server/db/entities/knowledgeBase";
+import { AuditStatus, AuditTriggerReason, KnowledgeBaseAudit } from "src/server/db/entities/KnowledgeBaseAudit";
 import { OperationLog } from "src/server/db/entities/operationLog";
+import {
+  AuditDocument,
+  AuditSnapshot,
+  parseSnapshot,
+  serializeSnapshot,
+} from "src/server/utils/auditFields";
+import { batchOp, disableDocument } from "src/server/utils/ragflowDocs";
 import { requireAuth } from "src/utils/auth/verifyTokenApi";
 import { forkEntityManager } from "src/utils/getOrm";
 
@@ -21,11 +29,6 @@ const REMOTE_UPLOAD_URL = process.env.REMOTE_URL
   ? process.env.REMOTE_URL + "/v1/api/document/upload"
   : undefined;
 
-const REMOTE_CHANGE_STATUS_URL = process.env.REMOTE_URL
-  ? process.env.REMOTE_URL + "/v1/api/document/change_status"
-  : undefined;
-
-// 解析 form-data
 function parseForm(req: NextApiRequest): Promise<{ fields: formidable.Fields; files: formidable.Files }> {
   return new Promise((resolve, reject) => {
     try {
@@ -40,7 +43,6 @@ function parseForm(req: NextApiRequest): Promise<{ fields: formidable.Fields; fi
   });
 }
 
-// 过滤敏感字段
 function filterFields(fields: formidable.Fields) {
   const filtered: Record<string, any> = {};
   for (const key in fields) {
@@ -50,85 +52,80 @@ function filterFields(fields: formidable.Fields) {
   return filtered;
 }
 
-// 获取字段值（处理数组情况）
 function getFieldValue(field: string | string[] | undefined): string | undefined {
-  if (Array.isArray(field)) {
-    return field[0];
-  }
+  if (Array.isArray(field)) return field[0];
   return field;
 }
 
-// 禁用文档函数
-async function disableDocument(docId: string): Promise<{ docId: string; success: boolean; error?: string }> {
-  if (!REMOTE_CHANGE_STATUS_URL) {
-    return { docId, success: false, error: "远程状态变更地址未配置" };
-  }
-
-  try {
-    const response = await fetch(REMOTE_CHANGE_STATUS_URL, {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify({
-        doc_id: docId,
-        status: "0",
-      }),
-    });
-
-    if (!response.ok) {
-      const errorText = await response.text();
-      console.error(`禁用文档 ${docId} 失败:`, errorText);
-      return { docId, success: false, error: errorText };
-    }
-
-    console.log(`禁用文档 ${docId} 成功`);
-    return { docId, success: true };
-  } catch (error) {
-    const errorMsg = error instanceof Error ? error.message : String(error);
-    console.error(`禁用文档 ${docId} 异常:`, errorMsg);
-    return { docId, success: false, error: errorMsg };
-  }
+function extractUploadedDocs(output: any): AuditDocument[] {
+  if (!output) return [];
+  const data = Array.isArray(output.data) ? output.data : (output.data ? [output.data] : []);
+  return data
+    .map((d: any) => {
+      const id: string | undefined = d?.id || d?.doc_id;
+      const name: string = d?.name || d?.original_filename || d?.filename || "未命名文件";
+      return id ? { id, name } : null;
+    })
+    .filter((d: AuditDocument | null): d is AuditDocument => d !== null);
 }
 
-// 批量禁用文档（使用 Promise.allSettled）
-async function disableDocuments(docIds: string[]): Promise<{
-  disabledDocIds: string[];
-  failedDocIds: string[];
-  errors: Record<string, string>;
-}> {
-  if (docIds.length === 0) {
-    return { disabledDocIds: [], failedDocIds: [], errors: {} };
-  }
+function mergeDocs(base: AuditDocument[], add: AuditDocument[]): AuditDocument[] {
+  const map = new Map<string, AuditDocument>();
+  for (const d of base) map.set(d.id, d);
+  for (const d of add) map.set(d.id, d);
+  return [...map.values()];
+}
 
-  const results = await Promise.allSettled(
-    docIds.map((docId) => disableDocument(docId)),
-  );
+// 已发布 KB：把新上传文档登记进审核流。合并到现有 PENDING，否则新建。
+async function recordUploadAudit(
+  em: EntityManager,
+  knowledgeBase: KnowledgeBase,
+  applicantId: number,
+  uploadedDocs: AuditDocument[],
+): Promise<number | undefined> {
+  if (uploadedDocs.length === 0) return undefined;
 
-  const disabledDocIds: string[] = [];
-  const failedDocIds: string[] = [];
-  const errors: Record<string, string> = {};
+  const publishedSnap: AuditSnapshot | null = parseSnapshot(knowledgeBase.publishedSnapshot);
+  const baselineDocs = publishedSnap?.documents ?? [];
 
-  results.forEach((result, index) => {
-    const docId = docIds[index];
-
-    if (result.status === "fulfilled") {
-      if (result.value.success) {
-        disabledDocIds.push(docId);
-      } else {
-        failedDocIds.push(docId);
-        if (result.value.error) {
-          errors[docId] = result.value.error;
-        }
-      }
-    } else {
-      // Promise rejected
-      failedDocIds.push(docId);
-      errors[docId] = result.reason?.message || "未知错误";
-    }
+  const existing = await em.findOne(KnowledgeBaseAudit, {
+    knowledgeBaseId: knowledgeBase.id,
+    status: AuditStatus.PENDING,
   });
 
-  return { disabledDocIds, failedDocIds, errors };
+  const names = uploadedDocs.map((d) => d.name).join("、");
+
+  if (existing) {
+    const existingAfter = parseSnapshot(existing.afterSnapshot)
+      ?? publishedSnap
+      ?? { documents: baselineDocs };
+    const merged = mergeDocs(existingAfter.documents ?? baselineDocs, uploadedDocs);
+    existing.afterSnapshot = serializeSnapshot({ ...existingAfter, documents: merged });
+    existing.updateTime = new Date();
+    existing.remark = (existing.remark ?? "")
+      + (existing.remark ? "；" : "")
+      + `新增文件：${names}`;
+    await em.persistAndFlush(existing);
+    return existing.id;
+  }
+
+  const beforeSnap: AuditSnapshot = publishedSnap ?? { documents: baselineDocs };
+  const afterSnap: AuditSnapshot = {
+    ...beforeSnap,
+    documents: mergeDocs(baselineDocs, uploadedDocs),
+  };
+
+  const audit = new KnowledgeBaseAudit({
+    knowledgeBaseId: knowledgeBase.id,
+    applicantId,
+    status: AuditStatus.PENDING,
+    remark: `新增数据集文件：${names}`,
+    triggerReason: AuditTriggerReason.UPDATE,
+    beforeSnapshot: serializeSnapshot(beforeSnap),
+    afterSnapshot: serializeSnapshot(afterSnap),
+  });
+  await em.persistAndFlush(audit);
+  return audit.id;
 }
 
 export default async function handler(req: NextApiRequest, res: NextApiResponse) {
@@ -146,10 +143,8 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
     return;
   }
 
-  // 1. Token 验证
   const auth = await requireAuth(req, res);
   if (!auth) return;
-
   const { user, userId } = auth;
 
   let files: formidable.Files = {};
@@ -157,56 +152,30 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
   let auditId: number | undefined;
 
   try {
-    // 2. 解析 form-data
     const { fields, files: parsedFiles } = await parseForm(req);
     files = parsedFiles;
 
-    // 3. 检查是否需要审核（公开且已发布的智能体）
+    // 审核闸口：仅已发布的 KB 走数据集审核；草稿态自由编辑；封禁拒收。
     const kbId = getFieldValue(fields.kb_id);
-
+    let knowledgeBase: KnowledgeBase | null = null;
     if (kbId) {
-      const knowledgeBase = await em.findOne(KnowledgeBase, { knowledgeBaseId: kbId });
-
+      knowledgeBase = await em.findOne(KnowledgeBase, { knowledgeBaseId: kbId });
       if (knowledgeBase) {
-        const isPublic = knowledgeBase.permission === "public";
-
-        if (isPublic) {
-          // 获取上传的文件名
-          const uploadedFileNames: string[] = [];
-          for (const key in files) {
-            const fileArr = Array.isArray(files[key]) ? files[key] : [files[key]];
-            for (const file of fileArr) {
-              if (file?.originalFilename) {
-                uploadedFileNames.push(file.originalFilename);
-              }
-            }
-          }
-
-          // 创建审核记录
-          const newAudit = new KnowledgeBaseAudit({
-            knowledgeBaseId: knowledgeBase.id,
-            applicantId: userId,
-            status: AuditStatus.PENDING,
-            remark: `公开智能体上传新文件：${uploadedFileNames.join("、") || "未知文件"}`,
-          });
-
-          await em.persistAndFlush(newAudit);
-
+        if (knowledgeBase.publishStatus === PublishStatus.BANNED) {
+          res.status(403).json({ error: "该智能体已被永久封禁，无法上传文件" });
+          return;
+        }
+        if (knowledgeBase.publishStatus === PublishStatus.PUBLISHED) {
           needAudit = true;
-          auditId = newAudit.id;
         }
       }
     }
 
-    // 4. 构造 form-data
     const formData = new FormData();
     for (const key in fields) {
       const val = fields[key];
-      if (Array.isArray(val)) {
-        val.forEach((v) => formData.append(key, v));
-      } else if (val !== undefined) {
-        formData.append(key, val as string);
-      }
+      if (Array.isArray(val)) val.forEach((v) => formData.append(key, v));
+      else if (val !== undefined) formData.append(key, val as string);
     }
     for (const key in files) {
       const fileArr = Array.isArray(files[key]) ? files[key] : [files[key]];
@@ -220,7 +189,6 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
       }
     }
 
-    // 5. 代理上传
     const controller = new AbortController();
     const timeout = setTimeout(() => controller.abort(), 60_000);
     let response;
@@ -235,42 +203,39 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
       clearTimeout(timeout);
     }
 
-    // 6. 处理响应
     const contentType = response.headers.get("content-type") || "";
     if (contentType.includes("application/json")) {
       const output = await response.json();
+      const ragflowOk = (output)?.retcode === undefined || (output).retcode === 0;
 
-      // 7. 如果需要审核，批量禁用上传的文档
-      let disableResult =
-      { disabledDocIds: [] as string[], failedDocIds: [] as string[], errors: {} as Record<string, string> };
+      let disabled: string[] = [];
+      let disableFailed: string[] = [];
 
-      if (needAudit && output.data) {
-        // 获取上传成功的文档ID列表
-        const uploadedDocs = Array.isArray(output.data) ? output.data : [output.data];
-        const docIds = uploadedDocs
-          .map((doc: any) => doc?.id || doc?.doc_id)
-          .filter((id: any): id is string => !!id);
-
-        // 并行禁用所有文档
-        disableResult = await disableDocuments(docIds);
-
-        // 记录禁用结果
-        if (disableResult.failedDocIds.length > 0) {
-          console.warn(`部分文档禁用失败: ${disableResult.failedDocIds.join(", ")}`);
+      if (needAudit && knowledgeBase && ragflowOk) {
+        const uploadedDocs = extractUploadedDocs(output);
+        if (uploadedDocs.length > 0) {
+          // 1. 先在 RAGFlow 上禁用，确保端用户不会看到未审核的文件
+          const disableResult = await batchOp(uploadedDocs.map((d) => d.id), disableDocument);
+          disabled = disableResult.ok;
+          disableFailed = disableResult.failed;
+          if (disableFailed.length > 0) {
+            console.warn(`部分新上传文档禁用失败: ${disableFailed.join(", ")}`);
+          }
+          // 2. 再登记/合并审核行
+          auditId = await recordUploadAudit(em, knowledgeBase, userId, uploadedDocs);
         }
       }
 
-      // 添加审核信息到响应
       res.status(response.status).json({
         ...output,
         needAudit,
         auditId,
-        disabledDocIds: disableResult.disabledDocIds,
-        failedDocIds: disableResult.failedDocIds,
+        disabledDocIds: disabled,
+        failedDocIds: disableFailed,
         auditMessage: needAudit
-          ? disableResult.failedDocIds.length > 0
-            ? `文件上传成功，已提交审核申请。${disableResult.disabledDocIds.length}个文档已禁用，${disableResult.failedDocIds.length}个文档禁用失败`
-            : "文件上传成功，已提交审核申请，文档已暂时禁用，待审核通过后启用"
+          ? disableFailed.length > 0
+            ? `文件上传成功，已提交审核。${disabled.length} 个文档已暂时禁用，${disableFailed.length} 个禁用失败，请联系管理员排查`
+            : "文件上传成功，已提交审核，文档暂时禁用，待审核通过后启用"
           : undefined,
       });
     } else {
@@ -281,7 +246,6 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
       res.end(buffer);
     }
 
-    // 8. 记录操作日志
     const durationMs = Date.now() - start;
     const operationLog = new OperationLog({
       path: "智能体上传文件",
@@ -299,7 +263,6 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
       timestamp: new Date(),
     });
     await em.persistAndFlush(operationLog);
-
   } catch (error: any) {
     const durationMs = Date.now() - start;
     const status = error.message?.includes("formidable")
@@ -329,4 +292,3 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
     res.status(status).json({ error: error.message || "服务异常" });
   }
 }
-

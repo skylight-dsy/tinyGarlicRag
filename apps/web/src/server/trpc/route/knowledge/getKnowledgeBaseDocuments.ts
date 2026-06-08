@@ -4,6 +4,7 @@ import fetch from "node-fetch";
 import { KnowledgeBase } from "src/server/db/entities/knowledgeBase";
 import { User } from "src/server/db/entities/user";
 import { libraryAdminAuthProcedure } from "src/server/trpc/procedure/base";
+import { getPendingAuditAddedDocIds } from "src/server/utils/pendingDocumentAudit";
 import { ParserIdType } from "src/types/Files";
 import { forkEntityManager } from "src/utils/getOrm";
 import { z } from "zod";
@@ -124,12 +125,19 @@ export const getKnowledgeBaseDocuments = libraryAdminAuthProcedure
       throw new TRPCError({ code: "NOT_FOUND", message: "智能体未找到" });
     }
     const knowledgeBaseID = knowledgeBase.knowledgeBaseId;
+    const pendingAuditDocIds = await getPendingAuditAddedDocIds(em, knowledgeBase.id);
 
     try {
       // ✅ 判断是否有搜索关键词
       if (input.query && input.query.trim() !== "") {
         // 调用搜索接口
-        return await handleSearchDocuments(knowledgeBaseID, input.query, input.page, input.page_size);
+        return await handleSearchDocuments(
+          knowledgeBaseID,
+          input.query,
+          input.page,
+          input.page_size,
+          pendingAuditDocIds,
+        );
       }
 
       // 否则调用列表接口
@@ -140,6 +148,7 @@ export const getKnowledgeBaseDocuments = libraryAdminAuthProcedure
         input.page_size,
         input.orderby,
         input.desc,
+        pendingAuditDocIds,
       );
     } catch (error) {
       throw new TRPCError({
@@ -155,6 +164,7 @@ async function handleSearchDocuments(
   query: string,
   page: number,
   pageSize: number,
+  pendingAuditDocIds: Set<string>,
 ) {
   const url = new URL(SEARCH_DOCS_URL);
   url.searchParams.append("kb_id", knowledgeBaseID);
@@ -199,7 +209,10 @@ async function handleSearchDocuments(
 
   const startIndex = (page - 1) * pageSize;
   const endIndex = startIndex + pageSize;
-  const paginatedDocs = docs.slice(startIndex, endIndex);
+  const paginatedDocs = docs.slice(startIndex, endIndex).map((doc) => ({
+    ...doc,
+    isPendingAudit: pendingAuditDocIds.has(doc.id),
+  }));
 
   return {
     status: "success",
@@ -224,6 +237,7 @@ async function handleListDocuments(
   pageSize: number,
   orderby: string,
   desc: boolean,
+  pendingAuditDocIds: Set<string>,
 ) {
   // 先调用 /document/list 拿到真实总数与当前页文档。
   // 不再用 count_status 的 parsed+unparsed 作为 total —— 该接口对部分文档
@@ -265,7 +279,6 @@ async function handleListDocuments(
   const totalPages = Math.ceil(totalDocs / pageSize);
 
   // count_status 仅用于解析进度展示，调用失败也不影响主流程
-  let parsed = 0;
   let unparsed = 0;
   try {
     const countUrl = new URL(COUNT_STATUS_URL);
@@ -280,7 +293,6 @@ async function handleListDocuments(
 
     if (countResponse.ok) {
       const countData = (await countResponse.json()) as CountStatusResponse;
-      parsed = countData.data?.parsed ?? 0;
       unparsed = countData.data?.unparsed ?? 0;
     }
   } catch {
@@ -297,7 +309,10 @@ async function handleListDocuments(
 
   return {
     status: "success",
-    data: data.data.docs,
+    data: data.data.docs.map((doc) => ({
+      ...doc,
+      isPendingAudit: pendingAuditDocIds.has(doc.id),
+    })),
     total: totalDocs,
     page,
     pageSize,

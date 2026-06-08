@@ -1,9 +1,11 @@
 import { SafetyOutlined } from "@ant-design/icons";
-import { Alert, Layout, message, Modal, Radio, Space, Typography } from "antd";
+import { Alert, Layout, message, Modal, Radio, Space, Tag, Typography } from "antd";
 import { useState } from "react";
 import { DEFAULT_PRIMARY_COLOR } from "src/app/clientLayout";
 import { trpc } from "src/server/trpc/api";
 import styled from "styled-components";
+
+import { PublishStatus, publishStatusConfig } from "../../types";
 
 const { Content } = Layout;
 const { Link } = Typography;
@@ -53,21 +55,35 @@ const PublishKnowledge: React.FC<PublishKnowledgeProps> = ({ knowledgeBaseId, se
     },
   );
 
-  // 发布/取消发布
-  const togglePublishMutation = trpc.knowledge.togglePublishKnowledgeBase.useMutation();
+  // 新：基于 publishStatus 的下架/重发（不走审核）
+  const setPublishStatusMutation = trpc.knowledge.setPublishStatus.useMutation();
+  // 首次发布需要走审核 - 调 submitAudit
+  const submitAuditMutation = trpc.audit.submitAudit.useMutation();
+
+  const publishStatus = (data?.publishStatus as PublishStatus | undefined) ?? PublishStatus.DRAFT;
+  const isPublished = publishStatus === PublishStatus.PUBLISHED;
+  const isTakedown = publishStatus === PublishStatus.TAKEDOWN;
+  const isBanned = publishStatus === PublishStatus.BANNED;
+  const isLocked = isTakedown || isBanned;
+  const statusInfo = publishStatusConfig[publishStatus];
 
   // 处理发布/取消发布
   const handleTogglePublish = async () => {
     if (!data) return;
+    if (isLocked) {
+      message.warning(isBanned
+        ? "该智能体已被永久封禁，无法操作"
+        : "该智能体已被管理员强制下架，请联系管理员恢复或修改后重新提交审核");
+      return;
+    }
 
-    // 如果是取消发布，直接执行
-    if (data.isPublished) {
+    if (isPublished) {
       try {
-        await togglePublishMutation.mutateAsync({
+        await setPublishStatusMutation.mutateAsync({
           knowledgeBaseId,
-          isPublished: false,
+          publishStatus: "draft",
         });
-        message.success("智能体已取消发布！");
+        message.success("智能体已下架！");
         refetch();
       } catch (error: unknown) {
         const err = error as Error;
@@ -76,25 +92,21 @@ const PublishKnowledge: React.FC<PublishKnowledgeProps> = ({ knowledgeBaseId, se
       return;
     }
 
-    // 如果是发布，先调用接口检查是否需要审核
+    // 切到 published：先试 setPublishStatus（曾审核通过 → 直接生效）；失败提示提交审核
     try {
-      const result = await togglePublishMutation.mutateAsync({
+      await setPublishStatusMutation.mutateAsync({
         knowledgeBaseId,
-        isPublished: true,
+        publishStatus: "published",
       });
-
-      // 检查返回结果是否需要审核
-      if (result.needAudit) {
-        // 需要审核，显示审核弹窗
-        setAuditModalVisible(true);
-      } else {
-        // 不需要审核，直接发布成功
-        message.success("智能体已发布！");
-        refetch();
-      }
+      message.success("智能体已发布！");
+      refetch();
     } catch (error: unknown) {
       const err = error as Error;
-      message.error(err?.message || "操作失败，请重试");
+      if ((err?.message || "").includes("首次发布")) {
+        setAuditModalVisible(true);
+      } else {
+        message.error(err?.message || "操作失败，请重试");
+      }
     }
   };
 
@@ -105,20 +117,48 @@ const PublishKnowledge: React.FC<PublishKnowledgeProps> = ({ knowledgeBaseId, se
   };
 
   // 确认提交审核
-  const handleSubmitAudit = () => {
-    message.success("审核申请已提交，请等待管理员审核");
-    setAuditModalVisible(false);
-    refetch();
+  const handleSubmitAudit = async () => {
+    try {
+      await submitAuditMutation.mutateAsync({ knowledgeBaseId });
+      message.success("审核申请已提交，请等待管理员审核");
+      setAuditModalVisible(false);
+      refetch();
+    } catch (error: unknown) {
+      const err = error as Error;
+      message.error(err?.message || "提交审核失败");
+    }
   };
 
   return (
     <Layout style={{ maxWidth: "900px", margin: "0 auto", background: "transparent" }}>
-      <h2 style={{ marginBottom: 24 }}>发布</h2>
+      <h2 style={{ marginBottom: 24 }}>
+        发布
+        {statusInfo && (
+          <Tag
+            color={statusInfo.color}
+            style={{ marginLeft: 12, fontSize: 13, padding: "0 8px" }}
+          >
+            {statusInfo.text}
+          </Tag>
+        )}
+      </h2>
+      {isLocked && (
+        <Alert
+          type={isBanned ? "warning" : "warning"}
+          showIcon
+          message={isBanned ? "该智能体已被永久封禁，发布开关已锁定" : "该智能体已被管理员强制下架，发布开关已锁定"}
+          description={isBanned
+            ? "封禁为终态，不可恢复。"
+            : "可按下架原因修改内容后提交审核，通过后将自动恢复发布。"}
+          style={{ marginBottom: 16 }}
+        />
+      )}
       <Content>
         <Radio.Group
           style={{ width: "100%" }}
-          value={data?.isPublished}
+          value={isPublished}
           onChange={handleTogglePublish}
+          disabled={isLocked}
         >
           <Space style={{ width: "100%" }} direction="vertical" size="large">
             <Radio.Button style={{ width: "100%", height: "100%" }} value={false}>
@@ -144,16 +184,16 @@ const PublishKnowledge: React.FC<PublishKnowledgeProps> = ({ knowledgeBaseId, se
 
         <InfoContainer>
           <strong style={{ width: "100%" }}>
-            {data?.isPublished ? "使用权限调整" : "智能体处于未发布状态"}
+            {isPublished ? "使用权限调整" : "智能体处于未发布状态"}
           </strong>
           <div>
             <p>
-              {data?.isPublished
+              {isPublished
                 ? "目前已经发布了该智能体，平台上具有使用权限的用户将能使用该智能体"
                 : "当前智能体未被发布，平台用户无法使用该智能体"}
             </p>
             <p style={{ marginTop: 8 }}>
-              {data?.isPublished ? (
+              {isPublished ? (
                 <>
                   如果希望调整用户的使用权限，前往
                   <Link onClick={() => setActiveTab("permission")}>智能体权限配置</Link>

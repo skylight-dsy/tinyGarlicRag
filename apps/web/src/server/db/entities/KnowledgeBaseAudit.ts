@@ -12,6 +12,12 @@ export enum AuditStatus {
   CANCELLED = "cancelled",
 }
 
+export enum AuditTriggerReason {
+  CREATE = "create", // 首次创建提交
+  UPDATE = "update", // 已发布后再次修改
+  ADMIN_EDIT = "admin_edit", // 系统管理员代提编辑（自动通过）
+}
+
 export class KnowledgeBaseAudit {
   id!: number;
   knowledgeBaseId!: number;
@@ -24,6 +30,10 @@ export class KnowledgeBaseAudit {
   auditTime?: Date;
   rejectReason?: string;
   remark?: string;
+  triggerReason: AuditTriggerReason;
+  beforeSnapshot?: string; // 审核字段在提交时的上一已批准快照（create 时 null）
+  afterSnapshot?: string; // 审核字段在提交时的最新值
+  editedAfterSnapshot?: string; // 系统管理员在审核详情页内联编辑后的快照
   createTime?: Date;
   updateTime?: Date;
 
@@ -35,6 +45,10 @@ export class KnowledgeBaseAudit {
     auditTime?: Date;
     rejectReason?: string;
     remark?: string;
+    triggerReason?: AuditTriggerReason;
+    beforeSnapshot?: string;
+    afterSnapshot?: string;
+    editedAfterSnapshot?: string;
     createTime?: Date;
     updateTime?: Date;
   }) {
@@ -45,6 +59,10 @@ export class KnowledgeBaseAudit {
     this.auditTime = init.auditTime;
     this.rejectReason = init.rejectReason;
     this.remark = init.remark;
+    this.triggerReason = init.triggerReason ?? AuditTriggerReason.UPDATE;
+    this.beforeSnapshot = init.beforeSnapshot;
+    this.afterSnapshot = init.afterSnapshot;
+    this.editedAfterSnapshot = init.editedAfterSnapshot;
     this.createTime = init.createTime || new Date();
     this.updateTime = init.updateTime || new Date();
   }
@@ -87,6 +105,30 @@ export const knowledgeBaseAuditEntitySchema = new EntitySchema<KnowledgeBaseAudi
     auditTime: { type: "Date", columnType: DATETIME_TYPE, nullable: true },
     rejectReason: { type: "string", nullable: true, length: 500 },
     remark: { type: "string", nullable: true, length: 500 },
+    triggerReason: {
+      type: "string",
+      default: AuditTriggerReason.UPDATE,
+      length: 32,
+      fieldName: "trigger_reason",
+    },
+    beforeSnapshot: {
+      type: "string",
+      nullable: true,
+      columnType: "text",
+      fieldName: "before_snapshot",
+    },
+    afterSnapshot: {
+      type: "string",
+      nullable: true,
+      columnType: "text",
+      fieldName: "after_snapshot",
+    },
+    editedAfterSnapshot: {
+      type: "string",
+      nullable: true,
+      columnType: "text",
+      fieldName: "edited_after_snapshot",
+    },
     createTime: { type: "Date", columnType: DATETIME_TYPE, defaultRaw: CURRENT_TIMESTAMP },
     updateTime: {
       type: "Date",

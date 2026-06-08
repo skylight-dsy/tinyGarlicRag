@@ -13,6 +13,7 @@ interface KnowledgeSidebarProps {
   onTabChange: (tab: string) => void;
   disabledTabs?: string[];
   headerHeight?: number;
+  showPlatformAdmin?: boolean;
 }
 
 export const KnowledgeSidebar: React.FC<KnowledgeSidebarProps> = ({
@@ -21,8 +22,9 @@ export const KnowledgeSidebar: React.FC<KnowledgeSidebarProps> = ({
   onTabChange,
   disabledTabs = [],
   headerHeight = 64,
+  showPlatformAdmin = false,
 }) => {
-  const [openKeys, setOpenKeys] = useState<string[]>(["1", "2", "3"]);
+  const [openKeys, setOpenKeys] = useState<string[]>(["1", "2", "3", "4"]);
 
   const menuItems = [
     {
@@ -51,6 +53,13 @@ export const KnowledgeSidebar: React.FC<KnowledgeSidebarProps> = ({
         { key: "delete", label: "删除智能体" },
       ],
     },
+    ...(showPlatformAdmin ? [{
+      key: "4",
+      title: "平台管理",
+      children: [
+        { key: "platform", label: "下架 / 封禁" },
+      ],
+    }] : []),
   ];
 
   const handleOpenChange = (keys: string[]) => {

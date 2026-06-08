@@ -86,6 +86,7 @@ export const getAuditList = adminAuthProcedure
           } : null,
         } : null,
         status: audit.status,
+        triggerReason: audit.triggerReason,
         createTime: audit.createTime ?? null,
         auditTime: audit.auditTime ?? null,
         rejectReason: audit.rejectReason ?? null,

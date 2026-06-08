@@ -26,6 +26,7 @@ export const useConfigForm = (id: string, name: string, form: FormInstance) => {
   const [randomSeed, setRandomSeed] = useState(0);
   const [knowledgeBaseData, setKnowledgeBaseData] = useState<KnowledgeBaseData | null>(null);
 
+  const utils = trpc.useUtils();
   const updateKnowledgeBase = trpc.knowledge.updateKnowledgeBase.useMutation();
   const createOrUpdateLLM = trpc.knowledge.createOrUpdateLLM.useMutation();
 
@@ -58,7 +59,8 @@ export const useConfigForm = (id: string, name: string, form: FormInstance) => {
         if (data?.data?.[0]) {
           const kbData = data.data[0];
 
-          // 设置智能体数据
+          // 设置智能体数据（仅用于 isPublished / banner 等元信息展示，
+          // 表单字段值统一以 getLLMSettings 为唯一来源，避免 race 覆盖 pending overlay）
           setKnowledgeBaseData({
             id: kbData.id,
             name: kbData.name,
@@ -67,26 +69,6 @@ export const useConfigForm = (id: string, name: string, form: FormInstance) => {
             permission: kbData.permission || "me",
             isPublished: kbData.isPublished ?? false,
           });
-
-          // 处理 coverImage，确保是 string 类型
-          const avatar = kbData.coverImage ?? "";
-          const description = kbData.description ?? "";
-
-          // 更新表单值
-          if (avatar) {
-            form.setFieldsValue({ avatar });
-          }
-          if (description) {
-            form.setFieldValue("description", description);
-          }
-
-          // 更新 formInitialValues
-          setFormInitialValues((prev) => ({
-            ...prev,
-            avatar,
-            description,
-            name: kbData.name || prev.name,
-          }));
         }
       },
     },
@@ -155,6 +137,13 @@ export const useConfigForm = (id: string, name: string, form: FormInstance) => {
       description: values.description || "",
       avatar: values.avatar || "",
     }));
+
+    // 已发布 + 作者编辑场景下，审核字段被延后到 pending 审核；
+    // 失效相关查询，让 getLLMSettings 重新拉取并基于 pending overlay 渲染最新草稿。
+    await Promise.all([
+      utils.knowledge.getLLMSettings.invalidate({ knowledgeBaseId: Number(knowledgeBaseId) }),
+      utils.knowledge.getKnowledgeBases.invalidate(Number(knowledgeBaseId)),
+    ]);
 
     // 返回更新结果
     return {

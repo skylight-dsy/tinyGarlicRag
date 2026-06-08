@@ -1,8 +1,11 @@
 import { EntityManager } from "@mikro-orm/core";
 import { TRPCError } from "@trpc/server";
-import { KnowledgeBase } from "src/server/db/entities/knowledgeBase";
+import { KnowledgeBase, PublishStatus } from "src/server/db/entities/knowledgeBase";
+import { AuditStatus, KnowledgeBaseAudit } from "src/server/db/entities/KnowledgeBaseAudit";
 import { KnowledgeBaseLLM } from "src/server/db/entities/knowledgeBaseLLM";
+import { Role } from "src/server/db/entities/user";
 import { libraryAdminAuthProcedure } from "src/server/trpc/procedure/base";
+import { parseSnapshot } from "src/server/utils/auditFields";
 import { forkEntityManager } from "src/utils/getOrm";
 import { z } from "zod";
 
@@ -66,7 +69,7 @@ export const getLLMSettings = libraryAdminAuthProcedure
   })
   .input(GetLLMSettingsSchema)
   .output(LLMSettingsSchema)
-  .query(async ({ input }) => {
+  .query(async ({ input, ctx: { user } }) => {
     const em: EntityManager = await forkEntityManager();
 
     // 查询对应智能体的 LLM 设置
@@ -95,11 +98,36 @@ export const getLLMSettings = libraryAdminAuthProcedure
       });
     }
 
+    // 已发布 + 作者/管理员 视图：若存在 pending 审核，则用其 afterSnapshot 覆盖审核字段，
+    // 让编辑表单展示「作者最近一次提交」的草稿，而不是已发布的旧值。
+    // 否则在保存后回到表单只能看到旧值（审核字段被延后到通过时才落库）。
+    const isAuthor = knowledgeBase.userId === user.id;
+    const isAdmin = user.role === Role.ADMIN;
+    let pendingSnap: ReturnType<typeof parseSnapshot> = null;
+    if ((isAuthor || isAdmin) && knowledgeBase.publishStatus === PublishStatus.PUBLISHED) {
+      const pending = await em.findOne(
+        KnowledgeBaseAudit,
+        { knowledgeBaseId: knowledgeBase.id, status: AuditStatus.PENDING },
+        { orderBy: { createTime: "DESC" } },
+      );
+      if (pending) {
+        pendingSnap = parseSnapshot(pending.editedAfterSnapshot ?? pending.afterSnapshot);
+      }
+    }
+
+    const overlayedName = pendingSnap?.name ?? knowledgeBase.name;
+    const overlayedDescription = pendingSnap?.description ?? knowledgeBase.description ?? "";
+    const overlayedAvatar = pendingSnap?.coverImage ?? knowledgeBase.coverImage ?? "";
+    const overlayedPermission = pendingSnap?.permission ?? llmSettings.permission ?? "";
+    const overlayedSystemPrompt = pendingSnap?.systemPrompt ?? llmSettings.systemPrompt ?? "";
+    const overlayedPrologue = pendingSnap?.prologue ?? llmSettings.prologue ?? "";
+    const overlayedEmptyResponse = pendingSnap?.emptyResponse ?? llmSettings.emptyResponse ?? "";
+
     // 保证所有字段都有默认值
     return {
-      avatar: knowledgeBase.coverImage ?? "",
-      name: knowledgeBase.name,
-      description: knowledgeBase.description ?? "",
+      avatar: overlayedAvatar,
+      name: overlayedName,
+      description: overlayedDescription,
       id: llmSettings.id,
       llmId: llmSettings.llmId ?? "",
       llmSetting: {
@@ -112,9 +140,9 @@ export const getLLMSettings = libraryAdminAuthProcedure
 
       quote: llmSettings.quote ?? false,
       selfRag: llmSettings.selfRag ?? true,
-      systemPrompt: llmSettings.systemPrompt ?? "",
-      prologue: llmSettings.prologue ?? "",
-      emptyResponse: llmSettings.emptyResponse ?? "",
+      systemPrompt: overlayedSystemPrompt,
+      prologue: overlayedPrologue,
+      emptyResponse: overlayedEmptyResponse,
       parameters: llmSettings.parameters ?? [],
       topN: llmSettings.topN ?? 0,
       topK: llmSettings.topK ?? 0,
@@ -131,6 +159,6 @@ export const getLLMSettings = libraryAdminAuthProcedure
       randomSeed: llmSettings.randomSeed ?? 0,
       embedModel: llmSettings.embedModel ?? "",
       parserId: llmSettings.parserId ?? "",
-      permission: llmSettings.permission ?? "",
+      permission: overlayedPermission,
     };
   });

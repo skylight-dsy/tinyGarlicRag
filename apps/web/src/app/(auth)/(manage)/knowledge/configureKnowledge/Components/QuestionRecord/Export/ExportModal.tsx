@@ -85,6 +85,7 @@ async function generateExcelFile(data: QuestionTableItem[], _fileName: string) {
       ? item.createTime
       : item.createTime?.toLocaleString(),
     状态: item.status,
+    来源: item.source,
     问题ID: item.questionId,
   }));
   const workbook = new ExcelJS.Workbook();

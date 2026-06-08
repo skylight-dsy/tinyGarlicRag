@@ -171,3 +171,91 @@ export const DetailValue = styled.span`
   flex: 1;
   word-break: break-word;
 `;
+
+// ========== 审核列表新版样式（行式列表，匹配设计稿）==========
+
+export const AuditListRow = styled.div`
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 16px 20px;
+  background: #fff;
+  border: 1px solid #f0f0f0;
+  border-radius: 8px;
+  margin-bottom: 12px;
+  cursor: pointer;
+  transition: box-shadow 0.2s, border-color 0.2s;
+
+  &:hover {
+    border-color: #d9d9d9;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
+  }
+`;
+
+export const AuditListIcon = styled.div`
+  width: 40px;
+  height: 40px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 8px;
+  background: #f5f7fb;
+  color: #4a78ff;
+  font-size: 20px;
+  flex-shrink: 0;
+`;
+
+export const AuditListTextCol = styled.div`
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+`;
+
+export const AuditListTitle = styled.div`
+  display: flex;
+  align-items: center;
+  font-size: 15px;
+  font-weight: 500;
+  color: #1f1f1f;
+  line-height: 1.4;
+
+  & > span:first-child {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    max-width: 360px;
+  }
+`;
+
+export const AuditListTriggerSuffix = styled.span`
+  margin-left: 8px;
+  color: #8c8c8c;
+  font-weight: 400;
+  font-size: 13px;
+`;
+
+export const AuditListMeta = styled.div`
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  color: #8c8c8c;
+
+  span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+`;
+
+export const AuditListStatus = styled.span<{ color: string }>`
+  flex-shrink: 0;
+  font-size: 14px;
+  font-weight: 500;
+  color: ${(props) => props.color};
+  padding: 4px 12px;
+  border-radius: 4px;
+  background: ${(props) => props.color}14;
+`;

@@ -1,9 +1,12 @@
 import { EntityManager } from "@mikro-orm/core";
 import { TRPCError } from "@trpc/server";
 import { KnowledgeBase } from "src/server/db/entities/knowledgeBase";
-import { AuditStatus, KnowledgeBaseAudit } from "src/server/db/entities/KnowledgeBaseAudit";
+import { AuditStatus, AuditTriggerReason, KnowledgeBaseAudit } from "src/server/db/entities/KnowledgeBaseAudit";
+import { KnowledgeBaseLLM } from "src/server/db/entities/knowledgeBaseLLM";
 import { User } from "src/server/db/entities/user";
 import { libraryAdminAuthProcedure } from "src/server/trpc/procedure/base";
+import { buildSnapshot, parseSnapshot, serializeSnapshot } from "src/server/utils/auditFields";
+import { fetchKbDocuments } from "src/server/utils/fetchKbDocuments";
 import { forkEntityManager } from "src/utils/getOrm";
 import { z } from "zod";
 
@@ -83,11 +86,23 @@ export const togglePublishKnowledgeBase = libraryAdminAuthProcedure
         }
 
         // 没有审核记录 或 审核被拒绝/取消，需要创建新的审核申请
+        // 完整捕获 before/after 快照供审核 diff 使用
+        const llm = await em.findOne(KnowledgeBaseLLM, { knowledgeBase });
+        const beforeSnap = parseSnapshot(knowledgeBase.publishedSnapshot);
+        const currentDocs = await fetchKbDocuments(knowledgeBase.knowledgeBaseId);
+        const afterSnap = buildSnapshot(knowledgeBase, llm ?? undefined, currentDocs ?? undefined);
+        const triggerReason = beforeSnap === null
+          ? AuditTriggerReason.CREATE
+          : AuditTriggerReason.UPDATE;
+
         const newAudit = new KnowledgeBaseAudit({
           knowledgeBaseId: knowledgeBase.id,
           applicantId: foundUser.id,
           status: AuditStatus.PENDING,
           remark: `申请发布公开智能体：${knowledgeBase.name}`,
+          triggerReason,
+          beforeSnapshot: serializeSnapshot(beforeSnap),
+          afterSnapshot: serializeSnapshot(afterSnap),
         });
 
         await em.persistAndFlush(newAudit);

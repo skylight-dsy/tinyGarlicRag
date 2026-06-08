@@ -134,7 +134,7 @@ const ExportBar: React.FC<ExportBarProps> = ({
           createTime: item.createTime,
           status: item.status,
           askCount: 1,
-          source: "mentionedQuestion",
+          source: "noAnswer",
           questionId: item.id,
         }))
         : [];
@@ -173,6 +173,7 @@ const ExportBar: React.FC<ExportBarProps> = ({
       userName: row["用户"] || "",
       answer: row["系统答案"] || "",
       status: row["状态"] || "",
+      source: row["来源"] || "",
       questionId: row["问题ID"] || "",
     };
   }

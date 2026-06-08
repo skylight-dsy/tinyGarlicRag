@@ -617,9 +617,9 @@
                 "    pm.expect(status).to.eql(\"success\");\r",
                 "});\r",
                 "\r",
-                "pm.test(\"Check message is '审核拒绝成功'\", function () {\r",
+                "pm.test(\"Check message is '审核已驳回'\", function () {\r",
                 "    const message = json.message;\r",
-                "    pm.expect(message).to.eql(\"审核拒绝成功，智能体已取消发布\");\r",
+                "    pm.expect(message).to.eql(\"审核已驳回\");\r",
                 "});\r",
                 ""
               ],

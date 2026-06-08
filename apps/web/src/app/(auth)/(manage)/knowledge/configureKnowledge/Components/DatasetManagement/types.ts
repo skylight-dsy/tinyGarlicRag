@@ -3,6 +3,7 @@ export interface DatasetManagementProps {
   id: string;
   remoteId: string;
   name?: string;
+  isActive?: boolean;
 }
 
 export interface PreviewState {

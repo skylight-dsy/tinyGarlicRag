@@ -11,6 +11,7 @@ interface UseDatasetManagementProps {
   pageSize: number;
   searchTerm: string;
   setCurrentPage: (page: number) => void;
+  isActive?: boolean;
 }
 
 export const useDatasetManagement = ({
@@ -19,6 +20,7 @@ export const useDatasetManagement = ({
   pageSize,
   searchTerm,
   setCurrentPage,
+  isActive = true,
 }: UseDatasetManagementProps) => {
   const [autoRefreshEnabled, setAutoRefreshEnabled] = useState(true);
   const [selectedRowKeys, setSelectedRowKeys] = useState<React.Key[]>([]);
@@ -45,10 +47,10 @@ export const useDatasetManagement = ({
     { enabled: !!id },
   );
 
-  // 自动刷新逻辑
+  // 自动刷新逻辑：仅在数据集 tab 被选中时轮询，避免切换到其他 tab 后仍持续请求。
   useEffect(() => {
     let timer: NodeJS.Timeout;
-    if (autoRefreshEnabled) {
+    if (autoRefreshEnabled && isActive) {
       timer = setInterval(() => {
         refetch();
       }, 5000);
@@ -56,7 +58,7 @@ export const useDatasetManagement = ({
     return () => {
       if (timer) clearInterval(timer);
     };
-  }, [autoRefreshEnabled, refetch]);
+  }, [autoRefreshEnabled, isActive, refetch]);
 
   const handleRefresh = () => {
     refetch();
@@ -87,9 +89,19 @@ export const useDatasetManagement = ({
   };
 
   const handleEnableChange = async (docId: string, enabled: boolean) => {
+    const target = (data?.data || []).find((doc: any) => doc.id === docId);
+    if (target?.isPendingAudit) {
+      message.warning("该文件正在审核中，审核通过后将自动启用");
+      return;
+    }
+
     const newStatus = enabled ? "0" : "1";
     try {
-      await changeDocumentStatusMutation.mutateAsync({ doc_id: docId, status: newStatus });
+      await changeDocumentStatusMutation.mutateAsync({
+        doc_id: docId,
+        status: newStatus,
+        kbLocalId: Number(id),
+      });
       message.success(`文档状态已更新为 ${newStatus === "1" ? "启用" : "不启用"}`);
       handleRefresh();
     } catch (error) {
@@ -100,9 +112,18 @@ export const useDatasetManagement = ({
 
   const handleDelete = async (docId: string) => {
     try {
-      await deleteDocumentMutation.mutateAsync({ doc_id: docId });
+      const docName = (data?.data || []).find((doc: any) => doc.id === docId)?.name;
+      const result = await deleteDocumentMutation.mutateAsync({
+        doc_id: docId,
+        kbLocalId: Number(id),
+        docName,
+      });
       handleRefresh();
-      message.success("文件已成功删除");
+      if (result?.needAudit) {
+        message.success("已提交删除审核，待管理员通过后真正删除");
+      } else {
+        message.success("文件已成功删除");
+      }
     } catch (error) {
       const errorMessage = error instanceof Error ? error.message : "未知错误";
       message.error(`删除失败: ${errorMessage}`);

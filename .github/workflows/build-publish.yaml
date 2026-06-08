@@ -35,10 +35,16 @@ jobs:
       - uses: actions/checkout@v5
         with:
           fetch-depth: 0
+          clean: true
           ref: ${{ github.event.pull_request.head.sha || github.sha }}
         env:
           http_proxy: ${{ env.PROXY_URL }}
           https_proxy: ${{ env.PROXY_URL }}
+
+      - name: Clean workspace
+        run: |
+          git reset --hard
+          git clean -fdx
 
       - name: Configure pnpm and npm registry
         run: |

@@ -1,11 +1,12 @@
 import { EntityManager } from "@mikro-orm/core";
 import { ConversationList } from "src/server/db/entities/conversationList";
-import { KnowledgeBase } from "src/server/db/entities/knowledgeBase";
+import { KnowledgeBase, PublishStatus } from "src/server/db/entities/knowledgeBase";
 import { KnowledgeBaseLLM } from "src/server/db/entities/knowledgeBaseLLM";
 import { KnowledgeBaseUserRelation } from "src/server/db/entities/knowledgeBaseUserRelation";
 import { User } from "src/server/db/entities/user";
 import { UserFavoriteKnowledgeBase } from "src/server/db/entities/userFavoriteKnowledgeBase";
 import { authProcedure } from "src/server/trpc/procedure/base";
+import { overlayForEndUser } from "src/server/utils/overlayPublishedSnapshot";
 import { forkEntityManager } from "src/utils/getOrm";
 import { z } from "zod";
 
@@ -59,6 +60,10 @@ export const getUserAccessibleKnowledgeBases = authProcedure
   .query(async ({ ctx: { user } }) => {
     const em: EntityManager = await forkEntityManager();
 
+    // 端用户可见性：publishStatus === PUBLISHED
+    const isPublishedForEnd = (kb: KnowledgeBase) =>
+      kb.publishStatus === PublishStatus.PUBLISHED;
+
     // 1. 获取与当前用户相关的所有 KnowledgeBaseUserRelation 实体
     const userRelations = await em.find(
       KnowledgeBaseUserRelation,
@@ -70,7 +75,7 @@ export const getUserAccessibleKnowledgeBases = authProcedure
     const knowledgeBaseMap = new Map<number, KnowledgeBase>();
     userRelations.forEach((relation) => {
       const kb = relation.knowledgeBase;
-      if (kb.isPublished && !knowledgeBaseMap.has(kb.id)) {
+      if (isPublishedForEnd(kb) && !knowledgeBaseMap.has(kb.id)) {
         knowledgeBaseMap.set(kb.id, kb);
       }
     });
@@ -78,7 +83,7 @@ export const getUserAccessibleKnowledgeBases = authProcedure
     // 3. 获取所有公开知识库
     const publicKnowledgeBases = await em.find(
       KnowledgeBase,
-      { isPublished: true, permission: "public" },
+      { publishStatus: PublishStatus.PUBLISHED, permission: "public" },
     );
     publicKnowledgeBases.forEach((kb) => {
       if (!knowledgeBaseMap.has(kb.id)) {
@@ -132,8 +137,9 @@ export const getUserAccessibleKnowledgeBases = authProcedure
       kbIdToLLM.set(llm.knowledgeBase.id, llm);
     });
 
-    // 8. 组装返回数据
-    const data = Array.from(knowledgeBaseMap.values()).map((kb) => {
+    // 8. 组装返回数据（端用户视角先 overlay publishedSnapshot）
+    const data = Array.from(knowledgeBaseMap.values()).map((kbRaw) => {
+      const kb = overlayForEndUser(kbRaw, { id: user.id, role: user.role });
       const creator = userMap.get(kb.userId);
       const llm = kbIdToLLM.get(kb.id);
       return {

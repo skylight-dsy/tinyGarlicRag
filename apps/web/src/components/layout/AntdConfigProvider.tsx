@@ -1,7 +1,7 @@
 "use client";
 import { App, ConfigProvider, theme } from "antd";
 import zhCNlocale from "antd/locale/zh_CN";
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { ThemeProvider } from "styled-components";
 
 type Props = React.PropsWithChildren<{
@@ -13,17 +13,25 @@ type StyledProps = React.PropsWithChildren<{
   isDark: boolean;
 }>;
 
+const WAVE_CONFIG = { disabled: true };
+
 const StyledComponentsThemeProvider: React.FC<StyledProps> = ({
   children,
   isDark,
 }) => {
   const { token } = theme.useToken();
+  const styledTheme = useMemo(() => ({ token, isDark }), [token, isDark]);
 
-  return <ThemeProvider theme={{ token, isDark }}>{children}</ThemeProvider>;
+  return <ThemeProvider theme={styledTheme}>{children}</ThemeProvider>;
 };
 
 export const AntdConfigProvider: React.FC<Props> = ({ children, color }) => {
   const [dark, _setDark] = useState<boolean>(false);
+
+  const themeConfig = useMemo(
+    () => ({ token: { colorPrimary: color, colorInfo: color } }),
+    [color],
+  );
 
   // 暗黑模式设置，此处预留，暂时不使用
   // 在组件加载时检查暗黑模式的设置
@@ -52,11 +60,8 @@ export const AntdConfigProvider: React.FC<Props> = ({ children, color }) => {
   return (
     <ConfigProvider
       locale={zhCNlocale}
-      theme={{
-        token: { colorPrimary: color, colorInfo: color },
-        // 暗黑模式设置，此处预留，暂时不使用
-        // algorithm: dark ? theme.darkAlgorithm : undefined,
-      }}
+      theme={themeConfig}
+      wave={WAVE_CONFIG}
     >
       <StyledComponentsThemeProvider color={color} isDark={dark}>
         <App>{children}</App>

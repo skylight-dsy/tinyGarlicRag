@@ -4,14 +4,18 @@
 import { Layout } from "antd";
 import { useSearchParams } from "next/navigation";
 import React, { useState } from "react";
+import { Role } from "src/models/user";
+import { trpc } from "src/server/trpc/api";
 
 import HeaderSection from "../newKnowledge/Components/knowledge/HeaderSection/HeaderSection";
+import AuditBanner from "./Components/AuditBanner";
 import ConfigForm from "./Components/ConfigForm/index";
 import KnowledgeDashboard from "./Components/Dashboard";
 import { DatasetManagement } from "./Components/DatasetManagement/index";
 import DeleteManagementPage from "./Components/DeleteManagementPage";
 import { KnowledgeSidebar } from "./Components/KnowledgeSidebar";
 import PermissionManagementPage from "./Components/PermissionMange";
+import PlatformManagement from "./Components/PlatformManagement";
 import PublishKnowledge from "./Components/PublishKnowledge";
 import QuestionRecord from "./Components/QuestionRecord/QuestionRecord";
 import UserSatisfactionStatistics from "./Components/UserSatisfactionStatistics";
@@ -29,6 +33,8 @@ const KnowledgeBaseEditPage: React.FC = () => {
   const initialTab = hasRemoteId ? (searchParams?.get("tab") ?? "dataset") : "permission";
 
   const [activeTab, setActiveTab] = useState(initialTab);
+  const { data: currentUser } = trpc.user.getCurrentUser.useQuery();
+  const isAdmin = currentUser?.role === Role.ADMIN;
 
   const handleTabChange = (tab: string) => {
     // 如果没有remoteId，禁止切换到某些标签页
@@ -46,6 +52,7 @@ const KnowledgeBaseEditPage: React.FC = () => {
             id={id}
             remoteId={remoteId || ""}
             name={name}
+            isActive={activeTab === "dataset"}
           />
         );
 
@@ -103,6 +110,11 @@ const KnowledgeBaseEditPage: React.FC = () => {
           />
         );
 
+      case "platform":
+        return isAdmin
+          ? <PlatformManagement knowledgeBaseId={Number(id)} />
+          : null;
+
       default:
         return (
           <div style={{ padding: "24px", textAlign: "center" }}>
@@ -120,6 +132,7 @@ const KnowledgeBaseEditPage: React.FC = () => {
         activeTab={activeTab}
         onTabChange={handleTabChange}
         disabledTabs={!hasRemoteId ? ["publish", "delete", "dataset", "config", "question"] : []}
+        showPlatformAdmin={isAdmin && hasRemoteId}
       />
 
       <Layout
@@ -144,6 +157,9 @@ const KnowledgeBaseEditPage: React.FC = () => {
             boxShadow: "0 1px 2px rgba(0, 0, 0, 0.05)",
           }}
         >
+          {hasRemoteId && Number.isFinite(Number(id)) && (
+            <AuditBanner knowledgeBaseId={Number(id)} />
+          )}
           {renderContent()}
         </Content>
       </Layout>
