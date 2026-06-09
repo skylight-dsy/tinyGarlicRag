@@ -4,6 +4,7 @@ import { TRPCError } from "@trpc/server";
 import fetch from "node-fetch";
 import { Model } from "src/server/db/entities/model";
 import { User } from "src/server/db/entities/user";
+import { buildChatCompletionBody } from "src/server/modelRequestAdapter";
 import { libraryAdminAuthProcedure } from "src/server/trpc/procedure/base";
 import { decryptApiKey } from "src/utils/encryption";
 import { forkEntityManager } from "src/utils/getOrm";
@@ -39,11 +40,11 @@ export const checkModelHealth = libraryAdminAuthProcedure
           "Content-Type": "application/json",
           Authorization: `Bearer ${apiKey}`,
         },
-        body: JSON.stringify({
+        body: JSON.stringify(buildChatCompletionBody({
           model: model.modelName,
           messages: [{ role: "user", content: "Hello" }],
-          max_tokens: 10,
-        }),
+          maxTokens: 10,
+        })),
       });
 
       const isHealthy = response.ok;

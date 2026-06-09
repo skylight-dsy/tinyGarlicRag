@@ -2,6 +2,7 @@ import { EntityManager } from "@mikro-orm/core";
 import { TRPCError } from "@trpc/server";
 import fetch from "node-fetch";
 import { Model } from "src/server/db/entities/model";
+import { buildChatCompletionBody } from "src/server/modelRequestAdapter";
 import { authProcedure } from "src/server/trpc/procedure/base";
 import { decryptApiKey } from "src/utils/encryption";
 import { forkEntityManager } from "src/utils/getOrm";
@@ -59,13 +60,13 @@ export const editReportText = authProcedure
             "Content-Type": "application/json",
             "Authorization": `Bearer ${apiKey}`,
           },
-          body: JSON.stringify({
+          body: JSON.stringify(buildChatCompletionBody({
             model: model.modelName,
             messages: [{ role: "user", content: `${prompt}\n\n${input.selectedText}` }],
             temperature: 0.7,
-            max_tokens: 2000,
             stream: false,
-          }),
+            maxTokens: 2000,
+          })),
         });
         rawBody = await response.text();
       } catch (err) {

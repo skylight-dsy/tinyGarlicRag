@@ -20,7 +20,7 @@ interface EnableModelSectionProps {
   healthCheckInterval: number | undefined;
   onActivate: () => void;
   onDeactivate: () => void;
-  onRefresh: () => void;
+  onRefresh: () => void | Promise<void>;
 }
 
 export default function EnableModelSection({

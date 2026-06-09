@@ -7,6 +7,7 @@ import { KnowledgeBaseUserRelation } from "src/server/db/entities/knowledgeBaseU
 import { Model } from "src/server/db/entities/model";
 import { ModelUsageLog } from "src/server/db/entities/modelUsageLog";
 import { User } from "src/server/db/entities/user";
+import { buildChatCompletionBody } from "src/server/modelRequestAdapter";
 import { authProcedure } from "src/server/trpc/procedure/base";
 import { decryptApiKey } from "src/utils/encryption";
 import { forkEntityManager } from "src/utils/getOrm";
@@ -163,11 +164,11 @@ ${input.domain ? `领域：${input.domain}` : ""}
           "Content-Type": "application/json",
           "Authorization": `Bearer ${apiKey}`,
         },
-        body: JSON.stringify({
+        body: JSON.stringify(buildChatCompletionBody({
           model: userModel.modelName,
           messages: [{ role: "user", content: reportPrompt }],
           temperature: 0.7,
-        }),
+        })),
       });
 
       if (!response.ok) {

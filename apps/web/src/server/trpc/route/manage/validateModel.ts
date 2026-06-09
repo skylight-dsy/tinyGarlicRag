@@ -2,8 +2,9 @@ import { EntityManager } from "@mikro-orm/core";
 import { TRPCError } from "@trpc/server";
 import { Model } from "src/server/db/entities/model";
 import { User } from "src/server/db/entities/user";
+import { buildChatCompletionBody } from "src/server/modelRequestAdapter";
 import { libraryAdminAuthProcedure } from "src/server/trpc/procedure/base";
-import { encryptApiKey } from "src/utils/encryption";
+import { decryptApiKey, encryptApiKey } from "src/utils/encryption";
 import { forkEntityManager } from "src/utils/getOrm";
 import { z } from "zod";
 
@@ -13,7 +14,7 @@ const validatedApiKeys = new Map<string, string>();
 export const ValidateModelSchema = z.object({
   modelName: z.string().min(1, "模型名称不能为空"),
   apiUrl: z.string().url("API地址格式不正确"),
-  apiKey: z.string().min(1, "API Key不能为空"),
+  apiKey: z.string().optional(),
   modelId: z.number().optional(), // 配置页面需要传入模型ID
 });
 
@@ -35,26 +36,59 @@ export const validateModel = libraryAdminAuthProcedure
   .output(ValidateModelResponseSchema)
   .mutation(async ({ input, ctx: { user } }) => {
     const { modelName, apiUrl, apiKey, modelId } = input;
+    const trimmedApiKey = apiKey?.trim();
+    const shouldReuseSavedApiKey = !trimmedApiKey || trimmedApiKey === "******";
+    let effectiveApiKey = trimmedApiKey;
+    let existingModel: Model | null = null;
 
-    console.log(apiUrl, apiKey, modelName);
     try {
+      if (modelId) {
+        const em: EntityManager = await forkEntityManager();
+        existingModel = await em.findOne(Model, { id: modelId, isDeleted: false });
+
+        if (!existingModel) {
+          throw new TRPCError({ code: "NOT_FOUND", message: "模型未找到" });
+        }
+      }
+
+      if (shouldReuseSavedApiKey) {
+        if (!existingModel?.apiKey) {
+          return {
+            status: "error",
+            message: "请填写 API Key 后再验证",
+          };
+        }
+
+        effectiveApiKey = existingModel.apiKey.includes(":")
+          ? decryptApiKey(existingModel.apiKey)
+          : existingModel.apiKey;
+      }
+
+      if (!effectiveApiKey) {
+        return {
+          status: "error",
+          message: "请填写 API Key 后再验证",
+        };
+      }
+
       const response = await fetch(apiUrl, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
-          "Authorization": `Bearer ${apiKey}`,
+          "Authorization": `Bearer ${effectiveApiKey}`,
         },
-        body: JSON.stringify({
+        body: JSON.stringify(buildChatCompletionBody({
           model: modelName,
           messages: [{
             role: "user",
             content: "hi",
           }],
-        }),
+          maxTokens: 5,
+        })),
       });
 
       if (response.status === 200) {
-        const encryptedKey = encryptApiKey(apiKey);
+        const encryptedKey = encryptApiKey(effectiveApiKey);
         // 验证成功，加密保存API Key
         if (modelId) {
           const em: EntityManager = await forkEntityManager();
@@ -63,9 +97,13 @@ export const validateModel = libraryAdminAuthProcedure
             throw new TRPCError({ code: "NOT_FOUND", message: "用户未找到" });
           }
 
-          const model = await em.findOne(Model, { id: modelId });
+          const model = await em.findOne(Model, { id: modelId, isDeleted: false });
           if (model) {
-            model.apiKey = encryptedKey;
+            if (!shouldReuseSavedApiKey) {
+              model.apiKey = encryptedKey;
+            }
+            model.healthStatus = "healthy";
+            model.lastHealthCheck = new Date();
             await em.flush();
           }
         } else {
@@ -81,7 +119,7 @@ export const validateModel = libraryAdminAuthProcedure
 
         return {
           status: "success",
-          message: "验证成功！模型配置正确",
+          message: modelId ? "验证成功！模型已恢复为可用状态" : "验证成功！模型配置正确",
         };
       } else {
         return {

@@ -4,6 +4,7 @@ import type { NextApiRequest, NextApiResponse } from "next";
 import { Model } from "src/server/db/entities/model";
 import { ModelUsageLog } from "src/server/db/entities/modelUsageLog";
 import { OperationLog } from "src/server/db/entities/operationLog";
+import { buildChatCompletionBody } from "src/server/modelRequestAdapter";
 import { requireAuth } from "src/utils/auth/verifyTokenApi";
 import { decryptApiKey } from "src/utils/encryption";
 import { forkEntityManager } from "src/utils/getOrm";
@@ -195,11 +196,11 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
         ...(systemMessage ? { system: systemMessage.content } : {}),
       };
     } else {
-      requestBody = {
+      requestBody = buildChatCompletionBody({
         messages,
         stream: true,
         model: modelName,
-      };
+      });
     }
 
     // 鉴权头统一使用 Bearer Token，消息体格式通过 URL 区分

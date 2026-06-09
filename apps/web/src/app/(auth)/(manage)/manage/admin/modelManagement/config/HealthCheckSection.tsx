@@ -45,7 +45,7 @@ interface HealthCheckSectionProps {
   healthStatus?: string;
   lastHealthCheck?: Date | null;
   healthCheckInterval?: number | null;
-  onRefresh: () => void;
+  onRefresh: () => void | Promise<void>;
 }
 
 const HealthCheckSection: React.FC<HealthCheckSectionProps> = ({
@@ -70,7 +70,7 @@ const HealthCheckSection: React.FC<HealthCheckSectionProps> = ({
       } else {
         message.error(result.message || "模型健康检查失败");
       }
-      onRefresh();
+      await onRefresh();
     } catch (error: any) {
       message.error(error.message || "健康检查失败");
     } finally {
@@ -82,7 +82,7 @@ const HealthCheckSection: React.FC<HealthCheckSectionProps> = ({
     try {
       await updateIntervalMutation.mutateAsync({ modelId, interval });
       message.success("健康检查间隔已更新");
-      onRefresh();
+      await onRefresh();
     } catch (error: any) {
       message.error(error.message || "更新失败");
     }

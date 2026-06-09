@@ -55,6 +55,7 @@ export default function ConfigModelPage() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const modelId = searchParams?.get("id");
+  const utils = trpc.useUtils();
 
   const [currentStep, setCurrentStep] = useState(0);
 
@@ -106,6 +107,15 @@ export default function ConfigModelPage() {
   const updateModelMutation = trpc.manage.updateModel.useMutation();
   const updateModelStatusMutation = trpc.manage.updateModelStatus.useMutation();
   const validateModelMutation = trpc.manage.validateModel.useMutation();
+
+  const refreshModelAvailability = async () => {
+    await Promise.all([
+      refetchModel(),
+      utils.manage.getModels.invalidate(),
+      utils.user.getDeactivatedModelNames.invalidate(),
+      utils.user.getUserModels.invalidate(),
+    ]);
+  };
 
   // ── Populate form from server data ──────────────────────────────────────────
 
@@ -189,22 +199,29 @@ export default function ConfigModelPage() {
   };
 
   const handleValidateModel = async () => {
-    if (!modelName.trim() || !apiUrl.trim() || !apiKey.trim() || apiKey === "******") {
+    const canReuseSavedApiKey = Boolean(modelId) && isApiKeyEncrypted && apiKey === "******";
+
+    if (!modelName.trim() || !apiUrl.trim() || (!apiKey.trim() && !canReuseSavedApiKey)) {
       message.error("请填写完整的模型名称、API地址和API Key");
       return;
     }
+
     try {
       const result = await validateModelMutation.mutateAsync({
         modelName: modelName.trim(),
         apiUrl: apiUrl.trim(),
-        apiKey: apiKey.trim(),
+        apiKey: canReuseSavedApiKey ? undefined : apiKey.trim(),
         modelId: modelId ? Number(modelId) : undefined,
       });
+
       if (result.status === "success") {
         message.success(result.message);
-        setValidatedApiKey(apiKey.trim());
+        if (!canReuseSavedApiKey) {
+          setValidatedApiKey(apiKey.trim());
+        }
         setApiKey("******");
         setIsApiKeyEncrypted(true);
+        await refreshModelAvailability();
       } else {
         message.error(result.message);
       }
@@ -316,7 +333,7 @@ export default function ConfigModelPage() {
             healthCheckInterval={modelData?.data?.healthCheckInterval ?? undefined}
             onActivate={() => handleModelStatusUpdate("activate")}
             onDeactivate={() => handleModelStatusUpdate("deactivate")}
-            onRefresh={refetchModel}
+            onRefresh={refreshModelAvailability}
           />
         );
       case 5:

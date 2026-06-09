@@ -1,5 +1,6 @@
 import fetch from "node-fetch";
 import { Model } from "src/server/db/entities/model";
+import { buildChatCompletionBody } from "src/server/modelRequestAdapter";
 import { decryptApiKey } from "src/utils/encryption";
 import { forkEntityManager } from "src/utils/getOrm";
 
@@ -34,11 +35,11 @@ async function runHealthChecks() {
             "Content-Type": "application/json",
             "Authorization": `Bearer ${apiKey}`,
           },
-          body: JSON.stringify({
+          body: JSON.stringify(buildChatCompletionBody({
             model: model.modelName,
             messages: [{ role: "user", content: "Hi" }],
-            max_tokens: 5,
-          }),
+            maxTokens: 5,
+          })),
           timeout: 10000,
         } as any);
 
