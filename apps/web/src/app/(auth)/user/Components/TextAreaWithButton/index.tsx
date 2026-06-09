@@ -292,16 +292,8 @@ const TextAreaWithButton: React.FC<TextAreaWithButtonProps> = ({
   const canClearContext = !!selectedConversationId && !!onClearContext;
   const handleClearContextClick = () => {
     if (!canClearContext) return;
-    Modal.confirm({
-      title: "清除上下文记忆",
-      content: "清除后，会话历史仍保留在界面中，但下一次发送给大模型的消息将不再包含之前的对话内容。确定继续吗？",
-      okText: "确定清除",
-      cancelText: "取消",
-      onOk: () => {
-        onClearContext?.();
-        message.success("上下文记忆已清除，下一次对话将重新开始");
-      },
-    });
+    onClearContext?.();
+    message.success("上下文记忆已清除，下一次对话将重新开始");
   };
 
   return (
