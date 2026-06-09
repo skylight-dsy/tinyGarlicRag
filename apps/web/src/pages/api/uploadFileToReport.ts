@@ -192,7 +192,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
     // 8. 操作日志（成功）
     const durationMs = Date.now() - start;
     const operationLog = new OperationLog({
-      path: "智慧报告文件&上传",
+      path: "上传智慧报告参考文件",
       type: "mutation",
       input: `conversationId: ${conversationId},
       outlineIndex: ${outlineIndex}, sectionIndex: ${sectionIndex}, files: ${Object.values(files)
@@ -219,7 +219,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
     // 操作日志（失败）
     const durationMs = Date.now() - start;
     const operationLog = new OperationLog({
-      path: "智慧报告文件&上传",
+      path: "上传智慧报告参考文件",
       type: "mutation",
       input: "[formidable-upload]",
       output: error.message,

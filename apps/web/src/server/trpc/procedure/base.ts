@@ -6,10 +6,10 @@ import { withLoggerContext } from "src/server/trpc/middleware/withLoggerContext"
 
 export const baseProcedure = trpc.procedure;
 
-export const authProcedure = baseProcedure.use(withLoggerContext).use(authMiddleware);
+export const authProcedure = baseProcedure.use(authMiddleware).use(withLoggerContext);
 
 export const adminAuthProcedure = baseProcedure.use(adminMiddleware).use(withLoggerContext);
 
 export const libraryAdminAuthProcedure = baseProcedure
-  .use(withLoggerContext)
-  .use(libraryAdminMiddleware);
+  .use(libraryAdminMiddleware)
+  .use(withLoggerContext);

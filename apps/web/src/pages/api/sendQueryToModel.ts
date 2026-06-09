@@ -399,7 +399,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
     // 操作日志 - 成功
     const durationMs = Date.now() - start;
     const operationLog = new OperationLog({
-      path: "流式 API 代理",
+      path: "大模型直聊问答",
       type: "query",
       input: `conversation_id: ${conversation_id}, messages: ${messages.length}, model: ${modelName}`,
       output: `成功传输 ${chunkCount} 个数据块, tokens: ${totalTokens}`,
@@ -441,7 +441,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
     // 操作日志 - 失败
     const durationMs = Date.now() - start;
     const operationLog = new OperationLog({
-      path: "流式 API 代理",
+      path: "大模型直聊问答",
       type: "query",
       input: "[stream-proxy]",
       output: error.message,

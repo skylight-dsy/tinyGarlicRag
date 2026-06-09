@@ -248,7 +248,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
     // 7. 操作日志 - 成功
     const durationMs = Date.now() - start;
     const operationLog = new OperationLog({
-      path: "AI 完成请求",
+      path: "智能体对话问答",
       type: "create",
       input: `conversation_id: ${conversation_id}, messages: ${messages.length}, chunks: ${chunkCount}`,
       output: "成功",
@@ -272,7 +272,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
       : "[unknown]";
 
     const operationLog = new OperationLog({
-      path: "AI 完成请求",
+      path: "智能体对话问答",
       type: "create",
       input: `conversation_id: ${conversationIdStr}`,
       output: error.message,

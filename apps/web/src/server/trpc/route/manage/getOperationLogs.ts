@@ -4,6 +4,8 @@ import { OperationLog } from "src/server/db/entities/operationLog";
 import { User } from "src/server/db/entities/user";
 import { adminAuthProcedure } from "src/server/trpc/procedure/base";
 import { forkEntityManager } from "src/utils/getOrm";
+import { getOperationLogSeverity, getOperationLogTitle } from "src/utils/operationLogMeta";
+import { pathMap } from "src/utils/pathMap";
 import { z } from "zod";
 
 // 定义输入模式，新增 userName 字段用于模糊匹配
@@ -15,6 +17,7 @@ export const GetOperationLogsSchema = z.object({
   userName: z.string().optional(), // 操作者名字，模糊匹配，可选
   path: z.string().optional(), // 请求路径
   status: z.string().optional(), // 操作状态
+  severity: z.enum(["low", "normal", "important", "high"]).optional(), // 日志级别
 });
 
 // 定义响应模式
@@ -28,6 +31,7 @@ export const GetOperationLogsResponseSchema = z.object({
       output: z.string(),
       durationMs: z.number(),
       status: z.string(),
+      severity: z.enum(["low", "normal", "important", "high"]),
       ip: z.string(),
       timestamp: z.string(),
       userName: z.string(), // 用户的姓名
@@ -91,27 +95,37 @@ export const getOperationLogs = adminAuthProcedure
       whereClause.status = input.status;
     }
 
-    // 查询操作日志，并关联查询 user 实体
-    const [items, count] = await em.findAndCount(
+    // 查询操作日志，并关联查询 user 实体。只有按级别筛选时需要先计算级别再分页。
+    const [rawItems, rawCount] = await em.findAndCount(
       OperationLog,
       whereClause,
       {
         populate: ["operator"], // 关联查询 User
-        limit: pageSize,
-        offset: (page - 1) * pageSize,
+        limit: input.severity ? undefined : pageSize,
+        offset: input.severity ? undefined : (page - 1) * pageSize,
         orderBy: { timestamp: "desc" },
       },
     );
 
+    const filteredItems = input.severity
+      ? rawItems.filter((log) => getOperationLogSeverity(log.path, log.status) === input.severity)
+      : rawItems;
+
+    const count = input.severity ? filteredItems.length : rawCount;
+    const items = input.severity
+      ? filteredItems.slice((page - 1) * pageSize, page * pageSize)
+      : filteredItems;
+
     // 返回日志数据并包含 userName
     const formattedItems = items.map((log) => ({
       id: log.id,
-      path: log.path,
+      path: getOperationLogTitle(log.path) ?? pathMap.get(log.path) ?? getOperationLogTitle(log.path, true) ?? log.path,
       type: log.type,
       input: log.input,
       output: log.output,
       durationMs: log.durationMs,
       status: log.status,
+      severity: getOperationLogSeverity(log.path, log.status),
       ip: log.ip,
       timestamp: log.timestamp.toISOString(),
       userName: log.operator?.name || "Unknown", // 获取用户的 name

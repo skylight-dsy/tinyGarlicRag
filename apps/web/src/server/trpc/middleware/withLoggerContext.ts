@@ -2,7 +2,18 @@ import { OperationLog } from "src/server/db/entities/operationLog";
 import { User } from "src/server/db/entities/user";
 import { middleware } from "src/server/trpc/def";
 import { forkEntityManager } from "src/utils/getOrm";
+import { getOperationLogTitle, shouldSkipOperationLog } from "src/utils/operationLogMeta";
 import { inputDescriptionMap, pathMap } from "src/utils/pathMap";
+
+interface OperationLogMetaPayload {
+  path: string;
+  type: string;
+  input: string;
+  output: string;
+  durationMs: number;
+  status: string;
+  ip: string;
+}
 
 export const withLoggerContext = middleware(async (opts) => {
   const start = Date.now();
@@ -20,20 +31,55 @@ export const withLoggerContext = middleware(async (opts) => {
     return result;
   }
 
-  // 获取中文路径描述
-  const pathDescription = pathMap.get(opts.path) ?? opts.path;
+  // 获取中文操作名称。优先使用新的日志元数据，旧映射作为兼容兜底。
+  const pathDescription = getOperationLogTitle(opts.path)
+    ?? pathMap.get(opts.path)
+    ?? getOperationLogTitle(opts.path, true)
+    ?? opts.path;
 
   // 转换 input 为中文描述，如果没有匹配的 key 则保留原来的 JSON 格式
+  const formatLogValue = (key: string, value: any) => {
+    const normalizedKey = key.toLowerCase();
+
+    if (
+      normalizedKey.includes("apikey") ||
+      normalizedKey.includes("api key") ||
+      key.includes("API Key") ||
+      key.includes("密码") ||
+      normalizedKey.includes("password") ||
+      normalizedKey.includes("token")
+    ) {
+      return "******";
+    }
+
+    if (key === "操作") {
+      const actionMap: Record<string, string> = {
+        activate: "启用",
+        deactivate: "停用",
+        delete: "删除",
+      };
+      return actionMap[value] ?? value;
+    }
+
+    if (typeof value === "boolean") return value ? "是" : "否";
+
+    return value;
+  };
+
   const convertInputToChinese = (input: Record<string, any>, path: string) => {
     const descriptionMap = inputDescriptionMap.get(path);
-    if (!descriptionMap) return input;
+    if (!descriptionMap) {
+      return Object.fromEntries(
+        Object.entries(input).map(([key, value]) => [key, formatLogValue(key, value)]),
+      );
+    }
 
     const translatedInput: Record<string, any> = {};
 
     for (const key in input) {
       const value = input[key];
       const translatedKey = descriptionMap[key] || key; // 如果没有匹配到中文字段名，保留原有字段名
-      translatedInput[translatedKey] = value;
+      translatedInput[translatedKey] = formatLogValue(translatedKey, value);
     }
 
     return translatedInput;
@@ -45,19 +91,20 @@ export const withLoggerContext = middleware(async (opts) => {
   const input = (typeof rawInput === "object" && rawInput !== null) ? rawInput as Record<string, any> : {};
 
   const translatedInput = convertInputToChinese(input, opts.path);
+  const status = result.ok ? "OK" : "NOT-OK";
 
-  const meta = {
+  const meta: OperationLogMetaPayload = {
     path: pathDescription,
     type: opts.type,
     input: JSON.stringify(translatedInput), // 使用转换后的中文描述的 input
     output: result.ok ? "Success" : "Error",
     durationMs,
-    status: result.ok ? "OK" : "NOT-OK",
+    status,
     ip: ip ? ip.toString() : "unknown",
   };
 
-  // 查询请求不记录日志
-  if (meta.type !== "query") {
+  // 查询请求不记录日志；低价值成功操作也默认不展示，避免日志页被收藏、自动保存等噪音刷屏。
+  if (meta.type !== "query" && !shouldSkipOperationLog(opts.path, status)) {
     try {
       const em = await forkEntityManager();
       const operator = await em.findOne(User, { id: operatorId });

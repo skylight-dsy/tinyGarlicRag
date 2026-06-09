@@ -22,9 +22,60 @@ interface LogItem {
   durationMs: number;
   ip: string;
   status: string;
+  severity: "low" | "normal" | "important" | "high";
   timestamp: string;
   userName: string; // 新增字段用于显示操作员的名字
 }
+
+const severityMeta = {
+  low: { label: "低价值", color: "default" },
+  normal: { label: "一般", color: "blue" },
+  important: { label: "重要", color: "orange" },
+  high: { label: "高危", color: "red" },
+} as const;
+
+const formatLogValue = (key: string, value: unknown) => {
+  const normalizedKey = key.toLowerCase();
+
+  if (
+    normalizedKey.includes("apikey") ||
+    normalizedKey.includes("api key") ||
+    key.includes("API Key") ||
+    key.includes("密码") ||
+    normalizedKey.includes("password") ||
+    normalizedKey.includes("token")
+  ) {
+    return "******";
+  }
+
+  if (key === "操作") {
+    const actionMap: Record<string, string> = {
+      activate: "启用",
+      deactivate: "停用",
+      delete: "删除",
+    };
+    return actionMap[String(value)] ?? value;
+  }
+
+  if (typeof value === "boolean") return value ? "是" : "否";
+
+  return value;
+};
+
+const formatLogInput = (text: string) => {
+  if (!text) return "-";
+  try {
+    const value = JSON.parse(text) as Record<string, unknown>;
+    if (!value || typeof value !== "object" || Array.isArray(value)) return text;
+
+    return Object.entries(value)
+      .filter(([, itemValue]) => itemValue !== undefined && itemValue !== null && itemValue !== "")
+      .map(([key, itemValue]) => `${key}：${String(formatLogValue(key, itemValue))}`)
+      .join("；") || "-";
+  } catch {
+    return text;
+  }
+};
 
 const columns = [
   {
@@ -34,10 +85,19 @@ const columns = [
     render: (text, record) => <span>{text}({record.userId})</span>,
   },
   {
-    title: "请求路径",
+    title: "操作内容",
     dataIndex: "path",
     key: "path",
     render: (text: string) => <EllipsisText text={text ?? ""} length={40} />,
+  },
+  {
+    title: "级别",
+    dataIndex: "severity",
+    key: "severity",
+    render: (severity: LogItem["severity"]) => {
+      const meta = severityMeta[severity] ?? severityMeta.normal;
+      return <Tag color={meta.color}>{meta.label}</Tag>;
+    },
   },
   // {
   //   title: "请求类型",
@@ -48,10 +108,10 @@ const columns = [
   //   ),
   // },
   {
-    title: "输入",
+    title: "操作详情",
     dataIndex: "input",
     key: "input",
-    render: (text: string) => <EllipsisText text={text ?? ""} length={30} />,
+    render: (text: string) => <EllipsisText text={formatLogInput(text)} length={36} />,
   },
   // {
   //   title: "输出",
@@ -70,15 +130,15 @@ const columns = [
     key: "ip",
   },
   {
-    title: "状态",
+    title: "结果",
     dataIndex: "status",
     key: "status",
     render: (status: string) => (
-      <Tag color={status === "OK" ? "green" : "red"}>{status}</Tag>
+      <Tag color={status === "OK" ? "green" : "red"}>{status === "OK" ? "成功" : "失败"}</Tag>
     ),
   },
   {
-    title: "时间戳",
+    title: "操作时间",
     dataIndex: "timestamp",
     key: "timestamp",
     render: (timestamp: string) => {
@@ -105,6 +165,7 @@ const OperationLogPage: React.FC = () => {
   const [userName, setUserName] = useState<string | undefined>(undefined); // 筛选的操作者名字
   const [path, setPath] = useState<string | undefined>(undefined); // 筛选的请求路径
   const [status, setStatus] = useState<string | undefined>(undefined); // 筛选的操作状态
+  const [severity, setSeverity] = useState<LogItem["severity"] | undefined>(undefined); // 筛选的重要级别
 
   const GlobalStyle = useResponsiveTable(setPageSize);
 
@@ -117,6 +178,7 @@ const OperationLogPage: React.FC = () => {
     userName,
     path, // 传递 pathSearch 参数
     status,
+    severity,
   });
 
   useEffect(() => {
@@ -164,7 +226,7 @@ const OperationLogPage: React.FC = () => {
             />
           </InputWithPrefix>
 
-          <InputWithPrefix prefix="请求路径">
+          <InputWithPrefix prefix="操作内容">
             <Input
               onChange={handlePathSearchChange}
               allowClear
@@ -172,14 +234,28 @@ const OperationLogPage: React.FC = () => {
             />
           </InputWithPrefix>
 
-          <InputWithPrefix prefix="操作状态">
+          <InputWithPrefix prefix="重要级别">
+            <Select
+              onChange={setSeverity}
+              allowClear
+              style={{ width: 150 }}
+              options={[
+                { value: "high", label: "高危" },
+                { value: "important", label: "重要" },
+                { value: "normal", label: "一般" },
+                { value: "low", label: "低价值" },
+              ]}
+            />
+          </InputWithPrefix>
+
+          <InputWithPrefix prefix="操作结果">
             <Select
               onChange={setStatus}
               allowClear
               style={{ width: 150 }}
             >
-              <Select.Option value="OK">OK</Select.Option>
-              <Select.Option value="NOT-OK">NOT-OK</Select.Option>
+              <Select.Option value="OK">成功</Select.Option>
+              <Select.Option value="NOT-OK">失败</Select.Option>
             </Select>
           </InputWithPrefix>
 
