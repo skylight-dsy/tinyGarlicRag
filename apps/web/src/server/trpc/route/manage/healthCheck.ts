@@ -1,10 +1,9 @@
 /* eslint-disable @stylistic/comma-dangle */
 import { EntityManager } from "@mikro-orm/core";
 import { TRPCError } from "@trpc/server";
-import fetch from "node-fetch";
 import { Model } from "src/server/db/entities/model";
 import { User } from "src/server/db/entities/user";
-import { buildChatCompletionBody } from "src/server/modelRequestAdapter";
+import { checkModelHealthWithRetry } from "src/server/modelHealthCheck";
 import { libraryAdminAuthProcedure } from "src/server/trpc/procedure/base";
 import { decryptApiKey } from "src/utils/encryption";
 import { forkEntityManager } from "src/utils/getOrm";
@@ -31,23 +30,13 @@ export const checkModelHealth = libraryAdminAuthProcedure
 
     try {
       const apiKey = decryptApiKey(model.apiKey);
-      const apiUrl = model.apiUrl;
-
-      // 发送测试请求
-      const response = await fetch(apiUrl, {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${apiKey}`,
-        },
-        body: JSON.stringify(buildChatCompletionBody({
-          model: model.modelName,
-          messages: [{ role: "user", content: "Hello" }],
-          maxTokens: 10,
-        })),
+      const result = await checkModelHealthWithRetry({
+        apiUrl: model.apiUrl,
+        apiKey,
+        modelName: model.modelName,
       });
 
-      const isHealthy = response.ok;
+      const isHealthy = result.ok;
 
       // 更新健康状态
       model.healthStatus = isHealthy ? "healthy" : "unhealthy";
@@ -57,8 +46,9 @@ export const checkModelHealth = libraryAdminAuthProcedure
       return {
         status: "success",
         healthy: isHealthy,
-        statusCode: response.status,
-        message: isHealthy ? "模型健康" : `模型异常: ${response.status}`,
+        statusCode: result.statusCode,
+        attempts: result.attempts,
+        message: result.message,
       };
     } catch (error: any) {
       // 更新为不健康状态

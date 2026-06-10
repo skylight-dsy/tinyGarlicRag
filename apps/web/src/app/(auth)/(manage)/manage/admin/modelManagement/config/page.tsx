@@ -79,6 +79,7 @@ export default function ConfigModelPage() {
   const [apiKey, setApiKey] = useState("");
   const [isApiKeyEncrypted, setIsApiKeyEncrypted] = useState(false);
   const [validatedApiKey, setValidatedApiKey] = useState("");
+  const canReuseSavedApiKey = Boolean(modelId && isApiKeyEncrypted && apiKey.trim() === "******");
 
   // 使用统计：默认展示最近一周（含今天共 7 天）
   const [dateRange, setDateRange] = useState<[string, string] | null>([
@@ -199,9 +200,7 @@ export default function ConfigModelPage() {
   };
 
   const handleValidateModel = async () => {
-    const canReuseSavedApiKey = Boolean(modelId) && isApiKeyEncrypted && apiKey === "******";
-
-    if (!modelName.trim() || !apiUrl.trim() || (!apiKey.trim() && !canReuseSavedApiKey)) {
+    if (!modelName.trim() || !apiUrl.trim() || (!modelId && (!apiKey.trim() || apiKey === "******"))) {
       message.error("请填写完整的模型名称、API地址和API Key");
       return;
     }
@@ -216,7 +215,7 @@ export default function ConfigModelPage() {
 
       if (result.status === "success") {
         message.success(result.message);
-        if (!canReuseSavedApiKey) {
+        if (apiKey.trim() && apiKey.trim() !== "******") {
           setValidatedApiKey(apiKey.trim());
         }
         setApiKey("******");

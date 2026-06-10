@@ -1,6 +1,5 @@
-import fetch from "node-fetch";
 import { Model } from "src/server/db/entities/model";
-import { buildChatCompletionBody } from "src/server/modelRequestAdapter";
+import { checkModelHealthWithRetry } from "src/server/modelHealthCheck";
 import { decryptApiKey } from "src/utils/encryption";
 import { forkEntityManager } from "src/utils/getOrm";
 
@@ -29,21 +28,13 @@ async function runHealthChecks() {
       // 执行健康检查
       try {
         const apiKey = decryptApiKey(model.apiKey);
-        const response = await fetch(model.apiUrl, {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-            "Authorization": `Bearer ${apiKey}`,
-          },
-          body: JSON.stringify(buildChatCompletionBody({
-            model: model.modelName,
-            messages: [{ role: "user", content: "Hi" }],
-            maxTokens: 5,
-          })),
-          timeout: 10000,
-        } as any);
+        const result = await checkModelHealthWithRetry({
+          apiUrl: model.apiUrl,
+          apiKey,
+          modelName: model.modelName,
+        });
 
-        model.healthStatus = response.ok ? "healthy" : "unhealthy";
+        model.healthStatus = result.ok ? "healthy" : "unhealthy";
       } catch {
         model.healthStatus = "unhealthy";
       }
